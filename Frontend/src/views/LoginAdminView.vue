@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import LoginAdmin from '@/modules/LoginAdmin/LoginAdmin.vue'
+import Login from '@/modules/Administrator/Login/Login.vue';
 </script>
 
 <template>
-  <LoginAdmin />
+  <Login />
 </template>

@@ -69,6 +69,13 @@ export default {
         success: '#219653',
         danger: '#D34053',
         warning: '#FFA70B',
+        seulanga: {
+          navy: '#0f2155',
+          blue: '#2563eb',
+          'blue-light': '#1d4ed8',
+          'blue-soft': '#bfdbfe',
+          'bg-light': '#f8faff',
+        },
       },
       fontSize: {
         'title-xxl': ['44px', '55px'],
