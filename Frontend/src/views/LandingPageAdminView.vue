@@ -77,6 +77,14 @@ const stats = [
   { value: '99.9%', label: 'Uptime Server' },
   { value: '<0.5s', label: 'Response Time' },
 ];
+
+const schoolLogos = [
+  { name: 'SMKN 1 Karang Baru', logo: '/logos/logo-smkn1-karangbaru.png' },
+  { name: 'SMAN 1 Langsa', logo: '/logos/logo-sman1-langsa.png' },
+  { name: 'SMKN 3 Langsa', logo: '/logos/logo-smkn3-langsa.png' },
+  { name: 'SMA Budi Luhur', logo: '/logos/logo-sma-budiluhur.png' },
+  { name: 'SMAN Modal Bangsa', logo: '/logos/logo-sman-modalbangsa.png' },
+];
 </script>
 
 <template>
@@ -126,12 +134,12 @@ const stats = [
             >Fitur</a
           >
           <a
-            href="#harga"
+            href="#hubungi"
             class="nav-link text-sm font-bold transition-colors"
             :class="
               isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
             "
-            >Harga</a
+            >Hubungi Kami</a
           >
           <a
             href="#tentang"
@@ -187,10 +195,10 @@ const stats = [
           >Fitur</a
         >
         <a
-          href="#harga"
+          href="#hubungi"
           class="block py-3 text-[#0f2155] font-bold text-sm border-b border-gray-100"
           @click="toggleMenu"
-          >Harga</a
+          >Hubungi Kami</a
         >
         <a
           href="#tentang"
@@ -363,17 +371,24 @@ const stats = [
     </section>
 
     <!-- LOGO STRIP / TRUSTED BY -->
-    <section class="py-12 px-6 lg:px-16 bg-white">
+    <section class="py-16 px-6 lg:px-16 bg-white border-b border-gray-100">
       <div class="max-w-7xl mx-auto text-center">
-        <p class="text-gray-400 text-xs font-black uppercase tracking-[0.3em] mb-10">
+        <p class="text-gray-400 text-xs font-black uppercase tracking-[0.3em] mb-12">
           Dipercaya oleh lembaga pendidikan terkemuka
         </p>
-        <div class="flex flex-wrap justify-center items-center gap-8 lg:gap-16 opacity-30">
-          <span class="font-display font-black text-lg text-gray-400">SMKN 1 Karang Baru</span>
-          <span class="font-display font-black text-lg text-gray-400">SMAN 2 Langsa</span>
-          <span class="font-display font-black text-lg text-gray-400">SMKN 3 Aceh</span>
-          <span class="font-display font-black text-lg text-gray-400">SMA Budi Luhur</span>
-          <span class="font-display font-black text-lg text-gray-400">MAN 1 Meulaboh</span>
+        <div class="flex flex-wrap justify-center items-center gap-10 lg:gap-16">
+          <div
+            v-for="school in schoolLogos"
+            :key="school.name"
+            class="school-logo-item group flex flex-col items-center gap-3"
+          >
+            <img
+              :src="school.logo"
+              :alt="school.name"
+              class="h-16 w-auto object-contain school-logo transition-all duration-500 group-hover:filter-none"
+            />
+            <span class="text-[10px] font-black text-gray-300 uppercase tracking-widest group-hover:text-gray-500 transition-colors">{{ school.name }}</span>
+          </div>
         </div>
       </div>
     </section>
@@ -582,185 +597,145 @@ const stats = [
       </div>
     </section>
 
-    <!-- PRICING -->
-    <section id="harga" class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden">
+    <!-- HUBUNGI KAMI -->
+    <section id="hubungi" class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden">
       <div
         class="absolute -top-40 -right-40 w-[600px] h-[600px] bg-blue-600/20 rounded-full blur-[100px]"
       ></div>
       <div class="absolute bottom-0 left-0 w-80 h-80 bg-blue-900/50 rounded-full blur-[80px]"></div>
 
       <div class="max-w-7xl mx-auto relative z-10">
-        <div class="text-center mb-20">
-          <div
-            class="inline-block bg-blue-500/20 border border-blue-400/20 text-blue-200 text-xs font-black px-5 py-2 rounded-full mb-5 uppercase tracking-widest"
-          >
-            Investasi Pendidikan
-          </div>
-          <h2 class="font-display text-4xl lg:text-6xl text-white mb-6 font-black">
-            Paket yang <span class="text-blue-300">Sesuai</span>
-          </h2>
-          <p class="text-blue-100/60 text-lg max-w-2xl mx-auto font-medium">
-            Solusi skalabel yang tumbuh bersama kebutuhan Anda. Dari sekolah tunggal hingga jaringan
-            pendidikan nasional.
-          </p>
-        </div>
-
-        <div class="grid lg:grid-cols-3 gap-8 items-end">
-          <!-- Starter -->
-          <div
-            class="bg-white/5 border border-white/10 backdrop-blur-sm p-10 rounded-[2.5rem] card-hover"
-          >
-            <h3 class="text-xl font-black text-white mb-2">Starter</h3>
-            <p class="text-blue-200/50 text-sm font-bold mb-8 italic">Untuk sekolah mandiri</p>
-            <div class="mb-10">
-              <span class="text-4xl font-black text-white">Rp 499k</span>
-              <span class="text-blue-300/60 font-bold"> / sekolah</span>
-            </div>
-            <ul class="space-y-4 mb-10">
-              <li
-                v-for="item in [
-                  '1 Domain Sekolah',
-                  'Maks. 500 Siswa',
-                  'Laporan Absensi Standar',
-                  'Support via Email',
-                ]"
-                :key="item"
-                class="flex items-center gap-3 text-blue-100/80 font-medium"
-              >
-                <div
-                  class="w-5 h-5 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0"
-                >
-                  <svg
-                    class="w-3 h-3 text-blue-300"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="3"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-                {{ item }}
-              </li>
-            </ul>
-            <router-link
-              to="/login-admin"
-              class="block text-center py-4 rounded-2xl border-2 border-white/20 text-white font-black hover:bg-white hover:text-blue-700 transition-all"
-            >
-              Pilih Paket
-            </router-link>
-          </div>
-
-          <!-- Growth (Most Popular) -->
-          <div
-            class="bg-white p-10 rounded-[3rem] shadow-[0_40px_80px_-16px_rgba(0,0,0,0.5)] relative"
-          >
+        <div class="grid lg:grid-cols-2 gap-20 items-center">
+          <!-- Left Content -->
+          <div>
             <div
-              class="absolute -top-5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-blue-500 text-white text-[10px] font-black uppercase tracking-widest px-7 py-2.5 rounded-full shadow-lg shadow-blue-500/30"
+              class="inline-block bg-blue-500/20 border border-blue-400/20 text-blue-200 text-xs font-black px-5 py-2 rounded-full mb-6 uppercase tracking-widest"
             >
-              ⭐ Paling Populer
+              Hubungi Kami
             </div>
-            <h3 class="text-2xl font-black text-[#0f2155] mb-2">Growth</h3>
-            <p class="text-gray-400 text-sm font-bold mb-8 italic">
-              Untuk jaringan sekolah wilayah
+            <h2 class="font-display text-4xl lg:text-5xl text-white mb-6 font-black leading-tight">
+              Tertarik Menggunakan <span class="text-blue-300">Selanga?</span>
+            </h2>
+            <p class="text-blue-100/70 text-lg leading-relaxed mb-6 font-medium">
+              Kami memahami bahwa setiap sekolah memiliki kebutuhan unik. Tim kami siap berdiskusi
+              dengan Anda untuk menemukan solusi terbaik — mulai dari fitur yang dibutuhkan,
+              kapasitas pengguna, hingga dukungan teknis yang sesuai.
             </p>
-            <div class="mb-10">
-              <span class="text-5xl font-black text-[#0f2155]">Rp 1.9jt</span>
-              <span class="text-gray-400 font-bold"> / thn</span>
-            </div>
-            <ul class="space-y-4 mb-10">
-              <li
-                v-for="item in [
-                  'Up to 10 Domain Sekolah',
-                  'Siswa Unlimited',
-                  'Dashboard Superadmin',
-                  'Custom Branding',
-                  'Dukungan Prioritas',
-                ]"
-                :key="item"
-                class="flex items-center gap-3 text-gray-700 font-medium"
-              >
-                <div
-                  class="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0"
-                >
-                  <svg
-                    class="w-3 h-3 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="3"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
+            <p class="text-blue-100/50 leading-relaxed mb-10 font-medium">
+              Tidak perlu khawatir soal biaya di awal. Hubungi kami dulu, ceritakan kebutuhan
+              Anda, dan kami akan menyusun penawaran yang paling tepat untuk institusi Anda.
+            </p>
+
+            <!-- Keunggulan singkat -->
+            <div class="space-y-5 mb-12">
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                 </div>
-                {{ item }}
-              </li>
-            </ul>
-            <router-link
-              to="/login-admin"
-              class="block text-center py-5 rounded-2xl bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black shadow-xl shadow-blue-300/30 hover:-translate-y-1 transition-all"
-            >
-              Mulai Sekarang →
-            </router-link>
+                <div>
+                  <h4 class="font-black text-white text-sm">Konsultasi Gratis</h4>
+                  <p class="text-blue-200/50 text-sm font-medium">Tim kami dengan senang hati membantu Anda memahami platform Selanga tanpa biaya.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-black text-white text-sm">Penawaran Fleksibel</h4>
+                  <p class="text-blue-200/50 text-sm font-medium">Paket disesuaikan dengan jumlah siswa, dan fitur yang Anda butuhkan.</p>
+                </div>
+              </div>
+              <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                </div>
+                <div>
+                  <h4 class="font-black text-white text-sm">Pendampingan Setup</h4>
+                  <p class="text-blue-200/50 text-sm font-medium">Kami bantu proses onboarding, migrasi data, hingga pelatihan penggunaan sistem.</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <!-- Custom/Enterprise -->
-          <div
-            class="bg-white/5 border border-white/10 backdrop-blur-sm p-10 rounded-[2.5rem] card-hover"
-          >
-            <h3 class="text-xl font-black text-white mb-2">Enterprise</h3>
-            <p class="text-blue-200/50 text-sm font-bold mb-8 italic">
-              Solusi skala besar & kustom
+          <!-- Right: Contact Card -->
+          <div class="bg-white rounded-[3rem] p-10 lg:p-12 shadow-[0_40px_80px_-16px_rgba(0,0,0,0.4)]">
+            <h3 class="font-display text-2xl font-black text-[#0f2155] mb-3">Hubungi Tim Kami</h3>
+            <p class="text-gray-400 text-sm font-medium mb-10">
+              Isi formulir di bawah atau hubungi kami langsung melalui kanal yang tersedia.
             </p>
-            <div class="mb-10">
-              <span class="text-3xl font-black text-white leading-tight">Hubungi Tim Kami</span>
-            </div>
-            <ul class="space-y-4 mb-10">
-              <li
-                v-for="item in [
-                  'Domain Sekolah Unlimited',
-                  'Server On-Premise',
-                  'Integrasi API Kustom',
-                  'SLA Guarantee',
-                  'Support 24/7 Dedicated',
-                ]"
-                :key="item"
-                class="flex items-center gap-3 text-blue-100/80 font-medium"
-              >
-                <div
-                  class="w-5 h-5 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0"
-                >
-                  <svg
-                    class="w-3 h-3 text-blue-300"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="3"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
+
+            <form class="space-y-5">
+              <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Nama Lengkap</label>
+                <input
+                  type="text"
+                  placeholder="Masukkan nama Anda"
+                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Nama Sekolah / Instansi</label>
+                <input
+                  type="text"
+                  placeholder="Contoh: SMKN 1 Karang Baru"
+                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                />
+              </div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Email</label>
+                  <input
+                    type="email"
+                    placeholder="email@instansi.id"
+                    class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                  />
                 </div>
-                {{ item }}
-              </li>
-            </ul>
-            <a
-              href="#faq"
-              class="block text-center py-4 rounded-2xl border-2 border-white/20 text-white font-black hover:bg-white hover:text-blue-700 transition-all"
-            >
-              Hubungi Sales
-            </a>
+                <div>
+                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">No. WhatsApp</label>
+                  <input
+                    type="tel"
+                    placeholder="08xxxxxxxxxx"
+                    class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                  />
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Pesan (Opsional)</label>
+                <textarea
+                  rows="3"
+                  placeholder="Ceritakan kebutuhan sekolah Anda..."
+                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium resize-none"
+                ></textarea>
+              </div>
+              <button
+                type="submit"
+                class="w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-300/30 hover:-translate-y-1 hover:shadow-2xl transition-all text-base"
+              >
+                Kirim Pesan Sekarang →
+              </button>
+            </form>
+
+            <div class="mt-8 pt-8 border-t border-gray-100 grid grid-cols-2 gap-6">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+                <div>
+                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">Email</div>
+                  <div class="text-sm font-bold text-[#0f2155]">info@selanga.id</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                </div>
+                <div>
+                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">WhatsApp</div>
+                  <div class="text-sm font-bold text-[#0f2155]">0852-xxxx-xxxx</div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -814,7 +789,7 @@ const stats = [
                     { name: 'Backend: Express & Node.js', pct: 100 },
                     { name: 'Frontend: Vue 3 + TypeScript', pct: 100 },
                     { name: 'Styling: Tailwind CSS', pct: 100 },
-                    { name: 'Database: MySQL', pct: 100 },
+                    { name: 'Database: PostgreSQL', pct: 100 },
                   ]"
                   :key="tech.name"
                 >
@@ -1003,9 +978,9 @@ const stats = [
               </li>
               <li>
                 <a
-                  href="#harga"
+                  href="#hubungi"
                   class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Harga Paket</a
+                  >Hubungi Kami</a
                 >
               </li>
               <li>
@@ -1148,5 +1123,15 @@ const stats = [
 }
 .animate-pulse-bar {
   animation: pulse-bar 2s infinite ease-in-out;
+}
+
+/* School logos: auto-convert to grayscale, colorize on hover */
+.school-logo {
+  filter: grayscale(100%);
+  opacity: 0.5;
+}
+.school-logo-item:hover .school-logo {
+  filter: grayscale(0%);
+  opacity: 1;
 }
 </style>
