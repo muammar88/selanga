@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import superadminDashboard from '@/assets/images/modules/administrator/superadmin_dashboard.png';
+
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const isScrolled = ref(false);
@@ -374,24 +375,44 @@ const schoolLogos = [
     <section class="py-16 px-6 lg:px-16 bg-white border-b border-gray-100">
       <div class="max-w-7xl mx-auto text-center">
         <p class="text-gray-400 text-xs font-black uppercase tracking-[0.3em] mb-12">
-          Dipercaya oleh lembaga pendidikan terkemuka
+          Dipercaya oleh banyak lembaga pendidikan
         </p>
         <div class="flex flex-wrap justify-center items-center gap-10 lg:gap-16">
-          <div
-            v-for="school in schoolLogos"
-            :key="school.name"
-            class="school-logo-item group flex flex-row items-center gap-3"
-          >
-            <img
-              :src="school.logo"
-              :alt="school.name"
-              class="h-10 w-auto object-contain school-logo transition-all duration-500 group-hover:filter-none"
-            />
-            <span
-              class="text-lg font-black text-gray-300 uppercase tracking-widest group-hover:text-gray-500 transition-colors"
-            >
-              {{ school.name }}
-            </span>
+          <div class="school-marquee overflow-hidden w-full">
+            <div class="school-marquee-inner flex gap-6">
+              <div class="relative w-full overflow-hidden">
+                <!-- Marquee Text -->
+                <marquee-text :speed="10" :loop="true" :pause-on-hover="true" class="w-full">
+                  <div class="flex gap-4">
+                    <div
+                      v-for="school in schoolLogos"
+                      :key="school.name"
+                      class="school-logo-item flex flex-row items-center gap-3 mr-8"
+                    >
+                      <img
+                        :src="school.logo"
+                        :alt="school.name"
+                        class="h-7 w-auto object-contain transition-all duration-500 school-logo group-hover:filter-none"
+                      />
+                      <span
+                        class="text-xl font-display font-normal text-gray-300 tracking-widest group-hover:text-gray-700 transition-colors"
+                      >
+                        {{ school.name }}
+                      </span>
+                    </div>
+                  </div>
+                </marquee-text>
+
+                <!-- Fade overlay kiri -->
+                <div
+                  class="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white/100 to-white/0"
+                ></div>
+                <!-- Fade overlay kanan -->
+                <div
+                  class="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white/100 to-white/0"
+                ></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

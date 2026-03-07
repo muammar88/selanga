@@ -19,6 +19,7 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import App from './App.vue';
 import router from './router';
+import MarqueeText from 'vue-marquee-text-component';
 
 // PrimeVue
 import Aura from '@primeuix/themes/aura';
@@ -331,6 +332,8 @@ router.beforeEach((to, from, next) => {
 
 // Register FontAwesome Component
 app.component('font-awesome-icon', FontAwesomeIcon);
+app.component('marquee-text', MarqueeText);
 app.config.globalProperties.$alertify = alertify;
+
 // Mount ke DOM
 app.mount('#app');

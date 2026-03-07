@@ -32,7 +32,6 @@ const handleLogin = () => {
           <div
             class="w-12 h-12 backdrop-blur-md rounded-2xl flex items-center justify-center transition-all"
           >
-            <!-- <span class="text-white font-display font-black text-2xl">S</span> -->
             <img
               :src="'/logo.png'"
               alt="Logo Selanga"
