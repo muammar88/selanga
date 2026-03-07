@@ -54,20 +54,20 @@ const features = [
 
 const faqs = [
   {
-    q: 'Apa itu selanga Multisite?',
-    a: 'selanga adalah platform manajemen kehadiran berbasis cloud yang menghubungkan banyak sekolah ke satu server pusat. Setiap sekolah memiliki domain dan panel terpisah, namun semuanya terpantau dari satu dasbor administrator.',
+    q: 'Apa itu Selanga?',
+    a: 'Selanga adalah platform SaaS manajemen sekolah yang memungkinkan banyak sekolah terhubung dalam satu sistem terpusat. Setiap sekolah memiliki domain dan panel administrasi sendiri untuk mengelola siswa, guru, dan absensi, sementara administrator pusat dapat memantau seluruh sistem melalui satu dasbor.',
   },
   {
-    q: 'Berapa banyak sekolah yang bisa terhubung?',
-    a: 'Bergantung pada paket yang dipilih. Paket Growth mendukung hingga 10 domain, sementara paket Custom tidak memiliki batas jumlah sekolah. Server kami dirancang untuk menangani ribuan sekolah secara bersamaan.',
+    q: 'Apakah setiap sekolah memiliki panel sendiri?',
+    a: 'Ya. Setiap sekolah yang menggunakan Selanga mendapatkan domain dan panel administrasi masing-masing sehingga dapat mengelola data siswa, guru, dan absensi secara mandiri.',
   },
   {
-    q: 'Apakah data setiap sekolah terisolasi?',
-    a: 'Ya, setiap sekolah memiliki segmentasi data yang ketat. Meski berjalan di satu server, data antar sekolah sepenuhnya terisolasi dan hanya dapat diakses oleh pihak yang berwenang.',
+    q: 'Apakah data setiap sekolah terpisah?',
+    a: 'Ya. Meskipun berada dalam satu server pusat, setiap sekolah memiliki database dan akses yang terpisah untuk menjaga keamanan dan privasi data.',
   },
   {
-    q: 'Bagaimana cara menambahkan sekolah baru?',
-    a: 'Sangat mudah. Superadmin cukup mendaftarkan domain sekolah baru lewat panel administrator, mengisi konfigurasi dasar, lalu sistem akan otomatis menyiapkan panel mandiri untuk sekolah tersebut.',
+    q: 'Apakah Selanga bisa digunakan banyak sekolah sekaligus?',
+    a: 'Tentu. Selanga dirancang dengan arsitektur multisite sehingga dapat melayani banyak sekolah sekaligus dalam satu sistem yang terintegrasi.',
   },
 ];
 
@@ -251,15 +251,16 @@ const stats = [
             >
               Modernkan<br />
               <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 to-cyan-200"
-                >Absensi Sekolah</span
+                >Platform Manajemen Sekolahmu </span
               ><br />
               Dalam Satu Server.
             </h1>
             <p
               class="text-blue-100/90 text-lg lg:text-xl leading-relaxed mb-10 max-w-lg fade-up-3 font-medium"
             >
-              selanga adalah platform manajemen kehadiran berbasis cloud yang dirancang khusus untuk
-              skema multisite.
+              <strong class="text-white">Selanga</strong> adalah Platform SaaS manajemen sekolah
+              berbasis multisite yang membantu sekolah mengelola siswa, guru, dan absensi secara
+              digital, terpusat, dan efisien.
               <strong class="text-white">Satu pusat data, ribuan sekolah terhubung.</strong>
             </p>
             <div class="flex flex-wrap gap-4 fade-up-4">
@@ -399,7 +400,7 @@ const stats = [
           </h2>
           <p class="text-gray-500 text-lg max-w-2xl mx-auto font-medium">
             Dirancang untuk skalabilitas masif dengan kontrol sentralisasi penuh bagi administrator
-            wilayah dan dinas pendidikan.
+            masing-masing sekolah.
           </p>
         </div>
 
