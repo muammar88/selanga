@@ -1030,6 +1030,16 @@ const schoolLogos = [
 
     <!-- FOOTER -->
     <footer class="bg-[#0f2155] text-white py-20 px-6 lg:px-16 border-t border-white/5">
+      <div class="absolute inset-0 dot-pattern opacity-10"></div>
+      <div
+        class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
+      ></div>
+      <div
+        class="absolute bottom-0 -left-40 w-[500px] h-[500px] bg-blue-900/40 rounded-full blur-[100px] pointer-events-none"
+      ></div>
+      <div
+        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-blue-700/10 rounded-full blur-[150px] pointer-events-none"
+      ></div>
       <div class="max-w-7xl mx-auto">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
           <div class="col-span-2 lg:col-span-1">
