@@ -1128,14 +1128,21 @@ const schoolLogos = [
             </ul>
           </div>
           <div>
+            <!-- space-y-4 text-blue-100 font-bold text-sm -->
             <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/40">
               Produk
             </h4>
             <ul class="space-y-4 text-blue-100 font-bold text-sm">
-              <li><a href="#" class="hover:text-white transition-all">Panel Superadmin</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Panel Sekolah</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Dashboard Guru</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Portal Siswa</a></li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Panel Admin Sekolah</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Panel Guru/Staff</a
+                >
+              </li>
             </ul>
           </div>
           <div>
@@ -1143,10 +1150,26 @@ const schoolLogos = [
               Dukungan
             </h4>
             <ul class="space-y-4 text-blue-100 font-bold text-sm">
-              <li><a href="#" class="hover:text-white transition-all">Dokumentasi API</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Pusat Bantuan</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Syarat & Ketentuan</a></li>
-              <li><a href="#" class="hover:text-white transition-all">Kebijakan Privasi</a></li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Dokumentasi API</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Pusat Bantuan</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Syarat & Ketentuan</a
+                >
+              </li>
+              <li>
+                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
+                  >Kebijakan Privasi</a
+                >
+              </li>
             </ul>
           </div>
         </div>
@@ -1262,5 +1285,19 @@ const schoolLogos = [
 .school-logo-item:hover .school-logo {
   filter: grayscale(0%);
   opacity: 1;
+}
+
+.wave-svg {
+  width: 200%; /* Buat path lebih panjang agar bisa digeser */
+  animation: waveMove 8s linear infinite;
+}
+
+@keyframes waveMove {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 </style>

@@ -116,8 +116,6 @@ const router = createRouter({
             name: 'robots',
             content: 'index, follow',
           },
-
-          // Mobile
           {
             name: 'viewport',
             content: 'width=device-width, initial-scale=1',
@@ -126,8 +124,6 @@ const router = createRouter({
             name: 'theme-color',
             content: '#1b45bd',
           },
-
-          // Open Graph (Facebook / WhatsApp / LinkedIn)
           {
             property: 'og:title',
             content: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
@@ -187,8 +183,24 @@ const router = createRouter({
       component: LoginAdminView,
       meta: {
         title: 'Login Area || Aplikasi Administrator',
-        description:
-          'Akses panel administrator untuk mengelola data mustahik, muzaki, verifikasi, dan laporan zakat.',
+        link: [
+          {
+            rel: 'icon',
+            type: 'image/x-icon',
+            href: '/public/favicon.ico',
+          },
+          {
+            rel: 'canonical',
+            href: 'https://selanga.com',
+          },
+        ],
+        description: 'Akses panel administrator untuk mengelola data sekolah.',
+        meta: [
+          {
+            name: 'robots',
+            content: 'noindex, nofollow',
+          },
+        ],
       },
     },
 
