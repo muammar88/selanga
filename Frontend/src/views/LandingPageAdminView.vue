@@ -907,6 +907,7 @@ const schoolLogos = [
                     { name: 'Frontend: Vue 3 + TypeScript', pct: 100 },
                     { name: 'Styling: Tailwind CSS', pct: 100 },
                     { name: 'Database: PostgreSQL', pct: 100 },
+                    { name: 'Mobile: Flutter + Firebase', pct: 100 },
                   ]"
                   :key="tech.name"
                 >
