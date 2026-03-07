@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk — Seulanga Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              blue: {
+                50: "#eff6ff",
+                100: "#dbeafe",
+                200: "#bfdbfe",
+                300: "#93c5fd",
+                400: "#60a5fa",
+                500: "#3b82f6",
+                600: "#2563eb",
+                700: "#1d4ed8",
+                800: "#1e40af",
+                900: "#1e3a8a",
+              },
+              navy: "#0f2155",
+            },
+            fontFamily: {
+              display: ["Playfair Display", "serif"],
+              body: ["DM Sans", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --navy: #0f2155;
+        --blue: #2563eb;
+        --blue-light: #1d4ed8;
+      }
+      body {
+        font-family: "DM Sans", sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        overflow-x: hidden;
+        background: #f8faff;
+      }
+
+      /* LEFT PANEL */
+      .left-panel {
+        width: 50%;
+        background: linear-gradient(
+          145deg,
+          #0f2155 0%,
+          #1d4ed8 55%,
+          #2563eb 100%
+        );
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 56px;
+        overflow: hidden;
+      }
+      .left-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+          circle,
+          rgba(191, 219, 254, 0.1) 1px,
+          transparent 1px
+        );
+        background-size: 32px 32px;
+      }
+      .orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(80px);
+        pointer-events: none;
+      }
+      .orb-1 {
+        width: 500px; height: 500px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent 70%);
+        top: -150px; right: -150px;
+      }
+      .orb-2 {
+        width: 400px; height: 400px;
+        background: radial-gradient(circle, rgba(15, 33, 85, 0.5), transparent 70%);
+        bottom: -100px; left: -100px;
+      }
+
+      /* RIGHT PANEL */
+      .right-panel {
+        width: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px;
+        position: relative;
+      }
+
+      /* FORM STYLES */
+      .input-field {
+        width: 100%;
+        padding: 16px 16px 16px 52px;
+        border: 2px solid #e2e8f0;
+        border-radius: 18px;
+        font-family: inherit;
+        font-size: 15px;
+        background: white;
+        color: #1e293b;
+        outline: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .input-field:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08);
+      }
+      .input-container {
+        position: relative;
+        margin-bottom: 20px;
+      }
+      .input-icon {
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+        pointer-events: none;
+        transition: color 0.3s;
+      }
+      .input-field:focus ~ .input-icon {
+        color: #2563eb;
+      }
+
+      /* BUTTON */
+      .btn-submit {
+        width: 100%;
+        padding: 18px;
+        background: linear-gradient(135deg, #1d4ed8, #2563eb);
+        color: white;
+        border: none;
+        border-radius: 18px;
+        font-weight: 800;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.3s;
+        box-shadow: 0 10px 25px rgba(37, 99, 235, 0.3);
+      }
+      .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 15px 30px rgba(37, 99, 235, 0.4);
+      }
+
+      /* ANIMATIONS */
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .animate-fade-in {
+        animation: fadeInUp 0.5s ease forwards;
+        opacity: 0;
+      }
+
+      /* RESPONSIVE */
+      @media (max-width: 1024px) {
+        .left-panel { display: none; }
+        .right-panel { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+
+      <div class="relative z-10">
+        <a href="index.html" class="flex items-center gap-4 mb-20 group">
+          <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/30 transition-all">
+            <span class="text-white font-display font-black text-2xl">S</span>
+          </div>
+          <span class="text-white font-display font-black text-3xl tracking-tight">Seulanga</span>
+        </a>
+
+        <div class="animate-fade-in" style="animation-delay: 0.1s">
+            <div class="inline-block bg-white/10 backdrop-blur-sm border border-white/20 text-white text-[11px] font-black uppercase tracking-[0.2em] px-4 py-2 rounded-lg mb-6">
+                Official Access
+            </div>
+            <h1 class="font-display text-5xl lg:text-6xl text-white font-black leading-[1.1] mb-8">
+                Portal Kontrol<br /><span class="text-blue-200">Multisite.</span>
+            </h1>
+            <p class="text-blue-100/70 text-lg leading-relaxed max-w-sm font-medium">
+                Masuk untuk mengelola infrastruktur web, konfigurasi multisite, dan memantau seluruh sistem sekolah.
+            </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="w-full max-w-[440px] px-4">
+        <div class="mb-12">
+            <h2 class="font-display text-4xl text-navy font-black mb-3">Login Admin</h2>
+            <p class="text-gray-400 font-medium">Gunakan kredensial admin Anda untuk mengakses sistem pusat.</p>
+        </div>
+
+        <!-- Form -->
+        <form onsubmit="handleLogin(event)" class="space-y-6">
+            <div class="input-container">
+                <input type="text" id="username" placeholder="Username / Email" class="input-field" required>
+                <div class="input-icon">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="password" id="password" placeholder="Password" class="input-field" required>
+                <div class="input-icon">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                </div>
+                <button type="button" onclick="togglePassword()" class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between py-2">
+                <label class="flex items-center gap-3 cursor-pointer group">
+                    <input type="checkbox" class="w-5 h-5 accent-blue-600 rounded-lg border-2 border-gray-200">
+                    <span class="text-sm font-bold text-gray-500 group-hover:text-navy transition-colors">Ingat Saya</span>
+                </label>
+                <a href="#" class="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors">Lupa Password?</a>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                Masuk Sekarang
+            </button>
+        </form>
+
+        <div class="mt-12 pt-8 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-gray-400 uppercase tracking-widest">
+            <span>&copy; 2026 Seulanga App</span>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-navy transition-colors">Bantuan</a>
+                <a href="#" class="hover:text-navy transition-colors">Privasi</a>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const pwd = document.getElementById('password');
+            pwd.type = pwd.type === 'password' ? 'text' : 'password';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            alert('Mencoba masuk ke Panel Konfigurasi Utama...');
+        }
+    </script>
+  </body>
+</html>

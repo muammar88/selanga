@@ -25,8 +25,8 @@ import LoginAdminView from '@/views/LoginAdminView.vue';
 import LoginView from '@/views/LoginView.vue';
 // import MemberAreaView from '@/views/MemberAreaView.vue';
 // import SurveyLapanganView from '@/views/SurveyLapanganView.vue';
-import LandingPage from '@/modules/Administrator/LandingPage/LandingPage.vue';
-import LandingPageSekolah from '@/modules/Sekolah/LandingPage/LandingPage.vue';
+import LandingPageAdminView from '@/views/LandingPageAdminView.vue';
+import LandingPageSekolahView from '@/views/LandingPageSekolahView.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 // import Kalkulator from '@/modules/Kalkulator/Kalkulator.vue';
 
@@ -40,7 +40,7 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: LandingPageSekolah,
+      component: LandingPageSekolahView,
       meta: {
         title: 'Aplikasi Sekolah',
         description:
@@ -50,7 +50,7 @@ const router = createRouter({
     {
       path: '/admin',
       name: 'admin',
-      component: LandingPage,
+      component: LandingPageAdminView,
       meta: {
         title: 'Aplikasi Administrator',
         description:
