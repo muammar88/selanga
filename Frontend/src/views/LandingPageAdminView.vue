@@ -80,11 +80,15 @@ const stats = [
 ];
 
 const schoolLogos = [
-  { name: 'SMKN 1 Karang Baru', logo: '/logos/logo-smkn1-karangbaru.png' },
-  { name: 'SMAN 1 Langsa', logo: '/logos/logo-sman1-langsa.png' },
-  { name: 'SMKN 3 Langsa', logo: '/logos/logo-smkn3-langsa.png' },
-  { name: 'SMA Budi Luhur', logo: '/logos/logo-sma-budiluhur.png' },
-  { name: 'SMAN Modal Bangsa', logo: '/logos/logo-sman-modalbangsa.png' },
+  {
+    name: 'SMKN 1 Karang Baru',
+    logo: '/logos/logo-smkn1-karangbaru.png',
+    url: 'http://google.com',
+  },
+  { name: 'SMAN 1 Langsa', logo: '/logos/logo-sman1-langsa.png', url: 'http://google.com' },
+  { name: 'SMKN 3 Langsa', logo: '/logos/logo-smkn3-langsa.png', url: 'http://google.com' },
+  { name: 'SMA Budi Luhur', logo: '/logos/logo-sma-budiluhur.png', url: 'http://google.com' },
+  { name: 'SMAN Modal Bangsa', logo: '/logos/logo-sman-modalbangsa.png', url: 'http://google.com' },
 ];
 </script>
 
@@ -384,12 +388,14 @@ const schoolLogos = [
             <div class="school-marquee-inner flex gap-6">
               <div class="relative w-full overflow-hidden">
                 <!-- Marquee Text -->
-                <marquee-text :speed="10" :loop="true" :pause-on-hover="true" class="w-full">
+                <marquee-text :duration="60" :loop="true" :pause-on-hover="true" class="w-full">
                   <div class="flex gap-4">
-                    <div
+                    <a
                       v-for="school in schoolLogos"
                       :key="school.name"
                       class="school-logo-item flex flex-row items-center gap-3 mr-8"
+                      :href="school.url"
+                      target="_blank"
                     >
                       <img
                         :src="school.logo"
@@ -401,7 +407,7 @@ const schoolLogos = [
                       >
                         {{ school.name }}
                       </span>
-                    </div>
+                    </a>
                   </div>
                 </marquee-text>
 
