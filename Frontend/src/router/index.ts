@@ -82,9 +82,97 @@ const router = createRouter({
       name: 'admin-landing-page',
       component: LandingPageAdminView,
       meta: {
-        title: 'Aplikasi Administrator',
-        description:
-          'Platform administrasi untuk mengelola data mustahik dan muzaki secara transparan dan efisien.',
+        title: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
+
+        link: [
+          {
+            rel: 'icon',
+            type: 'image/x-icon',
+            href: '/public/favicon.ico',
+          },
+          {
+            rel: 'canonical',
+            href: 'https://selanga.com',
+          },
+        ],
+
+        meta: [
+          // Basic SEO
+          {
+            name: 'description',
+            content:
+              'Selanga adalah aplikasi SaaS manajemen sekolah untuk membantu administrasi sekolah, pengelolaan siswa, guru, akademik, dan laporan secara digital.',
+          },
+          {
+            name: 'keywords',
+            content:
+              'Selanga, aplikasi sekolah, sistem informasi sekolah, manajemen sekolah, aplikasi pendidikan, software sekolah, SaaS sekolah, sistem akademik',
+          },
+          {
+            name: 'author',
+            content: 'Selanga',
+          },
+          {
+            name: 'robots',
+            content: 'index, follow',
+          },
+
+          // Mobile
+          {
+            name: 'viewport',
+            content: 'width=device-width, initial-scale=1',
+          },
+          {
+            name: 'theme-color',
+            content: '#1b45bd',
+          },
+
+          // Open Graph (Facebook / WhatsApp / LinkedIn)
+          {
+            property: 'og:title',
+            content: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
+          },
+          {
+            property: 'og:description',
+            content:
+              'Platform SaaS untuk membantu sekolah mengelola data siswa, guru, akademik, dan administrasi secara modern dan efisien.',
+          },
+          {
+            property: 'og:type',
+            content: 'website',
+          },
+          {
+            property: 'og:url',
+            content: 'https://selanga.com',
+          },
+          {
+            property: 'og:site_name',
+            content: 'Selanga',
+          },
+          {
+            property: 'og:image',
+            content: 'https://selanga.com/og-image.png',
+          },
+
+          // Twitter
+          {
+            name: 'twitter:card',
+            content: 'summary_large_image',
+          },
+          {
+            name: 'twitter:title',
+            content: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
+          },
+          {
+            name: 'twitter:description',
+            content:
+              'Aplikasi SaaS untuk manajemen sekolah modern: siswa, guru, akademik, dan administrasi dalam satu platform.',
+          },
+          {
+            name: 'twitter:image',
+            content: 'https://selanga.com/og-image.png',
+          },
+        ],
       },
     },
 
@@ -287,6 +375,68 @@ router.beforeEach(async (to, from, next) => {
    * lanjutkan navigasi
    */
   next();
+});
+
+// router.afterEach((to) => {
+//   if (to.meta.title) {
+//     document.title = to.meta.title;
+//   }
+// });
+
+router.afterEach((to) => {
+  /**
+   * ==========================================
+   * Set Title
+   * ==========================================
+   */
+  if (to.meta.title) {
+    document.title = to.meta.title as string;
+  }
+
+  /**
+   * ==========================================
+   * Remove old dynamic meta tags
+   * ==========================================
+   */
+  document.querySelectorAll('[data-vue-router-controlled]').forEach((el) => el.remove());
+
+  /**
+   * ==========================================
+   * Insert Meta Tags
+   * ==========================================
+   */
+  if (to.meta.meta) {
+    (to.meta.meta as any[]).forEach((meta) => {
+      const tag = document.createElement('meta');
+
+      Object.keys(meta).forEach((key) => {
+        tag.setAttribute(key, meta[key]);
+      });
+
+      tag.setAttribute('data-vue-router-controlled', '');
+
+      document.head.appendChild(tag);
+    });
+  }
+
+  /**
+   * ==========================================
+   * Insert Link Tags (favicon, canonical, etc)
+   * ==========================================
+   */
+  if (to.meta.link) {
+    (to.meta.link as any[]).forEach((link) => {
+      const tag = document.createElement('link');
+
+      Object.keys(link).forEach((key) => {
+        tag.setAttribute(key, link[key]);
+      });
+
+      tag.setAttribute('data-vue-router-controlled', '');
+
+      document.head.appendChild(tag);
+    });
+  }
 });
 
 export default router;
