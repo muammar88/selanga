@@ -113,6 +113,12 @@ const schoolLogos = [
             >
               Selanga
             </span>
+            <span
+              class="text-[9px] font-black uppercase tracking-[0.2em] transition-colors"
+              :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
+            >
+              Main Area
+            </span>
           </div>
         </router-link>
 
