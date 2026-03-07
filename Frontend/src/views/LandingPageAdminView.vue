@@ -1151,8 +1151,9 @@ const schoolLogos = [
         <div
           class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-[11px] font-black text-blue-200/20 uppercase tracking-[0.2em]"
         >
-          <p>© 2026 selanga App. All Rights Reserved.</p>
+          <p>© 2026 Selanga App. All Rights Reserved.</p>
           <p>Made with ❤ for Education in Indonesia</p>
+          <p>Developed by DeepEasy</p>
         </div>
       </div>
     </footer>
