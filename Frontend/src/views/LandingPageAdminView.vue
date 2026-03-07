@@ -497,22 +497,6 @@ const stats = [
         <!-- Cards Visual -->
         <div class="relative">
           <div class="grid grid-cols-2 gap-6">
-            <!-- <div
-              class="aspect-square bg-gradient-to-br from-blue-50 to-blue-100 rounded-[2.5rem] p-8 flex flex-col justify-between card-hover border border-blue-100"
-            >
-              <div
-                class="w-12 h-12 bg-white rounded-2xl shadow-md flex items-center justify-center text-blue-700 font-black text-sm"
-              >
-                SA
-              </div>
-              <div>
-                <div class="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-1">
-                  Level 1
-                </div>
-                <h4 class="font-black text-[#0f2155] text-xl">Superadmin</h4>
-                <p class="text-gray-400 text-xs font-bold mt-1">Panel Utama Pusat</p>
-              </div>
-            </div> -->
             <div
               class="aspect-square bg-[#0f2155] rounded-[2.5rem] p-8 mt-12 flex flex-col justify-between card-hover shadow-2xl shadow-blue-900/30"
             >
@@ -526,7 +510,9 @@ const stats = [
                   Level 2
                 </div>
                 <h4 class="font-black text-white text-xl">Admin Sekolah</h4>
-                <p class="text-blue-300/60 text-xs font-bold mt-1">Panel Sekolah Cabang</p>
+                <p class="text-blue-300/60 text-xs font-bold mt-1">
+                  Panel Administrator Masing-masing Sekolah
+                </p>
               </div>
             </div>
             <div
@@ -535,32 +521,18 @@ const stats = [
               <div
                 class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 font-black text-sm"
               >
-                G
+                GS
               </div>
               <div>
                 <div class="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-1">
                   Level 3
                 </div>
-                <h4 class="font-black text-[#0f2155] text-xl">Guru</h4>
-                <p class="text-gray-400 text-xs font-bold mt-1">Catat Absensi Kelas</p>
+                <h4 class="font-black text-[#0f2155] text-xl">Guru/Staff</h4>
+                <p class="text-gray-400 text-xs font-bold mt-1">
+                  Catat Absensi Guru/Staf dan Siswa
+                </p>
               </div>
             </div>
-            <!-- <div
-              class="aspect-square bg-gradient-to-br from-blue-600 to-blue-500 rounded-[2.5rem] p-8 -mt-6 flex flex-col justify-between card-hover shadow-xl shadow-blue-300"
-            >
-              <div
-                class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-white font-black text-sm"
-              >
-                S
-              </div>
-              <div>
-                <div class="text-[10px] text-blue-200 font-black uppercase tracking-widest mb-1">
-                  Level 4
-                </div>
-                <h4 class="font-black text-white text-xl">Siswa</h4>
-                <p class="text-blue-200/70 text-xs font-bold mt-1">Lihat Rekap Absensi</p>
-              </div>
-            </div> -->
           </div>
           <div
             class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%] bg-blue-50/50 rounded-full blur-3xl"
@@ -591,10 +563,9 @@ const stats = [
                 1
               </div>
               <div>
-                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Utama (Pusat)</h5>
+                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Admin Sekolah</h5>
                 <p class="text-gray-500 font-medium leading-relaxed text-sm">
-                  Dikelola Superadmin untuk infrastruktur, registrasi sekolah baru, dan audit sistem
-                  global.
+                  Admin Sekolah, Guru, dan Siswa beroperasi mandiri di panel sekolah masing-masing.
                 </p>
               </div>
             </div>
@@ -605,32 +576,14 @@ const stats = [
                 2
               </div>
               <div>
-                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Sekolah (Cabang)</h5>
+                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Guru/Staff</h5>
                 <p class="text-gray-500 font-medium leading-relaxed text-sm">
-                  Admin Sekolah, Guru, dan Siswa beroperasi mandiri di panel sekolah masing-masing.
+                  Guru dapat mencatat kehadiran diri sendiri serta melakukan absensi siswa langsung
+                  dari kelas.
                 </p>
               </div>
             </div>
           </div>
-          <!-- <router-link
-            to="/login-admin"
-            class="mt-10 inline-flex items-center gap-3 text-blue-600 font-black text-lg hover:gap-5 transition-all group"
-          >
-            Eksplorasi Panel Sekarang
-            <svg
-              class="w-6 h-6 group-hover:translate-x-1 transition-transform"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2.5"
-                d="M17 8l4 4m0 0l-4 4m4-4H3"
-              />
-            </svg>
-          </router-link> -->
         </div>
       </div>
     </section>
