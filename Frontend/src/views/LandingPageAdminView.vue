@@ -380,14 +380,18 @@ const schoolLogos = [
           <div
             v-for="school in schoolLogos"
             :key="school.name"
-            class="school-logo-item group flex flex-col items-center gap-3"
+            class="school-logo-item group flex flex-row items-center gap-3"
           >
             <img
               :src="school.logo"
               :alt="school.name"
-              class="h-16 w-auto object-contain school-logo transition-all duration-500 group-hover:filter-none"
+              class="h-10 w-auto object-contain school-logo transition-all duration-500 group-hover:filter-none"
             />
-            <span class="text-[10px] font-black text-gray-300 uppercase tracking-widest group-hover:text-gray-500 transition-colors">{{ school.name }}</span>
+            <span
+              class="text-lg font-black text-gray-300 uppercase tracking-widest group-hover:text-gray-500 transition-colors"
+            >
+              {{ school.name }}
+            </span>
           </div>
         </div>
       </div>
@@ -622,44 +626,94 @@ const schoolLogos = [
               kapasitas pengguna, hingga dukungan teknis yang sesuai.
             </p>
             <p class="text-blue-100/50 leading-relaxed mb-10 font-medium">
-              Tidak perlu khawatir soal biaya di awal. Hubungi kami dulu, ceritakan kebutuhan
-              Anda, dan kami akan menyusun penawaran yang paling tepat untuk institusi Anda.
+              Tidak perlu khawatir soal biaya di awal. Hubungi kami dulu, ceritakan kebutuhan Anda,
+              dan kami akan menyusun penawaran yang paling tepat untuk institusi Anda.
             </p>
 
             <!-- Keunggulan singkat -->
             <div class="space-y-5 mb-12">
               <div class="flex items-start gap-4">
-                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <div
+                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-5 h-5 text-blue-300"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Konsultasi Gratis</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">Tim kami dengan senang hati membantu Anda memahami platform Selanga tanpa biaya.</p>
+                  <p class="text-blue-200/50 text-sm font-medium">
+                    Tim kami dengan senang hati membantu Anda memahami platform Selanga tanpa biaya.
+                  </p>
                 </div>
               </div>
               <div class="flex items-start gap-4">
-                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <div
+                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-5 h-5 text-blue-300"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Penawaran Fleksibel</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">Paket disesuaikan dengan jumlah siswa, dan fitur yang Anda butuhkan.</p>
+                  <p class="text-blue-200/50 text-sm font-medium">
+                    Paket disesuaikan dengan jumlah siswa, dan fitur yang Anda butuhkan.
+                  </p>
                 </div>
               </div>
               <div class="flex items-start gap-4">
-                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <div
+                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-5 h-5 text-blue-300"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Pendampingan Setup</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">Kami bantu proses onboarding, migrasi data, hingga pelatihan penggunaan sistem.</p>
+                  <p class="text-blue-200/50 text-sm font-medium">
+                    Kami bantu proses onboarding, migrasi data, hingga pelatihan penggunaan sistem.
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Right: Contact Card -->
-          <div class="bg-white rounded-[3rem] p-10 lg:p-12 shadow-[0_40px_80px_-16px_rgba(0,0,0,0.4)]">
+          <div
+            class="bg-white rounded-[3rem] p-10 lg:p-12 shadow-[0_40px_80px_-16px_rgba(0,0,0,0.4)]"
+          >
             <h3 class="font-display text-2xl font-black text-[#0f2155] mb-3">Hubungi Tim Kami</h3>
             <p class="text-gray-400 text-sm font-medium mb-10">
               Isi formulir di bawah atau hubungi kami langsung melalui kanal yang tersedia.
@@ -667,7 +721,9 @@ const schoolLogos = [
 
             <form class="space-y-5">
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Nama Lengkap</label>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                  >Nama Lengkap</label
+                >
                 <input
                   type="text"
                   placeholder="Masukkan nama Anda"
@@ -675,7 +731,9 @@ const schoolLogos = [
                 />
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Nama Sekolah / Instansi</label>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                  >Nama Sekolah / Instansi</label
+                >
                 <input
                   type="text"
                   placeholder="Contoh: SMKN 1 Karang Baru"
@@ -692,7 +750,9 @@ const schoolLogos = [
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">No. WhatsApp</label>
+                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                    >No. WhatsApp</label
+                  >
                   <input
                     type="tel"
                     placeholder="08xxxxxxxxxx"
@@ -701,7 +761,9 @@ const schoolLogos = [
                 </div>
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Pesan (Opsional)</label>
+                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                  >Pesan (Opsional)</label
+                >
                 <textarea
                   rows="3"
                   placeholder="Ceritakan kebutuhan sekolah Anda..."
@@ -718,20 +780,52 @@ const schoolLogos = [
 
             <div class="mt-8 pt-8 border-t border-gray-100 grid grid-cols-2 gap-6">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <div
+                  class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-5 h-5 text-blue-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                    />
+                  </svg>
                 </div>
                 <div>
-                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">Email</div>
+                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">
+                    Email
+                  </div>
                   <div class="text-sm font-bold text-[#0f2155]">info@selanga.id</div>
                 </div>
               </div>
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                <div
+                  class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0"
+                >
+                  <svg
+                    class="w-5 h-5 text-blue-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
+                    />
+                  </svg>
                 </div>
                 <div>
-                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">WhatsApp</div>
+                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">
+                    WhatsApp
+                  </div>
                   <div class="text-sm font-bold text-[#0f2155]">0852-xxxx-xxxx</div>
                 </div>
               </div>
