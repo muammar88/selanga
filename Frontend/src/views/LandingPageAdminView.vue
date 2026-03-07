@@ -586,7 +586,7 @@ const schoolLogos = [
             Kontrol yang Terstruktur & <span class="text-blue-600">Aman</span>
           </h2>
           <p class="text-gray-500 text-lg leading-relaxed mb-10 font-medium">
-            Dari Superadmin di pusat hingga siswa di kelas — setiap pengguna memiliki ruang akses
+            Dari Administrator sekolah hingga guru di kelas — setiap pengguna memiliki ruang akses
             yang presisi berdasarkan level perannya. Tidak ada yang bisa melampaui batasnya.
           </p>
           <div class="space-y-6">
