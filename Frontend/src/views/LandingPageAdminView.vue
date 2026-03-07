@@ -497,7 +497,7 @@ const stats = [
         <!-- Cards Visual -->
         <div class="relative">
           <div class="grid grid-cols-2 gap-6">
-            <div
+            <!-- <div
               class="aspect-square bg-gradient-to-br from-blue-50 to-blue-100 rounded-[2.5rem] p-8 flex flex-col justify-between card-hover border border-blue-100"
             >
               <div
@@ -512,7 +512,7 @@ const stats = [
                 <h4 class="font-black text-[#0f2155] text-xl">Superadmin</h4>
                 <p class="text-gray-400 text-xs font-bold mt-1">Panel Utama Pusat</p>
               </div>
-            </div>
+            </div> -->
             <div
               class="aspect-square bg-[#0f2155] rounded-[2.5rem] p-8 mt-12 flex flex-col justify-between card-hover shadow-2xl shadow-blue-900/30"
             >
@@ -545,7 +545,7 @@ const stats = [
                 <p class="text-gray-400 text-xs font-bold mt-1">Catat Absensi Kelas</p>
               </div>
             </div>
-            <div
+            <!-- <div
               class="aspect-square bg-gradient-to-br from-blue-600 to-blue-500 rounded-[2.5rem] p-8 -mt-6 flex flex-col justify-between card-hover shadow-xl shadow-blue-300"
             >
               <div
@@ -560,7 +560,7 @@ const stats = [
                 <h4 class="font-black text-white text-xl">Siswa</h4>
                 <p class="text-blue-200/70 text-xs font-bold mt-1">Lihat Rekap Absensi</p>
               </div>
-            </div>
+            </div> -->
           </div>
           <div
             class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%] bg-blue-50/50 rounded-full blur-3xl"
@@ -612,7 +612,7 @@ const stats = [
               </div>
             </div>
           </div>
-          <router-link
+          <!-- <router-link
             to="/login-admin"
             class="mt-10 inline-flex items-center gap-3 text-blue-600 font-black text-lg hover:gap-5 transition-all group"
           >
@@ -630,7 +630,7 @@ const stats = [
                 d="M17 8l4 4m0 0l-4 4m4-4H3"
               />
             </svg>
-          </router-link>
+          </router-link> -->
         </div>
       </div>
     </section>
