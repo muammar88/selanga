@@ -104,12 +104,6 @@ const stats = [
             >
               Selanga
             </span>
-            <span
-              class="text-[9px] font-black uppercase tracking-[0.2em] transition-colors"
-              :class="isScrolled ? 'text-blue-500' : 'text-blue-200'"
-            >
-              Administrator
-            </span>
           </div>
         </router-link>
 
