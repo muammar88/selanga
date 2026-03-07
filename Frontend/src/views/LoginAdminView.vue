@@ -85,7 +85,7 @@ const handleLogin = () => {
     >
       <div class="w-full max-w-[400px]">
         <div class="mb-12 anim-r1">
-          <h2 class="font-display text-4xl text-[#0f2155] font-black mb-3">Login Admin</h2>
+          <h2 class="font-display text-4xl text-[#0f2155] font-black mb-3">Login Administrator</h2>
           <p class="text-gray-400 font-medium">
             Gunakan kredensial admin Anda untuk mengakses sistem pusat.
           </p>
