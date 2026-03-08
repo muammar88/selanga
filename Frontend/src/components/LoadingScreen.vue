@@ -64,12 +64,12 @@ onMounted(() => {
 
             <!-- Main Logo Shape -->
             <div class="absolute inset-0 bg-white/5 backdrop-blur-xl rounded-[2rem] border border-white/20 shadow-2xl flex items-center justify-center overflow-hidden">
-              <!-- Shimmer Effect -->
-              <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent -translate-x-full animate-shimmer"></div>
-
-              <span class="text-white font-display font-black text-5xl drop-shadow-2xl">
-                {{ (appName || 'S').charAt(0) }}
-              </span>
+              <!-- Logo Image -->
+              <img
+                src="/logo.png"
+                alt="Logo"
+                class="w-20 h-20 object-contain relative z-10 drop-shadow-2xl animate-logo-pop"
+              >
             </div>
 
             <!-- Orbiting Dot -->
@@ -207,6 +207,13 @@ onMounted(() => {
 .loading-orbit {
   animation: orbit 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+@keyframes logo-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  50% { transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-logo-pop { animation: logo-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
 @keyframes text-reveal {
   from { opacity: 0; transform: translateY(20px) scale(0.9); filter: blur(10px); }
