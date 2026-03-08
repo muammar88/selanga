@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LoadingScreen from '@/components/LoadingScreen.vue'
 import { ref } from 'vue'
 
 const role = ref('siswa')
@@ -21,6 +22,7 @@ const handleLogin = () => {
 
 <template>
   <div class="login-wrapper bg-white min-h-screen flex text-gray-800 font-body overflow-hidden">
+    <LoadingScreen appName="SMKN 1 Karang Baru" subLabel="Portal Login" :minDuration="800" />
     <!-- LEFT PANEL -->
     <div class="left-panel hidden lg:flex w-[55%] bg-gradient-to-br from-[#0f2155] via-[#1d4ed8] to-[#2563eb] relative flex-col justify-between p-12 overflow-hidden">
       <div class="orb-1 absolute w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.3),transparent_70%)] -top-[150px] -right-[100px] pointer-events-none"></div>

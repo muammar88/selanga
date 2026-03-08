@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import superadminDashboard from '@/assets/images/modules/administrator/superadmin_dashboard.png';
-
-import { onMounted, onUnmounted, ref } from 'vue';
+import LoadingScreen from '@/components/LoadingScreen.vue';
+import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
 const activeFaq = ref<number | null>(null);
-const statsVisible = ref(false);
 
 const handleScroll = () => {
   isScrolled.value = window.scrollY > 50;
-  if (window.scrollY > 200) statsVisible.value = true;
 };
 
 const toggleMenu = () => {
@@ -21,8 +20,38 @@ const toggleFaq = (i: number) => {
   activeFaq.value = activeFaq.value === i ? null : i;
 };
 
+// Scroll reveal for all sections
+useScrollReveal();
+
+// Stats counter animation via IntersectionObserver
+const statsRow = ref<HTMLElement | null>(null);
+let statsAnimated = false;
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll);
+
+  // Observe stats row for counter animation
+  nextTick(() => {
+    if (statsRow.value) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && !statsAnimated) {
+              statsAnimated = true;
+              const counters = statsRow.value?.querySelectorAll('[data-counter]');
+              counters?.forEach((el) => {
+                const target = (el as HTMLElement).dataset.counter || '';
+                animateCounter(el as HTMLElement, target, 2000);
+              });
+              observer.disconnect();
+            }
+          });
+        },
+        { threshold: 0.3 }
+      );
+      observer.observe(statsRow.value);
+    }
+  });
 });
 
 onUnmounted(() => {
@@ -94,6 +123,8 @@ const schoolLogos = [
 
 <template>
   <div class="bg-white text-gray-800 font-body transition-all duration-500 overflow-x-hidden">
+    <!-- LOADING SCREEN -->
+    <LoadingScreen appName="Selanga" subLabel="Administrator Panel" />
     <!-- NAVBAR -->
     <nav
       id="navbar"
@@ -301,9 +332,9 @@ const schoolLogos = [
             </div>
 
             <!-- Stats Row -->
-            <div class="grid grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15 fade-up-4">
+            <div ref="statsRow" class="grid grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15 fade-up-4">
               <div v-for="s in stats" :key="s.label">
-                <div class="font-display text-2xl text-white font-black">{{ s.value }}</div>
+                <div class="font-display text-2xl text-white font-black" :data-counter="s.value">0</div>
                 <div class="text-blue-300/80 text-xs mt-1 font-bold leading-tight">
                   {{ s.label }}
                 </div>
@@ -378,7 +409,7 @@ const schoolLogos = [
     </section>
 
     <!-- LOGO STRIP / TRUSTED BY -->
-    <section class="py-16 px-6 lg:px-16 bg-white border-b border-gray-100">
+    <section class="py-16 px-6 lg:px-16 bg-white border-b border-gray-100" data-reveal>
       <div class="max-w-7xl mx-auto text-center">
         <p class="text-gray-400 text-xs font-black uppercase tracking-[0.3em] mb-12">
           Dipercaya oleh banyak lembaga pendidikan
@@ -427,7 +458,7 @@ const schoolLogos = [
     </section>
 
     <!-- FITUR / KEUNGGULAN -->
-    <section id="fitur" class="py-28 px-6 lg:px-16 bg-blue-50/40">
+    <section id="fitur" class="py-28 px-6 lg:px-16 bg-blue-50/40" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-20">
           <div
@@ -534,7 +565,7 @@ const schoolLogos = [
     </section>
 
     <!-- HIERARKI AKSES -->
-    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden">
+    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-24 items-center">
         <!-- Cards Visual -->
         <div class="relative">
@@ -631,7 +662,7 @@ const schoolLogos = [
     </section>
 
     <!-- HUBUNGI KAMI -->
-    <section id="hubungi" class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden">
+    <section id="hubungi" class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden" data-reveal>
       <div
         class="absolute -top-40 -right-40 w-[600px] h-[600px] bg-blue-600/20 rounded-full blur-[100px]"
       ></div>
@@ -865,7 +896,7 @@ const schoolLogos = [
     </section>
 
     <!-- TENTANG -->
-    <section id="tentang" class="py-28 px-6 lg:px-16 bg-white overflow-hidden">
+    <section id="tentang" class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="grid lg:grid-cols-2 gap-24 items-center">
           <div>
@@ -938,7 +969,7 @@ const schoolLogos = [
     </section>
 
     <!-- FAQ -->
-    <section id="faq" class="py-28 px-6 lg:px-16 bg-gray-50">
+    <section id="faq" class="py-28 px-6 lg:px-16 bg-gray-50" data-reveal>
       <div class="max-w-4xl mx-auto">
         <div class="text-center mb-16">
           <div
@@ -996,7 +1027,7 @@ const schoolLogos = [
     </section>
 
     <!-- CTA SECTION -->
-    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden">
+    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-5xl mx-auto">
         <div
           class="hero-bg rounded-[3rem] p-16 text-center relative overflow-hidden shadow-2xl shadow-blue-200"
@@ -1295,18 +1326,14 @@ const schoolLogos = [
   filter: grayscale(0%);
   opacity: 1;
 }
-
-.wave-svg {
-  width: 200%; /* Buat path lebih panjang agar bisa digeser */
-  animation: waveMove 8s linear infinite;
+/* Scroll reveal animations */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-@keyframes waveMove {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+[data-reveal].revealed {
+  opacity: 1;
+  transform: translateY(0);
 }
 </style>
