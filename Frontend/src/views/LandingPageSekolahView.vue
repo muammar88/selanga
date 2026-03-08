@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import LoadingScreen from '@/components/LoadingScreen.vue'
+import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal'
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 
 const isScrolled = ref(false)
 const isMobileMenuOpen = ref(false)
@@ -12,8 +14,34 @@ const toggleMenu = () => {
   isMobileMenuOpen.value = !isMobileMenuOpen.value
 }
 
+useScrollReveal()
+
+const statsRow = ref<HTMLElement | null>(null)
+let statsAnimated = false
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  nextTick(() => {
+    if (statsRow.value) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && !statsAnimated) {
+              statsAnimated = true
+              const counters = statsRow.value?.querySelectorAll('[data-counter]')
+              counters?.forEach((el) => {
+                const target = (el as HTMLElement).dataset.counter || ''
+                animateCounter(el as HTMLElement, target, 2000)
+              })
+              observer.disconnect()
+            }
+          })
+        },
+        { threshold: 0.3 }
+      )
+      observer.observe(statsRow.value)
+    }
+  })
 })
 
 onUnmounted(() => {
@@ -62,6 +90,7 @@ const testimonials = [
 
 <template>
   <div class="bg-white text-gray-800 font-body transition-all duration-500 overflow-x-hidden">
+    <LoadingScreen appName="SMKN 1 Karang Baru" subLabel="Portal Sekolah" />
     <!-- NAVBAR -->
     <nav
       id="navbar"
@@ -182,17 +211,17 @@ const testimonials = [
               </a>
             </div>
             <!-- Stats -->
-            <div class="grid grid-cols-3 gap-6 mt-14 pt-10 border-t border-white/20 fade-up-4">
+            <div ref="statsRow" class="grid grid-cols-3 gap-6 mt-14 pt-10 border-t border-white/20 fade-up-4">
               <div>
-                <div class="font-display text-3xl text-white font-black">95%</div>
+                <div class="font-display text-3xl text-white font-black" data-counter="95%">0</div>
                 <div class="text-blue-200 text-sm mt-1 font-bold">Lulusan</div>
               </div>
               <div>
-                <div class="font-display text-3xl text-white font-black">80+</div>
+                <div class="font-display text-3xl text-white font-black" data-counter="80+">0</div>
                 <div class="text-blue-200 text-sm mt-1 font-bold">Pendidik</div>
               </div>
               <div>
-                <div class="font-display text-3xl text-white font-black">20th</div>
+                <div class="font-display text-3xl text-white font-black" data-counter="20th">0</div>
                 <div class="text-blue-200 text-sm mt-1 font-bold">Berkarya</div>
               </div>
             </div>
@@ -229,7 +258,7 @@ const testimonials = [
     </section>
 
     <!-- TENTANG KAMI -->
-    <section id="tentang" class="py-24 px-6 lg:px-16 bg-white overflow-hidden">
+    <section id="tentang" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="grid lg:grid-cols-2 gap-16 items-center">
           <div>
@@ -283,7 +312,7 @@ const testimonials = [
     </section>
 
     <!-- JURUSAN -->
-    <section id="jurusan" class="py-24 px-6 lg:px-16 bg-gray-50">
+    <section id="jurusan" class="py-24 px-6 lg:px-16 bg-gray-50" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider">
@@ -342,7 +371,7 @@ const testimonials = [
     </section>
 
     <!-- TIM PENGAJAR -->
-    <section id="guru" class="py-24 px-6 lg:px-16 bg-white overflow-hidden">
+    <section id="guru" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider">
@@ -379,7 +408,7 @@ const testimonials = [
     </section>
 
     <!-- FASILITAS -->
-    <section id="fasilitas" class="py-24 px-6 lg:px-16 bg-gray-50">
+    <section id="fasilitas" class="py-24 px-6 lg:px-16 bg-gray-50" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider">
@@ -411,7 +440,7 @@ const testimonials = [
     </section>
 
     <!-- TESTIMONI -->
-    <section id="testimoni" class="py-24 px-6 lg:px-16 bg-white overflow-hidden">
+    <section id="testimoni" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider">
@@ -456,7 +485,7 @@ const testimonials = [
     </section>
 
     <!-- HUBUNGI KAMI -->
-    <section id="kontak" class="py-24 px-6 lg:px-16 bg-gray-50 section-divider">
+    <section id="kontak" class="py-24 px-6 lg:px-16 bg-gray-50 section-divider" data-reveal>
       <div class="max-w-7xl mx-auto">
         <div class="grid lg:grid-cols-2 gap-16 items-start">
           <!-- Info -->
@@ -663,5 +692,16 @@ const testimonials = [
 
 .animate-bounce-slow {
   animation: bounce-slow 4s infinite ease-in-out;
+}
+
+/* Scroll reveal animations */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-reveal].revealed {
+  opacity: 1;
+  transform: translateY(0);
 }
 </style>
