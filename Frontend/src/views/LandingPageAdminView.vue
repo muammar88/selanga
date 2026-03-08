@@ -549,7 +549,7 @@ const schoolLogos = [
               </div>
               <div>
                 <div class="text-[10px] text-blue-300/60 font-black uppercase tracking-widest mb-1">
-                  Level 2
+                  Level 1
                 </div>
                 <h4 class="font-black text-white text-xl">Admin Sekolah</h4>
                 <p class="text-blue-300/60 text-xs font-bold mt-1">
@@ -567,7 +567,7 @@ const schoolLogos = [
               </div>
               <div>
                 <div class="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-1">
-                  Level 3
+                  Level 2
                 </div>
                 <h4 class="font-black text-[#0f2155] text-xl">Guru/Staff</h4>
                 <p class="text-gray-400 text-xs font-bold mt-1">
@@ -965,24 +965,26 @@ const schoolLogos = [
                 class="font-black text-lg text-[#0f2155] group-hover:text-blue-600 transition-colors"
                 >{{ faq.q }}</span
               >
-              <div
-                class="w-8 h-8 rounded-xl bg-blue-50 group-hover:bg-blue-600 flex items-center justify-center flex-shrink-0 transition-all"
-                :class="activeFaq === i ? 'bg-blue-600 rotate-45' : ''"
-              >
-                <svg
-                  class="w-5 h-5 transition-colors"
-                  :class="activeFaq === i ? 'text-white' : 'text-blue-600'"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+              <div class="group cursor-pointer">
+                <div
+                  class="w-8 h-8 rounded-xl bg-blue-50 group-hover:bg-blue-600 flex items-center justify-center flex-shrink-0 transition-all"
+                  :class="activeFaq === i ? 'bg-blue-600 rotate-45' : ''"
                 >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                  />
-                </svg>
+                  <svg
+                    class="w-5 h-5 transition-colors"
+                    :class="activeFaq === i ? 'text-white' : 'text-blue-600 group-hover:text-white'"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2.5"
+                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                    />
+                  </svg>
+                </div>
               </div>
             </button>
             <div v-if="activeFaq === i" class="px-8 pb-8">
