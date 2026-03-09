@@ -11,7 +11,7 @@ const togglePassword = () => {
 };
 
 const handleLogin = () => {
-  alert('Mencoba masuk ke Panel Konfigurasi Utama...');
+  // alert('Mencoba masuk ke Panel Konfigurasi Utama...');
 };
 </script>
 

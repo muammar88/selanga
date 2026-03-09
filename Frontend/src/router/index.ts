@@ -30,19 +30,16 @@ import axios from 'axios';
  */
 
 /* Administrator */
-import LoginAdminView from '@/views/LoginAdminView.vue';
-// import LandingPageAdminView from '@/modules/Administrator/LandingPageAdminView/LandingPageAdminView.vue';
-import LandingPageAdminView from '@/views/LandingPageAdminView.vue';
-import AdministratorPageView from '@/views/AdministratorView.vue';
+import LoginAdminView from '@/views/administrator/LoginAdminView.vue';
+import LandingPageAdminView from '@/views/administrator/LandingPageAdminView.vue';
+import AdministratorPageView from '@/views/administrator/AdministratorView.vue';
 
 /* Sekolah */
-import LandingPageSekolahView from '@/views/LandingPageSekolahView.vue';
-import LoginSekolahView from '@/views/LoginSekolahView.vue';
-import DashboardSekolahView from '@/views/DashboardSekolahView.vue';
-
-/* Absensi */
-import LoginAbsensiSekolahView from '@/views/LoginAbsensiSekolahView.vue';
-import AbsensiSekolahView from '@/views/AbsensiSekolahView.vue';
+import LandingPageSekolahView from '@/views/sekolah/LandingPageSekolahView.vue';
+import LoginSekolahView from '@/views/sekolah/LoginSekolahView.vue';
+import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
+import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiSekolahView.vue';
+import AbsensiSekolahView from '@/views/sekolah/AbsensiSekolahView.vue';
 
 /**
  * =========================================================
