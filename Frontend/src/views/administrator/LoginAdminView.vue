@@ -1,16 +1,66 @@
 <script setup lang="ts">
-import LoadingScreen from '@/components/LoadingScreen.vue';
 import { ref } from 'vue';
+import axios from 'axios';
+import LoadingScreen from '@/components/LoadingScreen.vue';
+import { useNotification } from '@/composables/useNotification';
+import { API_URL } from '@/config/config';
 
-const username = ref('');
-const password = ref('');
+// Composable: notification
+const { showNotification, notificationType, notificationMessage, displayNotification } =
+  useNotification();
+
+const form = ref<{ username: string; password: string }>({ username: '', password: '' });
+const errors = ref<Record<string, string>>({});
 const isPasswordVisible = ref(false);
 
 const togglePassword = () => {
   isPasswordVisible.value = !isPasswordVisible.value;
 };
 
-const handleLogin = () => {
+// Validasi
+const validateForm = () => {
+  let isValid = true;
+  errors.value = {};
+
+  if (!form.value.username) {
+    errors.value.username = 'Username tidak boleh kosong.';
+    isValid = false;
+  }
+
+  if (!form.value.password) {
+    errors.value.password = 'Password tidak boleh kosong.';
+    isValid = false;
+  }
+
+  return isValid;
+};
+
+const handleLogin = async () => {
+  if (!validateForm()) return;
+
+  const baseUrl = API_URL;
+
+  try {
+    const response = await axios.post(baseUrl + '/auth/login', {
+      username: form.value.username,
+      password: form.value.password,
+    });
+
+    if (response.status === 201) {
+      localStorage.setItem('admin_access_token', response.data.access_token);
+      localStorage.setItem('admin_refresh_token', response.data.refresh_token);
+      displayNotification(response.data.message, 'success');
+      setTimeout(() => {
+        window.location.href = '/administrator-area';
+      }, 1200);
+    } else {
+      displayNotification(error.response.data.message, 'error');
+    }
+  } catch (error) {
+    displayNotification('Gagal mengambil data bank', 'error');
+  } finally {
+    // isTableLoading.value = false;
+  }
   // alert('Mencoba masuk ke Panel Konfigurasi Utama...');
 };
 </script>
@@ -94,33 +144,100 @@ const handleLogin = () => {
 
         <!-- Form -->
         <form @submit.prevent="handleLogin" class="space-y-6">
-          <div class="input-container relative anim-r2">
-            <input
-              type="text"
-              v-model="username"
-              placeholder="Username / Email"
-              class="input-field w-full"
-              required
-            />
-            <div class="input-icon">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-            </div>
-          </div>
-
           <div class="input-container relative anim-r3">
+            <div class="relative">
+              <input
+                type="text"
+                v-model="form.username"
+                placeholder="Username"
+                class="input-field w-full"
+              />
+              <div class="input-icon">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            <transition name="fade">
+              <p v-if="errors.username" class="text-red-500 text-sm mt-1">{{ errors.username }}</p>
+            </transition>
+          </div>
+          <div class="input-container anim-r3">
+            <!-- wrapper input -->
+            <div class="relative">
+              <input
+                :type="isPasswordVisible ? 'text' : 'password'"
+                v-model="form.password"
+                placeholder="Password"
+                class="input-field w-full"
+              />
+
+              <div class="input-icon">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+              </div>
+
+              <button
+                type="button"
+                @click="togglePassword"
+                class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors"
+              >
+                <svg
+                  v-if="!isPasswordVisible"
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.888 9.888L5.122 5.122m7.878 7.878l4.757 4.757M21 21l-4.243-4.243m4.243-4.757A9.95 9.95 0 0012 5c-4.478 0-8.268 2.943-9.542 7 1.274 4.057-5.064 7-9.542 7 .53 0 1.054-.05 1.562-.143"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <!-- error -->
+            <transition name="fade">
+              <p v-if="errors.password" class="text-red-500 text-sm mt-1">
+                {{ errors.password }}
+              </p>
+            </transition>
+          </div>
+          <!-- <div class="input-container relative anim-r3">
             <input
               :type="isPasswordVisible ? 'text' : 'password'"
-              v-model="password"
+              v-model="form.password"
               placeholder="Password"
               class="input-field w-full"
-              required
             />
             <div class="input-icon">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,7 +283,10 @@ const handleLogin = () => {
                 />
               </svg>
             </button>
-          </div>
+            <transition name="fade">
+              <p v-if="errors.password" class="text-red-500 text-sm mt-0">{{ errors.password }}</p>
+            </transition>
+          </div> -->
 
           <div class="flex items-center justify-between py-2 anim-r4">
             <label class="flex items-center gap-3 cursor-pointer group">
@@ -206,6 +326,13 @@ const handleLogin = () => {
       </div>
     </div>
   </div>
+  <!-- Notification -->
+  <Notification
+    :showNotification="showNotification"
+    :notificationType="notificationType"
+    :notificationMessage="notificationMessage"
+    @close="showNotification = false"
+  />
 </template>
 
 <style scoped>
@@ -255,6 +382,23 @@ const handleLogin = () => {
 
 .input-field:focus ~ .input-icon {
   color: #2563eb;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: all 0.25s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.fade-enter-to,
+.fade-leave-from {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @keyframes fadeSlideUp {
