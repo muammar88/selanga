@@ -5,6 +5,12 @@ import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
+interface JwtPayload {
+  id: number;
+  username: string;
+  fullname: string;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -33,5 +39,36 @@ export class AuthService {
     }
 
     throw new UnauthorizedException();
+  }
+
+  async refreshToken(token: string) {
+    try {
+      const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
+        token,
+        {
+          secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+        },
+      );
+
+      const payload = {
+        id: payloadVerify.id,
+        username: payloadVerify.username,
+        fullname: payloadVerify.fullname,
+      };
+
+      return {
+        access_token: await this.jwtService.signAsync(payload, {
+          expiresIn: Number(
+            this.configService.get<string>('JWT_EXPIRES') ?? 60,
+          ),
+        }),
+        refresh_token: await this.jwtService.signAsync(payload, {
+          secret: this.configService.get('JWT_REFRESH_SECRET'),
+          expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
+        }),
+      };
+    } catch (error) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
   }
 }

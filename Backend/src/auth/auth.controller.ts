@@ -10,4 +10,9 @@ export class AuthController {
   async login(@Body() dto: AuthDto) {
     return this.authService.login(dto);
   }
+
+  @Post('refresh')
+  async refresh(@Body('refresh_token') refreshToken: string) {
+    return this.authService.refreshToken(refreshToken);
+  }
 }

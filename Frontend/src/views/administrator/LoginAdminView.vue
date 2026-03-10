@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import axios from 'axios';
+import Notification from '@/components/Modal/Notification.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
@@ -46,18 +47,26 @@ const handleLogin = async () => {
       password: form.value.password,
     });
 
+    console.log('-----');
+    console.log(response);
+    console.log('-----');
+
     if (response.status === 201) {
-      localStorage.setItem('admin_access_token', response.data.access_token);
-      localStorage.setItem('admin_refresh_token', response.data.refresh_token);
-      displayNotification(response.data.message, 'success');
+      localStorage.setItem('token-administrator', response.data.access_token);
+      localStorage.setItem('token-administrator-refresh', response.data.refresh_token);
+      displayNotification('Proses login berhasil dilakukan.', 'success');
       setTimeout(() => {
-        window.location.href = '/administrator-area';
+        window.location.href = '/administrator';
       }, 1200);
     } else {
       displayNotification(error.response.data.message, 'error');
     }
   } catch (error) {
-    displayNotification('Gagal mengambil data bank', 'error');
+    console.log('-----111');
+    console.log(error);
+    console.log('-----111');
+
+    displayNotification('Proses login gagal dilakukan.', 'error');
   } finally {
     // isTableLoading.value = false;
   }

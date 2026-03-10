@@ -12,9 +12,12 @@ const api = axios.create({
   },
 });
 
+// localStorage.setItem('token-administrator', response.data.access_token);
+//       localStorage.setItem('token-administrator-refresh', response.data.refresh_token);
+
 // Fungsi untuk mengambil token dari localStorage
-const getAccessToken = () => localStorage.getItem('administrator_access_token');
-const getRefreshToken = () => localStorage.getItem('administrator_refresh_token');
+const getAccessToken = () => localStorage.getItem('token-administrator');
+const getRefreshToken = () => localStorage.getItem('token-administrator-refresh');
 
 // Tambahkan interceptor untuk menyisipkan token di setiap request
 api.interceptors.request.use(
@@ -61,12 +64,14 @@ api.interceptors.response.use(
         const refreshToken = getRefreshToken();
         if (!refreshToken) throw new Error('No refresh token available');
 
-        const response = await axios.post(`${API_BASE_URL}/auth/administrator/refresh`, {
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
           refresh_token: refreshToken,
         });
 
         const newAccessToken = response.data.access_token;
-        localStorage.setItem('administrator_access_token', newAccessToken);
+        const newRefreshToken = response.data.access_token;
+        localStorage.setItem('token-administrator', newAccessToken);
+        localStorage.setItem('token-administrator-refresh', newRefreshToken);
 
         // Jalankan semua request yang tertunda
         failedRequestsQueue.forEach((cb) => cb(newAccessToken));
@@ -76,9 +81,9 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         console.error('Refresh token gagal, harap login ulang');
-        localStorage.removeItem('administrator_access_token');
-        localStorage.removeItem('administrator_refresh_token');
-        window.location.href = '/login-admin';
+        localStorage.removeItem('token-administrator');
+        localStorage.removeItem('token-administrator-refresh');
+        window.location.href = '/login';
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
