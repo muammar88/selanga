@@ -20,8 +20,8 @@
  * =========================================================
  */
 
-import { createRouter, createWebHistory } from 'vue-router';
 import axios from 'axios';
+import { createRouter, createWebHistory } from 'vue-router';
 
 /**
  * =========================================================
@@ -30,16 +30,16 @@ import axios from 'axios';
  */
 
 /* Administrator */
-import LoginAdminView from '@/views/administrator/LoginAdminView.vue';
-import LandingPageAdminView from '@/views/administrator/LandingPageAdminView.vue';
 import AdministratorPageView from '@/views/administrator/AdministratorView.vue';
+import LandingPageAdminView from '@/views/administrator/LandingPageAdminView.vue';
+import LoginAdminView from '@/views/administrator/LoginAdminView.vue';
 
 /* Sekolah */
-import LandingPageSekolahView from '@/views/sekolah/LandingPageSekolahView.vue';
-import LoginSekolahView from '@/views/sekolah/LoginSekolahView.vue';
-import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
-import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiSekolahView.vue';
 import AbsensiSekolahView from '@/views/sekolah/AbsensiSekolahView.vue';
+import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
+import LandingPageSekolahView from '@/views/sekolah/LandingPageSekolahView.vue';
+import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiSekolahView.vue';
+import LoginSekolahView from '@/views/sekolah/LoginSekolahView.vue';
 
 /**
  * =========================================================
@@ -210,11 +210,11 @@ const router = createRouter({
       path: '/administrator',
       name: 'administrator',
       component: AdministratorPageView,
-      meta: {
-        title: 'Administrator Area',
-        requiresAuth: true,
-        authType: 'administrator',
-      },
+      // meta: {
+      //   title: 'Administrator Area',
+      //   requiresAuth: true,
+      //   authType: 'administrator',
+      // },
     },
 
     /**
