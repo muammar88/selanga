@@ -27,7 +27,7 @@ CREATE TABLE "MenuAdmin" (
 );
 
 -- CreateTable
-CREATE TABLE "SubmenuAdmin" (
+CREATE TABLE "SubMenuAdmin" (
     "id" SERIAL NOT NULL,
     "menu_id" INTEGER NOT NULL,
     "name" TEXT,
@@ -37,7 +37,7 @@ CREATE TABLE "SubmenuAdmin" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "SubmenuAdmin_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "SubMenuAdmin_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -246,7 +246,7 @@ CREATE INDEX "Presensi_sekolah_id_idx" ON "Presensi"("sekolah_id");
 CREATE UNIQUE INDEX "Presensi_staff_sekolah_id_presensi_date_key" ON "Presensi"("staff_sekolah_id", "presensi_date");
 
 -- AddForeignKey
-ALTER TABLE "SubmenuAdmin" ADD CONSTRAINT "SubmenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Submenu" ADD CONSTRAINT "Submenu_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "Menu"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

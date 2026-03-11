@@ -25,10 +25,10 @@ model MenuAdmin {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  submenusAdmin  SubmenuAdmin[]
+  subMenusAdmin  SubMenuAdmin[]
 }
 
-model SubmenuAdmin { 
+model SubMenuAdmin { 
   id    Int     @id @default(autoincrement()) 
   menu_id Int 
   name  String?
