@@ -7,7 +7,7 @@ const navigation = [
     name: 'Dashboard',
     icon: 'table-cells-large',
     path: 'dashboard',
-    submenus: []
+    submenus: [],
   },
   {
     id: 2,
@@ -23,8 +23,8 @@ const navigation = [
         tabs: [
           { id: 100, name: 'Semua', path: 'semua' },
           { id: 101, name: 'Aktif', path: 'aktif' },
-          { id: 102, name: 'Nonaktif', path: 'nonaktif' }
-        ]
+          { id: 102, name: 'Nonaktif', path: 'nonaktif' },
+        ],
       },
       {
         id: 11,
@@ -34,8 +34,8 @@ const navigation = [
         tabs: [
           { id: 110, name: 'Semua', path: 'semua' },
           { id: 111, name: 'PNS', path: 'pns' },
-          { id: 112, name: 'Honorer', path: 'honorer' }
-        ]
+          { id: 112, name: 'Honorer', path: 'honorer' },
+        ],
       },
       {
         id: 12,
@@ -45,10 +45,10 @@ const navigation = [
         tabs: [
           { id: 120, name: 'Semua', path: 'semua' },
           { id: 121, name: 'Aktif', path: 'aktif' },
-          { id: 122, name: 'Alumni', path: 'alumni' }
-        ]
-      }
-    ]
+          { id: 122, name: 'Alumni', path: 'alumni' },
+        ],
+      },
+    ],
   },
   {
     id: 3,
@@ -64,8 +64,8 @@ const navigation = [
         tabs: [
           { id: 200, name: 'Hari Ini', path: 'hari_ini' },
           { id: 201, name: 'Mingguan', path: 'mingguan' },
-          { id: 202, name: 'Bulanan', path: 'bulanan' }
-        ]
+          { id: 202, name: 'Bulanan', path: 'bulanan' },
+        ],
       },
       {
         id: 21,
@@ -75,10 +75,10 @@ const navigation = [
         tabs: [
           { id: 210, name: 'Hari Ini', path: 'hari_ini' },
           { id: 211, name: 'Mingguan', path: 'mingguan' },
-          { id: 212, name: 'Bulanan', path: 'bulanan' }
-        ]
-      }
-    ]
+          { id: 212, name: 'Bulanan', path: 'bulanan' },
+        ],
+      },
+    ],
   },
   {
     id: 4,
@@ -94,8 +94,8 @@ const navigation = [
         tabs: [
           { id: 300, name: 'Semua', path: 'semua' },
           { id: 301, name: 'Aktif', path: 'aktif' },
-          { id: 302, name: 'Arsip', path: 'arsip' }
-        ]
+          { id: 302, name: 'Arsip', path: 'arsip' },
+        ],
       },
       {
         id: 31,
@@ -105,10 +105,10 @@ const navigation = [
         tabs: [
           { id: 310, name: 'Menunggu', path: 'menunggu' },
           { id: 311, name: 'Disetujui', path: 'disetujui' },
-          { id: 312, name: 'Ditolak', path: 'ditolak' }
-        ]
-      }
-    ]
+          { id: 312, name: 'Ditolak', path: 'ditolak' },
+        ],
+      },
+    ],
   },
   {
     id: 5,
@@ -117,8 +117,8 @@ const navigation = [
     path: 'laporan',
     submenus: [
       { id: 40, name: 'Rekap Absensi', icon: 'clipboard-list', path: 'rekap_absensi' },
-      { id: 41, name: 'Statistik Sekolah', icon: 'chart-area', path: 'statistik_sekolah' }
-    ]
+      { id: 41, name: 'Statistik Sekolah', icon: 'chart-area', path: 'statistik_sekolah' },
+    ],
   },
   {
     id: 6,
@@ -128,9 +128,19 @@ const navigation = [
     submenus: [
       { id: 50, name: 'Profil', icon: 'user', path: 'profil' },
       { id: 51, name: 'Keamanan', icon: 'shield-halved', path: 'keamanan' },
-      { id: 52, name: 'Domain & Server', icon: 'globe', path: 'domain_server' }
-    ]
-  }
+      {
+        id: 52,
+        name: 'Domain & Server',
+        icon: 'globe',
+        path: 'domain_server',
+        tabs: [
+          { id: 520, name: 'Domain', path: 'domain' },
+          { id: 521, name: 'Server', path: 'server' },
+          { id: 522, name: 'Database', path: 'database' },
+        ],
+      },
+    ],
+  },
 ];
 </script>
 
