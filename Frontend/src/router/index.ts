@@ -179,7 +179,7 @@ const router = createRouter({
       name: 'login',
       component: LoginAdminView,
       meta: {
-        title: 'Login Area || Aplikasi Administrator',
+        title: 'Login Area || Aplikasi Selanga',
         link: [
           {
             rel: 'icon',
@@ -210,11 +210,22 @@ const router = createRouter({
       path: '/administrator',
       name: 'administrator',
       component: AdministratorPageView,
-      // meta: {
-      //   title: 'Administrator Area',
-      //   requiresAuth: true,
-      //   authType: 'administrator',
-      // },
+      meta: {
+        title: 'Administrator Area || Aplikasi Selanga',
+        requiresAuth: true,
+        authType: 'administrator',
+        link: [
+          {
+            rel: 'icon',
+            type: 'image/x-icon',
+            href: '/public/favicon.ico',
+          },
+          {
+            rel: 'canonical',
+            href: 'https://selanga.com',
+          },
+        ],
+      },
     },
 
     /**

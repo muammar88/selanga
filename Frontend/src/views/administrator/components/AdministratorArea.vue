@@ -16,7 +16,7 @@ defineProps<{
     <!-- Right Content -->
     <div class="flex-1 flex flex-col min-w-0 ml-[260px]">
       <HeaderArea />
-      <ContentViews />
+      <ContentViews :navigation="navigation" />
     </div>
   </div>
 </template>

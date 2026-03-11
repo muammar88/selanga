@@ -188,6 +188,7 @@ import {
   faRightFromBracket,
   faTriangleExclamation,
   faAngleDown,
+  faAngleRight,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -357,6 +358,7 @@ library.add(
   faRightFromBracket,
   faTriangleExclamation,
   faAngleDown,
+  faAngleRight,
 );
 
 // Buat App Vue

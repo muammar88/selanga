@@ -1,63 +1,29 @@
 import { defineStore } from 'pinia';
+import type { Tab } from '@/types/tab';
 
 export interface Tab {
   id: string;
   title: string;
-  icon?: string;
+  icon: string;
   component: string;
-  closable?: boolean;
-  tabs?: { id: number; name: string; path: string }[];
-  activeSubTabId?: string | number | null;
 }
 
 export const useTabStore = defineStore('tabs', {
-  state: () => ({
-    openedTabs: [
-      { id: 'dashboard', title: 'Dashboard', icon: 'table-cells-large', component: 'dashboard', closable: false }
-    ] as Tab[],
-    activeTabId: 'dashboard'
-  }),
-  
+  state: () => ({ tabs: [] as Tab[], activeTabPath: '' as string }),
   actions: {
-    setActiveTab(tabId: string) {
-      this.activeTabId = tabId;
+    addTab(value: Tab[]) {
+      this.tabs = value;
+      this.activeTabPath = value[0].path ?? '';
     },
-    
-    setSubTab(mainTabId: string, subTabId: string | number) {
-      const tab = this.openedTabs.find(t => t.id === mainTabId);
-      if (tab) {
-        tab.activeSubTabId = subTabId;
-      }
+    clearTab() {
+      this.tabs = [];
+      this.activeTabPath = '';
     },
-    
-    openTab(tab: Tab) {
-      const exists = this.openedTabs.find(t => t.id === tab.id);
-      if (!exists) {
-        this.openedTabs.push({ 
-          ...tab, 
-          closable: tab.closable ?? true,
-          activeSubTabId: tab.tabs && tab.tabs.length > 0 ? tab.tabs[0].path : null
-        });
-      }
-      this.activeTabId = tab.id;
+    setActiveTab(tabPath: string) {
+      this.activeTabPath = tabPath;
     },
-    
-    closeTab(tabId: string) {
-      const index = this.openedTabs.findIndex(t => t.id === tabId);
-      if (index === -1) return;
-      
-      const tabToClose = this.openedTabs[index];
-      if (tabToClose.closable === false) return;
-      
-      this.openedTabs.splice(index, 1);
-      
-      // If we closed the active tab, switch to another one
-      if (this.activeTabId === tabId) {
-        if (this.openedTabs.length > 0) {
-          const nextIndex = Math.min(index, this.openedTabs.length - 1);
-          this.activeTabId = this.openedTabs[nextIndex].id;
-        }
-      }
-    }
-  }
+  },
+  getters: {
+    getTab: (state) => state.tabs,
+  },
 });

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
+import type { Navigation } from '@/types/navigation';
 
 const props = defineProps<{
-  navigation: any[];
+  navigation: Navigation;
 }>();
 
 const tabStore = useTabStore();
 const expandedMenus = ref<Record<number, boolean>>({});
+const activeMenu = ref('');
+const activeSubMenu = ref('');
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -30,19 +33,31 @@ const handleMenuClick = (menu: any) => {
       expandedMenus.value[Number(key)] = false;
     });
     openTab(menu);
+    activeMenu.value = menu.name;
+    activeSubMenu.value = '';
   }
 };
 
-const openTab = (item: any) => {
-  tabStore.openTab({
-    id: item.path,
-    title: item.name,
-    icon: item.icon,
-    component: item.path,
-    tabs: item.tabs,
-    closable: item.path !== 'dashboard',
-  });
+const handleSubMenuClick = (item: any, menu: any) => {
+  openTab(item);
+  activeMenu.value = menu.name;
+  activeSubMenu.value = item.name;
 };
+
+const openTab = (item: any) => {
+  tabStore.addTab(item.tabs);
+};
+
+onMounted(async () => {
+  if (props.navigation[0].submenus.length > 0) {
+    openTab(props.navigation[0].submenus[0]);
+    activeMenu.value = props.navigation[0].name;
+    activeSubMenu.value = props.navigation[0].submenus[0].name;
+  } else {
+    openTab(props.navigation[0]);
+    activeMenu.value = props.navigation[0].name;
+  }
+});
 </script>
 
 <template>
@@ -50,10 +65,10 @@ const openTab = (item: any) => {
     class="sidebar-container bg-[#111827] w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50"
   >
     <!-- Sidebar Header -->
-    <div class="p-6 border-b border-white/5">
+    <div class="p-6 border-b bg-white border-white/5">
       <div class="flex items-center gap-3">
         <img src="/logo-blue.png" alt="Logo" class="w-8 h-8 object-contain brightness-200" />
-        <span class="text-white font-black text-lg tracking-tight">S-Panel</span>
+        <span class="text-[#111827] font-black text-lg tracking-tight">Selanga-Panel</span>
       </div>
     </div>
 
@@ -63,8 +78,8 @@ const openTab = (item: any) => {
         <!-- Main Menu Item -->
         <button
           @click="handleMenuClick(menu)"
-          class="sidebar-link w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200"
-          :class="tabStore.activeTabId === menu.path ? 'active' : 'inactive'"
+          class="sidebar-link w-full text-left flex items-center justify-between px-3 py-2.5 rounded-md transition-all duration-200"
+          :class="activeMenu === menu.name ? 'active' : 'inactive'"
         >
           <div class="flex items-center gap-3">
             <font-awesome-icon :icon="['fas', menu.icon]" class="text-sm w-5" />
@@ -77,25 +92,24 @@ const openTab = (item: any) => {
             :class="expandedMenus[menu.id] ? 'rotate-90' : ''"
           />
         </button>
-
-        <!-- Submenus (Accordion) -->
         <div
           v-if="menu.submenus && menu.submenus.length > 0"
           v-show="expandedMenus[menu.id]"
-          class="pl-9 space-y-1 overflow-hidden transition-all duration-300"
+          class="pl-8 space-y-1 overflow-hidden transition-all duration-300"
         >
           <button
             v-for="sub in menu.submenus"
             :key="sub.id"
-            @click="openTab(sub)"
-            class="w-full text-left px-3 py-2 rounded-lg text-[12px] font-semibold transition-colors"
+            @click="handleSubMenuClick(sub, menu)"
+            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-semibold transition-colors"
             :class="
-              tabStore.activeTabId === sub.path
+              activeSubMenu === sub.name
                 ? 'text-white bg-white/10'
                 : 'text-gray-500 hover:text-white hover:bg-white/5'
             "
           >
-            {{ sub.name }}
+            <font-awesome-icon icon="fa-regular fa-circle" />
+            <span class="pl-3">{{ sub.name }}</span>
           </button>
         </div>
       </div>
