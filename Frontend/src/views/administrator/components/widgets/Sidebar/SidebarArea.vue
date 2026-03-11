@@ -62,7 +62,7 @@ onMounted(async () => {
 
 <template>
   <aside
-    class="sidebar-container bg-[#111827] w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50"
+    class="sidebar-container bg-seulanga-navy w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5"
   >
     <!-- Sidebar Header -->
     <div class="p-6 border-b bg-white border-white/5">
@@ -73,7 +73,7 @@ onMounted(async () => {
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto py-6 px-4 space-y-2 no-scrollbar">
+    <nav class="flex-1 overflow-y-auto py-4 px-4 space-y-2 no-scrollbar">
       <div v-for="menu in navigation" :key="menu.id" class="space-y-1">
         <!-- Main Menu Item -->
         <button
@@ -105,7 +105,7 @@ onMounted(async () => {
             :class="
               activeSubMenu === sub.name
                 ? 'text-white bg-white/10'
-                : 'text-gray-500 hover:text-white hover:bg-white/5'
+                : 'text-blue-200/50 hover:text-white hover:bg-white/5'
             "
           >
             <font-awesome-icon icon="fa-regular fa-circle" />
@@ -119,13 +119,13 @@ onMounted(async () => {
     <div class="p-4 border-t border-white/5">
       <div class="bg-white/5 rounded-xl p-3 flex items-center gap-3">
         <div
-          class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-blue-500/20"
+          class="w-8 h-8 rounded-lg bg-seulanga-blue flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-blue-500/20"
         >
           AD
         </div>
         <div class="flex-1 min-w-0">
           <p class="text-[11px] font-bold text-white truncate">Administrator</p>
-          <p class="text-[9px] text-gray-500 truncate uppercase tracking-widest font-black">
+          <p class="text-[9px] text-blue-200/40 truncate uppercase tracking-widest font-black">
             Main Server
           </p>
         </div>
@@ -144,16 +144,16 @@ onMounted(async () => {
 }
 
 .sidebar-link.inactive {
-  color: #9ca3af;
+  color: rgba(191, 219, 254, 0.6); /* blue-soft with opacity */
 }
 .sidebar-link.inactive:hover {
   background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
 }
 .sidebar-link.active {
-  background: #3b82f6;
+  background: #2563eb; /* seulanga-blue */
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 }
 
 .rotate-90 {
