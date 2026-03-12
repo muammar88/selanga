@@ -28,7 +28,6 @@ const handleMenuClick = (menu: any) => {
   if (menu.submenus && menu.submenus.length > 0) {
     toggleMenu(menu.id);
   } else {
-    // Standalone menu (like Dashboard)
     Object.keys(expandedMenus.value).forEach((key) => {
       expandedMenus.value[Number(key)] = false;
     });
@@ -68,7 +67,7 @@ onMounted(async () => {
     <div class="p-6 border-b bg-white border-white/5">
       <div class="flex items-center gap-3">
         <img src="/logo-blue.png" alt="Logo" class="w-8 h-8 object-contain brightness-200" />
-        <span class="text-[#111827] font-black text-lg tracking-tight">Selanga-Panel</span>
+        <span class="text-seulanga-navy font-black text-lg tracking-tight">Selanga-Panel</span>
       </div>
     </div>
 
