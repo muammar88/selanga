@@ -354,7 +354,7 @@ router.beforeEach(async (to, from, next) => {
        */
       schoolState.nama = res.data.nama;
       schoolState.deskripsi = res.data.deskripsi;
-    } catch (error) {
+    } catch {
       /**
        * Jika sekolah tidak ditemukan,
        * redirect ke halaman utama
@@ -469,6 +469,11 @@ router.afterEach((to) => {
     });
   }
 
+  /**
+   * ==========================================
+   * Insert Title on Page Not Found
+   * ==========================================
+   */
   const defaultTitle = 'Selanga || Error Not Found Pages';
 
   document.title = to.meta.title ? `${to.meta.title} | ${defaultTitle}` : defaultTitle;
