@@ -12,9 +12,6 @@ const api = axios.create({
   },
 });
 
-// localStorage.setItem('token-administrator', response.data.access_token);
-//       localStorage.setItem('token-administrator-refresh', response.data.refresh_token);
-
 // Fungsi untuk mengambil token dari localStorage
 const getAccessToken = () => localStorage.getItem('token-administrator');
 const getRefreshToken = () => localStorage.getItem('token-administrator-refresh');

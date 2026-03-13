@@ -1,4 +1,6 @@
-export default async function menuSeed(prisma) {
+import { PrismaClient } from '@prisma/client';
+
+export default async function menuSeed(prisma: PrismaClient) {
   // Ambil semua tab dari TabAdmin
   const tabs = await prisma.tabAdmin.findMany({
     select: { id: true },
@@ -10,16 +12,32 @@ export default async function menuSeed(prisma) {
     data: [
       {
         name: 'Dashboard',
+        icon: 'dashboard',
         path: 'dashboard',
-        icon: 'fas fa-home',
-        tab: JSON.stringify([{ id: tabs[0].id }]),
+        tab: JSON.stringify([{ id: tabs[0].id }, { id: tabs[1].id }]),
         created_at: new Date(),
         updated_at: new Date(),
       },
       {
-        name: 'Sekolah',
+        name: 'Manajemen Sekolah',
+        icon: 'building-columns',
         path: '#',
-        icon: 'fas fa-home',
+        tab: '',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Manajemen Keuangan',
+        icon: 'money-bill-wave',
+        path: '#',
+        tab: '',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Pengaturan',
+        icon: 'cogs',
+        path: '#',
         tab: '',
         created_at: new Date(),
         updated_at: new Date(),

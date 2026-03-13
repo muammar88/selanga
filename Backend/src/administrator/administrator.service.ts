@@ -1,76 +1,64 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-// import { AuthDto } from './dto/auth.dto';
-import { UserService } from 'src/administrator/user/user.service';
-// import * as bcrypt from 'bcrypt';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-
-// interface JwtPayload {
-//   id: number;
-//   username: string;
-//   fullname: string;
-// }
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class AdministratorService {
-  constructor(
-    private userService: UserService,
-    private jwtService: JwtService,
-    private configService: ConfigService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
 
-  async index() {}
-  // async login(dto: AuthDto) {
-  //   const user = await this.userService.findOneByUsername(dto.username);
-  //   if (user && (await bcrypt.compare(dto.password, user.password))) {
-  //     const { password, created_at, updated_at, id, ...result } = user;
-  //     const payload = {
-  //       id: user.id,
-  //       username: user.username,
-  //       fullname: user.fullname,
-  //     };
+  async index() {
+    const tabs = await this.prisma.tabAdmin.findMany();
+    const tabMap = new Map(tabs.map((t) => [t.id, t]));
 
-  //     return {
-  //       ...result,
-  //       access_token: await this.jwtService.signAsync(payload),
-  //       refresh_token: await this.jwtService.signAsync(payload, {
-  //         secret: this.configService.get('JWT_REFRESH_SECRET'),
-  //         expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-  //       }),
-  //     };
-  //   }
+    const menus = await this.prisma.menuAdmin.findMany({
+      include: {
+        subMenusAdmin: true,
+      },
+    });
 
-  //   throw new UnauthorizedException();
-  // }
+    const result = menus.map((menu) => {
+      const tabs = menu.tab
+        ? JSON.parse(menu.tab)
+            .map((t) => tabMap.get(t.id))
+            .filter(Boolean)
+            .map((t) => ({
+              id: t.id,
+              name: t.name,
+              path: t.path,
+              icon: t.icon,
+            }))
+        : [];
 
-  // async refreshToken(token: string) {
-  //   try {
-  //     const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
-  //       token,
-  //       {
-  //         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-  //       },
-  //     );
+      const subMenus = menu.subMenusAdmin.map((sub) => {
+        const subTabs = sub.tab
+          ? JSON.parse(sub.tab)
+              .map((t) => tabMap.get(t.id))
+              .filter(Boolean)
+              .map((t) => ({
+                id: t.id,
+                name: t.name,
+                path: t.path,
+                icon: t.icon,
+              }))
+          : [];
 
-  //     const payload = {
-  //       id: payloadVerify.id,
-  //       username: payloadVerify.username,
-  //       fullname: payloadVerify.fullname,
-  //     };
+        return {
+          ...sub,
+          tabs: subTabs,
+        };
+      });
 
-  //     return {
-  //       access_token: await this.jwtService.signAsync(payload, {
-  //         expiresIn: Number(
-  //           this.configService.get<string>('JWT_EXPIRES') ?? 60,
-  //         ),
-  //       }),
-  //       refresh_token: await this.jwtService.signAsync(payload, {
-  //         secret: this.configService.get('JWT_REFRESH_SECRET'),
-  //         expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-  //       }),
-  //     };
-  //   } catch (error) {
-  //     throw new UnauthorizedException('Invalid refresh token');
-  //   }
-  // }
+      const { tab, subMenusAdmin, ...menuRest } = menu;
+
+      return {
+        ...menuRest,
+        tabs,
+        submenus: subMenus,
+      };
+    });
+
+    return {
+      message: result.length > 0 ? 'Data ditemukan' : 'Data tidak ditemukan',
+      data: result,
+    };
+  }
 }

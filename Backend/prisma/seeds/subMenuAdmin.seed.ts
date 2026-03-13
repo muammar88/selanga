@@ -13,18 +13,42 @@ export default async function subMenuAdminSeed(prisma: PrismaClient) {
 
   if (tabs.length === 0) return;
 
-  console.log('-----');
-  console.log(tabs);
-  console.log('-----');
-
+  // Pembayaran
   await prisma.subMenuAdmin.createMany({
     data: [
       {
         menu_id: menus[1].id,
-        name: 'Daftar Sekolah',
-        path: 'daftar_sekolah',
-        icon: 'fas fa-home',
-        tab: JSON.stringify([{ id: tabs[1].id }]),
+        name: 'Sekolah',
+        path: 'sekolah',
+        icon: 'building',
+        tab: JSON.stringify([{ id: tabs[2].id }]),
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        menu_id: menus[2].id,
+        name: 'Pembayaran',
+        path: 'pembayaran',
+        icon: 'money-bill',
+        tab: JSON.stringify([{ id: tabs[3].id }]),
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        menu_id: menus[3].id,
+        name: 'Sistem',
+        path: 'sistem',
+        icon: 'computer-desktop',
+        tab: JSON.stringify([{ id: tabs[4].id }]),
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        menu_id: menus[3].id,
+        name: 'Konfigurasi',
+        path: 'konfigurasi',
+        icon: 'wrench-screwdriver',
+        tab: JSON.stringify([{ id: tabs[5].id }]),
         created_at: new Date(),
         updated_at: new Date(),
       },

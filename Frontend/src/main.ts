@@ -191,6 +191,8 @@ import {
   faAngleRight,
   faBookOpen,
   faChartBar,
+  faDashboard,
+  faShield,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -364,6 +366,8 @@ library.add(
   faBookOpen,
   faCogs,
   faChartBar,
+  faDashboard,
+  faShield,
 );
 
 // Buat App Vue

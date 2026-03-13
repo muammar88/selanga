@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, watch, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
 
@@ -47,16 +47,57 @@ const openTab = (item: any) => {
   tabStore.addTab(item.tabs);
 };
 
-onMounted(async () => {
-  if (props.navigation[0].submenus.length > 0) {
-    openTab(props.navigation[0].submenus[0]);
-    activeMenu.value = props.navigation[0].name;
-    activeSubMenu.value = props.navigation[0].submenus[0].name;
-  } else {
-    openTab(props.navigation[0]);
-    activeMenu.value = props.navigation[0].name;
-  }
-});
+// watch(
+//   () => props.navigation,
+//   (navigate) => {
+//     console.log('------');
+//     console.log(navigate);
+//     console.log('------');
+//     if (navigate[0].submenus.length > 0) {
+//       openTab(navigate[0].submenus[0]);
+//       activeMenu.value = navigate[0].name;
+//       activeSubMenu.value = navigate[0].submenus[0].name;
+//     } else {
+//       openTab(navigate[0]);
+//       activeMenu.value = navigate[0].name;
+//     }
+//     // if (newVal) {
+//     //   dataRef.value = newVal;
+//     // }
+//   },
+//   { immediate: true },
+// );
+
+watch(
+  () => props.navigation,
+  (navigate) => {
+    if (!navigate || navigate.length === 0) return;
+
+    if (navigate[0].submenus && navigate[0].submenus.length > 0) {
+      openTab(navigate[0].submenus[0]);
+      activeMenu.value = navigate[0].name;
+      activeSubMenu.value = navigate[0].submenus[0].name;
+    } else {
+      openTab(navigate[0]);
+      activeMenu.value = navigate[0].name;
+    }
+  },
+  { immediate: true },
+);
+
+// onMounted(async () => {
+//   console.log('Side Bar');
+//   console.log(props.navigation[0]);
+//   console.log('Side Bar');
+//   if (props.navigation[0].submenus.length > 0) {
+//     openTab(props.navigation[0].submenus[0]);
+//     activeMenu.value = props.navigation[0].name;
+//     activeSubMenu.value = props.navigation[0].submenus[0].name;
+//   } else {
+//     openTab(props.navigation[0]);
+//     activeMenu.value = props.navigation[0].name;
+//   }
+// });
 </script>
 
 <template>
