@@ -50,7 +50,7 @@ const showLogoutModal = ref(false);
 </template>
 <style>
 .dot-pattern {
-  background-image: radial-gradient(circle, #bfdbfe 1.5px, transparent 1.5px);
+  background-image: radial-gradient(circle, #000000 1.5px, transparent 1.5px);
   background-size: 28px 28px;
 }
 </style>

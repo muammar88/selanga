@@ -65,7 +65,7 @@ const titleClass = computed(() => {
             <!-- Icon -->
             <div
               v-if="notificationType === 'success'"
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600"
             >
               <svg
                 class="h-7 w-7"

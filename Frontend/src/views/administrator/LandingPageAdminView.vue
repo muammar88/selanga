@@ -47,7 +47,7 @@ onMounted(() => {
             }
           });
         },
-        { threshold: 0.3 }
+        { threshold: 0.3 },
       );
       observer.observe(statsRow.value);
     }
@@ -332,9 +332,14 @@ const schoolLogos = [
             </div>
 
             <!-- Stats Row -->
-            <div ref="statsRow" class="grid grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15 fade-up-4">
+            <div
+              ref="statsRow"
+              class="grid grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15 fade-up-4"
+            >
               <div v-for="s in stats" :key="s.label">
-                <div class="font-display text-2xl text-white font-black" :data-counter="s.value">0</div>
+                <div class="font-display text-2xl text-white font-black" :data-counter="s.value">
+                  0
+                </div>
                 <div class="text-blue-300/80 text-xs mt-1 font-bold leading-tight">
                   {{ s.label }}
                 </div>
@@ -662,7 +667,11 @@ const schoolLogos = [
     </section>
 
     <!-- HUBUNGI KAMI -->
-    <section id="hubungi" class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden" data-reveal>
+    <section
+      id="hubungi"
+      class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden"
+      data-reveal
+    >
       <div
         class="absolute -top-40 -right-40 w-[600px] h-[600px] bg-blue-600/20 rounded-full blur-[100px]"
       ></div>
@@ -1330,7 +1339,9 @@ const schoolLogos = [
 [data-reveal] {
   opacity: 0;
   transform: translateY(40px);
-  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 [data-reveal].revealed {
   opacity: 1;
