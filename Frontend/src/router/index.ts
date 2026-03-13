@@ -35,11 +35,11 @@ import LandingPageAdminView from '@/views/administrator/LandingPageAdminView.vue
 import LoginAdminView from '@/views/administrator/LoginAdminView.vue';
 
 /* Sekolah */
-import AbsensiSekolahView from '@/views/sekolah/AbsensiSekolahView.vue';
+import AbsensiSekolahView from '@/views/sekolah/AbsensiView.vue';
 import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
-import LandingPageSekolahView from '@/views/sekolah/LandingPageSekolahView.vue';
-import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiSekolahView.vue';
-import LoginSekolahView from '@/views/sekolah/LoginSekolahView.vue';
+import LandingView from '@/views/sekolah/LandingView.vue';
+import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiView.vue';
+import LoginSekolahView from '@/views/sekolah/LoginView.vue';
 
 /**
  * =========================================================
@@ -236,7 +236,7 @@ const router = createRouter({
     {
       path: '/sekolah/:uuid',
       name: 'sekolah-landing-page',
-      component: LandingPageSekolahView,
+      component: LandingView,
       meta: {
         title: 'Sekolah',
       },
@@ -300,6 +300,17 @@ const router = createRouter({
         requiresAuth: true,
         authType: 'absensi',
       },
+    },
+
+    /**
+     * -----------------------------------------------------
+     * Halaman Absensi (Protected)
+     * -----------------------------------------------------
+     */
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/errors/NotFoundView.vue'),
     },
   ],
 });
@@ -457,6 +468,10 @@ router.afterEach((to) => {
       document.head.appendChild(tag);
     });
   }
+
+  const defaultTitle = 'Selanga || Error Not Found Pages';
+
+  document.title = to.meta.title ? `${to.meta.title} | ${defaultTitle}` : defaultTitle;
 });
 
 export default router;
