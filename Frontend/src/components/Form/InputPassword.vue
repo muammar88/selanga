@@ -1,49 +1,64 @@
 <template>
-  <div>
-    <label v-if="label_status == true" :for="id" class="block text-sm font-medium text-gray-700 mb-2">{{ label }}</label>
-    <input
-      :type="type"
-      :id="id"
-      v-model="model"
-      :placeholder="placeholder"
-      :class="[
-        'text-gray-700 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-900 focus:border-green-900',
-        error ? 'border-red-500' : 'border-gray-300'
-      ]"
-    />
+  <div class="w-full">
+    <label v-if="label_status" :for="id" class="block text-sm font-medium text-gray-700 mb-2">
+      {{ label }}
+    </label>
+    <div class="relative">
+      <input
+        :type="isVisible ? 'text' : 'password'"
+        :id="id"
+        v-model="model"
+        :placeholder="placeholder"
+        :class="[
+          'text-gray-700 w-full px-4 py-2 pr-10 border rounded-lg focus:ring-2 focus:ring-seulanga-primary focus:border-seulanga-primary transition-all duration-200',
+          error ? 'border-red-500 shadow-sm' : 'border-gray-300 shadow-sm',
+        ]"
+      />
+      <button
+        type="button"
+        @click="isVisible = !isVisible"
+        class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-seulanga-primary focus:outline-none transition-colors"
+        tabindex="-1"
+      >
+        <font-awesome-icon :icon="isVisible ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" />
+      </button>
+    </div>
     <p v-if="error" class="text-red-500 text-sm mt-1">{{ error }}</p>
     <p v-if="note" class="text-xs text-gray-600 mt-2">{{ note }}</p>
   </div>
 </template>
 
-<script setup>
-const model = defineModel() // jika Vue <3.4 belum mendukung ini, gunakan props & emits
+<script setup lang="ts">
+import { ref } from 'vue';
+
+const model = defineModel<string | number>();
 
 defineProps({
   id: {
     type: String,
-    default: 'password'
+    default: 'password',
   },
   label: {
     type: String,
-    default: 'Password'
+    default: 'Password',
   },
   placeholder: {
     type: String,
-    default: 'Password'
-  },
-  type: {
-    type: String,
-    default: 'password'
+    default: 'Password',
   },
   error: {
     type: String,
-    default: ''
+    default: '',
   },
   note: {
     type: String,
-    default: 'Password hanya terdiri dari alpha numeric.'
+    default: 'Password hanya terdiri dari alpha numeric.',
   },
-  label_status : { type : Boolean, default : true }
-})
+  label_status: {
+    type: Boolean,
+    default: true,
+  },
+});
+
+const isVisible = ref(false);
 </script>

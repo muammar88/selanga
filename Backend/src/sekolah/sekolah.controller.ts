@@ -1,0 +1,101 @@
+import {
+  Body,
+  ClassSerializerInterceptor,
+  Controller,
+  Delete,
+  FileTypeValidator,
+  Get,
+  HttpCode,
+  HttpStatus,
+  MaxFileSizeValidator,
+  Param,
+  ParseFilePipe,
+  Post,
+  Put,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ImageProcessorInterceptor } from 'src/common/interceptors/image-processor.interceptor';
+import { memoryStorage } from 'multer';
+import { CreateSekolahDto } from './dto/create-sekolah.dto';
+import { UpdateSekolahDto } from './dto/update-sekolah.dto';
+import { Sekolah } from './entities/sekolah.entity';
+import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
+import { SekolahService } from './sekolah.service';
+
+@Controller('sekolah')
+@UseInterceptors(ClassSerializerInterceptor)
+export class SekolahController {
+  constructor(private readonly sekolahService: SekolahService) {}
+
+  @Get()
+  async findAll(
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ): Promise<{ data: Sekolah[]; total: number }> {
+    return this.sekolahService.findAll(
+      search,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 10,
+    );
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id', FindSekolahPipe) sekolah: Sekolah,
+  ): Promise<Sekolah | null> {
+    return sekolah;
+  }
+
+  @Post()
+  @UseInterceptors(
+    FileInterceptor('logo', { storage: memoryStorage() }),
+    ImageProcessorInterceptor,
+  )
+  async create(
+    @Body() createSekolahDto: CreateSekolahDto,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: 2 * 1024 * 1024 }), // 2 MB
+          new FileTypeValidator({ fileType: '.(jpg|jpeg|png|webp)' }),
+        ],
+        fileIsRequired: false,
+      }),
+    )
+    file: Express.Multer.File,
+  ): Promise<Sekolah> {
+    return this.sekolahService.create(createSekolahDto, file);
+  }
+
+  @Put(':id')
+  @UseInterceptors(
+    FileInterceptor('logo', { storage: memoryStorage() }),
+    ImageProcessorInterceptor,
+  )
+  async update(
+    @Param('id', FindSekolahPipe) sekolah: Sekolah,
+    @Body() updateSekolahDto: UpdateSekolahDto,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: 2 * 1024 * 1024 }), // 2 MB
+          new FileTypeValidator({ fileType: '.(jpg|jpeg|png|webp)' }),
+        ],
+        fileIsRequired: false,
+      }),
+    )
+    file: Express.Multer.File,
+  ): Promise<Sekolah> {
+    return this.sekolahService.update(sekolah, updateSekolahDto, file);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@Param('id', FindSekolahPipe) sekolah: Sekolah): Promise<void> {
+    return this.sekolahService.remove(sekolah);
+  }
+}
