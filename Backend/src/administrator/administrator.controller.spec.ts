@@ -1,15 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthController } from './auth.controller';
+import { AdministratorController } from './administrator.controller';
+import { AdministratorService } from './administrator.service';
 
-describe('AuthController', () => {
-  let controller: AuthController;
+describe('AdministratorController', () => {
+  let controller: AdministratorController;
+  let service: AdministratorService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [AuthController],
+      controllers: [AdministratorController],
+      providers: [
+        {
+          provide: AdministratorService,
+          useValue: {
+            index: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
-    controller = module.get<AuthController>(AuthController);
+    controller = module.get<AdministratorController>(AdministratorController);
+    service = module.get<AdministratorService>(AdministratorService);
   });
 
   it('should be defined', () => {

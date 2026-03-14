@@ -18,14 +18,21 @@ export class AdministratorService {
     const result = menus.map((menu) => {
       const tabs = menu.tab
         ? JSON.parse(menu.tab)
-            .map((t) => tabMap.get(t.id))
+            .map((t: { id: number }) => tabMap.get(t.id))
             .filter(Boolean)
-            .map((t) => ({
-              id: t.id,
-              name: t.name,
-              path: t.path,
-              icon: t.icon,
-            }))
+            .map(
+              (t: {
+                id: number;
+                name: string;
+                path: string;
+                icon: string;
+              }) => ({
+                id: t.id,
+                name: t.name,
+                path: t.path,
+                icon: t.icon,
+              }),
+            )
         : [];
 
       const subMenus = menu.subMenusAdmin.map((sub) => {

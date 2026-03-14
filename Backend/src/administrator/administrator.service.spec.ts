@@ -1,15 +1,27 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthService } from './auth.service';
+import { AdministratorService } from './administrator.service';
+import { PrismaService } from 'src/prisma/prisma.service';
 
-describe('AuthService', () => {
-  let service: AuthService;
+describe('AdministratorService', () => {
+  let service: AdministratorService;
+  let prisma: PrismaService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [AuthService],
+      providers: [
+        AdministratorService,
+        {
+          provide: PrismaService,
+          useValue: {
+            tabAdmin: { findMany: jest.fn() },
+            menuAdmin: { findMany: jest.fn() },
+          },
+        },
+      ],
     }).compile();
 
-    service = module.get<AuthService>(AuthService);
+    service = module.get<AdministratorService>(AdministratorService);
+    prisma = module.get<PrismaService>(PrismaService);
   });
 
   it('should be defined', () => {

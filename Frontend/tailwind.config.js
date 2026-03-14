@@ -1,10 +1,15 @@
-import colors from 'tailwindcss/colors'
-import defaultTheme from 'tailwindcss/defaultTheme'
-import flowbite from 'flowbite/plugin'
+import flowbite from 'flowbite/plugin';
+import colors from 'tailwindcss/colors';
+import defaultTheme from 'tailwindcss/defaultTheme';
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}', './node_modules/flowbite/**/*.js', "./node_modules/flowbite-vue/**/*.{js,vue,ts}"],
+  content: [
+    './index.html',
+    './src/**/*.{vue,js,ts,jsx,tsx}',
+    './node_modules/flowbite/**/*.js',
+    './node_modules/flowbite-vue/**/*.{js,vue,ts}',
+  ],
   darkMode: 'class',
   theme: {
     fontFamily: {
@@ -75,6 +80,11 @@ export default {
           'blue-light': '#1d4ed8',
           'blue-soft': '#bfdbfe',
           'bg-light': '#f8faff',
+
+          primary: '#0f2155',
+          'primary-foreground': '#bfdbfe',
+          secondary: '#2563eb',
+          'secondary-foreground': '#bfdbfe',
         },
       },
       fontSize: {
@@ -332,4 +342,4 @@ export default {
     },
   },
   plugins: [flowbite],
-}
+};
