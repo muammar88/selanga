@@ -5,6 +5,7 @@ import { join } from 'path';
 import { AdministratorModule } from './administrator/administrator.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SekolahModule } from './sekolah/sekolah.module';
+import { UpdateProfileModule } from './update_profile/update_profile.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { SekolahModule } from './sekolah/sekolah.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    UpdateProfileModule,
     PrismaModule,
   ],
 })
