@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AdministratorModule } from './administrator/administrator.module';
 import { SekolahModule } from './sekolah/sekolah.module';
+import { UpdateProfileModule } from './update_profile/update_profile.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { SekolahModule } from './sekolah/sekolah.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    UpdateProfileModule,
   ],
   controllers: [AppController],
   providers: [AppService],
