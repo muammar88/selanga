@@ -6,6 +6,7 @@ import menuAdminSeed from './seeds/menuAdmin.seed';
 import subMenuSeed from './seeds/subMenuAdmin.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
 import workDaySeed from './seeds/workDay.seed';
+import sekolahSeed from './seeds/sekolahSeed';
 
 const prisma = new PrismaClient();
 
@@ -27,6 +28,9 @@ async function main() {
 
   console.log('Seeding Work Day...');
   await workDaySeed(prisma);
+
+  console.log('Seeding Sekolah...');
+  await sekolahSeed(prisma);
 }
 
 main()

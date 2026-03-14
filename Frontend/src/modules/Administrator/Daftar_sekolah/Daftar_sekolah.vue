@@ -185,6 +185,16 @@ onMounted(() => {
           </div>
         </div>
       </template>
+
+      <!-- Custom Rendering untuk Cell Subscription Start -->
+      <template #cell-subscription_start_at="{ value }">
+        {{ $formatDate(value, 'DD MMMM YYYY') }}
+      </template>
+
+      <!-- Custom Rendering untuk Cell Subscription End -->
+      <template #cell-subscription_end_at="{ value }">
+        {{ $formatDate(value, 'DD MMMM YYYY') }}
+      </template>
     </BaseTable>
 
     <!-- Notification Modal -->
