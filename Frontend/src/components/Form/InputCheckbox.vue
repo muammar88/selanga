@@ -1,11 +1,7 @@
 <template>
   <div class="flex flex-col">
     <!-- Label -->
-    <label
-      v-if="label_status"
-      :for="id"
-      class="block text-sm font-medium text-gray-700 mb-2"
-    >
+    <label v-if="label_status" :for="id" class="block text-sm font-medium text-gray-700 mb-2">
       {{ label }}
     </label>
 
@@ -16,12 +12,9 @@
         :id="id"
         v-model="localValue"
         :disabled="disabled"
-        class="h-4 w-4 text-green-800 border-gray-300 rounded focus:ring-green-900"
+        class="h-4 w-4 text-seulanga-primary border-gray-300 rounded focus:ring-seulanga-primary"
       />
-      <label
-        :for="id"
-        class="ml-2 text-sm text-gray-700 select-none cursor-pointer"
-      >
+      <label :for="id" class="ml-2 text-sm text-gray-700 select-none cursor-pointer">
         {{ text }}
       </label>
     </div>
@@ -34,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, defineProps, defineEmits } from 'vue';
+import { defineEmits, defineProps, ref, watch } from 'vue';
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -54,7 +47,7 @@ watch(
   () => props.modelValue,
   (val) => {
     localValue.value = val;
-  }
+  },
 );
 
 watch(localValue, (val) => {

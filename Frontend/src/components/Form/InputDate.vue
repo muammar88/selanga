@@ -11,7 +11,7 @@
       :id="id"
       v-model="model"
       :class="[
-        'text-gray-700 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-900 focus:border-green-900',
+        'text-gray-700 w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-seulanga-primary focus:border-seulanga-primary',
         error ? 'border-red-500' : 'border-gray-300',
       ]"
     />

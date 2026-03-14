@@ -11,7 +11,7 @@
       :placeholder="placeholder"
       :rows="rows"
       :class="[
-        'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-900 focus:border-green-900 text-gray-700 resize-none',
+        'w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-seulanga-primary focus:border-seulanga-primary text-gray-700 resize-none',
         error ? 'border-red-500' : 'border-gray-300',
       ]"
     ></textarea>
@@ -35,10 +35,10 @@ defineProps({
     default: 5,
   },
   note: String,
-  label_status : { type : Boolean, default : true },
+  label_status: { type: Boolean, default: true },
   required: { type: Boolean, default: false },
-})
+});
 
-const model = defineModel()
-defineEmits(['update:modelValue'])
+const model = defineModel();
+defineEmits(['update:modelValue']);
 </script>

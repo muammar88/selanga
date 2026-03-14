@@ -1,11 +1,7 @@
 <template>
   <div class="w-full">
     <!-- Label -->
-    <label
-      v-if="label_status"
-      :for="id"
-      class="block text-sm font-medium text-gray-700 mb-2"
-    >
+    <label v-if="label_status" :for="id" class="block text-sm font-medium text-gray-700 mb-2">
       {{ label }}
       <span v-if="required" class="text-red-500">*</span>
     </label>
@@ -16,9 +12,7 @@
       v-model="model"
       :editor="editor"
       :config="mergedConfig"
-      class="border border-gray-300 rounded-lg shadow-sm bg-white
-             focus-within:ring-2 focus-within:ring-green-900 focus-within:border-green-900
-             transition-all duration-200 ease-in-out"
+      class="border border-gray-300 rounded-lg shadow-sm bg-white focus-within:ring-2 focus-within:ring-seulanga-primary focus-within:border-seulanga-primary transition-all duration-200 ease-in-out"
     />
 
     <!-- Error -->
@@ -29,12 +23,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Ckeditor } from '@ckeditor/ckeditor5-vue'
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic'
+import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
+import { Ckeditor } from '@ckeditor/ckeditor5-vue';
+import { computed } from 'vue';
 
 // support v-model
-const model = defineModel<string>()
+const model = defineModel<string>();
 
 const props = defineProps({
   label: { type: String, required: true },
@@ -44,9 +38,9 @@ const props = defineProps({
   label_status: { type: Boolean, default: true },
   config: { type: Object, default: () => ({}) },
   error: { type: String, default: '' },
-})
+});
 
-const editor = ClassicEditor
+const editor = ClassicEditor;
 
 const mergedConfig = computed(() => ({
   placeholder: props.placeholder,
@@ -67,7 +61,7 @@ const mergedConfig = computed(() => ({
     'redo',
   ],
   ...props.config,
-}))
+}));
 </script>
 
 <style scoped>

@@ -11,6 +11,7 @@ import 'flowbite';
 // Vue Core
 import rupiahPlugin from '@/plugins/rupiahPlugin';
 import terbilangPlugin from '@/plugins/terbilangPlugin';
+import datePlugin from '@/plugins/datePlugin';
 import { createHead } from '@vueuse/head';
 import alertify from 'alertifyjs';
 import 'alertifyjs/build/css/alertify.min.css';
@@ -168,25 +169,12 @@ import {
   faShieldHalved,
   faMagnifyingGlass,
   faBell,
-  faTableCellsLarge,
-  faListCheck,
-  faComments,
   faFolderTree,
   faChartPie,
   faSun,
   faMoon,
   faXmark,
-  faCircleCheck,
   faUserGear,
-  faBuildingColumns,
-  faEnvelope,
-  faFileSignature,
-  faFileLines,
-  faClipboardList,
-  faChartArea,
-  faGlobe,
-  faRightFromBracket,
-  faTriangleExclamation,
   faAngleDown,
   faAngleRight,
   faBookOpen,
@@ -386,6 +374,7 @@ app.use(PrimeVue, {
 });
 app.use(rupiahPlugin);
 app.use(terbilangPlugin);
+app.use(datePlugin);
 
 router.beforeEach((to, from, next) => {
   const defaultTitle = 'Nama Aplikasi Anda';

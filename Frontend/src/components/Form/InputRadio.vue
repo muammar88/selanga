@@ -20,7 +20,7 @@
           :value="option.value"
           v-model="internalValue"
           :disabled="disabled"
-          class="w-4 h-4 text-green-900 border-gray-300 focus:ring-2 focus:ring-green-900 disabled:cursor-not-allowed disabled:opacity-50"
+          class="w-4 h-4 text-seulanga-primary border-gray-300 focus:ring-2 focus:ring-seulanga-primary disabled:cursor-not-allowed disabled:opacity-50"
         />
         <span class="text-sm" :class="disabled ? 'text-gray-400' : 'text-gray-700'">
           {{ option.label }}
