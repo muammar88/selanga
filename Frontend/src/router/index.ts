@@ -295,11 +295,11 @@ const router = createRouter({
       path: '/sekolah/:uuid/absensi',
       name: 'absensi',
       component: AbsensiSekolahView,
-      meta: {
-        title: 'Absensi Sekolah',
-        requiresAuth: true,
-        authType: 'absensi',
-      },
+      // meta: {
+      //   title: 'Absensi Sekolah',
+      //   requiresAuth: true,
+      //   authType: 'absensi',
+      // },
     },
 
     /**
