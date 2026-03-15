@@ -152,10 +152,6 @@ export class SekolahService {
 
       return plainToInstance(Sekolah, sekolah);
     } catch (error) {
-      console.log('-----111');
-      console.log(error);
-      console.log('-----111');
-
       if (error instanceof ConflictException) throw error;
 
       throw new InternalServerErrorException('Gagal membuat data sekolah');
@@ -224,18 +220,14 @@ export class SekolahService {
 
       return plainToInstance(Sekolah, updated);
     } catch (error) {
-      console.log('--------');
-      console.log(error);
-      console.log('--------');
       if (error instanceof ConflictException) throw error;
-
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
     }
   }
 
   async remove(sekolah: Sekolah): Promise<void> {
     try {
-      if (sekolah.logo) {
+      if (sekolah.logo && sekolah.logo != 'default.webp') {
         await this.deleteFile(sekolah.logo);
       }
       await this.prisma.sekolah.delete({

@@ -46,9 +46,7 @@ export class SekolahController {
   }
 
   @Get(':id')
-  async findOne(
-    @Param('id', FindSekolahPipe) sekolah: Sekolah,
-  ): Promise<Sekolah | null> {
+  findOne(@Param('id', FindSekolahPipe) sekolah: Sekolah): Sekolah {
     return sekolah;
   }
 

@@ -42,7 +42,7 @@ export default async function sekolahSeed(prisma) {
         subscription_start_at: new Date(),
         subscription_end_at: new Date(
           new Date().setFullYear(new Date().getFullYear() + 1),
-        ), // 1 year from now
+        ),
         theme_path: 'default',
         created_at: new Date(),
         updated_at: new Date(),
