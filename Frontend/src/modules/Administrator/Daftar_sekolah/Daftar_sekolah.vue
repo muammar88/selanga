@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -10,7 +9,6 @@ import { sekolahService } from '@/service/administrator/sekolah';
 import SekolahFormModal from './components/SekolahFormModal.vue';
 
 //---Component----//
-
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
 
@@ -25,7 +23,7 @@ import DangerButton from '@/components/Button/DangerButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
-// import { SubscriptionCallback } from 'pinia';
+import MoneyIcon from '@/components/Icons/IconMoney.vue';
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -44,22 +42,16 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 const tableColumns = [
   { key: 'logo', label: 'Logo', headerClass: 'text-center w-[5%]', cellClass: 'text-center' },
   {
-    key: 'username',
-    label: 'Username',
-    headerClass: 'text-center w-[15%]',
-    cellClass: 'text-center',
-  },
-  {
     key: 'name',
     label: 'Nama Sekolah',
-    headerClass: 'text-center w-[15%]',
+    headerClass: 'text-center w-[20%]',
     cellClass: 'text-center',
   },
-  { key: 'alamat', label: 'Alamat', headerClass: 'text-center w-[20%]', cellClass: 'text-center' },
+  { key: 'alamat', label: 'Alamat', headerClass: 'text-center w-[25%]', cellClass: 'text-center' },
   {
     key: 'subscription',
     label: 'Berlangganan',
-    headerClass: 'text-center w-[30%]',
+    headerClass: 'text-center w-[35%]',
     cellClass: 'text-center',
   },
   {
@@ -151,6 +143,8 @@ const handleEdit = (row: any) => {
   showFormModal.value = true;
 };
 
+const handleRenewSubscription = (row: number) => {};
+
 const handleDelete = (row: any) => {
   displayConfirmation(
     'Konfirmasi Hapus',
@@ -193,8 +187,6 @@ onMounted(() => {
       add-label="Tambah Sekolah"
       @search="fetchData"
       @add="handleAdd"
-      @edit="handleEdit"
-      @delete="handleDelete"
       @page-change="pageNow"
       :showNumbering="false"
       :showActions="false"
@@ -208,6 +200,7 @@ onMounted(() => {
             alt="Logo"
             class="h-10 w-10 min-w-[2.5rem] object-cover"
           />
+
           <div
             v-else
             class="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200"
@@ -222,17 +215,17 @@ onMounted(() => {
         <table class="w-full border-collapse bg-white text-sm">
           <body>
             <tr>
-              <td class="px-6 text-sm py-1 w-[40%] bg-white text-left">Mulai Berlangganan</td>
+              <td class="px-1 text-sm py-1 w-[35%] bg-white text-left">Mulai Berlangganan</td>
               <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
-              <td class="px-6 text-sm py-1 bg-white text-left">
+              <td class="px-1 text-sm py-1 bg-white text-left">
                 {{ value.subscription_start_at }}
               </td>
             </tr>
             <tr>
-              <td class="px-6 text-sm py-1 w-[40%] bg-white text-left">Akhir Berlangganan</td>
+              <td class="px-1 text-sm py-1 w-[35%] bg-white text-left">Akhir Berlangganan</td>
               <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
               <td
-                class="px-6 text-sm py-1 bg-white text-left group-hover:text-seulanga-navy transition-colors"
+                class="px-1 text-sm py-1 bg-white text-left group-hover:text-seulanga-navy transition-colors"
               >
                 {{ value.subscription_end_at }}
               </td>
@@ -242,8 +235,15 @@ onMounted(() => {
       </template>
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleEdit(row.id)"><EditIcon></EditIcon></LightButton>
-          <DangerButton @click="handleDelete(row.id)"><DeleteIcon /></DangerButton>
+          <LightButton @click="handleRenewSubscription(row.id)" title="Perpanjang langganan sekolah"
+            ><MoneyIcon></MoneyIcon
+          ></LightButton>
+          <LightButton @click="handleEdit(row)" title="Edit Sekolah"
+            ><EditIcon></EditIcon
+          ></LightButton>
+          <DangerButton @click="handleDelete(row)" title="Hapus Sekolah"
+            ><DeleteIcon
+          /></DangerButton>
         </div>
       </template>
     </BaseTable>

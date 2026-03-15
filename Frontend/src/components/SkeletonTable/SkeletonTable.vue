@@ -9,7 +9,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="i in rows" :key="i" class="bg-white border-b hover:bg-gray-50">
+        <tr v-for="i in rows" :key="i" class="bg-white border-b border-gray-200 hover:bg-gray-50">
           <td v-for="j in columns" :key="j" class="px-6 py-4">
             <div class="h-4 bg-gray-200 rounded w-full"></div>
           </td>
@@ -19,5 +19,5 @@
   </div>
 </template>
 <script setup lang="ts">
-  defineProps<{ columns: number, rows: number }>()
+defineProps<{ columns: number; rows: number }>();
 </script>

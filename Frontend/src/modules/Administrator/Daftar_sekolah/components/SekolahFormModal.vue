@@ -68,7 +68,7 @@ watch(
             password: '', // Kosongkan password saat edit
             konf_password: '',
             waktu_berlangganan: 0,
-            theme_path: '',
+            theme_path: data.theme_path || '',
           };
 
           // Setup initial preview for logo
@@ -141,12 +141,16 @@ const validateForm = () => {
     isValid = false;
   }
 
-  if (form.value.password != form.value.konf_password) {
-    errors.value.konf_password = 'Konfirmasi password tidak sama dengan password.';
+  if (props.mode == 'add' && form.value.waktu_berlangganan == 0) {
+    console.log('props.mode');
+    console.log(props.mode);
+    console.log('props.mode');
+    errors.value.waktu_berlangganan = 'Waktu berlangganan harus lebih besar dari 0';
     isValid = false;
   }
-  if (form.value.waktu_berlangganan < 1) {
-    errors.value.waktu_berlangganan = 'Anda wajib menambahkan waktu berlangganan.';
+
+  if (form.value.password != form.value.konf_password) {
+    errors.value.konf_password = 'Konfirmasi password tidak sama dengan password.';
     isValid = false;
   }
 
@@ -202,8 +206,32 @@ const handleSubmit = async () => {
     :title="mode === 'add' ? 'Tambah Sekolah Baru' : 'Edit Data Sekolah'"
     :loading="loading || isLoadingData"
     :submit-label="mode === 'add' ? 'Tambah Sekolah Baru' : 'Perbaharui Data Sekolah'"
-    @close="emit('close')"
-    @cancel="emit('close')"
+    @close="
+      emit('close');
+      errors = {};
+      form = {
+        name: '',
+        username: '',
+        alamat: '',
+        password: '',
+        konf_password: '',
+        waktu_berlangganan: 0,
+        theme_path: '',
+      };
+    "
+    @cancel="
+      emit('close');
+      errors = {};
+      form = {
+        name: '',
+        username: '',
+        alamat: '',
+        password: '',
+        konf_password: '',
+        waktu_berlangganan: 0,
+        theme_path: '',
+      };
+    "
     @submit="handleSubmit"
   >
     <div v-if="isLoadingData" class="flex justify-center items-center py-20">
@@ -289,8 +317,7 @@ const handleSubmit = async () => {
             id="waktu_berlangganan"
             label="Waktu Berlangganan"
             placeholder="Masukkan waktu berlangganan"
-            required
-            :errorMessage="errors?.waktu_berlangganan"
+            :error="errors?.waktu_berlangganan"
             :note="`Masukkan lama waktu berlangganan dalam bulan`"
           />
         </div>

@@ -4,6 +4,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
@@ -167,7 +168,10 @@ export class SekolahService {
     file?: Express.Multer.File,
   ): Promise<Sekolah> {
     try {
-      const data = { ...updateSekolahDto };
+      const { waktu_berlangganan, ...rest } = updateSekolahDto;
+
+      const data: Prisma.SekolahUpdateInput = { ...rest };
+
       if (
         updateSekolahDto.username &&
         updateSekolahDto.username !== sekolah.username
@@ -186,26 +190,45 @@ export class SekolahService {
         }
       }
 
+      // hash password jika diubah
       if (updateSekolahDto.password) {
         const salt = await bcrypt.genSalt(10);
         data.password = await bcrypt.hash(updateSekolahDto.password, salt);
       }
 
+      // upload logo baru
       if (file) {
         if (sekolah.logo) {
           await this.deleteFile(sekolah.logo);
         }
+
         data.logo = await this.saveFile(file);
+      }
+
+      // perhitungan subscription
+      if (waktu_berlangganan && waktu_berlangganan > 0) {
+        const startDate = sekolah.subscription_end_at
+          ? moment(sekolah.subscription_end_at)
+          : moment();
+
+        const endDate = startDate.clone().add(waktu_berlangganan, 'months');
+
+        data.subscription_start_at = startDate.toDate();
+        data.subscription_end_at = endDate.toDate();
       }
 
       const updated = await this.prisma.sekolah.update({
         where: { id: sekolah.id },
-        data: data,
+        data,
       });
 
       return plainToInstance(Sekolah, updated);
     } catch (error) {
+      console.log('--------');
+      console.log(error);
+      console.log('--------');
       if (error instanceof ConflictException) throw error;
+
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
     }
   }
