@@ -6,7 +6,19 @@ import TextArea from '@/components/Form/TextArea.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import { sekolahService } from '@/service/administrator/sekolah';
+import Notification from '@/components/Modal/Notification.vue';
+import { useNotification } from '@/composables/useNotification';
+// import { sekolahService } from '@/service/administrator/sekolah';
+
 import { ref, watch } from 'vue';
+
+const {
+  showNotification,
+  notificationType,
+  notificationMessage,
+  displayNotification,
+  hideNotification,
+} = useNotification();
 
 const props = defineProps<{
   show: boolean;
@@ -17,14 +29,19 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
-  (e: 'submit', data: FormData): void;
+  // (e: 'submit', data: FormData): void;
 }>();
+
+const errors = ref<Record<string, string>>();
 
 const form = ref({
   name: '',
   username: '',
   alamat: '',
   password: '',
+  konf_password: '',
+  waktu_berlangganan: 0,
+  theme_path: '',
 });
 
 const fileInputRef = ref<InstanceType<typeof InputFile> | null>(null);
@@ -49,6 +66,9 @@ watch(
             username: data.username || '',
             alamat: data.alamat || '',
             password: '', // Kosongkan password saat edit
+            konf_password: '',
+            waktu_berlangganan: 0,
+            theme_path: '',
           };
 
           // Setup initial preview for logo
@@ -67,6 +87,9 @@ watch(
             username: props.initialData.username || '',
             alamat: props.initialData.alamat || '',
             password: '', // Kosongkan password saat edit
+            konf_password: '',
+            waktu_berlangganan: 0,
+            theme_path: '',
           };
 
           if (props.initialData.logo) {
@@ -86,6 +109,9 @@ watch(
           username: '',
           alamat: '',
           password: '',
+          konf_password: '',
+          waktu_berlangganan: 0,
+          theme_path: '',
         };
         initialFileName.value = '';
         initialPreviewUrl.value = '';
@@ -98,7 +124,38 @@ watch(
   },
 );
 
-const handleSubmit = () => {
+const validateForm = () => {
+  let isValid = true;
+
+  // Reset errors
+  errors.value = {};
+
+  if (form.value.name === '') {
+    errors.value.name = 'Nama bank tidak boleh kosong.';
+    isValid = false;
+  }
+
+  if (form.value.password !== '' && form.value.password.length < 6) {
+    errors.value.password =
+      'Jumlah karakter pada paassword tidak boleh lebih kecil dari 6 karakter.';
+    isValid = false;
+  }
+
+  if (form.value.password != form.value.konf_password) {
+    errors.value.konf_password = 'Konfirmasi password tidak sama dengan password.';
+    isValid = false;
+  }
+  if (form.value.waktu_berlangganan < 1) {
+    errors.value.waktu_berlangganan = 'Anda wajib menambahkan waktu berlangganan.';
+    isValid = false;
+  }
+
+  return isValid;
+};
+
+const handleSubmit = async () => {
+  if (!validateForm()) return;
+
   const formData = new FormData();
   formData.append('name', form.value.name);
   formData.append('username', form.value.username);
@@ -107,7 +164,10 @@ const handleSubmit = () => {
   // Mode add wajib password. Mode edit optional
   if (props.mode === 'add' || (props.mode === 'edit' && form.value.password)) {
     formData.append('password', form.value.password);
+    formData.append('konf_password', form.value.konf_password);
   }
+  formData.append('theme_path', form.value.theme_path);
+  formData.append('waktu_berlangganan', form.value.waktu_berlangganan);
 
   // Tambahkan file kalau ada
   if (fileInputRef.value) {
@@ -117,7 +177,22 @@ const handleSubmit = () => {
     }
   }
 
-  emit('submit', formData);
+  try {
+    if (props.mode === 'add') {
+      await sekolahService.create(formData);
+      displayNotification('Sekolah baru berhasil ditambahkan', 'success');
+    } else {
+      await sekolahService.update(props.initialData.id.toString(), formData);
+      displayNotification('Data sekolah berhasil diperbarui', 'success');
+    }
+    // showFormModal.value = false;
+    // fetchData(); // Reload data
+  } catch (error) {
+    console.error('Submit error:', error);
+    displayNotification('Gagal menyimpan data sekolah', 'error');
+  } finally {
+    emit('close');
+  }
 };
 </script>
 
@@ -126,7 +201,7 @@ const handleSubmit = () => {
     :show="show"
     :title="mode === 'add' ? 'Tambah Sekolah Baru' : 'Edit Data Sekolah'"
     :loading="loading || isLoadingData"
-    submit-label="Simpan Data"
+    :submit-label="mode === 'add' ? 'Tambah Sekolah Baru' : 'Perbaharui Data Sekolah'"
     @close="emit('close')"
     @cancel="emit('close')"
     @submit="handleSubmit"
@@ -136,6 +211,20 @@ const handleSubmit = () => {
     </div>
 
     <div v-else class="space-y-5">
+      <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+        <InputFile
+          ref="fileInputRef"
+          id="logo"
+          label="Logo Sekolah"
+          buttonText="Pilih Gambar Logo"
+          accept=".jpg,.jpeg,.png,.webp"
+          :maxSize="2048"
+          :initialFileName="initialFileName"
+          :initialPreview="initialPreviewUrl"
+          :showPreview="true"
+          required
+        />
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <InputText
           v-model="form.name"
@@ -143,6 +232,7 @@ const handleSubmit = () => {
           label="Nama Sekolah"
           placeholder="Masukkan nama sekolah"
           required
+          :errorMessage="errors?.name"
         />
 
         <InputText
@@ -151,19 +241,60 @@ const handleSubmit = () => {
           label="Username"
           placeholder="Masukkan username login"
           required
+          :errorMessage="errors?.username"
         />
       </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <InputPassword
+          v-model="form.password"
+          id="password"
+          :label="mode === 'add' ? 'Password' : 'Password Baru (Opsional)'"
+          :placeholder="mode === 'add' ? 'Masukkan password' : 'Kosongkan jika tidak ingin diubah'"
+          :required="mode === 'add'"
+          :note="
+            mode === 'add' ? 'Minimal 6 karakter' : 'Isi hanya jika ingin mengganti password lama'
+          "
+          :error="errors?.password"
+        />
+        <InputPassword
+          v-model="form.konf_password"
+          id="konf_password"
+          :label="mode === 'add' ? 'Konfirmasi Password' : 'Konfirmasi Password'"
+          :placeholder="
+            mode === 'add' ? 'Masukkan konfirmasi password' : 'Kosongkan jika tidak ingin diubah'
+          "
+          :required="mode === 'add'"
+          :note="
+            mode === 'add' ? 'Minimal 6 karakter' : 'Isi hanya jika ingin mengganti password lama'
+          "
+          :error="errors?.konf_password"
+        />
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="md:col-span-1">
+          <InputText
+            v-model="form.theme_path"
+            id="theme_path"
+            label="Theme Path"
+            placeholder="Masukkan theme path dari sekolah"
+            :errorMessage="errors?.theme_path"
+            :note="`Masukkan nama path dari theme modifikasi yg dibuat`"
+          />
+        </div>
 
-      <InputPassword
-        v-model="form.password"
-        id="password"
-        :label="mode === 'add' ? 'Password' : 'Password Baru (Opsional)'"
-        :placeholder="mode === 'add' ? 'Masukkan password' : 'Kosongkan jika tidak ingin diubah'"
-        :required="mode === 'add'"
-        :note="
-          mode === 'add' ? 'Minimal 6 karakter' : 'Isi hanya jika ingin mengganti password lama'
-        "
-      />
+        <div class="md:col-span-">
+          <InputText
+            v-model="form.waktu_berlangganan"
+            type="number"
+            id="waktu_berlangganan"
+            label="Waktu Berlangganan"
+            placeholder="Masukkan waktu berlangganan"
+            required
+            :errorMessage="errors?.waktu_berlangganan"
+            :note="`Masukkan lama waktu berlangganan dalam bulan`"
+          />
+        </div>
+      </div>
 
       <TextArea
         v-model="form.alamat"
@@ -171,21 +302,15 @@ const handleSubmit = () => {
         label="Alamat Sekolah"
         placeholder="Masukkan alamat lengkap sekolah"
         :rows="3"
+        :errorMessage="errors?.alamat"
       />
-
-      <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
-        <InputFile
-          ref="fileInputRef"
-          id="logo"
-          label="Logo Sekolah (Opsional)"
-          buttonText="Pilih Gambar Logo"
-          accept=".jpg,.jpeg,.png,.webp"
-          :maxSize="2048"
-          :initialFileName="initialFileName"
-          :initialPreview="initialPreviewUrl"
-          :showPreview="true"
-        />
-      </div>
     </div>
   </BaseFormModal>
+  <!-- Notification Modal -->
+  <Notification
+    :show-notification="showNotification"
+    :notification-type="notificationType"
+    :notification-message-html="notificationMessage"
+    @close="hideNotification"
+  />
 </template>

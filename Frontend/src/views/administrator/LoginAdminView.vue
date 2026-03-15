@@ -6,7 +6,7 @@ import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
 
-// Composable: notification
+// Composable:
 const { showNotification, notificationType, notificationMessage, displayNotification } =
   useNotification();
 
@@ -46,10 +46,6 @@ const handleLogin = async () => {
       username: form.value.username,
       password: form.value.password,
     });
-
-    console.log('-----');
-    console.log(response);
-    console.log('-----');
 
     if (response.status === 201) {
       localStorage.setItem('token-administrator', response.data.access_token);
@@ -130,7 +126,6 @@ const handleLogin = async () => {
           </p>
         </div>
       </div>
-
       <!-- Footer Info -->
       <div
         class="relative z-10 anim-5 text-blue-200/40 text-[10px] font-bold uppercase tracking-widest"

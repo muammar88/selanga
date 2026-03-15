@@ -13,6 +13,7 @@ import { Sekolah } from './entities/sekolah.entity';
 import * as bcrypt from 'bcrypt';
 import * as fs from 'fs';
 import * as path from 'path';
+import moment from 'moment';
 
 @Injectable()
 export class SekolahService {
@@ -45,7 +46,7 @@ export class SekolahService {
     search?: string,
     page: number = 1,
     limit: number = 10,
-  ): Promise<{ data: Sekolah[]; total: number }> {
+  ): Promise<{ data: any[]; total: number }> {
     try {
       const skip = (page - 1) * limit;
 
@@ -72,7 +73,27 @@ export class SekolahService {
       ]);
 
       return {
-        data: plainToInstance(Sekolah, sekolahs),
+        data: sekolahs.map((sekolah) => ({
+          id: sekolah.id,
+          uuid: sekolah.uuid,
+          name: sekolah.name,
+          logo: sekolah.logo,
+          theme_path: sekolah.theme_path,
+          alamat: sekolah.alamat,
+          username: sekolah.username,
+          subscription: {
+            subscription_start_at: sekolah.subscription_start_at
+              ? moment(sekolah.subscription_start_at).format(
+                  'YYYY-MM-DD HH:mm:ss',
+                )
+              : null,
+            subscription_end_at: sekolah.subscription_end_at
+              ? moment(sekolah.subscription_end_at).format(
+                  'YYYY-MM-DD HH:mm:ss',
+                )
+              : null,
+          },
+        })),
         total,
       };
     } catch (error) {
@@ -110,19 +131,32 @@ export class SekolahService {
         filename = await this.saveFile(file);
       }
 
+      const startDate = moment();
+      const endDate = startDate
+        .clone()
+        .add(createSekolahDto.waktu_berlangganan, 'months');
+
       const sekolah = await this.prisma.sekolah.create({
         data: {
           name: createSekolahDto.name,
           alamat: createSekolahDto.alamat,
           logo: filename,
           username: createSekolahDto.username,
+          theme_path: 'default',
+          subscription_start_at: startDate.toDate(),
+          subscription_end_at: endDate.toDate(),
           password: hashedPassword,
         },
       });
 
       return plainToInstance(Sekolah, sekolah);
     } catch (error) {
+      console.log('-----111');
+      console.log(error);
+      console.log('-----111');
+
       if (error instanceof ConflictException) throw error;
+
       throw new InternalServerErrorException('Gagal membuat data sekolah');
     }
   }

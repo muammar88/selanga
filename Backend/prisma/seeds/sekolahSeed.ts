@@ -38,7 +38,7 @@ export default async function sekolahSeed(prisma) {
       create: {
         ...item,
         password,
-        logo: 'test.webp',
+        logo: 'default.webp',
         subscription_start_at: new Date(),
         subscription_end_at: new Date(
           new Date().setFullYear(new Date().getFullYear() + 1),

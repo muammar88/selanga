@@ -40,6 +40,7 @@ import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
 import LandingView from '@/views/sekolah/LandingView.vue';
 import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiView.vue';
 import LoginSekolahView from '@/views/sekolah/LoginView.vue';
+import PPDBView from '@/views/sekolah/PPDBView.vue';
 
 /**
  * =========================================================
@@ -299,6 +300,20 @@ const router = createRouter({
         title: 'Absensi Sekolah',
         requiresAuth: true,
         authType: 'absensi',
+      },
+    },
+
+    /**
+     * -----------------------------------------------------
+     * Halaman PPDM (Protected)
+     * -----------------------------------------------------
+     */
+    {
+      path: '/sekolah/:uuid/ppdb',
+      name: 'absensi',
+      component: PPDBView,
+      meta: {
+        title: 'PPDB Sekolah',
       },
     },
 

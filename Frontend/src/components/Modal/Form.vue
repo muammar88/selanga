@@ -23,7 +23,7 @@
         <div
           class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
         >
-          <h3 class="text-xl font-bold text-gray-800 font-display">
+          <h3 class="text-xl font-bold text-gray-800">
             {{ title }}
           </h3>
           <button
@@ -115,9 +115,9 @@ const handleSubmit = () => {
 </script>
 
 <style scoped>
-.font-display {
+/* .font-display {
   font-family: 'Playfair Display', serif;
-}
+} */
 
 /* Custom Scrollbar for form body */
 .custom-scrollbar::-webkit-scrollbar {

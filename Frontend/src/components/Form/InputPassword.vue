@@ -2,6 +2,7 @@
   <div class="w-full">
     <label v-if="label_status" :for="id" class="block text-sm font-medium text-gray-700 mb-2">
       {{ label }}
+      <span v-if="required" class="text-red-500">*</span>
     </label>
     <div class="relative">
       <input
@@ -13,6 +14,7 @@
           'text-gray-700 w-full px-4 py-2 pr-10 border rounded-lg focus:ring-2 focus:ring-seulanga-primary focus:border-seulanga-primary transition-all duration-200',
           error ? 'border-red-500 shadow-sm' : 'border-gray-300 shadow-sm',
         ]"
+        :required="required"
       />
       <button
         type="button"
@@ -58,6 +60,7 @@ defineProps({
     type: Boolean,
     default: true,
   },
+  required: { type: Boolean, default: false },
 });
 
 const isVisible = ref(false);

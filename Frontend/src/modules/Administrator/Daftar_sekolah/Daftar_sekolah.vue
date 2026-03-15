@@ -1,13 +1,31 @@
 <script setup lang="ts">
-import Confirmation from '@/components/Modal/Confirmation.vue';
-import Notification from '@/components/Modal/Notification.vue';
-import BaseTable from '@/components/Table/BaseTable.vue';
+import { onMounted, ref } from 'vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { sekolahService } from '@/service/administrator/sekolah';
-import { onMounted, ref } from 'vue';
+
+// Modal Page
 import SekolahFormModal from './components/SekolahFormModal.vue';
+
+//---Component----//
+
+// Table
+import BaseTable from '@/components/Table/BaseTable.vue';
+
+// Modal
+import Confirmation from '@/components/Modal/Confirmation.vue';
+import Notification from '@/components/Modal/Notification.vue';
+
+// Button
+import LightButton from '@/components/Button/LightButton.vue';
+import DangerButton from '@/components/Button/DangerButton.vue';
+
+// Icon
+import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
+import EditIcon from '@/components/Icons/EditIcon.vue';
+// import { SubscriptionCallback } from 'pinia';
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -24,13 +42,44 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
-  { key: 'logo', label: 'Logo', headerClass: 'text-center', cellClass: 'text-center' },
-  { key: 'username', label: 'Username' },
-  { key: 'name', label: 'Nama Sekolah' },
-  { key: 'alamat', label: 'Alamat' },
-  { key: 'subscription_start_at', label: 'Tanggal Berlangganan', cellClass: 'text-center' },
-  { key: 'subscription_end_at', label: 'Tanggal Berakhir', cellClass: 'text-center' },
+  { key: 'logo', label: 'Logo', headerClass: 'text-center w-[5%]', cellClass: 'text-center' },
+  {
+    key: 'username',
+    label: 'Username',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'name',
+    label: 'Nama Sekolah',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+  { key: 'alamat', label: 'Alamat', headerClass: 'text-center w-[20%]', cellClass: 'text-center' },
+  {
+    key: 'subscription',
+    label: 'Berlangganan',
+    headerClass: 'text-center w-[30%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'theme_path',
+    label: 'Theme Path',
+    headerClass: 'text-center w-[10%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'action',
+    label: 'Aksi',
+    headerClass: 'text-center w-5%]',
+    cellClass: 'text-center',
+  },
 ];
+
+interface Subscription {
+  subscription_start_at: string;
+  subscription_end_at: string;
+}
 
 interface Sekolah {
   id: number;
@@ -39,8 +88,8 @@ interface Sekolah {
   username: string;
   name: string;
   alamat?: string | null;
-  subscription_start_at?: string | null;
-  subscription_end_at?: string | null;
+  subscription: Subscription;
+  theme_path: string;
 }
 
 const dataSekolah = ref<Sekolah[]>([]);
@@ -102,26 +151,6 @@ const handleEdit = (row: any) => {
   showFormModal.value = true;
 };
 
-const handleFormSubmit = async (formData: FormData) => {
-  isSubmitting.value = true;
-  try {
-    if (formMode.value === 'add') {
-      await sekolahService.create(formData);
-      displayNotification('Sekolah baru berhasil ditambahkan', 'success');
-    } else {
-      await sekolahService.update(selectedSekolah.value!.id.toString(), formData);
-      displayNotification('Data sekolah berhasil diperbarui', 'success');
-    }
-    showFormModal.value = false;
-    fetchData(); // Reload data
-  } catch (error) {
-    console.error('Submit error:', error);
-    displayNotification('Gagal menyimpan data sekolah', 'error');
-  } finally {
-    isSubmitting.value = false;
-  }
-};
-
 const handleDelete = (row: any) => {
   displayConfirmation(
     'Konfirmasi Hapus',
@@ -148,7 +177,7 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-display font-black text-[#0f2155]">Daftar Sekolah</h1>
+        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Sekolah</h1>
         <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
           Manajemen Data Sekolahan
         </p>
@@ -167,6 +196,8 @@ onMounted(() => {
       @edit="handleEdit"
       @delete="handleDelete"
       @page-change="pageNow"
+      :showNumbering="false"
+      :showActions="false"
     >
       <!-- Custom Rendering untuk Cell Logo -->
       <template #cell-logo="{ value }">
@@ -175,7 +206,7 @@ onMounted(() => {
             v-if="value"
             :src="`${BASE_URL}/public/sekolah/${value}`"
             alt="Logo"
-            class="h-10 w-10 min-w-[2.5rem] rounded-full object-cover border border-gray-200 shadow-sm"
+            class="h-10 w-10 min-w-[2.5rem] object-cover"
           />
           <div
             v-else
@@ -187,13 +218,33 @@ onMounted(() => {
       </template>
 
       <!-- Custom Rendering untuk Cell Subscription Start -->
-      <template #cell-subscription_start_at="{ value }">
-        {{ $formatDate(value, 'DD MMMM YYYY') }}
+      <template #cell-subscription="{ value }">
+        <table class="w-full border-collapse bg-white text-sm">
+          <body>
+            <tr>
+              <td class="px-6 text-sm py-1 w-[40%] bg-white text-left">Mulai Berlangganan</td>
+              <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
+              <td class="px-6 text-sm py-1 bg-white text-left">
+                {{ value.subscription_start_at }}
+              </td>
+            </tr>
+            <tr>
+              <td class="px-6 text-sm py-1 w-[40%] bg-white text-left">Akhir Berlangganan</td>
+              <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
+              <td
+                class="px-6 text-sm py-1 bg-white text-left group-hover:text-seulanga-navy transition-colors"
+              >
+                {{ value.subscription_end_at }}
+              </td>
+            </tr>
+          </body>
+        </table>
       </template>
-
-      <!-- Custom Rendering untuk Cell Subscription End -->
-      <template #cell-subscription_end_at="{ value }">
-        {{ $formatDate(value, 'DD MMMM YYYY') }}
+      <template #cell-action="{ row }">
+        <div class="flex justify-center gap-2">
+          <LightButton @click="handleEdit(row.id)"><EditIcon></EditIcon></LightButton>
+          <DangerButton @click="handleDelete(row.id)"><DeleteIcon /></DangerButton>
+        </div>
       </template>
     </BaseTable>
 
@@ -231,9 +282,13 @@ onMounted(() => {
       :mode="formMode"
       :initial-data="selectedSekolah"
       :loading="isSubmitting"
-      @close="showFormModal = false"
-      @submit="handleFormSubmit"
+      @close="
+        showFormModal = false;
+        fetchData();
+        selectedSekolah = null;
+      "
     />
+    <!-- @submit="handleFormSubmit" -->
   </div>
 </template>
 

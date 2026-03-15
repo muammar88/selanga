@@ -20,4 +20,11 @@ export class CreateSekolahDto {
   @IsString()
   @IsNotEmpty()
   password: string;
+
+  @IsString()
+  @IsOptional()
+  theme_path: string | null;
+
+  @IsNotEmpty()
+  waktu_berlangganan: number;
 }

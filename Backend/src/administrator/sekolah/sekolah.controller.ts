@@ -35,12 +35,14 @@ export class SekolahController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-  ): Promise<{ data: Sekolah[]; total: number }> {
-    return this.sekolahService.findAll(
+  ): Promise<{ data: any[]; total: number }> {
+    const feed = await this.sekolahService.findAll(
       search,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
     );
+
+    return feed;
   }
 
   @Get(':id')

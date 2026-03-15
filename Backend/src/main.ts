@@ -13,13 +13,9 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: 'http://localhost:5173',
+    origin: process.env.SUMBER_URL?.split(','),
     credentials: true,
   });
-
-  // app.useStaticAssets(join(__dirname, '..', 'uploads'), {
-  //   prefix: '/uploads/',
-  // });
 
   await app.listen(process.env.PORT ?? 3000);
 }

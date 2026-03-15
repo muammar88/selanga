@@ -234,7 +234,13 @@ defineExpose({ resetSearch });
               </td>
 
               <td v-for="(col, colIndex) in columns" :key="colIndex" :class="col.cellClass">
-                <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]" :index="rowIndex">
+                <slot
+                  :name="`cell-${col.key}`"
+                  :col="col"
+                  :row="row"
+                  :value="row[col.key]"
+                  :index="rowIndex"
+                >
                   {{ row[col.key] ?? '-' }}
                 </slot>
               </td>
