@@ -16,7 +16,7 @@ const togglePassword = () => {
 };
 
 const handleLogin = () => {
-  alert(`Mencoba masuk sebagai ${role.value}...`);
+  window.alert(`Mencoba masuk sebagai ${role.value}...`);
 };
 </script>
 
@@ -99,7 +99,7 @@ const handleLogin = () => {
 
     <!-- RIGHT PANEL -->
     <div
-      class="right-panel w-full lg:w-[45%] bg-[#f8faff] flex items-center justify-center p-8 lg:p-14 relative before:absolute before:top-0 before:left-0 before:w-1 before:h-full before:bg-gradient-to-b before:from-blue-600 before:to-[#0f2155]"
+      class="right-panel w-full lg:w-[45%] bg-[#f8faff] flex items-center justify-center p-6 sm:p-10 lg:p-14 relative before:absolute before:top-0 before:left-0 before:w-1 before:h-full before:bg-gradient-to-b before:from-blue-600 before:to-[#0f2155]"
     >
       <div class="w-full max-w-[400px]">
         <!-- Header -->
