@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import DropdownUser from './DropdownUser.vue';
-import ModalLogout from './ModalLogout.vue';
-import ModalEditProfile from './ModalEditProfile.vue';
 
-const showEditProfile = ref(false);
-const showLogoutModal = ref(false);
+const emit = defineEmits<{
+  (e: 'open-profile'): void;
+  (e: 'open-logout'): void;
+}>();
 </script>
 
 <template>
   <header
     class="h-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-8 flex items-center justify-between sticky top-0 z-40"
   >
-    <div class="absolute inset-0 dot-pattern opacity-10"></div>
+    <div class="absolute inset-0 dot-pattern opacity-10 pointer-events-none"></div>
     <div
       class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
     ></div>
@@ -33,19 +32,16 @@ const showLogoutModal = ref(false);
 
     <!-- Right: Widgets -->
     <div class="flex items-center gap-2 lg:gap-4">
-      <DropdownUser @open-profile="showEditProfile = true" />
+      <DropdownUser @open-profile="emit('open-profile')" />
       <!-- Logout Button (Triggers Modal) -->
       <button
-        @click="showLogoutModal = true"
+        @click="emit('open-logout')"
         class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all font-bold"
         title="Logout"
       >
         <font-awesome-icon :icon="['fas', 'right-from-bracket']" />
       </button>
     </div>
-    <!-- Modals -->
-    <ModalEditProfile :is-open="showEditProfile" @close="showEditProfile = false" />
-    <ModalLogout :is-open="showLogoutModal" @close="showLogoutModal = false" />
   </header>
 </template>
 <style>
