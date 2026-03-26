@@ -100,13 +100,15 @@ const handleAttendance = () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f8faff] font-body text-gray-800">
+  <div class="min-h-screen bg-gray-50 font-body text-gray-800">
     <!-- Top Navigation / Header -->
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-30">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         <div class="flex items-center gap-4">
-          <div class="w-10 h-10 bg-seulanga-navy rounded-xl flex items-center justify-center p-2">
-            <img src="/logo.png" alt="Logo" class="w-full h-full object-contain" />
+          <div
+            class="w-10 h-10 bg-white border border-gray-100 rounded-xl flex items-center justify-center p-2 shadow-sm"
+          >
+            <img src="/logo-blue.png" alt="Logo" class="w-full h-full object-contain" />
           </div>
           <div class="hidden sm:block">
             <h1 class="font-black text-seulanga-navy tracking-tight leading-none">
@@ -141,17 +143,15 @@ const handleAttendance = () => {
         <!-- LEFT: Profile & Actions -->
         <div class="lg:col-span-4 flex flex-col gap-6">
           <!-- Profile Card -->
-          <div
-            class="bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm shadow-blue-100/50"
-          >
+          <div class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm shadow-blue-100/20">
             <div class="flex items-center gap-6 mb-8">
               <div class="relative">
                 <img
                   :src="staffProfile.avatar"
-                  class="w-20 h-20 rounded-3xl bg-blue-50 border-2 border-white shadow-lg"
+                  class="w-20 h-20 rounded-2xl bg-blue-50 border-2 border-white shadow-sm"
                 />
                 <div
-                  class="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 border-4 border-white rounded-full"
+                  class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-4 border-white rounded-full"
                 ></div>
               </div>
               <div>
@@ -160,14 +160,14 @@ const handleAttendance = () => {
                 </h2>
                 <p class="text-xs font-bold text-gray-400 mt-1">{{ staffProfile.nip }}</p>
                 <span
-                  class="inline-block mt-2 px-3 py-1 bg-blue-50 text-blue-600 text-[10px] font-black uppercase tracking-widest rounded-lg"
+                  class="inline-block mt-2 px-3 py-1 bg-seulanga-bg-light text-seulanga-blue text-[10px] font-black uppercase tracking-widest rounded-lg"
                   >{{ staffProfile.role }}</span
                 >
               </div>
             </div>
 
             <!-- Attendance Action Area -->
-            <div class="p-6 bg-gray-50 rounded-3xl border border-gray-100 text-center">
+            <div class="p-6 bg-gray-50 rounded-2xl border border-gray-100 text-center">
               <p class="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">
                 Aktivitas Hari Ini
               </p>
@@ -188,11 +188,11 @@ const handleAttendance = () => {
               <button
                 @click="handleAttendance"
                 :disabled="isProcessing"
-                class="w-full py-5 rounded-2xl font-black text-sm tracking-wider transition-all active:scale-95 flex items-center justify-center gap-3 shadow-lg"
+                class="w-full py-4 rounded-lg font-black text-sm tracking-wider transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
                 :class="
                   isCheckedIn
-                    ? 'bg-white border-2 border-red-100 text-red-500 hover:bg-red-50 shadow-red-50'
-                    : 'bg-seulanga-navy text-white hover:bg-blue-900 shadow-blue-100'
+                    ? 'bg-white border border-red-100 text-red-500 hover:bg-red-50'
+                    : 'bg-seulanga-blue text-white hover:bg-seulanga-blue-light shadow-seulanga-blue-soft/30'
                 "
               >
                 <font-awesome-icon :icon="['fas', 'spinner']" spin v-if="isProcessing" />
@@ -213,10 +213,10 @@ const handleAttendance = () => {
             <div
               v-for="stat in stats"
               :key="stat.label"
-              class="bg-white p-6 rounded-3xl border border-gray-100 flex items-center gap-5 transition-transform hover:translate-x-2"
+              class="bg-white p-6 rounded-2xl border border-gray-100 flex items-center gap-5 transition-transform hover:translate-x-1"
             >
               <div
-                class="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center text-xl"
+                class="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center text-xl"
                 :class="stat.color"
               >
                 <font-awesome-icon :icon="['fas', stat.icon]" />
@@ -234,7 +234,7 @@ const handleAttendance = () => {
         <!-- RIGHT: Attendance History -->
         <div class="lg:col-span-8">
           <div
-            class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm shadow-blue-100/50 flex flex-col h-full overflow-hidden"
+            class="bg-white rounded-2xl border border-gray-100 shadow-sm shadow-blue-100/20 flex flex-col h-full overflow-hidden"
           >
             <div class="p-8 border-b border-gray-100 flex items-center justify-between">
               <div>

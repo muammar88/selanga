@@ -297,7 +297,7 @@ const router = createRouter({
       name: 'absensi',
       component: AbsensiSekolahView,
       // meta: {
-      //   title: 'Absensi Sekolah',
+      // title: 'Absensi Sekolah',
       //   requiresAuth: true,
       //   authType: 'absensi',
       // },

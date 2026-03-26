@@ -56,7 +56,7 @@ const togglePassword = () => {
 
 <template>
   <div
-    class="min-h-screen bg-[#020617] flex flex-col items-center justify-center p-4 font-satoshi overflow-hidden relative"
+    class="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 font-satoshi overflow-hidden relative"
   >
     <!-- Success Notification Overlay -->
     <transition name="toast">
@@ -65,9 +65,9 @@ const togglePassword = () => {
         class="fixed top-10 left-1/2 -translate-x-1/2 z-[100] w-[calc(100%-2rem)] max-w-sm"
       >
         <div
-          class="bg-success text-white px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-4 border-4 border-[#020617]"
+          class="bg-success text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-4 border border-green-500/20"
         >
-          <div class="w-10 h-10 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
+          <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center shrink-0">
             <font-awesome-icon :icon="['fas', 'circle-check']" class="text-xl" />
           </div>
           <div>
@@ -80,125 +80,118 @@ const togglePassword = () => {
       </div>
     </transition>
 
-    <!-- Animated Background Elements -->
-    <div
-      class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_30%,rgba(29,78,216,0.15),transparent_50%),radial-gradient(circle_at_80%_70%,rgba(15,33,85,0.2),transparent_50%)]"
-    ></div>
-    <div
-      class="orb-1 absolute w-[600px] h-[600px] bg-seulanga-blue/10 rounded-full blur-[120px] -top-48 -left-48 animate-pulse-slow"
-    ></div>
-    <div
-      class="orb-2 absolute w-[500px] h-[500px] bg-seulanga-navy/20 rounded-full blur-[100px] -bottom-32 -right-32 animate-pulse-slow"
-      style="animation-delay: 2s"
-    ></div>
+    <!-- Removed Background Animations -->
 
     <!-- Live Clock & Date -->
-    <div class="text-center mb-10 z-10 animate-fade-in">
-      <h2 class="text-4xl md:text-6xl font-black text-white tracking-tighter mb-3 drop-shadow-lg">
+    <div class="text-center mb-8 z-10 animate-fade-in">
+      <h2 class="text-4xl md:text-5xl font-black text-seulanga-navy tracking-tight mb-2">
         {{ currentTime }}
       </h2>
-      <p
-        class="text-seulanga-blue-light font-bold uppercase tracking-[0.5em] text-[11px] opacity-90"
-      >
+      <p class="text-seulanga-blue font-bold uppercase tracking-[0.3em] text-[10px] opacity-90">
         {{ currentDate }}
       </p>
     </div>
 
-    <!-- Main Card (Glassmorphism) -->
-    <div class="w-full max-w-[480px] group z-10 animate-slide-up">
+    <!-- Main Card -->
+    <div class="w-full max-w-[440px] z-10 animate-slide-up">
       <div
-        class="relative bg-white/5 backdrop-blur-2xl rounded-[3rem] border border-white/10 p-2 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] transition-all hover:shadow-[0_48px_80px_-20px_rgba(0,0,0,0.6)]"
+        class="bg-white rounded-2xl border border-gray-100 shadow-xl shadow-blue-100/10 p-8 md:p-10 transition-all hover:shadow-2xl hover:shadow-blue-100/20"
       >
-        <div class="bg-gradient-to-br from-white/95 to-white/90 rounded-[2.5rem] p-8 md:p-14 border border-white/20">
-          <!-- Branding -->
-          <div class="flex flex-col items-center mb-10">
-            <div
-              class="w-20 h-20 bg-white rounded-3xl shadow-xl flex items-center justify-center mb-6 p-4 border border-seulanga-blue-soft/20 transition-transform group-hover:scale-110"
+        <!-- Branding -->
+        <div class="flex flex-col items-center mb-8">
+          <div
+            class="w-16 h-16 bg-seulanga-bg-light rounded-xl shadow-sm flex items-center justify-center mb-5 p-3 border border-seulanga-blue-soft/30 transition-transform hover:scale-105"
+          >
+            <img src="/logo-blue.png" alt="Seulanga Logo" class="w-full h-full object-contain" />
+          </div>
+          <h1 class="text-2xl font-black text-seulanga-navy tracking-tight mb-2">Portal Staff</h1>
+          <p class="text-gray-500 text-xs md:text-sm font-medium text-center leading-relaxed">
+            Silakan login untuk mencatat presensi harian Anda.
+          </p>
+        </div>
+
+        <!-- Form -->
+        <form @submit.prevent="handleAttendance" class="space-y-6">
+          <!-- Username -->
+          <div class="relative group/input">
+            <label
+              class="absolute -top-2 left-3 bg-white px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-wider z-10 transition-all group-focus-within/input:text-seulanga-navy"
+              >Username</label
             >
-              <img src="/logo-blue.png" alt="Seulanga Logo" class="w-full h-full object-contain" />
+            <div class="relative">
+              <span
+                class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
+              >
+                <font-awesome-icon :icon="['fas', 'user']" />
+              </span>
+              <input
+                v-model="username"
+                type="text"
+                placeholder="Masukkan username Anda"
+                class="w-full bg-white border border-gray-200 rounded-lg pl-11 pr-4 py-3.5 text-sm font-bold text-seulanga-navy placeholder:text-gray-400 focus:outline-none focus:border-seulanga-blue focus:ring-2 focus:ring-seulanga-blue-soft transition-all"
+                required
+              />
             </div>
-            <h1 class="text-3xl font-black text-seulanga-navy tracking-tight mb-2">Portal Staff</h1>
-            <p class="text-gray-400 text-[12px] md:text-[13px] font-medium text-center leading-relaxed">
-              Selamat datang kembali.<br />Silakan login untuk mencatat presensi.
-            </p>
           </div>
 
-          <!-- Form -->
-          <form @submit.prevent="handleAttendance" class="space-y-6">
-            <!-- Username -->
-            <div class="relative group/input">
-              <label
-                class="absolute -top-2.5 left-6 bg-white rounded-t-md rounded-b-none px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-widest z-10 transition-all group-focus-within/input:text-seulanga-navy"
-                >Username</label
-              >
-              <div class="relative">
-                <span
-                  class="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
-                >
-                  <font-awesome-icon :icon="['fas', 'user']" />
-                </span>
-                <input
-                  v-model="username"
-                  type="text"
-                  placeholder="Masukkan username Anda"
-                  class="w-full bg-white border-2 border-gray-100 rounded-2xl pl-14 pr-6 py-5 text-sm font-bold text-seulanga-navy placeholder:text-gray-300 focus:outline-none focus:border-seulanga-blue-light focus:ring-8 focus:ring-seulanga-blue/5 transition-all"
-                  required
-                />
-              </div>
-            </div>
-
-            <!-- Password -->
-            <div class="relative group/input">
-              <label
-                class="absolute -top-2.5 left-6 bg-white rounded-t-md rounded-b-none px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-widest z-10 transition-all group-focus-within/input:text-seulanga-navy"
-                >Password</label
-              >
-              <div class="relative">
-                <span
-                  class="absolute left-6 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
-                >
-                  <font-awesome-icon :icon="['fas', 'lock']" />
-                </span>
-                <input
-                  v-model="password"
-                  :type="isPasswordVisible ? 'text' : 'password'"
-                  placeholder="Masukkan password Anda"
-                  class="w-full bg-white border-2 border-gray-100 rounded-2xl pl-14 pr-16 py-5 text-sm font-bold text-seulanga-navy placeholder:text-gray-300 focus:outline-none focus:border-seulanga-blue-light focus:ring-8 focus:ring-seulanga-blue/5 transition-all"
-                  required
-                />
-                <button
-                  @click="togglePassword"
-                  type="button"
-                  class="absolute right-6 top-1/2 -translate-y-1/2 text-gray-300 hover:text-seulanga-blue transition-colors outline-none cursor-pointer"
-                >
-                  <font-awesome-icon :icon="['fas', isPasswordVisible ? 'eye-slash' : 'eye']" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Button -->
-            <button
-              type="submit"
-              :disabled="isProcessing || !username || !password"
-              class="w-full bg-seulanga-navy hover:bg-blue-900 disabled:bg-gray-100 disabled:text-gray-300 text-white rounded-2xl py-5 font-black text-sm tracking-wider shadow-xl shadow-seulanga-navy/20 transition-all active:scale-95 flex items-center justify-center gap-3 overflow-hidden group/btn mt-4"
+          <!-- Password -->
+          <div class="relative group/input">
+            <label
+              class="absolute -top-2 left-3 bg-white px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-wider z-10 transition-all group-focus-within/input:text-seulanga-navy"
+              >Password</label
             >
-              <font-awesome-icon :icon="['fas', 'spinner']" spin v-if="isProcessing" />
-              <font-awesome-icon
-                :icon="['fas', 'right-to-bracket']"
-                class="text-xl group-hover/btn:translate-x-1 transition-transform"
-                v-else
+            <div class="relative">
+              <span
+                class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
+              >
+                <font-awesome-icon :icon="['fas', 'lock']" />
+              </span>
+              <input
+                v-model="password"
+                :type="isPasswordVisible ? 'text' : 'password'"
+                placeholder="Masukkan password Anda"
+                class="w-full bg-white border border-gray-200 rounded-lg pl-11 pr-12 py-3.5 text-sm font-bold text-seulanga-navy placeholder:text-gray-400 focus:outline-none focus:border-seulanga-blue focus:ring-2 focus:ring-seulanga-blue-soft transition-all"
+                required
               />
-              <span class="relative z-10">{{
-                isProcessing ? 'Memproses...' : 'Login Sekarang'
-              }}</span>
-            </button>
-          </form>
-        </div>
+              <button
+                @click="togglePassword"
+                type="button"
+                class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-seulanga-blue transition-colors outline-none cursor-pointer"
+              >
+                <font-awesome-icon :icon="['fas', isPasswordVisible ? 'eye-slash' : 'eye']" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Button -->
+          <button
+            v-if="!isProcessing"
+            type="submit"
+            :disabled="!username || !password"
+            class="w-full bg-seulanga-navy hover:bg-[#0a173d] disabled:bg-gray-100 disabled:text-gray-400 text-white rounded-lg py-3.5 font-black text-sm tracking-wider shadow-md shadow-seulanga-navy/10 transition-all active:scale-95 flex items-center justify-center gap-2 group/btn mt-4"
+          >
+            <font-awesome-icon
+              :icon="['fas', 'right-to-bracket']"
+              class="text-lg group-hover/btn:translate-x-1 transition-transform"
+            />
+            <span>Login Sekarang</span>
+          </button>
+
+          <button
+            v-else
+            type="button"
+            disabled
+            class="w-full bg-white text-seulanga-navy border border-gray-200 rounded-lg py-3.5 font-black text-sm tracking-wider flex items-center justify-center gap-2 mt-4"
+          >
+            <font-awesome-icon :icon="['fas', 'spinner']" spin class="text-seulanga-blue text-lg" />
+            <span>Memproses...</span>
+          </button>
+        </form>
       </div>
 
       <!-- Footer Branding -->
       <div class="mt-10 text-center">
-        <p class="text-[11px] font-black text-white/30 uppercase tracking-[0.4em]">
+        <p class="text-[11px] font-black text-seulanga-navy/40 uppercase tracking-[0.4em]">
           Integrated Attendance System &bull; SMKN 1 Karang Baru
         </p>
       </div>
@@ -207,12 +200,12 @@ const togglePassword = () => {
     <!-- Back Navigation -->
     <router-link
       to="/login-sekolah"
-      class="mt-12 text-sm font-bold text-blue-200/50 hover:text-white transition-all flex items-center gap-3 group z-10"
+      class="mt-8 text-sm font-bold text-seulanga-blue/70 hover:text-seulanga-navy transition-all flex items-center gap-2 group z-10 bg-white border border-gray-100 px-5 py-2.5 rounded-lg shadow-sm hover:bg-gray-50"
     >
       <div
-        class="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-seulanga-navy transition-all"
+        class="w-5 h-5 rounded-md bg-seulanga-blue-soft/50 flex items-center justify-center group-hover:bg-seulanga-blue group-hover:text-white transition-all text-seulanga-blue"
       >
-        <font-awesome-icon :icon="['fas', 'arrow-left']" class="text-xs" />
+        <font-awesome-icon :icon="['fas', 'arrow-left']" class="text-[10px]" />
       </div>
       <span class="text-xs md:text-sm">Kembali</span>
     </router-link>
