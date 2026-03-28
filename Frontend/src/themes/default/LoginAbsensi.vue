@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
+const route = useRoute();
 const username = ref('');
 const password = ref('');
 const isPasswordVisible = ref(false);
@@ -199,7 +201,7 @@ const togglePassword = () => {
 
     <!-- Back Navigation -->
     <router-link
-      to="/login-sekolah"
+      :to="`/sekolah/${route.params.uuid}`"
       class="mt-8 text-sm font-bold text-seulanga-blue/70 hover:text-seulanga-navy transition-all flex items-center gap-2 group z-10 bg-white border border-gray-100 px-5 py-2.5 rounded-lg shadow-sm hover:bg-gray-50"
     >
       <div

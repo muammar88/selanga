@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
@@ -63,9 +63,13 @@ export class AdministratorService {
       };
     });
 
-    return {
-      message: result.length > 0 ? 'Data ditemukan' : 'Data tidak ditemukan',
-      data: result,
-    };
+    if (result.length > 0) {
+      return {
+        message: 'Success',
+        data: result,
+      };
+    }
+
+    throw new NotFoundException('Data tidak ditemukan');
   }
 }
