@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import InputFile from '@/components/Form/InputFile.vue';
 import InputPassword from '@/components/Form/InputPassword.vue';
 import InputText from '@/components/Form/InputText.vue';
@@ -8,9 +9,6 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import { sekolahService } from '@/service/administrator/sekolah';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-// import { sekolahService } from '@/service/administrator/sekolah';
-
-import { ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -29,7 +27,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
-  // (e: 'submit', data: FormData): void;
 }>();
 
 const errors = ref<Record<string, string>>();
@@ -47,7 +44,6 @@ const form = ref({
 const fileInputRef = ref<InstanceType<typeof InputFile> | null>(null);
 const initialPreviewUrl = ref('');
 const initialFileName = ref('');
-
 const isLoadingData = ref(false);
 
 // Watch untuk mereset form setiap kali modal dibuka / initialData berubah

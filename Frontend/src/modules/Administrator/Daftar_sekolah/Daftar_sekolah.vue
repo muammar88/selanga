@@ -8,18 +8,14 @@ import { sekolahService } from '@/service/administrator/sekolah';
 // Modal Page
 import SekolahFormModal from './components/SekolahFormModal.vue';
 
-//---Component----//
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
-
 // Modal
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
-
 // Button
 import LightButton from '@/components/Button/LightButton.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
-
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -212,20 +208,24 @@ onMounted(() => {
 
       <!-- Custom Rendering untuk Cell Subscription Start -->
       <template #cell-subscription="{ value }">
-        <table class="w-full border-collapse bg-white text-sm">
+        <table class="w-full border-collapse bg-white bg-transparent text-sm">
           <body>
             <tr>
-              <td class="px-1 text-sm py-1 w-[35%] bg-white text-left">Mulai Berlangganan</td>
-              <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
-              <td class="px-1 text-sm py-1 bg-white text-left">
+              <td class="px-1 text-sm py-1 w-[35%] bg-white bg-transparent text-left">
+                Mulai Berlangganan
+              </td>
+              <td class="px-1 text-sm py-1 w-[1%] bg-white bg-transparent">:</td>
+              <td class="px-1 text-sm py-1 bg-white bg-transparent text-left">
                 {{ value.subscription_start_at }}
               </td>
             </tr>
             <tr>
-              <td class="px-1 text-sm py-1 w-[35%] bg-white text-left">Akhir Berlangganan</td>
-              <td class="px-1 text-sm py-1 w-[1%] bg-white">:</td>
+              <td class="px-1 text-sm py-1 w-[35%] bg-white bg-transparent text-left">
+                Akhir Berlangganan
+              </td>
+              <td class="px-1 text-sm py-1 w-[1%] bg-white bg-transparent">:</td>
               <td
-                class="px-1 text-sm py-1 bg-white text-left group-hover:text-seulanga-navy transition-colors"
+                class="px-1 text-sm py-1 bg-white bg-transparent text-left group-hover:text-seulanga-navy transition-colors"
               >
                 {{ value.subscription_end_at }}
               </td>
@@ -288,7 +288,6 @@ onMounted(() => {
         selectedSekolah = null;
       "
     />
-    <!-- @submit="handleFormSubmit" -->
   </div>
 </template>
 
