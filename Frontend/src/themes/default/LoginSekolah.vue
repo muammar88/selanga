@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import LoadingScreen from '@/components/LoadingScreen.vue';
 import { ref } from 'vue';
+import axios from 'axios';
+import { useRoute } from 'vue-router';
+import LoadingScreen from '@/components/LoadingScreen.vue';
+import { useNotification } from '@/composables/useNotification';
+import { API_URL } from '@/config/config';
 
-const role = ref('siswa');
+// Composable:
+const { showNotification, notificationType, notificationMessage, displayNotification } =
+  useNotification();
+
+const role = ref('guru');
 const username = ref('');
 const password = ref('');
+const route = useRoute();
 const isPasswordVisible = ref(false);
+const errors = ref<Record<string, string>>({});
 
 const setRole = (newRole: string) => {
   role.value = newRole;
@@ -15,8 +25,55 @@ const togglePassword = () => {
   isPasswordVisible.value = !isPasswordVisible.value;
 };
 
-const handleLogin = () => {
-  window.alert(`Mencoba masuk sebagai ${role.value}...`);
+// Validasi
+const validateForm = () => {
+  let isValid = true;
+  errors.value = {};
+
+  if (!username.value) {
+    errors.value.username = 'Username tidak boleh kosong.';
+    isValid = false;
+  }
+
+  if (!password.value) {
+    errors.value.password = 'Password tidak boleh kosong.';
+    isValid = false;
+  }
+
+  return isValid;
+};
+
+const handleLogin = async () => {
+  if (!validateForm()) return;
+
+  const baseUrl = API_URL;
+
+  try {
+    const response = await axios.post(baseUrl + `/sekolah/${route.params.uuid}/auth/login`, {
+      username: username.value,
+      password: password.value,
+    });
+
+    if (response.status === 201) {
+      localStorage.setItem('token-sekolah', response.data.access_token);
+      localStorage.setItem('token-sekolah-refresh', response.data.refresh_token);
+      displayNotification('Proses login berhasil dilakukan.', 'success');
+      setTimeout(() => {
+        window.location.href = `/sekolah/` + route.params.uuid;
+      }, 1200);
+    } else {
+      // displayNotification(error.response.data.message, 'error');
+    }
+  } catch (error) {
+    console.log('-----111');
+    console.log(error);
+    console.log('-----111');
+
+    displayNotification('Proses login gagal dilakukan.', 'error');
+  } finally {
+    // isTableLoading.value = false;
+  }
+  // alert('Mencoba masuk ke Panel Konfigurasi Utama...');
 };
 </script>
 
@@ -117,17 +174,6 @@ const handleLogin = () => {
           </p>
           <div class="flex gap-2">
             <button
-              @click="setRole('siswa')"
-              class="role-tab flex-1 py-3 bg-white border-2 rounded-2xl text-[13px] transition-all"
-              :class="
-                role === 'siswa'
-                  ? 'border-blue-600 bg-blue-50 text-blue-600 font-bold shadow-lg shadow-blue-100'
-                  : 'border-gray-100 text-gray-400 hover:border-gray-200 font-medium'
-              "
-            >
-              Siswa
-            </button>
-            <button
               @click="setRole('guru')"
               class="role-tab flex-1 py-3 bg-white border-2 rounded-2xl text-[13px] transition-all"
               :class="
@@ -147,7 +193,7 @@ const handleLogin = () => {
                   : 'border-gray-100 text-gray-400 hover:border-gray-200 font-medium'
               "
             >
-              Admin
+              Administrator
             </button>
           </div>
         </div>
@@ -156,13 +202,7 @@ const handleLogin = () => {
         <form @submit.prevent="handleLogin" class="space-y-5">
           <div class="anim-r3">
             <label class="block text-[13px] font-bold text-gray-600 mb-2 ml-1">
-              {{
-                role === 'siswa'
-                  ? 'Nomor Induk Siswa (NIS)'
-                  : role === 'guru'
-                    ? 'NIP / User ID'
-                    : 'User ID Admin'
-              }}
+              {{ role === 'guru' ? 'NIP / User ID' : 'User ID Administrator' }}
             </label>
             <div class="input-group relative">
               <input
@@ -285,6 +325,13 @@ const handleLogin = () => {
       </div>
     </div>
   </div>
+  <!-- Notification -->
+  <Notification
+    :showNotification="showNotification"
+    :notificationType="notificationType"
+    :notificationMessage="notificationMessage"
+    @close="showNotification = false"
+  />
 </template>
 
 <style scoped>

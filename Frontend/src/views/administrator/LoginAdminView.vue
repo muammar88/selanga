@@ -47,26 +47,15 @@ const handleLogin = async () => {
       password: form.value.password,
     });
 
-    if (response.status === 201) {
-      localStorage.setItem('token-administrator', response.data.access_token);
-      localStorage.setItem('token-administrator-refresh', response.data.refresh_token);
-      displayNotification('Proses login berhasil dilakukan.', 'success');
-      setTimeout(() => {
-        window.location.href = '/administrator';
-      }, 1200);
-    } else {
-      displayNotification(error.response.data.message, 'error');
-    }
-  } catch (error) {
-    console.log('-----111');
-    console.log(error);
-    console.log('-----111');
-
-    displayNotification('Proses login gagal dilakukan.', 'error');
-  } finally {
-    // isTableLoading.value = false;
+    localStorage.setItem('token-administrator', response.data.data.access_token);
+    localStorage.setItem('token-administrator-refresh', response.data.data.refresh_token);
+    displayNotification('Proses login berhasil dilakukan.', 'success');
+    setTimeout(() => {
+      window.location.href = '/administrator';
+    }, 1200);
+  } catch (error: any) {
+    displayNotification(error.response.data.message, 'error');
   }
-  // alert('Mencoba masuk ke Panel Konfigurasi Utama...');
 };
 </script>
 
@@ -236,62 +225,6 @@ const handleLogin = async () => {
               </p>
             </transition>
           </div>
-          <!-- <div class="input-container relative anim-r3">
-            <input
-              :type="isPasswordVisible ? 'text' : 'password'"
-              v-model="form.password"
-              placeholder="Password"
-              class="input-field w-full"
-            />
-            <div class="input-icon">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
-            </div>
-            <button
-              type="button"
-              @click="togglePassword"
-              class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors"
-            >
-              <svg
-                v-if="!isPasswordVisible"
-                class="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                />
-              </svg>
-              <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.888 9.888L5.122 5.122m7.878 7.878l4.757 4.757M21 21l-4.243-4.243m4.243-4.757A9.95 9.95 0 0012 5c-4.478 0-8.268 2.943-9.542 7 1.274 4.057-5.064 7-9.542 7 .53 0 1.054-.05 1.562-.143"
-                />
-              </svg>
-            </button>
-            <transition name="fade">
-              <p v-if="errors.password" class="text-red-500 text-sm mt-0">{{ errors.password }}</p>
-            </transition>
-          </div> -->
-
           <div class="flex items-center justify-between py-2 anim-r4">
             <label class="flex items-center gap-3 cursor-pointer group">
               <input

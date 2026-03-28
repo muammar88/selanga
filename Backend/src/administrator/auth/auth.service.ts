@@ -29,16 +29,18 @@ export class AuthService {
       };
 
       return {
-        ...result,
-        access_token: await this.jwtService.signAsync(payload),
-        refresh_token: await this.jwtService.signAsync(payload, {
-          secret: this.configService.get('JWT_REFRESH_SECRET'),
-          expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-        }),
+        data: {
+          ...result,
+          access_token: await this.jwtService.signAsync(payload),
+          refresh_token: await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET'),
+            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
+          }),
+        },
       };
     }
 
-    throw new UnauthorizedException();
+    throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
   }
 
   async refreshToken(token: string) {
@@ -67,7 +69,7 @@ export class AuthService {
           expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
         }),
       };
-    } catch (error) {
+    } catch (error: any) {
       throw new UnauthorizedException('Invalid refresh token');
     }
   }
