@@ -5,25 +5,21 @@ import { useRoute } from 'vue-router';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
-
 import { useSekolahStore } from '@/stores/sekolahStore';
-const sekolahStore = useSekolahStore();
 
 // Composable:
 const { showNotification, notificationType, notificationMessage, displayNotification } =
   useNotification();
-
+const sekolahStore = useSekolahStore();
 const role = ref('guru');
 const username = ref('');
 const password = ref('');
 const route = useRoute();
 const isPasswordVisible = ref(false);
 const errors = ref<Record<string, string>>({});
-
 const setRole = (newRole: string) => {
   role.value = newRole;
 };
-
 const togglePassword = () => {
   isPasswordVisible.value = !isPasswordVisible.value;
 };
@@ -49,10 +45,8 @@ const validateForm = () => {
 const handleLogin = async () => {
   if (!validateForm()) return;
 
-  const baseUrl = API_URL;
-
   try {
-    const response = await axios.post(baseUrl + `/sekolah/${route.params.uuid}/auth/login`, {
+    const response = await axios.post(API_URL + `/sekolah/${route.params.uuid}/auth/login`, {
       username: username.value,
       password: password.value,
     });
@@ -64,14 +58,8 @@ const handleLogin = async () => {
       setTimeout(() => {
         window.location.href = `/sekolah/` + route.params.uuid;
       }, 1200);
-    } else {
-      // displayNotification(error.response.data.message, 'error');
     }
   } catch (error) {
-    console.log('-----111');
-    console.log(error);
-    console.log('-----111');
-
     displayNotification('Proses login gagal dilakukan.', 'error');
   }
 };
@@ -125,19 +113,16 @@ const handleLogin = async () => {
             Status: Sistem Online
           </div>
         </div>
-
         <h1
           class="anim-3 font-display text-5xl lg:text-6xl font-black text-white leading-[1.1] mb-8"
         >
           Selamat Datang<br />di Portal<br /><span class="text-blue-200">Akademik.</span>
         </h1>
-
         <p class="anim-4 text-blue-100/70 text-lg leading-relaxed max-w-sm font-medium">
           Akses informasi akademik, jadwal pelajaran, nilai, dan layanan sekolah dalam satu platform
           terpadu.
         </p>
       </div>
-
       <!-- Stats -->
       <div class="relative z-10 flex gap-4 anim-5">
         <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1">
@@ -160,7 +145,6 @@ const handleLogin = async () => {
         </div>
       </div>
     </div>
-
     <!-- RIGHT PANEL -->
     <div
       class="right-panel w-full lg:w-[45%] bg-[#f8faff] flex items-center justify-center p-6 sm:p-10 lg:p-14 relative before:absolute before:top-0 before:left-0 before:w-1 before:h-full before:bg-gradient-to-b before:from-blue-600 before:to-[#0f2155]"
@@ -173,7 +157,6 @@ const handleLogin = async () => {
             Masuk untuk mengelola aktivitas akademik Anda.
           </p>
         </div>
-
         <!-- Role Selector -->
         <div class="anim-r2 mb-8">
           <p class="text-[11px] font-black text-gray-400 tracking-[0.2em] uppercase mb-4">
@@ -204,7 +187,6 @@ const handleLogin = async () => {
             </button>
           </div>
         </div>
-
         <!-- Form -->
         <form @submit.prevent="handleLogin" class="space-y-5">
           <div class="anim-r3">
@@ -231,7 +213,6 @@ const handleLogin = async () => {
               </span>
             </div>
           </div>
-
           <div class="anim-r4">
             <label class="block text-[13px] font-bold text-gray-600 mb-2 ml-1">Kata Sandi</label>
             <div class="input-group relative">
@@ -297,7 +278,6 @@ const handleLogin = async () => {
               </button>
             </div>
           </div>
-
           <div class="anim-r5 flex items-center justify-between py-1">
             <label class="flex items-center gap-3 cursor-pointer group">
               <input
@@ -315,7 +295,6 @@ const handleLogin = async () => {
               >Lupa Sandi?</a
             >
           </div>
-
           <button
             type="submit"
             class="anim-r5 w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black py-4.5 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all"
@@ -323,7 +302,6 @@ const handleLogin = async () => {
             Masuk Sekarang
           </button>
         </form>
-
         <div
           class="anim-r5 mt-12 pt-8 border-t border-gray-100 text-center text-[11px] font-black text-gray-400 uppercase tracking-widest"
         >
@@ -340,7 +318,6 @@ const handleLogin = async () => {
     @close="showNotification = false"
   />
 </template>
-
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
 

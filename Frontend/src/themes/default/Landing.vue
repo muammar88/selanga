@@ -4,8 +4,8 @@ import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
-const sekolahStore = useSekolahStore();
 
+const sekolahStore = useSekolahStore();
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
 
