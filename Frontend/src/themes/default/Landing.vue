@@ -2,6 +2,9 @@
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+const sekolahStore = useSekolahStore();
 
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
@@ -129,7 +132,12 @@ const testimonials = [
 
 <template>
   <div class="bg-white text-gray-800 font-body transition-all duration-500 overflow-x-hidden">
-    <LoadingScreen appName="SMKN 1 Karang Baru" subLabel="Portal Sekolah" />
+    <LoadingScreen
+      :appName="`${sekolahStore.pageMeta.title}`"
+      subLabel="Portal Sekolah"
+      :logo="`${sekolahStore.pageMeta.logo}`"
+      :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
+    />
     <!-- NAVBAR -->
     <nav
       id="navbar"
@@ -139,16 +147,18 @@ const testimonials = [
       <div class="max-w-7xl mx-auto flex items-center justify-between">
         <!-- Logo -->
         <router-link to="/" class="flex items-center gap-2 group">
-          <div
-            class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center transition-all"
-          >
-            <span class="text-white font-display font-bold text-lg">S</span>
+          <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-all">
+            <img
+              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :alt="`${sekolahStore.pageMeta?.title}`"
+              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+            />
           </div>
           <span
             class="font-display font-bold text-xl tracking-tight transition-colors"
             :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
           >
-            SMKN 1 Karang Baru
+            {{ sekolahStore.pageMeta?.title }}
           </span>
         </router-link>
         <!-- Desktop Menu -->
@@ -194,7 +204,7 @@ const testimonials = [
             >Kontak</a
           >
           <router-link
-            to="/login"
+            :to="`${sekolahStore.pageMeta.loginLink}`"
             class="font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2"
             :class="
               isScrolled
@@ -265,7 +275,6 @@ const testimonials = [
       <div class="absolute inset-0 dot-pattern opacity-10"></div>
       <div class="absolute -top-20 -right-20 w-96 h-96 bg-blue-500/30 rounded-full blur-3xl"></div>
       <div class="absolute bottom-0 -left-20 w-72 h-72 bg-blue-900/40 rounded-full blur-3xl"></div>
-
       <div class="max-w-7xl mx-auto px-6 lg:px-16 w-full py-20 relative z-10">
         <div class="grid lg:grid-cols-2 gap-12 items-center">
           <!-- Text -->

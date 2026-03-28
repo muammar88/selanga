@@ -59,6 +59,14 @@ export default async function tabAdminSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Daftar Broker',
+        icon: 'users',
+        path: 'daftar_broker',
+        desc: 'Halaman yang menampilkan daftar broker aplikasi.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

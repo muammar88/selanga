@@ -55,20 +55,20 @@ watch(
         isLoadingData.value = true;
         try {
           const response = await sekolahService.getById(props.initialData.id.toString());
-          const data = response.data || response;
+          const data = response.data;
 
           form.value = {
-            name: data.name || '',
-            username: data.username || '',
-            alamat: data.alamat || '',
-            password: '', // Kosongkan password saat edit
+            name: data.name ?? '',
+            username: data.username ?? '',
+            alamat: data.alamat ?? '',
+            password: '',
             konf_password: '',
             waktu_berlangganan: 0,
-            theme_path: data.theme_path || '',
+            theme_path: data.theme_path ?? '',
           };
 
           // Setup initial preview for logo
-          if (data.logo) {
+          if (data.logo && data.logo != 'default.webp') {
             initialFileName.value = data.logo;
             initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${data.logo}`;
           } else {
@@ -76,13 +76,12 @@ watch(
             initialPreviewUrl.value = '';
           }
         } catch (error) {
-          console.error('Gagal fetch data sekolah:', error);
           // Fallback ke initialData
           form.value = {
             name: props.initialData.name || '',
             username: props.initialData.username || '',
             alamat: props.initialData.alamat || '',
-            password: '', // Kosongkan password saat edit
+            password: '',
             konf_password: '',
             waktu_berlangganan: 0,
             theme_path: '',
@@ -185,8 +184,6 @@ const handleSubmit = async () => {
       await sekolahService.update(props.initialData.id.toString(), formData);
       displayNotification('Data sekolah berhasil diperbarui', 'success');
     }
-    // showFormModal.value = false;
-    // fetchData(); // Reload data
   } catch (error) {
     console.error('Submit error:', error);
     displayNotification('Gagal menyimpan data sekolah', 'error');

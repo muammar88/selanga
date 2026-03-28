@@ -108,15 +108,14 @@ model Sekolah {
   uuid  String  @unique @default(uuid()) @db.Uuid
   name  String?
   logo  String?
+  icon String?
   theme_path String? @default("default")
   alamat  String? @db.Text
-
+  description String? @db.Text
   subscription_start_at DateTime?
   subscription_end_at   DateTime?
-
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
-
   // hasMany
   jabatanSekolah  JabatanSekolah[]
   staffSekolah  StaffSekolah[]

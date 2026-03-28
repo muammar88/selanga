@@ -4,6 +4,11 @@ import LoadingScreen from '@/components/LoadingScreen.vue';
 import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 
+// clearPageMeta
+import { useSekolahStore } from '@/stores/sekolahStore';
+
+const sekolahStore = useSekolahStore();
+
 const isScrolled = ref(false);
 const isMobileMenuOpen = ref(false);
 const activeFaq = ref<number | null>(null);
@@ -28,6 +33,7 @@ const statsRow = ref<HTMLElement | null>(null);
 let statsAnimated = false;
 
 onMounted(() => {
+  sekolahStore.adminPageMeta();
   window.addEventListener('scroll', handleScroll);
 
   // Observe stats row for counter animation

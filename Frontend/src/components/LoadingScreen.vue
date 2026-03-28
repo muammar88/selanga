@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+
+const sekolahStore = useSekolahStore();
 
 const props = defineProps<{
   minDuration?: number; // Minimal waktu tunggu sebelum memungkinkan dismiss (default 2000 untuk nuansa 'premium')
   appName?: string; // Nama aplikasi untuk ditampilkan
   subLabel?: string; // Label sub untuk ditampilkan
+  logo?: string;
+  alt_logo?: string;
 }>();
 
 const isVisible = ref(true);
@@ -44,7 +50,11 @@ onMounted(() => {
           <div
             class="absolute inset-2 bg-white rounded-2xl border border-gray-100 shadow-xl shadow-blue-100/30 flex items-center justify-center z-10"
           >
-            <img src="/logo-blue.png" alt="Logo" class="w-12 h-12 object-contain animate-pulse" />
+            <img
+              :src="API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta.logo}`"
+              :alt="`${sekolahStore.pageMeta.alt_logo}`"
+              class="w-12 h-12 object-contain animate-pulse"
+            />
           </div>
         </div>
 

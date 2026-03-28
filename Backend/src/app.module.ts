@@ -5,6 +5,7 @@ import { join } from 'path';
 import { AdministratorModule } from './administrator/administrator.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UpdateProfileModule } from './update_profile/update_profile.module';
+import { SekolahModule } from './sekolah/sekolah.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { UpdateProfileModule } from './update_profile/update_profile.module';
     }),
     UpdateProfileModule,
     PrismaModule,
+    SekolahModule,
   ],
 })
 export class AppModule {}

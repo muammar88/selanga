@@ -6,6 +6,9 @@ import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
 
+import { useSekolahStore } from '@/stores/sekolahStore';
+const sekolahStore = useSekolahStore();
+
 // Composable:
 const { showNotification, notificationType, notificationMessage, displayNotification } =
   useNotification();
@@ -79,7 +82,12 @@ const handleLogin = async () => {
 
 <template>
   <div class="login-wrapper bg-white min-h-screen flex text-gray-800 font-body overflow-hidden">
-    <LoadingScreen appName="SMKN 1 Karang Baru" subLabel="Portal Login" :minDuration="800" />
+    <LoadingScreen
+      :appName="`${sekolahStore.pageMeta.title}`"
+      subLabel="Portal Sekolah"
+      :logo="`${sekolahStore.pageMeta.logo}`"
+      :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
+    />
     <!-- LEFT PANEL -->
     <div
       class="left-panel hidden lg:flex w-[55%] bg-gradient-to-br from-[#0f2155] via-[#1d4ed8] to-[#2563eb] relative flex-col justify-between p-12 overflow-hidden"
@@ -92,7 +100,7 @@ const handleLogin = async () => {
       ></div>
 
       <div class="relative z-10">
-        <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
+        <!-- <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
           <div
             class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
           >
@@ -106,6 +114,31 @@ const handleLogin = async () => {
               Portal Akademik
             </div>
           </div>
+        </router-link> -->
+        <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
+          <div
+            class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
+          >
+            <img
+              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :alt="`${sekolahStore.pageMeta?.title}`"
+              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+            />
+          </div>
+          <div>
+            <div class="font-display font-bold text-white text-2xl tracking-tight leading-tight">
+              {{ sekolahStore.pageMeta?.title }}
+            </div>
+            <div class="text-blue-100/60 text-[11px] font-bold uppercase tracking-widest mt-1">
+              Portal Akademik
+            </div>
+          </div>
+          <!-- <span
+            class="font-display font-bold text-xl tracking-tight transition-colors"
+            :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
+          >
+            {{ sekolahStore.pageMeta?.title }}
+          </span> -->
         </router-link>
 
         <div class="anim-2">

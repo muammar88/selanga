@@ -35,7 +35,7 @@ export class SekolahController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-  ): Promise<{ data: any[]; total: number }> {
+  ): Promise<{ data: { list: any[]; total: number } }> {
     const feed = await this.sekolahService.findAll(
       search,
       page ? parseInt(page, 10) : 1,
@@ -46,8 +46,8 @@ export class SekolahController {
   }
 
   @Get(':id')
-  findOne(@Param('id', FindSekolahPipe) sekolah: Sekolah): Sekolah {
-    return sekolah;
+  findOne(@Param('id', FindSekolahPipe) sekolah: Sekolah) {
+    return { data: sekolah };
   }
 
   @Post()

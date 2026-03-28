@@ -30,7 +30,7 @@ export default async function subMenuAdminSeed(prisma: PrismaClient) {
         name: 'Pembayaran',
         path: 'pembayaran',
         icon: 'money-bill',
-        tab: JSON.stringify([{ id: tabs[3].id }]),
+        tab: JSON.stringify([{ id: tabs[3].id }, { id: tabs[7].id }]),
         created_at: new Date(),
         updated_at: new Date(),
       },

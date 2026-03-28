@@ -15,6 +15,7 @@ async function fetchData() {
   } catch (error) {
     localStorage.removeItem('token-administrator');
     localStorage.removeItem('token-administrator-refresh');
+    window.location.href = '/login';
   }
 }
 

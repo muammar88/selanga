@@ -109,8 +109,8 @@ const fetchData = async (keyword?: string | Event) => {
       perPage.value,
       currentPage.value,
     );
-    dataSekolah.value = response.data;
-    totalRow.value = response.total;
+    dataSekolah.value = response.data.list;
+    totalRow.value = response.data.total;
   } catch (error) {
     console.error('Gagal mengambil data:', error);
   } finally {

@@ -18,11 +18,12 @@ import moment from 'moment';
 
 @Injectable()
 export class SekolahService {
-  private readonly uploadPath = './uploads/sekolah';
+  private readonly uploadPathLogo = './uploads/sekolah/logo';
+  private readonly uploadPathIcon = './uploads/sekolah/icon';
 
   constructor(private prisma: PrismaService) {
-    if (!fs.existsSync(this.uploadPath)) {
-      fs.mkdirSync(this.uploadPath, { recursive: true });
+    if (!fs.existsSync(this.uploadPathLogo)) {
+      fs.mkdirSync(this.uploadPathLogo, { recursive: true });
     }
   }
 
@@ -30,14 +31,14 @@ export class SekolahService {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
     const filename = `logo-${uniqueSuffix}${ext}`;
-    const filePath = path.join(this.uploadPath, filename);
+    const filePath = path.join(this.uploadPathLogo, filename);
 
     await fs.promises.writeFile(filePath, file.buffer);
     return filename;
   }
 
   private async deleteFile(filename: string) {
-    const filePath = path.join(this.uploadPath, filename);
+    const filePath = path.join(this.uploadPathLogo, filename);
     if (fs.existsSync(filePath)) {
       await fs.promises.unlink(filePath);
     }
@@ -47,7 +48,7 @@ export class SekolahService {
     search?: string,
     page: number = 1,
     limit: number = 10,
-  ): Promise<{ data: any[]; total: number }> {
+  ): Promise<{ data: { list: any[]; total: number } }> {
     try {
       const skip = (page - 1) * limit;
 
@@ -74,28 +75,30 @@ export class SekolahService {
       ]);
 
       return {
-        data: sekolahs.map((sekolah) => ({
-          id: sekolah.id,
-          uuid: sekolah.uuid,
-          name: sekolah.name,
-          logo: sekolah.logo,
-          theme_path: sekolah.theme_path,
-          alamat: sekolah.alamat,
-          username: sekolah.username,
-          subscription: {
-            subscription_start_at: sekolah.subscription_start_at
-              ? moment(sekolah.subscription_start_at).format(
-                  'YYYY-MM-DD HH:mm:ss',
-                )
-              : null,
-            subscription_end_at: sekolah.subscription_end_at
-              ? moment(sekolah.subscription_end_at).format(
-                  'YYYY-MM-DD HH:mm:ss',
-                )
-              : null,
-          },
-        })),
-        total,
+        data: {
+          list: sekolahs.map((sekolah) => ({
+            id: sekolah.id,
+            uuid: sekolah.uuid,
+            name: sekolah.name,
+            logo: sekolah.logo,
+            theme_path: sekolah.theme_path,
+            alamat: sekolah.alamat,
+            username: sekolah.username,
+            subscription: {
+              subscription_start_at: sekolah.subscription_start_at
+                ? moment(sekolah.subscription_start_at).format(
+                    'YYYY-MM-DD HH:mm:ss',
+                  )
+                : null,
+              subscription_end_at: sekolah.subscription_end_at
+                ? moment(sekolah.subscription_end_at).format(
+                    'YYYY-MM-DD HH:mm:ss',
+                  )
+                : null,
+            },
+          })),
+          total,
+        },
       };
     } catch (error) {
       throw new InternalServerErrorException('Gagal mengambil data sekolah');
@@ -194,7 +197,7 @@ export class SekolahService {
 
       // upload logo baru
       if (file) {
-        if (sekolah.logo) {
+        if (sekolah.logo && sekolah.logo != 'default.webp') {
           await this.deleteFile(sekolah.logo);
         }
 
