@@ -73,10 +73,7 @@ const handleLogin = async () => {
     console.log('-----111');
 
     displayNotification('Proses login gagal dilakukan.', 'error');
-  } finally {
-    // isTableLoading.value = false;
   }
-  // alert('Mencoba masuk ke Panel Konfigurasi Utama...');
 };
 </script>
 
@@ -98,23 +95,7 @@ const handleLogin = async () => {
       <div
         class="orb-2 absolute w-[400px] h-[400px] rounded-full bg-[radial-gradient(circle,rgba(15,33,85,0.5),transparent_70%)] -bottom-[100px] -left-[100px] pointer-events-none"
       ></div>
-
       <div class="relative z-10">
-        <!-- <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
-          <div
-            class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
-          >
-            <span class="text-white font-display font-bold text-2xl">S</span>
-          </div>
-          <div>
-            <div class="font-display font-bold text-white text-2xl tracking-tight leading-tight">
-              SMKN 1 Karang Baru
-            </div>
-            <div class="text-blue-100/60 text-[11px] font-bold uppercase tracking-widest mt-1">
-              Portal Akademik
-            </div>
-          </div>
-        </router-link> -->
         <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
           <div
             class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
@@ -133,14 +114,7 @@ const handleLogin = async () => {
               Portal Akademik
             </div>
           </div>
-          <!-- <span
-            class="font-display font-bold text-xl tracking-tight transition-colors"
-            :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
-          >
-            {{ sekolahStore.pageMeta?.title }}
-          </span> -->
         </router-link>
-
         <div class="anim-2">
           <div
             class="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-white text-[11px] font-black uppercase tracking-[0.2em] px-4 py-2 rounded-lg mb-6 shadow-sm"
