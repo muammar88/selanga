@@ -296,11 +296,6 @@ const router = createRouter({
       path: '/sekolah/:uuid/absensi',
       name: 'absensi',
       component: AbsensiSekolahView,
-      // meta: {
-      // title: 'Absensi Sekolah',
-      //   requiresAuth: true,
-      //   authType: 'absensi',
-      // },
     },
 
     /**
@@ -422,12 +417,6 @@ router.beforeEach(async (to, from, next) => {
    */
   next();
 });
-
-// router.afterEach((to) => {
-//   if (to.meta.title) {
-//     document.title = to.meta.title;
-//   }
-// });
 
 router.afterEach((to) => {
   /**

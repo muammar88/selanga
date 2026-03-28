@@ -1,80 +1,82 @@
 <template>
-  <Transition
-    enter-active-class="transition ease-out duration-300 transform"
-    enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-    enter-to-class="opacity-100 translate-y-0 sm:scale-100"
-    leave-active-class="transition ease-in duration-200 transform"
-    leave-from-class="opacity-100 translate-y-0 sm:scale-100"
-    leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-  >
-    <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
-      <!-- Overlay Backdrop -->
-      <div
-        class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
-        @click="handleClose"
-      ></div>
-
-      <!-- Modal Content -->
-      <div
-        class="relative bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden"
-        :class="size || 'max-w-2xl'"
-      >
-        <!-- Header -->
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition ease-out duration-300 transform"
+      enter-from-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+      enter-to-class="opacity-100 translate-y-0 sm:scale-100"
+      leave-active-class="transition ease-in duration-200 transform"
+      leave-from-class="opacity-100 translate-y-0 sm:scale-100"
+      leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+    >
+      <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+        <!-- Overlay Backdrop -->
         <div
-          class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
+          class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
+          @click="handleClose"
+        ></div>
+
+        <!-- Modal Content -->
+        <div
+          class="relative bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden"
+          :class="size || 'max-w-2xl'"
         >
-          <h3 class="text-xl font-bold text-gray-800">
-            {{ title }}
-          </h3>
-          <button
-            @click="handleClose"
-            :disabled="loading"
-            class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+          <!-- Header -->
+          <div
+            class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
           >
-            <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
-          </button>
-        </div>
+            <h3 class="text-xl font-bold text-gray-800">
+              {{ title }}
+            </h3>
+            <button
+              @click="handleClose"
+              :disabled="loading"
+              class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+            >
+              <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
+            </button>
+          </div>
 
-        <!-- Body Form -->
-        <div class="p-6 overflow-y-auto custom-scrollbar flex-1 max-h-[70vh]">
-          <form @submit.prevent="handleSubmit" :id="formId" class="space-y-1">
-            <slot></slot>
-          </form>
-        </div>
+          <!-- Body Form -->
+          <div class="p-6 overflow-y-auto custom-scrollbar flex-1 max-h-[70vh]">
+            <form @submit.prevent="handleSubmit" :id="formId" class="space-y-1">
+              <slot></slot>
+            </form>
+          </div>
 
-        <!-- Footer -->
-        <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
-          <button
-            type="button"
-            @click="handleCancel"
-            :disabled="loading"
-            class="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 disabled:opacity-50 transition-all font-bold"
-          >
-            BATAL
-          </button>
-          <button
-            v-if="submitLabel"
-            type="submit"
-            :form="formId"
-            :disabled="loading"
-            class="relative px-5 py-2 text-sm font-medium text-white bg-seulanga-primary rounded-lg hover:bg-seulanga-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-seulanga-primary disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
-          >
-            <template v-if="!loading">
-              <slot name="submit-icon">
-                <font-awesome-icon icon="fa-solid fa-plus" />
-              </slot>
-              {{ submitLabel.toUpperCase() }}
-            </template>
-            <div v-else class="flex items-center justify-center">
-              <div
-                class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"
-              ></div>
-            </div>
-          </button>
+          <!-- Footer -->
+          <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+            <button
+              type="button"
+              @click="handleCancel"
+              :disabled="loading"
+              class="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 disabled:opacity-50 transition-all font-bold"
+            >
+              BATAL
+            </button>
+            <button
+              v-if="submitLabel"
+              type="submit"
+              :form="formId"
+              :disabled="loading"
+              class="relative px-5 py-2 text-sm font-medium text-white bg-seulanga-primary rounded-lg hover:bg-seulanga-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-seulanga-primary disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
+            >
+              <template v-if="!loading">
+                <slot name="submit-icon">
+                  <font-awesome-icon icon="fa-solid fa-plus" />
+                </slot>
+                {{ submitLabel.toUpperCase() }}
+              </template>
+              <div v-else class="flex items-center justify-center">
+                <div
+                  class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"
+                ></div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  </Transition>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">

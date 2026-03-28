@@ -2,10 +2,16 @@
 import SidebarArea from './widgets/Sidebar/SidebarArea.vue';
 import HeaderArea from './widgets/Header/HeaderArea.vue';
 import ContentViews from './widgets/Content/ContentViews.vue';
+import ModalEditProfile from './widgets/Header/ModalEditProfile.vue';
+import ModalLogout from './widgets/Header/ModalLogout.vue';
+import { ref } from 'vue';
 
 defineProps<{
   navigation: any[];
 }>();
+
+const showEditProfile = ref(false);
+const showLogoutModal = ref(false);
 </script>
 
 <template>
@@ -15,9 +21,16 @@ defineProps<{
 
     <!-- Right Content -->
     <div class="flex-1 flex flex-col min-w-0 ml-[260px]">
-      <HeaderArea />
+      <HeaderArea
+        @open-profile="showEditProfile = true"
+        @open-logout="showLogoutModal = true"
+      />
       <ContentViews :navigation="navigation" />
     </div>
+
+    <!-- Global Modals -->
+    <ModalEditProfile :is-open="showEditProfile" @close="showEditProfile = false" />
+    <ModalLogout :is-open="showLogoutModal" @close="showLogoutModal = false" />
   </div>
 </template>
 
