@@ -1,0 +1,140 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuthDto } from './dto/auth.dto';
+import { PrismaService } from '../../prisma/prisma.service';
+import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+
+interface JwtPayload {
+  id: number;
+  uuid: string;
+  role: string;
+  username: string;
+  name: string;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {}
+  async login(uuid: string, dto: AuthDto) {
+    if (dto.role == 'guru') {
+      const r = await this.findOneGuru(uuid, dto.username);
+
+      if (!r) {
+        throw new NotFoundException(
+          `Guru dengan Username ${dto.username} tidak ditemukan`,
+        );
+      }
+
+      if (r && (await bcrypt.compare(dto.password, r.password))) {
+        const { password, created_at, updated_at, id, ...result } = r;
+        const payload = {
+          id: r.id,
+          uuid,
+          role: 'guru',
+          username: r.username,
+          name: r.name,
+        };
+
+        return {
+          data: {
+            ...result,
+            access_token: await this.jwtService.signAsync(payload),
+            refresh_token: await this.jwtService.signAsync(payload, {
+              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+            }),
+          },
+        };
+      }
+    } else if (dto.role == 'admin') {
+      const q = await this.findOneSekolah(uuid, dto.username);
+
+      if (!q) {
+        throw new NotFoundException(
+          `Sekolah dengan Username ${dto.username} tidak ditemukan`,
+        );
+      }
+
+      if (q && (await bcrypt.compare(dto.password, q.password))) {
+        const { password, created_at, updated_at, id, ...result } = q;
+        const payload = {
+          id: q.id,
+          uuid,
+          role: 'admin',
+          username: q.username,
+          name: q.name,
+        };
+        return {
+          data: {
+            ...result,
+            access_token: await this.jwtService.signAsync(payload),
+            refresh_token: await this.jwtService.signAsync(payload, {
+              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+            }),
+          },
+        };
+      }
+    }
+
+    throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
+  }
+
+  async findOneSekolah(uuid: string, username: string) {
+    return await this.prisma.sekolah.findUnique({
+      where: { username, uuid },
+    });
+  }
+
+  async findOneGuru(uuid: string, username: string) {
+    return await this.prisma.staffSekolah.findFirst({
+      where: { username, sekolah: { uuid } },
+      include: {
+        sekolah: true,
+      },
+    });
+  }
+
+  async refreshToken(token: string) {
+    try {
+      const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
+        token,
+        {
+          secret: this.configService.get<string>('JWT_REFRESH_SECRET_SEKOLAH'),
+        },
+      );
+
+      const payload = {
+        id: payloadVerify.id,
+        role: payloadVerify.role,
+        username: payloadVerify.username,
+        name: payloadVerify.name,
+      };
+
+      return {
+        data: {
+          access_token: await this.jwtService.signAsync(payload, {
+            expiresIn: Number(
+              this.configService.get<string>('JWT_EXPIRES_SEKOLAH') ?? 60,
+            ),
+          }),
+          refresh_token: await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+          }),
+        },
+      };
+    } catch (error: any) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+  }
+}

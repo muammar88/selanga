@@ -21,10 +21,6 @@ export class FindSekolahPipe implements PipeTransform {
       );
     }
 
-    console.log('__________11');
-    console.log(sekolah);
-    console.log('__________11');
-
     return sekolah;
   }
 }

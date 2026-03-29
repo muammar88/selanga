@@ -7,6 +7,8 @@ import subMenuSeed from './seeds/subMenuAdmin.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
 import workDaySeed from './seeds/workDay.seed';
 import sekolahSeed from './seeds/sekolahSeed';
+import tabSeed from './seeds/tab.seed';
+import menuSeed from './seeds/menu.seed';
 
 const prisma = new PrismaClient();
 
@@ -31,6 +33,13 @@ async function main() {
 
   console.log('Seeding Sekolah...');
   await sekolahSeed(prisma);
+
+  console.log('Seeding Menu');
+  await menuSeed(prisma);
+
+  console.log('Seeding Tab');
+  await tabSeed(prisma);
+  //
 }
 
 main()

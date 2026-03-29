@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import axios from 'axios';
 import { useRoute } from 'vue-router';
+import Notification from '@/components/Modal/Notification.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
@@ -47,16 +48,18 @@ const handleLogin = async () => {
 
   try {
     const response = await axios.post(API_URL + `/sekolah/${route.params.uuid}/auth/login`, {
+      role: role.value,
       username: username.value,
       password: password.value,
     });
 
     if (response.status === 201) {
-      localStorage.setItem('token-sekolah', response.data.access_token);
-      localStorage.setItem('token-sekolah-refresh', response.data.refresh_token);
+      localStorage.setItem('token-sekolah', response.data.data.access_token);
+      localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
       displayNotification('Proses login berhasil dilakukan.', 'success');
       setTimeout(() => {
-        window.location.href = `/sekolah/` + route.params.uuid;
+        const param = `/sekolah/` + route.params.uuid + `/dashboard`;
+        window.location.href = param;
       }, 1200);
     }
   } catch (error) {

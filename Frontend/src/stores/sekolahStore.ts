@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 
 export const useSekolahStore = defineStore('sekolah', {
   state: () => ({
+    uuid: '' as string,
     pageMeta: {
       theme: 'default',
       title: 'Selanga',
@@ -14,6 +15,9 @@ export const useSekolahStore = defineStore('sekolah', {
   }),
 
   actions: {
+    setUuid(uuid: string) {
+      this.uuid = uuid;
+    },
     setPageMeta(payload: Partial<typeof this.pageMeta>) {
       this.pageMeta = {
         ...this.pageMeta,
@@ -47,5 +51,6 @@ export const useSekolahStore = defineStore('sekolah', {
 
   getters: {
     getPageMeta: (state) => state.pageMeta,
+    getUuid: (state) => state.uuid,
   },
 });

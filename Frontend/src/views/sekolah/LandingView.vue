@@ -8,17 +8,7 @@ import { useSekolahStore } from '@/stores/sekolahStore';
 
 const sekolahStore = useSekolahStore();
 
-// const pageMeta = ref({
-//   theme: 'default',
-//   title: 'Selanga',
-//   description: 'Description',
-//   icon: 'favicon.ico',
-//   loginLink: '',
-//   logo: 'default.webp',
-//   alt_logo: '',
-// });
-
-const pageMeta = sekolahStore.pageMeta;
+// const pageMeta = sekolahStore.pageMeta;
 
 const dynamicComponent = ref<any>(null);
 const isLoading = ref(true);

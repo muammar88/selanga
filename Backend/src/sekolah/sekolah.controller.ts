@@ -1,6 +1,7 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { SekolahService } from './sekolah.service';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 
 @Controller('sekolah')
 export class SekolahController {
@@ -34,5 +35,11 @@ export class SekolahController {
         icon: sekolah.icon,
       },
     };
+  }
+
+  @Get(':uuid/dashboard')
+  @UseGuards(JwtAuthGuard)
+  async index() {
+    return await this.sekolahService.index();
   }
 }

@@ -1,0 +1,55 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { ConfigService } from '@nestjs/config';
+import { AuthService } from 'src/sekolah/auth/auth.service';
+
+interface JwtPayload {
+  id: number;
+  uuid: string;
+  role: string;
+  username: string;
+  name: string;
+}
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(
+    private configService: ConfigService,
+    private authService: AuthService,
+  ) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: configService.get<string>('JWT_SECRET_SEKOLAH'),
+    });
+  }
+
+  async validate(payload: JwtPayload) {
+    if (!payload.uuid || !payload.username) {
+      throw new UnauthorizedException();
+    }
+
+    let q;
+
+    if (payload.role === 'guru') {
+      q = await this.authService.findOneGuru(payload.uuid, payload.username);
+    } else if (payload.role === 'admin') {
+      q = await this.authService.findOneSekolah(payload.uuid, payload.username);
+    } else {
+      throw new UnauthorizedException();
+    }
+
+    if (!q) {
+      throw new UnauthorizedException();
+    }
+
+    return {
+      id: q.id,
+      uuid: payload.uuid,
+      role: payload.role,
+      username: q.username,
+      name: q.name,
+    };
+  }
+}

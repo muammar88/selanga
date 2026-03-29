@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import axios from 'axios';
 import Notification from '@/components/Modal/Notification.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+
+const sekolahStore = useSekolahStore();
 
 // Composable:
 const { showNotification, notificationType, notificationMessage, displayNotification } =
@@ -57,6 +60,10 @@ const handleLogin = async () => {
     displayNotification(error.response.data.message, 'error');
   }
 };
+
+onMounted(() => {
+  sekolahStore.adminPageMeta();
+});
 </script>
 
 <template>

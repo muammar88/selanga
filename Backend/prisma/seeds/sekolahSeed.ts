@@ -1,14 +1,15 @@
+import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
-export default async function sekolahSeed(prisma) {
-  const password = await bcrypt.hash('password123', 10);
+export default async function sekolahSeed(prisma: PrismaClient) {
+  const password = await bcrypt.hash('admin', 10);
 
   const data = [
     {
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
       name: 'SMAN 1 Banda Aceh',
-      username: 'sman1bna',
+      username: 'admin',
       alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Banda Aceh',
       description:
         'Sekolah unggulan di Banda Aceh dengan fokus pada prestasi akademik dan karakter siswa.',
@@ -59,7 +60,6 @@ export default async function sekolahSeed(prisma) {
         ...item,
         password,
         logo: 'default.webp',
-        //
         subscription_start_at: new Date(),
         subscription_end_at: new Date(
           new Date().setFullYear(new Date().getFullYear() + 1),
