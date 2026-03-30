@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import axios from 'axios';
-import { useRoute } from 'vue-router';
-import Notification from '@/components/Modal/Notification.vue';
 import LoadingScreen from '@/components/LoadingScreen.vue';
+import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
+import type { SekolahMeta } from '@/stores/sekolahStore';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import axios from 'axios';
+import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
 // Composable:
 const { showNotification, notificationType, notificationMessage, displayNotification } =
@@ -16,8 +17,13 @@ const role = ref('guru');
 const username = ref('');
 const password = ref('');
 const route = useRoute();
+const currentYear = new Date().getFullYear();
 const isPasswordVisible = ref(false);
 const errors = ref<Record<string, string>>({});
+
+// Meta
+const meta = computed<SekolahMeta>(() => (sekolahStore.pageMeta.meta as SekolahMeta) ?? {});
+const statsData = computed(() => meta.value.stats ?? []);
 const setRole = (newRole: string) => {
   role.value = newRole;
 };
@@ -127,23 +133,15 @@ const handleLogin = async () => {
         </p>
       </div>
       <!-- Stats -->
-      <div class="relative z-10 flex gap-4 anim-5">
-        <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1">
-          <div class="font-display text-2xl font-black text-white">1.200+</div>
+      <div v-if="statsData.length > 0" class="relative z-10 flex gap-4 anim-5">
+        <div
+          v-for="stat in statsData"
+          :key="stat.label"
+          class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1"
+        >
+          <div class="font-display text-2xl font-black text-white">{{ stat.value }}</div>
           <div class="text-blue-200/50 text-[10px] font-bold uppercase tracking-wider mt-1">
-            Siswa
-          </div>
-        </div>
-        <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1">
-          <div class="font-display text-2xl font-black text-white">80+</div>
-          <div class="text-blue-200/50 text-[10px] font-bold uppercase tracking-wider mt-1">
-            Pendidik
-          </div>
-        </div>
-        <div class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1">
-          <div class="font-display text-2xl font-black text-white">4</div>
-          <div class="text-blue-200/50 text-[10px] font-bold uppercase tracking-wider mt-1">
-            Jurusan
+            {{ stat.label }}
           </div>
         </div>
       </div>
@@ -308,7 +306,7 @@ const handleLogin = async () => {
         <div
           class="anim-r5 mt-12 pt-8 border-t border-gray-100 text-center text-[11px] font-black text-gray-400 uppercase tracking-widest"
         >
-          &copy; 2026 SMK Negeri 1 Karang Baru
+          &copy; {{ currentYear }} {{ sekolahStore.pageMeta.title }}
         </div>
       </div>
     </div>

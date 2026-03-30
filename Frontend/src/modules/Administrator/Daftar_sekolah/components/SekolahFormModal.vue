@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
 import InputFile from '@/components/Form/InputFile.vue';
 import InputPassword from '@/components/Form/InputPassword.vue';
 import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
-import { sekolahService } from '@/service/administrator/sekolah';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
+import { sekolahService } from '@/service/administrator/sekolah';
+import { ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 
 const errors = ref<Record<string, string>>();
 
-const form = ref({
+const defaultForm = () => ({
   name: '',
   username: '',
   alamat: '',
@@ -41,10 +41,20 @@ const form = ref({
   theme_path: '',
 });
 
+const form = ref(defaultForm());
+
 const fileInputRef = ref<InstanceType<typeof InputFile> | null>(null);
 const initialPreviewUrl = ref('');
 const initialFileName = ref('');
 const isLoadingData = ref(false);
+
+const resetForm = () => {
+  form.value = defaultForm();
+  errors.value = {};
+  initialFileName.value = '';
+  initialPreviewUrl.value = '';
+  fileInputRef.value?.clearFile();
+};
 
 // Watch untuk mereset form setiap kali modal dibuka / initialData berubah
 watch(
@@ -98,22 +108,8 @@ watch(
           isLoadingData.value = false;
         }
       } else {
-        // Mode Add
-        form.value = {
-          name: '',
-          username: '',
-          alamat: '',
-          password: '',
-          konf_password: '',
-          waktu_berlangganan: 0,
-          theme_path: '',
-        };
-        initialFileName.value = '';
-        initialPreviewUrl.value = '';
-
-        if (fileInputRef.value) {
-          fileInputRef.value.clearFile();
-        }
+        // Mode Add -reset form
+        resetForm();
       }
     }
   },
@@ -189,6 +185,7 @@ const handleSubmit = async () => {
     displayNotification('Gagal menyimpan data sekolah', 'error');
   } finally {
     emit('close');
+    resetForm();
   }
 };
 </script>
@@ -201,29 +198,11 @@ const handleSubmit = async () => {
     :submit-label="mode === 'add' ? 'Tambah Sekolah Baru' : 'Perbaharui Data Sekolah'"
     @close="
       emit('close');
-      errors = {};
-      form = {
-        name: '',
-        username: '',
-        alamat: '',
-        password: '',
-        konf_password: '',
-        waktu_berlangganan: 0,
-        theme_path: '',
-      };
+      resetForm();
     "
     @cancel="
       emit('close');
-      errors = {};
-      form = {
-        name: '',
-        username: '',
-        alamat: '',
-        password: '',
-        konf_password: '',
-        waktu_berlangganan: 0,
-        theme_path: '',
-      };
+      resetForm();
     "
     @submit="handleSubmit"
   >

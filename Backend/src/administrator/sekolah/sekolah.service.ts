@@ -228,6 +228,21 @@ export class SekolahService {
     }
   }
 
+  async updateMeta(
+    sekolah: Sekolah,
+    meta: Record<string, any>,
+  ): Promise<Sekolah> {
+    try {
+      const updated = await this.prisma.sekolah.update({
+        where: { id: sekolah.id },
+        data: { meta },
+      });
+      return plainToInstance(Sekolah, updated);
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal memperbarui meta sekolah');
+    }
+  }
+
   async remove(sekolah: Sekolah): Promise<void> {
     try {
       if (sekolah.logo && sekolah.logo != 'default.webp') {

@@ -65,7 +65,7 @@ describe('AuthService', () => {
     });
 
     expect(result).toBeDefined();
-    expect(result.access_token).toBeDefined();
+    expect(result.data.access_token).toBeDefined();
   });
 
   it('should refresh token', async () => {
@@ -75,6 +75,6 @@ describe('AuthService', () => {
 
     const result = await service.refreshToken('refresh_token');
     expect(result).toBeDefined();
-    expect(result.access_token).toBe('new_token');
+    expect(result.data.access_token).toBe('new_token');
   });
 });
