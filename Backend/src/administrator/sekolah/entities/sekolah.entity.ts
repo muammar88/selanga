@@ -11,6 +11,7 @@ export class Sekolah implements PrismaSekolah {
   theme_path: string | null;
   alamat: string | null;
   description: string | null;
+  meta: Record<string, any> | null;
 
   username: string;
 

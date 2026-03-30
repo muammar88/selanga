@@ -181,6 +181,17 @@ import {
   faChartBar,
   faDashboard,
   faShield,
+  faChalkboardUser,
+  faSchool,
+  faSliders,
+  faPhone,
+  faLink,
+  faShareNodes,
+  faChevronUp,
+  faChevronDown,
+  faTrashCan,
+  faFloppyDisk,
+  faHouseChimney,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -356,6 +367,17 @@ library.add(
   faChartBar,
   faDashboard,
   faShield,
+  faChalkboardUser,
+  faSchool,
+  faSliders,
+  faPhone,
+  faLink,
+  faShareNodes,
+  faChevronUp,
+  faChevronDown,
+  faTrashCan,
+  faFloppyDisk,
+  faHouseChimney,
 );
 
 // Buat App Vue

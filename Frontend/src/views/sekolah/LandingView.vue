@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
-import { ref, onMounted, watch } from 'vue';
-import { useHead } from '@vueuse/head';
-import axios from 'axios';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { useHead } from '@vueuse/head';
+import axios from 'axios';
+import { onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 
 const sekolahStore = useSekolahStore();
 
@@ -28,6 +28,7 @@ async function loadComponent(uuid: string) {
       icon: res.data?.data?.icon || 'favicon.ico',
       loginLink: `${route.params.uuid}/login`,
       logo: res.data?.data?.logo,
+      meta: res.data?.data?.meta,
     });
 
     useHead({
