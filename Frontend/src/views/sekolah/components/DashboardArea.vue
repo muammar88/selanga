@@ -22,7 +22,6 @@ const showLogoutModal = ref(false);
       <HeaderArea @open-profile="showEditProfile = true" @open-logout="showLogoutModal = true" />
       <ContentViews :navigation="navigation" />
     </div>
-
     <!-- Global Modals -->
     <ModalEditProfile :is-open="showEditProfile" @close="showEditProfile = false" />
     <ModalLogout :is-open="showLogoutModal" @close="showLogoutModal = false" />

@@ -13,7 +13,10 @@ interface JwtPayload {
 }
 
 @Injectable()
-export class JwtStrategy extends PassportStrategy(Strategy) {
+export class JwtSekolahStrategy extends PassportStrategy(
+  Strategy,
+  'jwt-sekolah',
+) {
   constructor(
     private configService: ConfigService,
     private authService: AuthService,
