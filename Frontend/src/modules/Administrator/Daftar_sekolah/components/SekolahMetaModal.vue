@@ -46,6 +46,7 @@ const tabs: TabItem[] = [
   { id: 'testimonials', label: 'Testimoni', icon: 'fa-solid fa-comments' },
   { id: 'contact', label: 'Kontak', icon: 'fa-solid fa-phone' },
   { id: 'footer', label: 'Footer', icon: 'fa-solid fa-link' },
+  { id: 'custom_fields', label: 'Custom Fields', icon: 'fa-solid fa-sliders' },
 ];
 
 const activeTab = ref('hero');
@@ -84,6 +85,8 @@ const footer = ref({
   social_youtube: '',
 });
 
+const customFields = ref<{ key: string; value: string }[]>([]);
+
 // Helpers - about paragraphs manual (karena simple string array)
 const addParagraph = () => about.value.paragraphs.push('');
 const removeParagraph = (i: number) => about.value.paragraphs.splice(i, 1);
@@ -114,6 +117,7 @@ const resetForm = () => {
     social_instagram: '',
     social_youtube: '',
   };
+  customFields.value = [];
   activeTab.value = 'hero';
 };
 
@@ -155,6 +159,9 @@ const loadMeta = (meta: SekolahMeta) => {
     social_instagram: meta.footer?.social?.instagram ?? '',
     social_youtube: meta.footer?.social?.youtube ?? '',
   };
+  customFields.value = meta.custom_fields
+    ? Object.entries(meta.custom_fields).map(([key, value]) => ({ key, value }))
+    : [];
 };
 
 watch(
@@ -221,6 +228,12 @@ const handleSubmit = async () => {
           youtube: footer.value.social_youtube || undefined,
         },
       },
+      custom_fields: customFields.value
+        .filter((f) => f.key.trim())
+        .reduce<Record<string, string>>((acc, f) => {
+          acc[f.key.trim()] = f.value;
+          return acc;
+        }, {}),
     };
 
     await sekolahService.updateMeta(props.sekolah.id.toString(), meta);
@@ -616,6 +629,55 @@ const handleSubmit = async () => {
           />
         </div>
       </div>
+    </div>
+
+    <!-- CUSTOM FIELDS -->
+    <div v-else-if="activeTab === 'custom_fields'" class="space-y-4">
+      <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex gap-3">
+        <font-awesome-icon
+          icon="fa-solid fa-circle-info"
+          class="text-blue-400 mt-0.5 flex-shrink-0"
+        />
+        <div class="text-xs text-blue-600 leading-relaxed">
+          <p class="font-bold mb-1">Tentang Custom Fields</p>
+          <p>
+            Tambahkan data tambahan yang spesifik untuk sekolah ini (mis: visi, misi, akreditasi,
+            nama kepala sekolah). Data ini tidak ditampilkan di landing page secara otomatis, namun
+            tersedia di meta dan bisa diakses oleh developer untuk kebutuhan khusus.
+          </p>
+        </div>
+      </div>
+
+      <DynamicListField
+        v-model:items="customFields"
+        add-label="Tambah Field"
+        empty-label="Belum ada custom field. Klik '+ Tambah Field' untuk menambahkan."
+        empty-icon="fa-solid fa-sliders"
+        @add="customFields.push({ key: '', value: '' })"
+        @remove="customFields.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-5 gap-3">
+            <div class="col-span-2">
+              <InputText
+                :id="`cf_key_${index}`"
+                v-model="item.key"
+                label="Nama Field"
+                placeholder="visi / akreditasi / kepala_sekolah"
+                note="Gunakan huruf kecil tanpa spasi"
+              />
+            </div>
+            <div class="col-span-3">
+              <InputText
+                :id="`cf_value_${index}`"
+                v-model="item.value"
+                label="Nilai"
+                placeholder="Isi nilai dari field ini..."
+              />
+            </div>
+          </div>
+        </template>
+      </DynamicListField>
     </div>
   </TabFormModal>
 

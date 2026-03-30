@@ -69,6 +69,7 @@ export interface SekolahMeta {
   footer?: SekolahMetaFooter;
   gurus?: SekolahMetaGuru[];
   facilities?: SekolahMetaFacility[];
+  custom_fields?: Record<string, string>;
 }
 
 export const useSekolahStore = defineStore('sekolah', {
