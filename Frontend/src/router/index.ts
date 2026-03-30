@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { createRouter, createWebHistory } from 'vue-router';
 
 import AdministratorPageView from '@/views/administrator/AdministratorView.vue';
@@ -197,7 +196,7 @@ const router = createRouter({
     },
     {
       path: '/sekolah/:uuid/ppdb',
-      name: 'absensi',
+      name: 'ppdb',
       component: PPDBView,
       meta: {
         title: 'PPDB Sekolah',

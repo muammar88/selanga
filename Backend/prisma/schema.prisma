@@ -7,8 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Admin { 
-  id    Int     @id @default(autoincrement()) 
+model Admin {
+  id    Int     @id @default(autoincrement())
   fullname  String
   username  String @unique
   password  String @db.Text
@@ -16,8 +16,8 @@ model Admin {
   updated_at DateTime @default(now()) @updatedAt
 }
 
-model MenuAdmin { 
-  id    Int     @id @default(autoincrement()) 
+model MenuAdmin {
+  id    Int     @id @default(autoincrement())
   name  String?
   path  String?
   icon  String?
@@ -28,9 +28,9 @@ model MenuAdmin {
   subMenusAdmin  SubMenuAdmin[]
 }
 
-model SubMenuAdmin { 
-  id    Int     @id @default(autoincrement()) 
-  menu_id Int 
+model SubMenuAdmin {
+  id    Int     @id @default(autoincrement())
+  menu_id Int
   name  String?
   path  String?
   icon  String?
@@ -42,7 +42,7 @@ model SubMenuAdmin {
 }
 
 model TabAdmin {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   name  String?
   icon  String?
   path  String?
@@ -51,8 +51,8 @@ model TabAdmin {
   updated_at DateTime @default(now()) @updatedAt
 }
 
-model Menu { 
-  id    Int     @id @default(autoincrement()) 
+model Menu {
+  id    Int     @id @default(autoincrement())
   name  String?
   path  String?
   icon  String?
@@ -63,9 +63,9 @@ model Menu {
   submenus  Submenu[]
 }
 
-model Submenu { 
-  id    Int     @id @default(autoincrement()) 
-  menu_id Int 
+model Submenu {
+  id    Int     @id @default(autoincrement())
+  menu_id Int
   name  String?
   path  String?
   icon  String?
@@ -77,7 +77,7 @@ model Submenu {
 }
 
 model Tab {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   name  String?
   icon  String?
   path  String?
@@ -87,14 +87,14 @@ model Tab {
 }
 
 model JabatanDefault {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   name  String?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 }
 
 model WorkDay {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   name  String?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
@@ -104,7 +104,7 @@ model WorkDay {
 }
 
 model Sekolah {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   uuid  String  @unique @default(uuid()) @db.Uuid
   name  String?
   logo  String?
@@ -114,6 +114,7 @@ model Sekolah {
   description String? @db.Text
   subscription_start_at DateTime?
   subscription_end_at   DateTime?
+  meta Json? @db.JsonB
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
   // hasMany
@@ -129,7 +130,7 @@ model Sekolah {
 }
 
 model JabatanSekolah {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
   name  String?
   created_at DateTime @default(now())
@@ -143,7 +144,7 @@ model JabatanSekolah {
 }
 
 model StaffSekolah {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   uuid  String  @unique @default(uuid()) @db.Uuid
   sekolah_id Int
   name  String?
@@ -164,9 +165,9 @@ model StaffSekolah {
 }
 
 model Presensi {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
-  staff_sekolah_id Int 
+  staff_sekolah_id Int
 
   check_in_time DateTime?
   check_in_latitude Float?
@@ -191,7 +192,7 @@ model Presensi {
 }
 
 model WorkTime {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
   work_day_id Int
   start_check_in String?
@@ -207,7 +208,7 @@ model WorkTime {
 }
 
 model AnnualHolliday {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
   day Int
   month Int
@@ -220,7 +221,7 @@ model AnnualHolliday {
 }
 
 model OneTimeHolliday {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
   holiday DateTime @db.Date
   desc String? @db.Text
@@ -239,9 +240,9 @@ enum PermitType {
 }
 
 model Permit {
-  id    Int     @id @default(autoincrement()) 
+  id    Int     @id @default(autoincrement())
   sekolah_id Int
-  staff_sekolah_id Int 
+  staff_sekolah_id Int
   start_permit_date DateTime @db.Date
   end_permit_date DateTime @db.Date
   type PermitType

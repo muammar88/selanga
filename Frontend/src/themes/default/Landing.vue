@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { API_URL } from '@/config/config';
+import type { SekolahMeta } from '@/stores/sekolahStore';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 
 const sekolahStore = useSekolahStore();
 const isScrolled = ref(false);
@@ -51,83 +52,57 @@ onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll);
 });
 
-const gurus = [
-  {
-    name: 'Ibu Sari Dewi, S.Pd',
-    role: 'Teknik Komputer & Jaringan',
-    img: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&q=80',
-  },
-  {
-    name: 'Bapak Rudi Hartono, M.Pd',
-    role: 'Akuntansi & Keuangan',
-    img: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=400&q=80',
-  },
-  {
-    name: 'Ibu Nurul Hasanah, S.Pd',
-    role: 'Otomatisasi Perkantoran',
-    img: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=400&q=80',
-  },
-  {
-    name: 'Bapak Faisal Maulana, S.Kom',
-    role: 'Bisnis Daring & Pemasaran',
-    img: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=400&q=80',
-  },
-];
+// --- Meta-driven computed ---
+const meta = computed<SekolahMeta>(() => (sekolahStore.pageMeta.meta as SekolahMeta) ?? {});
 
-const facilities = [
-  {
-    name: 'Perpustakaan',
-    img: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=600&q=80',
-    span: 'col-span-2 lg:col-span-1 row-span-2',
+const heroData = computed(() => ({
+  badge: meta.value.hero?.badge ?? 'Portal Informasi Sekolah',
+  headline_prefix: meta.value.hero?.headline_prefix ?? sekolahStore.pageMeta.title,
+  headline_accent: meta.value.hero?.headline_accent ?? '',
+  headline_suffix: meta.value.hero?.headline_suffix ?? '',
+  subheadline: meta.value.hero?.subheadline ?? sekolahStore.pageMeta.description,
+  hero_image:
+    meta.value.hero?.hero_image ??
+    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
+  cta_primary: meta.value.hero?.cta_primary ?? {
+    label: 'Portal Masuk',
+    url: sekolahStore.pageMeta.loginLink,
   },
-  {
-    name: 'Gedung Sekolah',
-    img: 'https://images.unsplash.com/photo-1562774053-701939374585?w=500&q=80',
-    span: '',
+  cta_secondary: meta.value.hero?.cta_secondary ?? {
+    label: 'Pelajari Lebih Lanjut',
+    url: '#tentang',
   },
-  {
-    name: 'Ruang Kelas',
-    img: 'https://images.unsplash.com/photo-1588072432836-e10032774350?w=500&q=80',
-    span: '',
-  },
-  {
-    name: 'Lapangan Olahraga',
-    img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=500&q=80',
-    span: '',
-  },
-  {
-    name: 'Laboratorium Komputer',
-    img: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?w=500&q=80',
-    span: '',
-  },
-];
+}));
 
-const testimonials = [
-  {
-    name: 'Ibu Fitriani',
-    role: 'Orang Tua Siswa Kelas XI',
-    content:
-      '"SMKN 1 Karang Baru benar-benar mengubah cara pandang anak saya tentang pendidikan. Guru-gurunya sangat peduli dan program keahliannya sangat relevan dengan kebutuhan kerja. Pilihan terbaik untuk putra-putri kita!"',
-    img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80',
-    dark: true,
-  },
-  {
-    name: 'Rizky Pratama',
-    role: 'Alumni TKJ, Lulus 2024',
-    content:
-      '"Di sini saya belajar bukan hanya teori, tapi langsung praktek. Jurusan TKJ-nya keren banget, ada lab komputer lengkap. Setelah lulus saya langsung dapat kerja di perusahaan IT berkat ilmu dari sini!"',
-    img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80',
-    dark: false,
-  },
-  {
-    name: 'Bapak Hendra',
-    role: 'Orang Tua Siswa Kelas X',
-    content:
-      '"Sebagai orang tua, saya sangat puas dengan pembinaan karakter di sekolah ini. Anak saya tumbuh jadi pribadi yang mandiri, disiplin, dan punya skill nyata. Terima kasih SMKN 1 Karang Baru!"',
-    img: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&q=80',
-    dark: false,
-  },
-];
+const statsData = computed(() => meta.value.stats ?? []);
+
+const aboutData = computed(() => ({
+  headline: meta.value.about?.headline ?? 'Tentang Kami',
+  paragraphs: meta.value.about?.paragraphs ?? [sekolahStore.pageMeta.description],
+}));
+
+const testimonialsData = computed(() => meta.value.testimonials?.data ?? []);
+const testimonialsSection = computed(() => ({
+  title: meta.value.testimonials?.section_title ?? 'Kata Mereka',
+  desc: meta.value.testimonials?.section_desc ?? '',
+}));
+
+const contactData = computed(() => ({
+  address: meta.value.contact?.address ?? sekolahStore.pageMeta.description,
+  phone: meta.value.contact?.phone ?? '-',
+  email: meta.value.contact?.email ?? '-',
+}));
+
+const footerData = computed(() => ({
+  tagline: meta.value.footer?.tagline ?? sekolahStore.pageMeta.description,
+  copyright:
+    meta.value.footer?.copyright ??
+    `© ${new Date().getFullYear()} ${sekolahStore.pageMeta.title}. Hak Cipta Dilindungi.`,
+  social: meta.value.footer?.social ?? { facebook: '#', instagram: '#', youtube: '#' },
+}));
+
+const gurusData = computed(() => meta.value.gurus ?? []);
+const facilitiesData = computed(() => meta.value.facilities ?? []);
 </script>
 
 <template>
@@ -283,47 +258,47 @@ const testimonials = [
               class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 text-white text-xs font-bold px-4 py-2 rounded-full mb-6 fade-up"
             >
               <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-              Penerimaan Peserta Didik Baru 2025–2026 Dibuka
+              {{ heroData.badge }}
             </div>
             <h1
               class="font-display text-5xl lg:text-6xl xl:text-7xl text-white leading-tight mb-6 fade-up-2 font-black"
             >
-              Tempat<br /><span class="text-blue-200">Generasi Unggul</span><br />Ditempa.
+              {{ heroData.headline_prefix }}
+              <template v-if="heroData.headline_accent">
+                <br /><span class="text-blue-200">{{ heroData.headline_accent }}</span>
+              </template>
+              <template v-if="heroData.headline_suffix">
+                <br />{{ heroData.headline_suffix }}
+              </template>
             </h1>
             <p class="text-blue-100 text-lg leading-relaxed mb-8 max-w-md fade-up-3 font-medium">
-              SMK Negeri 1 Karang Baru hadir untuk mencetak lulusan berkarakter, terampil, dan siap
-              kerja demi membangun Aceh Tamiang yang lebih maju.
+              {{ heroData.subheadline }}
             </p>
             <div class="flex flex-wrap gap-4 fade-up-4">
               <router-link
-                to="/login"
+                :to="heroData.cta_primary.url"
                 class="bg-white text-blue-700 font-bold px-7 py-3.5 rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
               >
-                Daftar Sekarang
+                {{ heroData.cta_primary.label }}
               </router-link>
               <a
-                href="#tentang"
+                :href="heroData.cta_secondary.url"
                 class="border-2 border-white/40 text-white font-bold px-7 py-3.5 rounded-xl hover:border-white hover:bg-white/10 transition-all backdrop-blur-sm"
               >
-                Pelajari Lebih Lanjut
+                {{ heroData.cta_secondary.label }}
               </a>
             </div>
             <!-- Stats -->
             <div
+              v-if="statsData.length > 0"
               ref="statsRow"
               class="grid grid-cols-3 gap-6 mt-14 pt-10 border-t border-white/20 fade-up-4"
             >
-              <div>
-                <div class="font-display text-3xl text-white font-black" data-counter="95%">0</div>
-                <div class="text-blue-200 text-sm mt-1 font-bold">Lulusan</div>
-              </div>
-              <div>
-                <div class="font-display text-3xl text-white font-black" data-counter="80+">0</div>
-                <div class="text-blue-200 text-sm mt-1 font-bold">Pendidik</div>
-              </div>
-              <div>
-                <div class="font-display text-3xl text-white font-black" data-counter="20th">0</div>
-                <div class="text-blue-200 text-sm mt-1 font-bold">Berkarya</div>
+              <div v-for="stat in statsData" :key="stat.label">
+                <div class="font-display text-3xl text-white font-black" :data-counter="stat.value">
+                  0
+                </div>
+                <div class="text-blue-200 text-sm mt-1 font-bold">{{ stat.label }}</div>
               </div>
             </div>
           </div>
@@ -332,7 +307,7 @@ const testimonials = [
           <div class="relative fade-up-4 group">
             <div class="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10">
               <img
-                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80"
+                :src="heroData.hero_image"
                 alt="School Environment"
                 class="w-full h-[500px] object-cover group-hover:scale-105 transition-transform duration-700"
               />
@@ -386,17 +361,15 @@ const testimonials = [
             <h2
               class="font-display text-4xl lg:text-5xl text-[#0f2155] leading-tight mb-6 section-line font-black"
             >
-              Berdiri & Mengabdi untuk Aceh Tamiang
+              {{ aboutData.headline }}
             </h2>
-            <p class="text-gray-500 leading-relaxed mb-5 font-medium">
-              SMK Negeri 1 Karang Baru adalah sekolah menengah kejuruan unggulan di Kabupaten Aceh
-              Tamiang yang berkomitmen mencetak lulusan berkualitas, berkarakter Islami, dan siap
-              menghadapi dunia kerja maupun pendidikan tinggi.
-            </p>
-            <p class="text-gray-500 leading-relaxed mb-8 font-medium">
-              Dengan tenaga pendidik profesional dan fasilitas modern, kami menciptakan lingkungan
-              belajar yang kondusif agar setiap siswa dapat mengembangkan potensi terbaik mereka dan
-              berkontribusi bagi masyarakat.
+            <p
+              v-for="(para, i) in aboutData.paragraphs"
+              :key="i"
+              class="text-gray-500 leading-relaxed font-medium"
+              :class="i === aboutData.paragraphs.length - 1 ? 'mb-8' : 'mb-5'"
+            >
+              {{ para }}
             </p>
             <a
               href="#jurusan"
@@ -520,8 +493,9 @@ const testimonials = [
                   stroke-linejoin="round"
                   stroke-width="2.5"
                   d="M17 8l4 4m0 0l-4 4m4-4H3"
-                /></svg
-            ></a>
+                />
+              </svg>
+            </a>
           </div>
 
           <!-- AKL -->
@@ -550,8 +524,9 @@ const testimonials = [
                   stroke-linejoin="round"
                   stroke-width="2.5"
                   d="M17 8l4 4m0 0l-4 4m4-4H3"
-                /></svg
-            ></a>
+                />
+              </svg>
+            </a>
           </div>
 
           <!-- OTKP -->
@@ -582,8 +557,9 @@ const testimonials = [
                   stroke-linejoin="round"
                   stroke-width="2.5"
                   d="M17 8l4 4m0 0l-4 4m4-4H3"
-                /></svg
-            ></a>
+                />
+              </svg>
+            </a>
           </div>
 
           <!-- BDP -->
@@ -614,15 +590,21 @@ const testimonials = [
                   stroke-linejoin="round"
                   stroke-width="2.5"
                   d="M17 8l4 4m0 0l-4 4m4-4H3"
-                /></svg
-            ></a>
+                />
+              </svg>
+            </a>
           </div>
         </div>
       </div>
     </section>
 
     <!-- TIM PENGAJAR -->
-    <section id="guru" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
+    <section
+      v-if="gurusData.length > 0"
+      id="guru"
+      class="py-24 px-6 lg:px-16 bg-white overflow-hidden"
+      data-reveal
+    >
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div
@@ -640,7 +622,7 @@ const testimonials = [
         </div>
 
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div v-for="guru in gurus" :key="guru.name" class="group text-center">
+          <div v-for="guru in gurusData" :key="guru.name" class="group text-center">
             <div class="relative overflow-hidden rounded-3xl mb-5 shadow-sm border border-gray-100">
               <img
                 :src="guru.img"
@@ -672,7 +654,12 @@ const testimonials = [
     </section>
 
     <!-- FASILITAS -->
-    <section id="fasilitas" class="py-24 px-6 lg:px-16 bg-gray-50" data-reveal>
+    <section
+      v-if="facilitiesData.length > 0"
+      id="fasilitas"
+      class="py-24 px-6 lg:px-16 bg-gray-50"
+      data-reveal
+    >
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div
@@ -691,7 +678,7 @@ const testimonials = [
 
         <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <div
-            v-for="fac in facilities"
+            v-for="fac in facilitiesData"
             :key="fac.name"
             :class="[
               'overflow-hidden rounded-3xl shadow-sm group border border-gray-200',
@@ -710,7 +697,12 @@ const testimonials = [
     </section>
 
     <!-- TESTIMONI -->
-    <section id="testimoni" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
+    <section
+      v-if="testimonialsData.length > 0"
+      id="testimoni"
+      class="py-24 px-6 lg:px-16 bg-white overflow-hidden"
+      data-reveal
+    >
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-14">
           <div
@@ -719,17 +711,16 @@ const testimonials = [
             Testimoni
           </div>
           <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-4 font-black">
-            Kata Mereka
+            {{ testimonialsSection.title }}
           </h2>
           <p class="text-gray-500 max-w-xl mx-auto font-medium">
-            Cerita nyata dari siswa dan orang tua yang telah mempercayakan pendidikan kepada SMKN 1
-            Karang Baru.
+            {{ testimonialsSection.desc }}
           </p>
         </div>
 
         <div class="grid md:grid-cols-3 gap-8">
           <div
-            v-for="testi in testimonials"
+            v-for="testi in testimonialsData"
             :key="testi.name"
             class="rounded-3xl p-8 card-hover transition-all"
             :class="
@@ -815,9 +806,7 @@ const testimonials = [
                 </div>
                 <div>
                   <div class="font-black text-[#0f2155] text-lg mb-1">Lokasi Kampus</div>
-                  <div class="text-gray-500 font-medium">
-                    Jl. Pendidikan No. 1, Karang Baru, Aceh Tamiang, Aceh
-                  </div>
+                  <div class="text-gray-500 font-medium">{{ contactData.address }}</div>
                 </div>
               </div>
               <div class="flex items-start gap-5">
@@ -835,7 +824,7 @@ const testimonials = [
                 </div>
                 <div>
                   <div class="font-black text-[#0f2155] text-lg mb-1">Layanan Telepon</div>
-                  <div class="text-gray-500 font-medium">(0641) 123456</div>
+                  <div class="text-gray-500 font-medium">{{ contactData.phone }}</div>
                 </div>
               </div>
               <div class="flex items-start gap-5">
@@ -853,7 +842,7 @@ const testimonials = [
                 </div>
                 <div>
                   <div class="font-black text-[#0f2155] text-lg mb-1">Email Resmi</div>
-                  <div class="text-gray-500 font-medium">smkn1karangbaru@aceh.sch.id</div>
+                  <div class="text-gray-500 font-medium">{{ contactData.email }}</div>
                 </div>
               </div>
             </div>
@@ -912,27 +901,26 @@ const testimonials = [
               >
                 <span class="font-display font-bold text-xl">S</span>
               </div>
-              <span class="font-display font-bold text-2xl tracking-tight leading-none"
-                >SMKN 1 Karang Baru</span
-              >
+              <span class="font-display font-bold text-2xl tracking-tight leading-none">{{
+                sekolahStore.pageMeta.title
+              }}</span>
             </div>
             <p class="text-blue-200/60 max-w-sm mb-8 font-medium leading-relaxed">
-              Mencetak generasi terampil, berkarakter, dan berdaya saing tinggi untuk Aceh Tamiang
-              yang lebih maju dan berdaya.
+              {{ footerData.tagline }}
             </p>
             <div class="flex gap-3">
               <a
-                href="#"
+                :href="footerData.social.facebook ?? '#'"
                 class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
                 >FB</a
               >
               <a
-                href="#"
+                :href="footerData.social.instagram ?? '#'"
                 class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
                 >IG</a
               >
               <a
-                href="#"
+                :href="footerData.social.youtube ?? '#'"
                 class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
                 >YT</a
               >
@@ -998,17 +986,16 @@ const testimonials = [
               Info Kontak
             </h4>
             <div class="space-y-4 text-blue-100 font-bold text-sm">
-              <p>Jl. Pendidikan No. 1</p>
-              <p>Karang Baru, Aceh Tamiang</p>
-              <p>(0641) 123456</p>
-              <p class="text-blue-300">smkn1karangbaru@aceh.sch.id</p>
+              <p>{{ contactData.address }}</p>
+              <p>{{ contactData.phone }}</p>
+              <p class="text-blue-300">{{ contactData.email }}</p>
             </div>
           </div>
         </div>
         <div
           class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-[11px] font-black text-blue-200/20 uppercase tracking-[0.2em]"
         >
-          <p>© 2025 SMKN 1 KARANG BARU. HAK CIPTA DILINDUNGI.</p>
+          <p>{{ footerData.copyright }}</p>
           <div class="flex gap-8">
             <a href="#" class="hover:text-white transition-colors">PRIVACY POLICY</a>
             <a href="#" class="hover:text-white transition-colors">TERMS & CONDITIONS</a>

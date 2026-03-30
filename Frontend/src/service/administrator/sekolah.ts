@@ -51,6 +51,15 @@ export const sekolahService = {
       throw error;
     }
   },
+  updateMeta: async (id: string, meta: Record<string, any>) => {
+    try {
+      const response = await api.put(`/sekolah/${id}/meta`, { meta });
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
   delete: async (id: string) => {
     try {
       const response = await api.delete(`/sekolah/${id}`);

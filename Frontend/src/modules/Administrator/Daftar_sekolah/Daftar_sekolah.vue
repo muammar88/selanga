@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { sekolahService } from '@/service/administrator/sekolah';
+import { onMounted, ref } from 'vue';
 
 // Modal Page
 import SekolahFormModal from './components/SekolahFormModal.vue';
+import SekolahMetaModal from './components/SekolahMetaModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -14,12 +15,13 @@ import BaseTable from '@/components/Table/BaseTable.vue';
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 // Button
-import LightButton from '@/components/Button/LightButton.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
+import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
 import MoneyIcon from '@/components/Icons/IconMoney.vue';
+import MetaIcon from '@/components/Icons/MetaIcon.vue';
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -59,7 +61,7 @@ const tableColumns = [
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'text-center w-5%]',
+    headerClass: 'text-center w-[5%]',
     cellClass: 'text-center',
   },
 ];
@@ -89,6 +91,10 @@ const showFormModal = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
 const selectedSekolah = ref<Sekolah | null>(null);
 const isSubmitting = ref(false);
+
+// Meta Modal State
+const showMetaModal = ref(false);
+const selectedMetaSekolah = ref<Sekolah | null>(null);
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -140,6 +146,11 @@ const handleEdit = (row: any) => {
 };
 
 const handleRenewSubscription = (row: number) => {};
+
+const handleEditMeta = (row: Sekolah) => {
+  selectedMetaSekolah.value = { ...row };
+  showMetaModal.value = true;
+};
 
 const handleDelete = (row: any) => {
   displayConfirmation(
@@ -238,6 +249,9 @@ onMounted(() => {
           <LightButton @click="handleRenewSubscription(row.id)" title="Perpanjang langganan sekolah"
             ><MoneyIcon></MoneyIcon
           ></LightButton>
+          <LightButton @click="handleEditMeta(row)" title="Edit Meta Konten"
+            ><MetaIcon
+          /></LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Sekolah"
             ><EditIcon></EditIcon
           ></LightButton>
@@ -287,6 +301,17 @@ onMounted(() => {
         fetchData();
         selectedSekolah = null;
       "
+    />
+
+    <!-- Meta Modal -->
+    <SekolahMetaModal
+      :show="showMetaModal"
+      :sekolah="selectedMetaSekolah"
+      @close="
+        showMetaModal = false;
+        selectedMetaSekolah = null;
+      "
+      @saved="fetchData"
     />
   </div>
 </template>

@@ -17,8 +17,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ImageProcessorInterceptor } from 'src/common/interceptors/image-processor.interceptor';
 import { memoryStorage } from 'multer';
+import { ImageProcessorInterceptor } from 'src/common/interceptors/image-processor.interceptor';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
 import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
@@ -91,6 +91,14 @@ export class SekolahController {
     file: Express.Multer.File,
   ): Promise<Sekolah> {
     return this.sekolahService.update(sekolah, updateSekolahDto, file);
+  }
+
+  @Put(':id/meta')
+  async updateMeta(
+    @Param('id', FindSekolahPipe) sekolah: Sekolah,
+    @Body() body: { meta: Record<string, any> },
+  ): Promise<Sekolah> {
+    return this.sekolahService.updateMeta(sekolah, body.meta);
   }
 
   @Delete(':id')

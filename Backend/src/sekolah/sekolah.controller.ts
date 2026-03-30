@@ -1,7 +1,13 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+<<<<<<< HEAD
 import { SekolahService } from './sekolah.service';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
 import { JwtSekolahAuthGuard } from './common/guards/jwt-auth.guard';
+=======
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
+import { SekolahService } from './sekolah.service';
+>>>>>>> ba6a4122cae91aa45618c9b911f2e404ee5f6ddd
 
 @Controller('sekolah')
 export class SekolahController {
@@ -16,6 +22,7 @@ export class SekolahController {
       description?: string;
       logo?: string;
       icon?: string;
+      meta?: any;
     },
   ): {
     data: {
@@ -24,6 +31,7 @@ export class SekolahController {
       description?: string;
       logo?: string;
       icon?: string;
+      meta?: any;
     };
   } {
     return {
@@ -33,6 +41,7 @@ export class SekolahController {
         description: sekolah.description,
         logo: sekolah.logo,
         icon: sekolah.icon,
+        meta: sekolah.meta,
       },
     };
   }

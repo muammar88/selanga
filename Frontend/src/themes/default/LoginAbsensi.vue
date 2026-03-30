@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+
+const sekolahStore = useSekolahStore();
 
 const route = useRoute();
 const username = ref('');
@@ -104,7 +108,11 @@ const togglePassword = () => {
           <div
             class="w-16 h-16 bg-seulanga-bg-light rounded-xl shadow-sm flex items-center justify-center mb-5 p-3 border border-seulanga-blue-soft/30 transition-transform hover:scale-105"
           >
-            <img src="/logo-blue.png" alt="Seulanga Logo" class="w-full h-full object-contain" />
+            <img
+              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :alt="sekolahStore.pageMeta?.title"
+              class="w-full h-full object-contain"
+            />
           </div>
           <h1 class="text-2xl font-black text-seulanga-navy tracking-tight mb-2">Portal Staff</h1>
           <p class="text-gray-500 text-xs md:text-sm font-medium text-center leading-relaxed">
@@ -194,7 +202,7 @@ const togglePassword = () => {
       <!-- Footer Branding -->
       <div class="mt-10 text-center">
         <p class="text-[11px] font-black text-seulanga-navy/40 uppercase tracking-[0.4em]">
-          Integrated Attendance System &bull; SMKN 1 Karang Baru
+          Integrated Attendance System &bull; {{ sekolahStore.pageMeta.title }}
         </p>
       </div>
     </div>
