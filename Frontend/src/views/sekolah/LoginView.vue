@@ -26,6 +26,8 @@ async function loadComponent(uuid: string) {
       icon: res.data?.data?.icon || 'favicon.ico',
       loginLink: `${route.params.uuid}/login`,
       logo: res.data?.data?.logo,
+      subscription_end_at: res.data?.data?.subscription_end_at,
+      subscription_start_at: res.data?.data?.subscription_start_at,
     });
 
     useHead({

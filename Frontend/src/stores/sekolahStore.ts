@@ -83,6 +83,8 @@ export const useSekolahStore = defineStore('sekolah', {
       loginLink: '',
       logo: 'default.webp',
       alt_logo: '',
+      subscription_end_at: '',
+      subscription_start_at: '',
       meta: {} as SekolahMeta,
     },
   }),
@@ -107,6 +109,8 @@ export const useSekolahStore = defineStore('sekolah', {
         loginLink: '',
         logo: 'logo.webp',
         alt_logo: '',
+        subscription_end_at: '',
+        subscription_start_at: '',
         meta: {},
       };
     },
@@ -119,6 +123,8 @@ export const useSekolahStore = defineStore('sekolah', {
         loginLink: '',
         logo: 'selanga.png',
         alt_logo: '',
+        subscription_end_at: '',
+        subscription_start_at: '',
         meta: {},
       };
     },

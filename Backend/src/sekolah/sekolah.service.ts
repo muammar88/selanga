@@ -4,12 +4,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import moment from 'moment';
+import 'moment/locale/id';
+
+moment.locale('id');
 
 @Injectable()
 export class SekolahService {
   constructor(private prisma: PrismaService) {}
 
-  async index() {
+  async index(uuid: string) {
     try {
       const tabs = await this.prisma.tab.findMany();
       const tabMap = new Map(tabs.map((t) => [t.id, t]));
@@ -61,9 +65,27 @@ export class SekolahService {
         };
       });
 
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { uuid },
+      });
+
+      if (!sekolah) {
+        throw new NotFoundException('Sekolah tidak ditemukan');
+      }
+
+      const { password, created_at, updated_at, id, meta, ...resultSekolah } =
+        sekolah;
+
+      const resultSekolahTo = {
+        ...resultSekolah,
+        subscription_end_at: resultSekolah.subscription_end_at
+          ? moment(resultSekolah.subscription_end_at).format('DD MMMM YYYY')
+          : null,
+      };
+
       return {
         message: 'Success',
-        data: result,
+        data: { menus: result, sekolah: resultSekolahTo },
       };
     } catch (error) {
       throw new NotFoundException('Data tidak ditemukan');

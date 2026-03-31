@@ -182,6 +182,7 @@ import {
   faDashboard,
   faShield,
   faChalkboardUser,
+  faPersonChalkboard,
   faSchool,
   faSliders,
   faPhone,
@@ -192,13 +193,25 @@ import {
   faTrashCan,
   faFloppyDisk,
   faHouseChimney,
+  faGraduationCap,
+  faBullhorn,
+  faAreaChart,
+  faHourglass,
+  faAddressCard,
+  faIdCard,
+  faChalkboardTeacher,
+  faPersonCirclePlus,
+  faPersonCircleCheck,
+  faPeopleRoof,
+  faChalkboard,
+  faMoneyBills,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
-import { faCircle, faUser as farUser } from '@fortawesome/free-regular-svg-icons';
+import { faCircle, faNewspaper, faUser as farUser } from '@fortawesome/free-regular-svg-icons';
 
 // FontAwesome Icons - Brands
-import { faCcVisa, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
+import { faCcVisa, faReadme, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 
 // Tambahkan semua icon ke library FontAwesome
 library.add(
@@ -378,6 +391,23 @@ library.add(
   faTrashCan,
   faFloppyDisk,
   faHouseChimney,
+  faGraduationCap,
+  faBullhorn,
+  faHourglass,
+  faAreaChart,
+  faAddressCard,
+  faIdCard,
+  faNewspaper,
+  faChalkboardUser,
+  faChalkboardTeacher,
+  faReadme,
+  faPersonCirclePlus,
+  faPersonCircleCheck,
+  faUserPlus,
+  faPeopleRoof,
+  faPersonChalkboard,
+  faChalkboard,
+  faMoneyBills,
 );
 
 // Buat App Vue

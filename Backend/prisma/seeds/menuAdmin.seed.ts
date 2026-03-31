@@ -12,7 +12,7 @@ export default async function menuSeed(prisma: PrismaClient) {
     data: [
       {
         name: 'Dashboard',
-        icon: 'dashboard',
+        icon: 'chart-pie',
         path: 'dashboard',
         tab: JSON.stringify([{ id: tabs[0].id }, { id: tabs[1].id }]),
         created_at: new Date(),

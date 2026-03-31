@@ -2,15 +2,20 @@
 import { watch, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
+import type { Sekolah } from '@/types/sekolah';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { API_URL } from '@/config/config';
 
 const props = defineProps<{
-  navigation: Navigation;
+  navigation: Navigation[];
+  sekolah: Sekolah;
 }>();
 
 const tabStore = useTabStore();
 const expandedMenus = ref<Record<number, boolean>>({});
 const activeMenu = ref('');
 const activeSubMenu = ref('');
+const sekolahStore = useSekolahStore();
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -75,8 +80,18 @@ watch(
         class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
       ></div>
       <div class="flex items-center gap-3">
-        <img src="/logo-blue.png" alt="Logo" class="w-8 h-8 object-contain brightness-200" />
-        <span class="text-seulanga-navy font-black text-lg tracking-tight">Selanga-Panel</span>
+        <img
+          :src="
+            sekolahStore.pageMeta?.logo != 'default.webp'
+              ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
+              : `/logo-blue.png`
+          "
+          :alt="`${sekolahStore.pageMeta?.title}`"
+          class="w-8 h-8 object-contain brightness-200"
+        />
+        <span class="text-seulanga-navy font-black text-lg tracking-tight">{{
+          sekolah?.name || ''
+        }}</span>
       </div>
     </div>
 

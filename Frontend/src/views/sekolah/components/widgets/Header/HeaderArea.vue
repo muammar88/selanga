@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DropdownUser from './DropdownUser.vue';
-
+import { useSekolahStore } from '@/stores/sekolahStore';
+const sekolahStore = useSekolahStore();
 const emit = defineEmits<{
   (e: 'open-profile'): void;
   (e: 'open-logout'): void;
@@ -27,7 +28,13 @@ const emit = defineEmits<{
       <h2 class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-1">
         Selanga Management Portal
       </h2>
-      <p class="text-sm font-bold text-gray-800 dark:text-white">Admin Area Dashboard</p>
+
+      <div class="flex items-center gap-2">
+        <p class="text-sm font-bold text-gray-800 dark:text-white">Berlangganan Sampai:</p>
+        <p class="text-sm font-bold text-green-600 dark:text-white">
+          {{ sekolahStore.pageMeta.subscription_end_at }}
+        </p>
+      </div>
     </div>
 
     <!-- Right: Widgets -->

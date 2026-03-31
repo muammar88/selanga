@@ -5,7 +5,7 @@ import { tabComponents } from '../../registry/tabComponents';
 import type { Navigation } from '@/types/navigation';
 
 const props = defineProps<{
-  navigation: Navigation;
+  navigation: Navigation[];
 }>();
 
 const tabStore = useTabStore();
