@@ -417,6 +417,8 @@ library.add(
   faPersonWalking,
   faImages,
   faWhatsapp,
+  faMessage,
+  faUserCheck,
 );
 
 // Buat App Vue

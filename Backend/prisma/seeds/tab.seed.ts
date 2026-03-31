@@ -261,7 +261,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pesan Whatsapp',
-        icon: 'fa-whatsapp',
+        icon: 'fa-message',
         path: 'pesan_whatsapp',
         desc: 'Halaman yang menampilkan pesan whatsapp.',
         created_at: new Date(),
@@ -272,6 +272,14 @@ export default async function tabSeed(prisma: PrismaClient) {
         icon: 'fa-gears',
         path: 'settings_whatsapp',
         desc: 'Halaman yang menampilkan pengaturan whatsapp.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Riwayat Siswa Izin & Absen',
+        icon: 'fa-user-check',
+        path: 'riwayat_izin_absen_siswa',
+        desc: 'Halaman yang menampilkan riwayat siswa izin dan absen.',
         created_at: new Date(),
         updated_at: new Date(),
       },
