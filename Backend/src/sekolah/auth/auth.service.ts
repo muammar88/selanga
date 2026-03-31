@@ -25,12 +25,12 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
   async login(uuid: string, dto: AuthDto) {
-    if (dto.role == 'guru') {
-      const r = await this.findOneGuru(uuid, dto.username);
+    if (dto.role == 'pegawai') {
+      const r = await this.findOnePegawai(uuid, dto.username);
 
       if (!r) {
         throw new NotFoundException(
-          `Guru dengan Username ${dto.username} tidak ditemukan`,
+          `Pegawai dengan Username ${dto.username} tidak ditemukan`,
         );
       }
 
@@ -39,7 +39,7 @@ export class AuthService {
         const payload = {
           id: r.id,
           uuid,
-          role: 'guru',
+          role: 'pegawai',
           username: r.username,
           name: r.name,
         };
@@ -95,7 +95,7 @@ export class AuthService {
     });
   }
 
-  async findOneGuru(uuid: string, username: string) {
+  async findOnePegawai(uuid: string, username: string) {
     return await this.prisma.staffSekolah.findFirst({
       where: { username, sekolah: { uuid } },
       include: {

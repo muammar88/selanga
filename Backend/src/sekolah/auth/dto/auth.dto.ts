@@ -3,8 +3,8 @@ import { IsNotEmpty, IsString, IsIn } from 'class-validator';
 export class AuthDto {
   @IsString()
   @IsNotEmpty({ message: 'Role tidak boleh kosong' })
-  @IsIn(['guru', 'admin'], {
-    message: 'Role harus bernilai guru atau admin',
+  @IsIn(['pegawai', 'admin'], {
+    message: 'Role harus bernilai pegawai atau admin',
   })
   role: string;
 

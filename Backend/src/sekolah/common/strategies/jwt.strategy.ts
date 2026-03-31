@@ -35,8 +35,8 @@ export class JwtSekolahStrategy extends PassportStrategy(
 
     let q;
 
-    if (payload.role === 'guru') {
-      q = await this.authService.findOneGuru(payload.uuid, payload.username);
+    if (payload.role === 'pegawai') {
+      q = await this.authService.findOnePegawai(payload.uuid, payload.username);
     } else if (payload.role === 'admin') {
       q = await this.authService.findOneSekolah(payload.uuid, payload.username);
     } else {

@@ -205,6 +205,7 @@ import {
   faPeopleRoof,
   faChalkboard,
   faMoneyBills,
+  faBookOpenReader,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -408,6 +409,9 @@ library.add(
   faPersonChalkboard,
   faChalkboard,
   faMoneyBills,
+  faTableList,
+  faBookOpenReader,
+  faHandHoldingDollar,
 );
 
 // Buat App Vue

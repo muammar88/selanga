@@ -125,7 +125,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Grup',
-        icon: 'fa-book-open',
+        icon: 'fa-users',
         path: 'daftar_grup',
         desc: 'Halaman yang menampilkan daftar grup.',
         created_at: new Date(),
@@ -133,7 +133,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Pengguna',
-        icon: 'fa-book-open',
+        icon: 'fa-user',
         path: 'daftar_pengguna',
         desc: 'Halaman yang menampilkan daftar pengguna.',
         created_at: new Date(),
@@ -141,7 +141,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Sistem Log Aplikasi',
-        icon: 'fa-book-open',
+        icon: 'fa-table-list',
         path: 'sistem_log',
         desc: 'Halaman yang menampilkan log aktivitas aplikasi.',
         created_at: new Date(),
@@ -149,7 +149,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'API',
-        icon: 'readme',
+        icon: 'fa-book-open-reader',
         path: 'api',
         desc: 'Halaman yang menampilkan dokumentasi API.',
         created_at: new Date(),
@@ -158,7 +158,6 @@ export default async function tabSeed(prisma: PrismaClient) {
       {
         name: 'Daftar PPDB',
         icon: 'fa-people-roof',
-
         path: 'ppdb',
         desc: 'Halaman yang menampilkan daftar pendaftar PPDB.',
         created_at: new Date(),
@@ -209,6 +208,38 @@ export default async function tabSeed(prisma: PrismaClient) {
         icon: 'money-bills',
         path: 'riwayat_berlangganan',
         desc: 'Halaman yang menampilkan riwayat berlangganan.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Riwayat Pembayaran SPP',
+        icon: 'money-bills',
+        path: 'riwayat_pembayaran_spp',
+        desc: 'Halaman yang menampilkan riwayat pembayaran SPP.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Ringkasan Pembayaran SPP',
+        icon: 'money-bills',
+        path: 'ringkasan_pembayaran_spp',
+        desc: 'Halaman yang menampilkan ringkasan pembayaran SPP.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Siswa Belum Bayar SPP',
+        icon: 'fa-hand-holding-dollar',
+        path: 'siswa_belum_bayar_spp',
+        desc: 'Halaman yang menampilkan daftar siswa yang belum membayar SPP.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Biaya SPP',
+        icon: 'fa-hand-holding-dollar',
+        path: 'biaya_spp',
+        desc: 'Halaman yang menampilkan daftar biaya SPP.',
         created_at: new Date(),
         updated_at: new Date(),
       },

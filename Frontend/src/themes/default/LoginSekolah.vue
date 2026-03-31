@@ -13,7 +13,7 @@ import { useRoute } from 'vue-router';
 const { showNotification, notificationType, notificationMessage, displayNotification } =
   useNotification();
 const sekolahStore = useSekolahStore();
-const role = ref('guru');
+const role = ref('pegawai');
 const username = ref('');
 const password = ref('');
 const route = useRoute();
@@ -165,15 +165,15 @@ const handleLogin = async () => {
           </p>
           <div class="flex gap-2">
             <button
-              @click="setRole('guru')"
+              @click="setRole('pegawai')"
               class="role-tab flex-1 py-3 bg-white border-2 rounded-2xl text-[13px] transition-all"
               :class="
-                role === 'guru'
+                role === 'pegawai'
                   ? 'border-blue-600 bg-blue-50 text-blue-600 font-bold shadow-lg shadow-blue-100'
                   : 'border-gray-100 text-gray-400 hover:border-gray-200 font-medium'
               "
             >
-              Guru
+              Pegawai
             </button>
             <button
               @click="setRole('admin')"
@@ -192,7 +192,7 @@ const handleLogin = async () => {
         <form @submit.prevent="handleLogin" class="space-y-5">
           <div class="anim-r3">
             <label class="block text-[13px] font-bold text-gray-600 mb-2 ml-1">
-              {{ role === 'guru' ? 'NIP / User ID' : 'User ID Administrator' }}
+              {{ role === 'pegawai' ? 'NIP / User ID' : 'User ID Administrator' }}
             </label>
             <div class="input-group relative">
               <input
