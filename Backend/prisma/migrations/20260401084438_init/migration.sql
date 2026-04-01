@@ -1,4 +1,13 @@
 -- CreateEnum
+CREATE TYPE "Gender" AS ENUM ('laki_laki', 'perempuan');
+
+-- CreateEnum
+CREATE TYPE "StatusPegawai" AS ENUM ('pns', 'pppk', 'honorer', 'kontrak');
+
+-- CreateEnum
+CREATE TYPE "StatusAktif" AS ENUM ('aktif', 'nonaktif', 'pensiun');
+
+-- CreateEnum
 CREATE TYPE "PermitType" AS ENUM ('dinas_luar', 'izin', 'cuti_hamil', 'sakit');
 
 -- CreateTable
@@ -119,11 +128,17 @@ CREATE TABLE "Sekolah" (
     "uuid" UUID NOT NULL,
     "name" TEXT,
     "logo" TEXT,
+    "icon" TEXT,
+    "theme_path" TEXT DEFAULT 'default',
     "alamat" TEXT,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "description" TEXT,
+    "subscription_start_at" TIMESTAMP(3),
+    "subscription_end_at" TIMESTAMP(3),
+    "meta" JSONB,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Sekolah_pkey" PRIMARY KEY ("id")
 );
@@ -140,25 +155,29 @@ CREATE TABLE "JabatanSekolah" (
 );
 
 -- CreateTable
-CREATE TABLE "StaffSekolah" (
+CREATE TABLE "Pegawai" (
     "id" SERIAL NOT NULL,
     "uuid" UUID NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
     "name" TEXT,
+    "nip" TEXT,
     "jabatan_id" INTEGER NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "gender" "Gender" NOT NULL,
+    "status_pegawai" "StatusPegawai" NOT NULL,
+    "status_aktif" "StatusAktif" NOT NULL,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "StaffSekolah_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Pegawai_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
 CREATE TABLE "Presensi" (
     "id" SERIAL NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
-    "staff_sekolah_id" INTEGER NOT NULL,
+    "pegawai_id" INTEGER NOT NULL,
     "check_in_time" TIMESTAMP(3),
     "check_in_latitude" DOUBLE PRECISION,
     "check_in_longitude" DOUBLE PRECISION,
@@ -217,7 +236,7 @@ CREATE TABLE "OneTimeHolliday" (
 CREATE TABLE "Permit" (
     "id" SERIAL NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
-    "staff_sekolah_id" INTEGER NOT NULL,
+    "pegawai_id" INTEGER NOT NULL,
     "start_permit_date" DATE NOT NULL,
     "end_permit_date" DATE NOT NULL,
     "type" "PermitType" NOT NULL,
@@ -225,6 +244,67 @@ CREATE TABLE "Permit" (
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Permit_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Subject" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Subject_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Room" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Room_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Stream" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Stream_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Kelas" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "stream_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Kelas_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SubjectSchedule" (
+    "id" SERIAL NOT NULL,
+    "subject_id" INTEGER NOT NULL,
+    "pegawai_id" INTEGER NOT NULL,
+    "kelas_id" INTEGER NOT NULL,
+    "room_id" INTEGER NOT NULL,
+    "day" INTEGER NOT NULL,
+    "start_time" TEXT NOT NULL,
+    "end_time" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "SubjectSchedule_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -237,13 +317,13 @@ CREATE UNIQUE INDEX "Sekolah_uuid_key" ON "Sekolah"("uuid");
 CREATE UNIQUE INDEX "Sekolah_username_key" ON "Sekolah"("username");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "StaffSekolah_uuid_key" ON "StaffSekolah"("uuid");
+CREATE UNIQUE INDEX "Pegawai_uuid_key" ON "Pegawai"("uuid");
 
 -- CreateIndex
 CREATE INDEX "Presensi_sekolah_id_idx" ON "Presensi"("sekolah_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Presensi_staff_sekolah_id_presensi_date_key" ON "Presensi"("staff_sekolah_id", "presensi_date");
+CREATE UNIQUE INDEX "Presensi_pegawai_id_presensi_date_key" ON "Presensi"("pegawai_id", "presensi_date");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -255,16 +335,16 @@ ALTER TABLE "Submenu" ADD CONSTRAINT "Submenu_menu_id_fkey" FOREIGN KEY ("menu_i
 ALTER TABLE "JabatanSekolah" ADD CONSTRAINT "JabatanSekolah_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "StaffSekolah" ADD CONSTRAINT "StaffSekolah_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Pegawai" ADD CONSTRAINT "Pegawai_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "StaffSekolah" ADD CONSTRAINT "StaffSekolah_jabatan_id_fkey" FOREIGN KEY ("jabatan_id") REFERENCES "JabatanSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Pegawai" ADD CONSTRAINT "Pegawai_jabatan_id_fkey" FOREIGN KEY ("jabatan_id") REFERENCES "JabatanSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Presensi" ADD CONSTRAINT "Presensi_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Presensi" ADD CONSTRAINT "Presensi_staff_sekolah_id_fkey" FOREIGN KEY ("staff_sekolah_id") REFERENCES "StaffSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Presensi" ADD CONSTRAINT "Presensi_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "WorkTime" ADD CONSTRAINT "WorkTime_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -282,4 +362,31 @@ ALTER TABLE "OneTimeHolliday" ADD CONSTRAINT "OneTimeHolliday_sekolah_id_fkey" F
 ALTER TABLE "Permit" ADD CONSTRAINT "Permit_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Permit" ADD CONSTRAINT "Permit_staff_sekolah_id_fkey" FOREIGN KEY ("staff_sekolah_id") REFERENCES "StaffSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Permit" ADD CONSTRAINT "Permit_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Subject" ADD CONSTRAINT "Subject_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Room" ADD CONSTRAINT "Room_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Stream" ADD CONSTRAINT "Stream_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Kelas" ADD CONSTRAINT "Kelas_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Kelas" ADD CONSTRAINT "Kelas_stream_id_fkey" FOREIGN KEY ("stream_id") REFERENCES "Stream"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "Subject"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_kelas_id_fkey" FOREIGN KEY ("kelas_id") REFERENCES "Kelas"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_room_id_fkey" FOREIGN KEY ("room_id") REFERENCES "Room"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
