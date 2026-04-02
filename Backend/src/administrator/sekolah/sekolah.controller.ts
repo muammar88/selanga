@@ -14,11 +14,13 @@ import {
   Put,
   Query,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { ImageProcessorInterceptor } from 'src/common/interceptors/image-processor.interceptor';
+import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
 import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
@@ -26,6 +28,7 @@ import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
 import { SekolahService } from './sekolah.service';
 
 @Controller('sekolah')
+@UseGuards(JwtAdminAuthGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class SekolahController {
   constructor(private readonly sekolahService: SekolahService) {}

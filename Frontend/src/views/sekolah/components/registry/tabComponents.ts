@@ -5,5 +5,8 @@ export const tabComponents: Record<string, any> = {
   // daftar_sekolah: defineAsyncComponent(
   //   () => import('@modules/Administrator/Daftar_Sekolah/Daftar_sekolah.vue'),
   // ),
+  daftar_pegawai: defineAsyncComponent(
+    () => import('@modules/Sekolah/Daftar_pegawai/Daftar_pegawai.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
