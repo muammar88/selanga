@@ -46,7 +46,7 @@ const form = ref(defaultForm());
 const fileInputRef = ref<InstanceType<typeof InputFile> | null>(null);
 const initialPreviewUrl = ref('');
 const initialFileName = ref('');
-const isLoadingData = ref(false);
+const isLoading = ref(false);
 
 const resetForm = () => {
   form.value = defaultForm();
@@ -56,61 +56,65 @@ const resetForm = () => {
   fileInputRef.value?.clearFile();
 };
 
-// Watch untuk mereset form setiap kali modal dibuka / initialData berubah
+// Fungsi khusus untuk me-load data sekolah saat mode Edit
+const loadFormData = async () => {
+  if (props.mode === 'edit' && props.initialData) {
+    isLoading.value = true;
+    try {
+      const response = await sekolahService.getById(props.initialData.id.toString());
+      const data = response.data;
+
+      form.value = {
+        name: data.name ?? '',
+        username: data.username ?? '',
+        alamat: data.alamat ?? '',
+        password: '',
+        konf_password: '',
+        waktu_berlangganan: 0,
+        theme_path: data.theme_path ?? '',
+      };
+
+      // Setup initial preview for logo
+      if (data.logo && data.logo != 'default.webp') {
+        initialFileName.value = data.logo;
+        initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${data.logo}`;
+      } else {
+        initialFileName.value = '';
+        initialPreviewUrl.value = '';
+      }
+    } catch (error) {
+      // Fallback ke initialData
+      form.value = {
+        name: props.initialData.name || '',
+        username: props.initialData.username || '',
+        alamat: props.initialData.alamat || '',
+        password: '',
+        konf_password: '',
+        waktu_berlangganan: 0,
+        theme_path: '',
+      };
+
+      if (props.initialData.logo) {
+        initialFileName.value = props.initialData.logo;
+        initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${props.initialData.logo}`;
+      } else {
+        initialFileName.value = '';
+        initialPreviewUrl.value = '';
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  } else {
+    resetForm();
+  }
+};
+
+// Pengawas untuk trigger pengambilan data saat modal terbuka
 watch(
   () => props.show,
   async (isShow) => {
     if (isShow) {
-      if (props.mode === 'edit' && props.initialData) {
-        isLoadingData.value = true;
-        try {
-          const response = await sekolahService.getById(props.initialData.id.toString());
-          const data = response.data;
-
-          form.value = {
-            name: data.name ?? '',
-            username: data.username ?? '',
-            alamat: data.alamat ?? '',
-            password: '',
-            konf_password: '',
-            waktu_berlangganan: 0,
-            theme_path: data.theme_path ?? '',
-          };
-
-          // Setup initial preview for logo
-          if (data.logo && data.logo != 'default.webp') {
-            initialFileName.value = data.logo;
-            initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${data.logo}`;
-          } else {
-            initialFileName.value = '';
-            initialPreviewUrl.value = '';
-          }
-        } catch (error) {
-          // Fallback ke initialData
-          form.value = {
-            name: props.initialData.name || '',
-            username: props.initialData.username || '',
-            alamat: props.initialData.alamat || '',
-            password: '',
-            konf_password: '',
-            waktu_berlangganan: 0,
-            theme_path: '',
-          };
-
-          if (props.initialData.logo) {
-            initialFileName.value = props.initialData.logo;
-            initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${props.initialData.logo}`;
-          } else {
-            initialFileName.value = '';
-            initialPreviewUrl.value = '';
-          }
-        } finally {
-          isLoadingData.value = false;
-        }
-      } else {
-        // Mode Add -reset form
-        resetForm();
-      }
+      await loadFormData();
     }
   },
 );
@@ -133,9 +137,6 @@ const validateForm = () => {
   }
 
   if (props.mode == 'add' && form.value.waktu_berlangganan == 0) {
-    console.log('props.mode');
-    console.log(props.mode);
-    console.log('props.mode');
     errors.value.waktu_berlangganan = 'Waktu berlangganan harus lebih besar dari 0';
     isValid = false;
   }
@@ -180,12 +181,14 @@ const handleSubmit = async () => {
       await sekolahService.update(props.initialData.id.toString(), formData);
       displayNotification('Data sekolah berhasil diperbarui', 'success');
     }
-  } catch (error) {
-    console.error('Submit error:', error);
-    displayNotification('Gagal menyimpan data sekolah', 'error');
-  } finally {
+
     emit('close');
     resetForm();
+  } catch (error: any) {
+    console.error('Submit error:', error);
+
+    const errMessage = error.response?.data?.message || 'Gagal menyimpan data sekolah';
+    displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   }
 };
 </script>
@@ -194,7 +197,7 @@ const handleSubmit = async () => {
   <BaseFormModal
     :show="show"
     :title="mode === 'add' ? 'Tambah Sekolah Baru' : 'Edit Data Sekolah'"
-    :loading="loading || isLoadingData"
+    :loading="loading || isLoading"
     :submit-label="mode === 'add' ? 'Tambah Sekolah Baru' : 'Perbaharui Data Sekolah'"
     @close="
       emit('close');
@@ -206,7 +209,7 @@ const handleSubmit = async () => {
     "
     @submit="handleSubmit"
   >
-    <div v-if="isLoadingData" class="flex justify-center items-center py-20">
+    <div v-if="isLoading" class="flex justify-center items-center py-20">
       <LoadingSpinner label="Mengambil data terbaru..." />
     </div>
 

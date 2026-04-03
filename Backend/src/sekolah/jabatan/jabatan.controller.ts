@@ -1,0 +1,18 @@
+import { Controller, Get, UseGuards } from '@nestjs/common';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { JabatanService } from './jabatan.service';
+
+@Controller('sekolah/:sekolah_uuid/jabatan')
+@UseGuards(JwtSekolahAuthGuard)
+export class JabatanController {
+  constructor(private readonly jabatanService: JabatanService) {}
+
+  @Get('options')
+  async getOptions(
+    @CurrentSekolah('id') sekolah_id: number,
+  ): Promise<{ data: { id: number; name: string | null }[] }> {
+    const data = await this.jabatanService.findAllOptions(sekolah_id);
+    return data;
+  }
+}
