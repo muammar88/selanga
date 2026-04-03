@@ -285,6 +285,7 @@ CREATE TABLE "Kelas" (
     "sekolah_id" INTEGER NOT NULL,
     "stream_id" INTEGER NOT NULL,
     "name" TEXT,
+    "level" INTEGER NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
