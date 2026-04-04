@@ -29,20 +29,27 @@ describe('AuthController', () => {
   });
 
   it('should call login on service', async () => {
-    const dto = { username: 'admin', password: 'password' };
-    const mockResult = { access_token: 'token', refresh_token: 'ref' };
+    const uuid = '23232';
+    const mockRequest = { params: { uuid } } as any;
+    const dto: any = {
+      username: 'admin',
+      password: 'password',
+      role: 'admin',
+    };
+    const mockResult = {
+      data: { access_token: 'token', refresh_token: 'ref' },
+    };
     (service.login as jest.Mock).mockResolvedValue(mockResult);
 
-    const result = await controller.login(dto);
-    expect(service.login).toHaveBeenCalledWith(dto);
+    const result = await controller.login(mockRequest, dto);
+    expect(service.login).toHaveBeenCalledWith(uuid, dto);
     expect(result).toBe(mockResult);
   });
 
   it('should call refreshToken on service', async () => {
     const refreshToken = 'lama_ref';
     const mockResult = {
-      access_token: 'baru_token',
-      refresh_token: 'baru_ref',
+      data: { access_token: 'baru_token', refresh_token: 'baru_ref' },
     };
     (service.refreshToken as jest.Mock).mockResolvedValue(mockResult);
 

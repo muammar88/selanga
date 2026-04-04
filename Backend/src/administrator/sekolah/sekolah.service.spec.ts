@@ -77,7 +77,11 @@ describe('SekolahService', () => {
       jest.spyOn(fs.promises, 'writeFile').mockResolvedValue(undefined);
 
       mockPrismaService.sekolah.findFirst.mockResolvedValue(null);
-      mockPrismaService.sekolah.create.mockResolvedValue({ id: 2, ...dto, logo: 'logo-uuid.webp' });
+      mockPrismaService.sekolah.create.mockResolvedValue({
+        id: 2,
+        ...dto,
+        logo: 'logo-uuid.webp',
+      });
 
       const result = await service.create(dto, mockFile);
 

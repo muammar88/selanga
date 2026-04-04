@@ -334,6 +334,7 @@ model Kelas{
   sekolah_id Int
   stream_id Int
   name  String?
+  level Int
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 

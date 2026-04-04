@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import type { Navigation } from '@/types/navigation';
 import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
-import type { Navigation } from '@/types/navigation';
 
 const props = defineProps<{
   navigation: Navigation[];

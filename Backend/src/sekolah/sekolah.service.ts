@@ -15,6 +15,7 @@ export class SekolahService {
 
   async index(uuid: string) {
     try {
+      const userInfo = {};
       const tabs = await this.prisma.tab.findMany();
       const tabMap = new Map(tabs.map((t) => [t.id, t]));
 
@@ -73,8 +74,15 @@ export class SekolahService {
         throw new NotFoundException('Sekolah tidak ditemukan');
       }
 
-      const { password, created_at, updated_at, id, meta, ...resultSekolah } =
-        sekolah;
+      const {
+        password,
+        created_at,
+        updated_at,
+        id,
+        meta,
+        username,
+        ...resultSekolah
+      } = sekolah;
 
       const resultSekolahTo = {
         ...resultSekolah,
@@ -83,9 +91,13 @@ export class SekolahService {
           : null,
       };
 
+      // if() {
+      // userInfo
+      // }
+
       return {
         message: 'Success',
-        data: { menus: result, sekolah: resultSekolahTo },
+        data: { menus: result, sekolah: resultSekolahTo, userInfo },
       };
     } catch (error) {
       throw new NotFoundException('Data tidak ditemukan');

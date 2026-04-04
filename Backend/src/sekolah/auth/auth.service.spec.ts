@@ -48,6 +48,7 @@ describe('AuthService', () => {
   });
 
   it('should login', async () => {
+    const uuid = '2323';
     const mockUser = {
       id: 1,
       username: 'admin',
@@ -59,13 +60,14 @@ describe('AuthService', () => {
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
     (jwtService.signAsync as jest.Mock).mockResolvedValue('token');
 
-    const result = await service.login({
+    const result = await service.login(uuid, {
       username: 'admin',
       password: 'password',
-    });
+      role: 'admin',
+    } as any);
 
     expect(result).toBeDefined();
-    expect(result.access_token).toBeDefined();
+    expect(result.data.access_token).toBeDefined();
   });
 
   it('should refresh token', async () => {
@@ -75,6 +77,6 @@ describe('AuthService', () => {
 
     const result = await service.refreshToken('refresh_token');
     expect(result).toBeDefined();
-    expect(result.access_token).toBe('new_token');
+    expect(result.data.refresh_token).toBe('new_token');
   });
 });

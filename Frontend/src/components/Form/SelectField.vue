@@ -21,6 +21,7 @@
         disabled ? 'bg-gray-200 text-gray-500 cursor-not-allowed opacity-80' : 'bg-white',
       ]"
     >
+      <option value="" disabled hidden>{{ placeholder }}</option>
       <option v-for="option in options" :key="option.id" :value="option.id" class="text-gray-700">
         {{ option.name }}
       </option>
