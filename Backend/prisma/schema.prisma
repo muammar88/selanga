@@ -134,6 +134,7 @@ model Sekolah {
   subscription_start_at DateTime?
   subscription_end_at   DateTime?
   meta Json? @db.JsonB
+  refresh_token String?
   username String @unique
   password String
   created_at DateTime @default(now())
@@ -179,6 +180,7 @@ model Pegawai {
   gender Gender
   status_pegawai StatusPegawai
   status_aktif StatusAktif
+  refresh_token String?
   
   username String
   password String
