@@ -3,11 +3,12 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { PegawaiModule } from './pegawai/pegawai.module';
 import { SekolahController } from './sekolah.controller';
+import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { SekolahService } from './sekolah.service';
 import { JabatanModule } from './jabatan/jabatan.module';
 
 @Module({
-  imports: [AuthModule, PegawaiModule, JabatanModule, PrismaModule],
+  imports: [AuthModule, PegawaiModule, MataPelajaranModule, JabatanModule, PrismaModule],
   controllers: [SekolahController],
   providers: [SekolahService],
 })

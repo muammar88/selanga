@@ -24,6 +24,21 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
   ) {}
+
+  async findOneSekolah(uuid: string, username: string) {
+    return await this.prisma.sekolah.findUnique({
+      where: { username, uuid },
+    });
+  }
+
+  async findOnePegawai(uuid: string, username: string) {
+    return await this.prisma.pegawai.findFirst({
+      where: { username, sekolah: { uuid } },
+      include: {
+        sekolah: true,
+      },
+    });
+  }
   async login(uuid: string, dto: AuthDto) {
     if (dto.role == 'pegawai') {
       const r = await this.findOnePegawai(uuid, dto.username);
@@ -49,7 +64,7 @@ export class AuthService {
             ...result,
             access_token: await this.jwtService.signAsync(payload),
             refresh_token: await this.jwtService.signAsync(payload, {
-              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+              // secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
               expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
             }),
           },
@@ -89,21 +104,6 @@ export class AuthService {
     throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
   }
 
-  async findOneSekolah(uuid: string, username: string) {
-    return await this.prisma.sekolah.findUnique({
-      where: { username, uuid },
-    });
-  }
-
-  async findOnePegawai(uuid: string, username: string) {
-    return await this.prisma.pegawai.findFirst({
-      where: { username, sekolah: { uuid } },
-      include: {
-        sekolah: true,
-      },
-    });
-  }
-
   async refreshToken(token: string) {
     try {
       const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
@@ -128,7 +128,7 @@ export class AuthService {
             ),
           }),
           refresh_token: await this.jwtService.signAsync(payload, {
-            secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+            // secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
             expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
           }),
         },
@@ -138,3 +138,4 @@ export class AuthService {
     }
   }
 }
+
