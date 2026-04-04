@@ -62,9 +62,11 @@ export class AuthService {
         return {
           data: {
             ...result,
-            access_token: await this.jwtService.signAsync(payload),
+            access_token: await this.jwtService.signAsync(payload, {
+              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+            }),
             refresh_token: await this.jwtService.signAsync(payload, {
-              // secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
+              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
               expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
             }),
           },
@@ -91,7 +93,9 @@ export class AuthService {
         return {
           data: {
             ...result,
-            access_token: await this.jwtService.signAsync(payload),
+            access_token: await this.jwtService.signAsync(payload, {
+              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+            }),
             refresh_token: await this.jwtService.signAsync(payload, {
               secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
               expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
@@ -138,4 +142,3 @@ export class AuthService {
     }
   }
 }
-
