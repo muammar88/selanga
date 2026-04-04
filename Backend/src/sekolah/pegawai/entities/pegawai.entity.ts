@@ -8,6 +8,7 @@ import { Exclude } from 'class-transformer';
 export class PegawaiEntity implements PrismaPegawai {
   id: number;
   uuid: string;
+  refresh_token: string | null;
 
   @Exclude()
   sekolah_id: number;
