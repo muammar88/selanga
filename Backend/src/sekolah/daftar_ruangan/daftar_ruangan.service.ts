@@ -20,7 +20,7 @@ export class DaftarRuanganService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(
-    sekolah_id: number,
+    uuid: string,
     search?: string,
     page: number = 1,
     limit: number = 10,
@@ -29,7 +29,9 @@ export class DaftarRuanganService {
       const skip = (page - 1) * limit;
 
       const where: Prisma.RoomWhereInput = {
-        sekolah_id,
+        sekolah: {
+          uuid,
+        },
         ...(search
           ? { name: { contains: search, mode: 'insensitive' as const } }
           : {}),

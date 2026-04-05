@@ -29,13 +29,14 @@ export class DaftarRuanganController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    // @CurrentSekolah('id') sekolah_id: number,
+    @Param('uuid') uuid: string,
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ): Promise<{ data: { list: DaftarRuanganEntity[]; total: number } }> {
     const feed = await this.daftarRuanganService.findAll(
-      sekolah_id,
+      uuid,
       search,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
