@@ -1,19 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 
 export default async function subMenuSeed(prisma: PrismaClient) {
-  // Ambil semua tab dari TabAdmin
   const tabs = await prisma.tab.findMany({
     select: { id: true },
   });
 
   if (tabs.length === 0) return;
-
-  console.log('Tab----');
-  console.log(tabs.length);
-  console.log(tabs);
-  console.log(tabs[0].id);
-  console.log(tabs[7].id);
-  console.log('Tab----');
 
   await prisma.submenu.createMany({
     data: [
@@ -26,7 +18,9 @@ export default async function subMenuSeed(prisma: PrismaClient) {
           { id: tabs[1].id },
           { id: tabs[9].id },
           { id: tabs[10].id },
+          { id: tabs[36].id },
           { id: tabs[11].id },
+          { id: tabs[35].id },
         ]),
         created_at: new Date(),
         updated_at: new Date(),

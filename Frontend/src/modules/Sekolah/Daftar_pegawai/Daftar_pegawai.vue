@@ -215,14 +215,6 @@ onMounted(() => {
       <!-- Kolom Nama & NIP -->
       <template #cell-pegawai_info="{ row }">
         <div class="flex items-center gap-4 py-2">
-          <!-- <div
-            :class="[
-              'h-10 w-10 min-w-10 rounded-full flex items-center justify-center font-bold text-lg',
-              row.gender === 'laki_laki' ? 'bg-blue-50 text-blue-600' : 'bg-pink-50 text-pink-600',
-            ]"
-          >
-            {{ row.name.charAt(0).toUpperCase() }}
-          </div> -->
           <div class="flex flex-col flex-1 truncate">
             <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
             <span class="text-xs text-gray-500 mt-0.5 whitespace-nowrap"

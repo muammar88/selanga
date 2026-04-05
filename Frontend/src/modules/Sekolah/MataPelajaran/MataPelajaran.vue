@@ -20,7 +20,6 @@ import LightButton from '@/components/Button/LightButton.vue';
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
 
-
 const {
   showNotification,
   notificationType,
@@ -34,11 +33,14 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 
 const getUuid = () => localStorage.getItem('uuid') || '';
 
-
-
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
-  { key: 'name', label: 'Nama Mata Pelajaran', headerClass: 'text-center', cellClass: 'text-center' },
+  {
+    key: 'name',
+    label: 'Nama Mata Pelajaran',
+    headerClass: 'text-center',
+    cellClass: 'text-center',
+  },
   {
     key: 'action',
     label: 'Aksi',
@@ -68,10 +70,7 @@ const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagina
   { perPage: 10, totalRow: 0 },
 );
 
-
-
 const fetchData = async (keyword?: string | Event) => {
-  
   if (typeof keyword === 'string') {
     searchQuery.value = keyword;
     currentPage.value = 1;
@@ -80,12 +79,11 @@ const fetchData = async (keyword?: string | Event) => {
   isLoading.value = true;
   try {
     const response = await mataPelajaranService.getAll(
-  searchQuery.value,
-  perPage.value,
-  currentPage.value,
-)
+      searchQuery.value,
+      perPage.value,
+      currentPage.value,
+    );
 
-   
     dataMataPelajaran.value = response.data;
     totalRow.value = response.data.total;
   } catch (error) {

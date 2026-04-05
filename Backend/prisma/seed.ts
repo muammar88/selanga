@@ -12,10 +12,9 @@ import tabSeed from './seeds/tab.seed';
 import menuSeed from './seeds/menu.seed';
 import subMenuSeed from './seeds/subMenu.seed';
 import jabatanSekolahSeed from './seeds/jabatanSekolah.seed';
-import pegawaiSeed from './seeds/pegawai.seed';
+// import pegawaiSeed from './seeds/pegawai.seed';
 
 const prisma = new PrismaClient();
-
 
 async function main() {
   console.log('Seeding Admin...');
@@ -39,8 +38,8 @@ async function main() {
   console.log('Seeding Sekolah...');
   await sekolahSeed(prisma);
 
-  console.log('Seeding Pegawai...');
-  await pegawaiSeed(prisma);
+  // console.log('Seeding Pegawai...');
+  // await pegawaiSeed(prisma);
 
   console.log('Seeding Tab');
   await tabSeed(prisma);

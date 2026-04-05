@@ -112,6 +112,7 @@ const handleSubmit = async () => {
   <BaseFormModal
     :show="show"
     :title="mode === 'add' ? 'Tambah Mata Pelajaran Baru' : 'Edit Mata Pelajaran'"
+    :size="`max-w-md`"
     :loading="loading || isLoadingData"
     :submit-label="mode === 'add' ? 'Tambah Mata Pelajaran' : 'Perbaharui Mata Pelajaran'"
     @close="
