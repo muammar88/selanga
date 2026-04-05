@@ -14,7 +14,7 @@ export class LoggingInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
-    const { method, url, body } = request;
+    const { method, url, body, user } = request;
     const now = Date.now();
 
     // Mask sensitive fields
@@ -34,6 +34,29 @@ export class LoggingInterceptor implements NestInterceptor {
         maskedBody[field] = '*********';
       }
     });
+
+    // Log Request for changes/mutations
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const userContext = user
+        ? `[User: ${user?.username || user?.id || 'Unknown'}]`
+        : '[Guest]';
+
+      const contentType = request.headers['content-type'] || '';
+      let payloadString = '';
+
+      if (contentType.includes('multipart/form-data')) {
+        payloadString = '[Multipart/Form-Data]';
+        if (Object.keys(maskedBody).length > 0) {
+          payloadString += ` Fields: ${JSON.stringify(maskedBody)}`;
+        }
+      } else {
+        payloadString = JSON.stringify(maskedBody);
+      }
+
+      this.logger.log(
+        `[REQUEST] ${method} ${url} ${userContext} - Payload: ${payloadString}`,
+      );
+    }
 
     return next.handle().pipe(
       tap(() => {
