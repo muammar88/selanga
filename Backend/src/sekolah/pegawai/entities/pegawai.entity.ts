@@ -19,6 +19,7 @@ export class PegawaiEntity implements PrismaPegawai {
   gender: $Enums.Gender;
   status_pegawai: $Enums.StatusPegawai;
   status_aktif: $Enums.StatusAktif;
+  refresh_token: string | null;
 
   username: string;
 

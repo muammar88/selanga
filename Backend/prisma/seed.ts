@@ -17,7 +17,6 @@ import roomSeed from './seeds/roomSeed';
 
 const prisma = new PrismaClient();
 
-
 async function main() {
   console.log('Seeding Admin...');
   await adminSeed(prisma);
@@ -40,8 +39,8 @@ async function main() {
   console.log('Seeding Sekolah...');
   await sekolahSeed(prisma);
 
-  console.log('Seeding Pegawai...');
-  await pegawaiSeed(prisma);
+  // console.log('Seeding Pegawai...');
+  // await pegawaiSeed(prisma);
 
   console.log('Seeding Tab');
   await tabSeed(prisma);

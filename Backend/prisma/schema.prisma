@@ -135,6 +135,8 @@ model Sekolah {
   subscription_end_at   DateTime?
   meta Json? @db.JsonB
   refresh_token String?
+  
+
   username String @unique
   password String
   created_at DateTime @default(now())
@@ -167,7 +169,6 @@ model JabatanSekolah {
   // hasMany
   pegawai  Pegawai[]
 }
-
 
 model Pegawai {
   id    Int     @id @default(autoincrement())

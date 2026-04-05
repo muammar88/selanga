@@ -283,6 +283,22 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Hari Kerja',
+        icon: 'fa-clock',
+        path: 'hari_kerja',
+        desc: 'Halaman yang menampilkan hari kerja.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Daftar Hari Libur Tahunan',
+        icon: 'fa-calendar',
+        path: 'daftar_hari_libur_tahunan',
+        desc: 'Halaman yang menampilkan daftar hari libur tahunan.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });
