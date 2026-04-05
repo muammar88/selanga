@@ -10,15 +10,15 @@ import {
 export class CreatePegawaiDto {
   @IsString({ message: '$property harus berupa teks' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  name: string;
+  name!: string;
 
   @IsString({ message: '$property harus berupa teks' })
   @IsOptional()
-  nip: string | null;
+  nip?: string | null;
 
   @IsNumber({}, { message: '$property harus berupa angka' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  jabatan_id: number;
+  jabatan_id!: number;
 
   @IsEnum($Enums.Gender, {
     message: `$property harus bernilai salah satu dari: ${Object.values($Enums.Gender).join(', ')}`,
