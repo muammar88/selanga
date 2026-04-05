@@ -6,9 +6,10 @@ import { SekolahController } from './sekolah.controller';
 import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { SekolahService } from './sekolah.service';
 import { JabatanModule } from './jabatan/jabatan.module';
+import { DaftarRuanganModule } from './daftar_ruangan/daftar_ruangan.module';
 
 @Module({
-  imports: [AuthModule, PegawaiModule, MataPelajaranModule, JabatanModule, PrismaModule],
+  imports: [AuthModule, PegawaiModule, MataPelajaranModule, JabatanModule, DaftarRuanganModule, PrismaModule],
   controllers: [SekolahController],
   providers: [SekolahService],
 })
