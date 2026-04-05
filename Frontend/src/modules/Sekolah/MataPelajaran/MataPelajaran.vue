@@ -38,8 +38,14 @@ const tableColumns = [
   {
     key: 'name',
     label: 'Nama Mata Pelajaran',
-    headerClass: 'text-center',
+    headerClass: 'text-center w-[60%] pl-4',
     cellClass: 'text-center',
+  },
+  {
+    key: 'updated_at',
+    label: 'Tanggal Diperbarui',
+    headerClass: 'text-center w-[30%] pl-4',
+    cellClass: 'text-center pl-4',
   },
   {
     key: 'action',
@@ -84,7 +90,7 @@ const fetchData = async (keyword?: string | Event) => {
       currentPage.value,
     );
 
-    dataMataPelajaran.value = response.data;
+    dataMataPelajaran.value = response.data.list;
     totalRow.value = response.data.total;
   } catch (error) {
     console.error('Gagal mengambil data:', error);
@@ -157,7 +163,7 @@ onMounted(() => {
       @search="fetchData"
       @add="handleAdd"
       @page-change="pageNow"
-      :showNumbering="true"
+      :showNumbering="false"
       :showActions="false"
     >
       <template #cell-action="{ row }">

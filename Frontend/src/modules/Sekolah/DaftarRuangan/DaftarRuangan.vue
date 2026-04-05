@@ -36,13 +36,20 @@ const tableColumns = [
   {
     key: 'ruangan_info',
     label: 'Nama Ruangan',
-    headerClass: 'text-center w-[80%] pl-4',
+    headerClass: 'text-center w-[60%] pl-4',
+    cellClass: 'text-center pl-4',
+  },
+
+  {
+    key: 'updated_at',
+    label: 'Tanggal Diperbarui',
+    headerClass: 'text-center w-[30%] pl-4',
     cellClass: 'text-center pl-4',
   },
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'text-center w-[20%]',
+    headerClass: 'text-center w-[10%]',
     cellClass: 'text-center',
   },
 ];
@@ -161,7 +168,16 @@ onMounted(() => {
       <template #cell-ruangan_info="{ row }">
         <div class="flex items-center gap-4 py-2">
           <div class="flex flex-col flex-1 truncate">
-            <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
+            <span class="text-sm text-gray-800">{{ row.name }}</span>
+          </div>
+        </div>
+      </template>
+
+      <!-- Kolom Update at -->
+      <template #cell-updated_at="{ row }">
+        <div class="flex items-center gap-4 py-2">
+          <div class="flex flex-col flex-1 truncate">
+            <span class="text-sm text-gray-800">{{ row.updated_at }}</span>
           </div>
         </div>
       </template>

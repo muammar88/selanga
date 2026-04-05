@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Req,
+  Query,
   ParseIntPipe,
   Put,
 } from '@nestjs/common';
@@ -30,15 +31,22 @@ export class MataPelajaranController {
   }
 
   @Get()
-  findAll(@Param('uuid') uuid: string) {
-    return this.mataPelajaranService.findAll(uuid);
+  findAll(
+    @Param('uuid') uuid: string,
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.mataPelajaranService.findAll(
+      uuid,
+      search,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 10,
+    );
   }
 
   @Get(':id')
-  findOne(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  findOne(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.mataPelajaranService.findOne(uuid, id);
   }
 
@@ -52,10 +60,7 @@ export class MataPelajaranController {
   }
 
   @Delete(':id')
-  remove(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  remove(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.mataPelajaranService.remove(uuid, id);
   }
 }

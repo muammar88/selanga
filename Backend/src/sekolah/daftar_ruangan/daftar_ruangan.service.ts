@@ -10,6 +10,11 @@ import { CreateDaftarRuanganDto } from './dto/create-daftar-ruangan.dto';
 import { UpdateDaftarRuanganDto } from './dto/update-daftar-ruangan.dto';
 import { DaftarRuanganEntity } from './entities/daftar-ruangan.entity';
 
+import moment from 'moment';
+import 'moment/locale/id';
+
+moment.locale('id');
+
 @Injectable()
 export class DaftarRuanganService {
   constructor(private prisma: PrismaService) {}
@@ -44,12 +49,22 @@ export class DaftarRuanganService {
 
       return {
         data: {
-          list: plainToInstance(DaftarRuanganEntity, rooms),
+          list: plainToInstance(
+            DaftarRuanganEntity,
+            rooms.map((room) => ({
+              ...room,
+              updated_at: room.updated_at
+                ? moment(room.updated_at).format('DD MMMM YYYY HH:mm')
+                : null,
+            })),
+          ),
           total,
         },
       };
     } catch (error) {
-      throw new InternalServerErrorException('Gagal mengambil data daftar ruangan');
+      throw new InternalServerErrorException(
+        'Gagal mengambil data daftar ruangan',
+      );
     }
   }
 

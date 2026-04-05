@@ -3,9 +3,18 @@ import {
   NotFoundException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateMataPelajaranDto } from './dto/create-mata-pelajaran.dto';
 import { UpdateMataPelajaranDto } from './dto/update-mata-pelajaran.dto';
+
+import { Subject } from './entities/mata_pelajaran';
+
+import moment from 'moment';
+import 'moment/locale/id';
+
+moment.locale('id');
 
 @Injectable()
 export class MataPelajaranService {
@@ -49,18 +58,56 @@ export class MataPelajaranService {
     }
   }
 
-  async findAll(uuid: string) {
-    const sekolah_id = await this.getSekolahId(uuid);
-
+  async findAll(
+    uuid: string,
+    search?: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
     try {
-      const subjects = await this.prisma.subject.findMany({
-        where: { sekolah_id },
-        orderBy: { name: 'asc' },
-      });
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.SubjectWhereInput = {
+        sekolah: {
+          uuid,
+        },
+        ...(search
+          ? {
+              name: {
+                contains: search,
+                mode: 'insensitive',
+              },
+            }
+          : {}),
+      };
+
+      const [subjects, total] = await Promise.all([
+        this.prisma.subject.findMany({
+          where,
+          orderBy: { name: 'asc' },
+          skip,
+          take: Number(limit),
+          include: {
+            sekolah: true,
+          },
+        }),
+        this.prisma.subject.count({ where }),
+      ]);
 
       return {
         message: 'Success',
-        data: subjects,
+        data: {
+          list: plainToInstance(
+            Subject,
+            subjects.map((subject) => ({
+              ...subject,
+              updated_at: subject.updated_at
+                ? moment(subject.updated_at).format('DD MMMM YYYY HH:mm')
+                : null,
+            })),
+          ),
+          total,
+        },
       };
     } catch (error) {
       throw new InternalServerErrorException(
@@ -68,6 +115,41 @@ export class MataPelajaranService {
       );
     }
   }
+
+  // async findAll(
+  //   uuid: string,
+  //   search?: string,
+  //   page: number = 1,
+  //   limit: number = 10,
+  // ) {
+  //   try {
+  //     // const skip = (page - 1) * limit;
+
+  //     const where: Prisma.RoomWhereInput = {
+  //       // sekolah_id,
+  //       ...(search
+  //         ? { name: { contains: search, mode: 'insensitive' as const } }
+  //         : {}),
+  //     };
+
+  //     const subjects = await this.prisma.subject.findMany({
+  //       where: { sekolah: { uuid } },
+  //       orderBy: { name: 'asc' },
+  //       include: {
+  //         sekolah: true,
+  //       },
+  //     });
+
+  //     return {
+  //       message: 'Success',
+  //       data: subjects,
+  //     };
+  //   } catch (error) {
+  //     throw new InternalServerErrorException(
+  //       'Gagal mengambil data mata pelajaran',
+  //     );
+  //   }
+  // }
 
   async findOne(uuid: string, id: number) {
     const sekolah_id = await this.getSekolahId(uuid);

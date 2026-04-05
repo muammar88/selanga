@@ -171,9 +171,9 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       },
       {
         menu_id: 7,
-        name: 'Whatsapp',
+        name: 'Telegram',
         icon: 'cogs',
-        path: 'whatsapp',
+        path: 'telegram',
         tab: JSON.stringify([{ id: tabs[32].id }, { id: tabs[33].id }]),
         created_at: new Date(),
         updated_at: new Date(),

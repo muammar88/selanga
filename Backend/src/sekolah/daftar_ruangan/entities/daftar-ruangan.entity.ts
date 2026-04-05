@@ -12,6 +12,6 @@ export class DaftarRuanganEntity implements PrismaRoom {
   @Exclude()
   created_at: Date;
 
-  @Exclude()
+  // @Exclude()
   updated_at: Date;
 }

@@ -9,6 +9,6 @@ export class Subject implements PrismaSubject {
   @Exclude()
   created_at: Date;
 
-  @Exclude()
+  // @Exclude()
   updated_at: Date;
 }
