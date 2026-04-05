@@ -39,7 +39,6 @@ const tableColumns = [
     headerClass: 'text-center w-[60%] pl-4',
     cellClass: 'text-center pl-4',
   },
-
   {
     key: 'updated_at',
     label: 'Tanggal Diperbarui',
