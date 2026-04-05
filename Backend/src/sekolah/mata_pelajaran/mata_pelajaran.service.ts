@@ -116,41 +116,6 @@ export class MataPelajaranService {
     }
   }
 
-  // async findAll(
-  //   uuid: string,
-  //   search?: string,
-  //   page: number = 1,
-  //   limit: number = 10,
-  // ) {
-  //   try {
-  //     // const skip = (page - 1) * limit;
-
-  //     const where: Prisma.RoomWhereInput = {
-  //       // sekolah_id,
-  //       ...(search
-  //         ? { name: { contains: search, mode: 'insensitive' as const } }
-  //         : {}),
-  //     };
-
-  //     const subjects = await this.prisma.subject.findMany({
-  //       where: { sekolah: { uuid } },
-  //       orderBy: { name: 'asc' },
-  //       include: {
-  //         sekolah: true,
-  //       },
-  //     });
-
-  //     return {
-  //       message: 'Success',
-  //       data: subjects,
-  //     };
-  //   } catch (error) {
-  //     throw new InternalServerErrorException(
-  //       'Gagal mengambil data mata pelajaran',
-  //     );
-  //   }
-  // }
-
   async findOne(uuid: string, id: number) {
     const sekolah_id = await this.getSekolahId(uuid);
 
