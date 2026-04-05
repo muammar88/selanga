@@ -119,6 +119,7 @@ const handleSubmit = async () => {
       emit('close');
       resetForm();
     "
+    :size="`max-w-md`"
     @cancel="
       emit('close');
       resetForm();
