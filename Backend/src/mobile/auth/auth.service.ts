@@ -34,7 +34,23 @@ export class AuthService {
     }
 
     if (pegawai && (await bcrypt.compare(dto.password, pegawai.password))) {
-      const { password, created_at, updated_at, id, ...result } = pegawai;
+      const {
+        password: _p,
+        created_at: _ca,
+        updated_at: _ua,
+        id: _id,
+        sekolah: {
+          id: _sid,
+          password: _sp,
+          subscription_start_at: _ssa,
+          subscription_end_at: _sea,
+          created_at: _sca,
+          updated_at: _sua,
+          meta: _meta,
+          ...sekolah
+        },
+        ...result
+      } = pegawai;
       const payload: JwtPayload = {
         id: pegawai.id,
         uuid,
@@ -45,6 +61,7 @@ export class AuthService {
       return {
         data: {
           ...result,
+          sekolah,
           access_token: await this.jwtService.signAsync(payload),
           refresh_token: await this.jwtService.signAsync(payload, {
             secret: this.configService.get('JWT_REFRESH_SECRET_MOBILE'),
