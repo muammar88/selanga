@@ -1,0 +1,102 @@
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuthDto } from './dto/auth.dto';
+
+interface JwtPayload {
+  id: number;
+  uuid: string;
+  username: string;
+  name: string;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+    private configService: ConfigService,
+  ) {}
+
+  async login(uuid: string, dto: AuthDto) {
+    const pegawai = await this.findOnePegawai(uuid, dto.username);
+
+    if (!pegawai) {
+      throw new NotFoundException(
+        `Pegawai dengan Username ${dto.username} tidak ditemukan`,
+      );
+    }
+
+    if (pegawai && (await bcrypt.compare(dto.password, pegawai.password))) {
+      const { password, created_at, updated_at, id, ...result } = pegawai;
+      const payload: JwtPayload = {
+        id: pegawai.id,
+        uuid,
+        username: pegawai.username,
+        name: pegawai.name || '',
+      };
+
+      return {
+        data: {
+          ...result,
+          access_token: await this.jwtService.signAsync(payload),
+          refresh_token: await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET_MOBILE'),
+            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_MOBILE'),
+          }),
+        },
+      };
+    }
+
+    throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
+  }
+
+  async findOnePegawai(uuid: string, username: string) {
+    return await this.prisma.pegawai.findFirst({
+      where: { username, sekolah: { uuid } },
+      include: {
+        sekolah: true,
+      },
+    });
+  }
+
+  async refreshToken(token: string) {
+    try {
+      const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
+        token,
+        {
+          secret: this.configService.get<string>('JWT_REFRESH_SECRET_MOBILE'),
+        },
+      );
+
+      const payload = {
+        id: payloadVerify.id,
+        uuid: payloadVerify.uuid,
+        username: payloadVerify.username,
+        name: payloadVerify.name,
+      };
+
+      return {
+        data: {
+          access_token: await this.jwtService.signAsync(payload, {
+            expiresIn: Number(
+              this.configService.get<string>('JWT_EXPIRES_MOBILE') ?? 6000,
+            ),
+          }),
+          refresh_token: await this.jwtService.signAsync(payload, {
+            secret: this.configService.get('JWT_REFRESH_SECRET_MOBILE'),
+            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_MOBILE'),
+          }),
+        },
+      };
+    } catch (error: any) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+  }
+}
