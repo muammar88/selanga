@@ -13,8 +13,8 @@ import { Sekolah } from './entities/sekolah.entity';
 
 import * as bcrypt from 'bcrypt';
 import * as fs from 'fs';
-import * as path from 'path';
 import moment from 'moment';
+import * as path from 'path';
 
 @Injectable()
 export class SekolahService {
@@ -127,6 +127,14 @@ export class SekolahService {
     file?: Express.Multer.File,
   ): Promise<Sekolah> {
     try {
+      const existing = await this.prisma.sekolah.findFirst({
+        where: { username: createSekolahDto.username },
+      });
+
+      if (existing) {
+        throw new ConflictException('Username sudah digunakan');
+      }
+
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(createSekolahDto.password, salt);
 

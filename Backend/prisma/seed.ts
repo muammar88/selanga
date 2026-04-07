@@ -1,17 +1,17 @@
 import { PrismaClient } from '@prisma/client';
 
 import adminSeed from './seeds/admin.seed';
-import tabAdminSeed from './seeds/tabAdmin.seed';
-import menuAdminSeed from './seeds/menuAdmin.seed';
-import subMenuAdminSeed from './seeds/subMenuAdmin.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
-import workDaySeed from './seeds/workDay.seed';
-import sekolahSeed from './seeds/sekolahSeed';
-import pegawaiSeed from './seeds/pegawaiSeed';
-import tabSeed from './seeds/tab.seed';
-import menuSeed from './seeds/menu.seed';
-import subMenuSeed from './seeds/subMenu.seed';
 import jabatanSekolahSeed from './seeds/jabatanSekolah.seed';
+import menuSeed from './seeds/menu.seed';
+import menuAdminSeed from './seeds/menuAdmin.seed';
+import pegawaiSeed from './seeds/pegawai.seed';
+import sekolahSeed from './seeds/sekolah.seed';
+import subMenuSeed from './seeds/subMenu.seed';
+import subMenuAdminSeed from './seeds/subMenuAdmin.seed';
+import tabSeed from './seeds/tab.seed';
+import tabAdminSeed from './seeds/tabAdmin.seed';
+import workDaySeed from './seeds/workDay.seed';
 import subjectSeed from './seeds/subjectSeed';
 import roomSeed from './seeds/roomSeed';
 

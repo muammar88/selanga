@@ -1,13 +1,13 @@
 import {
   Injectable,
-  UnauthorizedException,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { AuthDto } from './dto/auth.dto';
-import { PrismaService } from '../../prisma/prisma.service';
-import * as bcrypt from 'bcrypt';
-import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuthDto } from './dto/auth.dto';
 
 interface JwtPayload {
   id: number;
@@ -50,7 +50,23 @@ export class AuthService {
       }
 
       if (r && (await bcrypt.compare(dto.password, r.password))) {
-        const { password, created_at, updated_at, id, ...result } = r;
+        const {
+          sekolah_id: _si,
+          password: _p,
+          created_at: _ca,
+          updated_at: _ua,
+          id: _id,
+          sekolah: {
+            id: _sid,
+            password: _sp,
+            subscription_start_at: _ssa,
+            subscription_end_at: _sea,
+            created_at: _sca,
+            updated_at: _sua,
+            ...sekolah
+          },
+          ...result
+        } = r;
         const payload = {
           id: r.id,
           uuid,
@@ -62,6 +78,7 @@ export class AuthService {
         return {
           data: {
             ...result,
+            sekolah,
             access_token: await this.jwtService.signAsync(payload, {
               expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
             }),
