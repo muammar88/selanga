@@ -11,6 +11,11 @@ import { CreatePegawaiDto } from './dto/create-pegawai.dto';
 import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { JabatanSekolahEntity, PegawaiEntity } from './entities/pegawai.entity';
 
+import moment from 'moment';
+import 'moment/locale/id';
+
+moment.locale('id');
+
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -71,6 +76,9 @@ export class PegawaiService {
               JabatanSekolahEntity,
               pegawai.jabatanSekolah,
             ),
+            updated_at: pegawai.updated_at
+              ? moment(pegawai.updated_at).format('DD MMMM YYYY HH:mm')
+              : null,
           })),
           total,
         },

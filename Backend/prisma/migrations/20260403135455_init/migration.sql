@@ -135,6 +135,7 @@ CREATE TABLE "Sekolah" (
     "subscription_start_at" TIMESTAMP(3),
     "subscription_end_at" TIMESTAMP(3),
     "meta" JSONB,
+    "refresh_token" TEXT,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -165,6 +166,7 @@ CREATE TABLE "Pegawai" (
     "gender" "Gender" NOT NULL,
     "status_pegawai" "StatusPegawai" NOT NULL,
     "status_aktif" "StatusAktif" NOT NULL,
+    "refresh_token" TEXT,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -285,7 +287,6 @@ CREATE TABLE "Kelas" (
     "sekolah_id" INTEGER NOT NULL,
     "stream_id" INTEGER NOT NULL,
     "name" TEXT,
-    "level" INTEGER NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

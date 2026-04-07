@@ -38,20 +38,26 @@ const tableColumns = [
   {
     key: 'pegawai_info',
     label: 'Nama Pegawai & NIP',
-    headerClass: 'text-left w-[35%] pl-4',
+    headerClass: 'text-left w-[25%] pl-4',
     cellClass: 'text-left pl-4',
   },
   {
     key: 'jabatan_info',
     label: 'Jabatan & Status',
-    headerClass: 'text-left w-[30%]',
+    headerClass: 'text-left w-[25%]',
     cellClass: 'text-left',
   },
   {
     key: 'akun_info',
     label: 'Informasi Akun',
-    headerClass: 'text-left w-[25%]',
+    headerClass: 'text-left w-[20%]',
     cellClass: 'text-left',
+  },
+  {
+    key: 'updated_at',
+    label: 'Tanggal Diperbarui',
+    headerClass: 'text-center w-[20%] pl-4',
+    cellClass: 'text-center pl-4',
   },
   {
     key: 'action',
@@ -215,14 +221,6 @@ onMounted(() => {
       <!-- Kolom Nama & NIP -->
       <template #cell-pegawai_info="{ row }">
         <div class="flex items-center gap-4 py-2">
-          <!-- <div
-            :class="[
-              'h-10 w-10 min-w-10 rounded-full flex items-center justify-center font-bold text-lg',
-              row.gender === 'laki_laki' ? 'bg-blue-50 text-blue-600' : 'bg-pink-50 text-pink-600',
-            ]"
-          >
-            {{ row.name.charAt(0).toUpperCase() }}
-          </div> -->
           <div class="flex flex-col flex-1 truncate">
             <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
             <span class="text-xs text-gray-500 mt-0.5 whitespace-nowrap"
@@ -264,6 +262,15 @@ onMounted(() => {
           >
             <span class="text-gray-400">@</span>
             <span class="font-medium text-gray-700">{{ row.username }}</span>
+          </div>
+        </div>
+      </template>
+
+      <!-- Kolom Update at -->
+      <template #cell-updated_at="{ row }">
+        <div class="flex items-center gap-4 py-2">
+          <div class="flex flex-col flex-1 truncate">
+            <span class="text-sm text-gray-800">{{ row.updated_at }}</span>
           </div>
         </div>
       </template>

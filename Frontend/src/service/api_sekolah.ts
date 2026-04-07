@@ -73,10 +73,20 @@ api.interceptors.response.use(
           refresh_token: refreshToken,
         });
 
-        const newAccessToken = response.data.access_token;
-        const newRefreshToken = response.data.access_token;
+        const newAccessToken = response.data.data.access_token;
+        const newRefreshToken = response.data.data.refresh_token;
+
+        console.log('-----');
+        console.log(newAccessToken);
+        console.log(newRefreshToken);
+        console.log('-----');
+
         localStorage.setItem('token-sekolah', newAccessToken);
         localStorage.setItem('token-sekolah-refresh', newRefreshToken);
+        // localStorage.setItem('token-sekolah', response.data.data.access_token);
+        // localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
+        // localStorage.setItem('token-sekolah', response.data.data.access_token);
+        // localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
 
         // Jalankan semua request yang tertunda
         failedRequestsQueue.forEach((cb) => cb(newAccessToken));
@@ -88,9 +98,9 @@ api.interceptors.response.use(
         // 🔥 AMBIL UUID DARI PINIA DI SINI
         const sekolahStore = useSekolahStore();
         console.error('Refresh token gagal, harap login ulang');
-        localStorage.removeItem('token-sekolah');
-        localStorage.removeItem('token-sekolah-refresh');
-        window.location.href = `/sekolah/${sekolahStore.uuid}/login`;
+        // localStorage.removeItem('token-sekolah');
+        // localStorage.removeItem('token-sekolah-refresh');
+        // window.location.href = `/sekolah/${sekolahStore.uuid}/login`;
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
