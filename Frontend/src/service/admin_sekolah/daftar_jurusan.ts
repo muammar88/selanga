@@ -61,4 +61,15 @@ export const daftarJurusanService = {
       throw error;
     }
   },
+
+  // DROPDOWN
+  getDropdown: async () => {
+    try {
+      const response = await api.get(`/daftar-jurusan/dropdown`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 };

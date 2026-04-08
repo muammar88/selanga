@@ -8,6 +8,7 @@ import { SekolahService } from './sekolah.service';
 import { JabatanModule } from './jabatan/jabatan.module';
 import { DaftarRuanganModule } from './daftar_ruangan/daftar_ruangan.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
+import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
     JabatanModule,
     DaftarRuanganModule,
     DaftarJurusanModule,
+    DaftarKelasModule,
     PrismaModule,
   ],
   controllers: [SekolahController],

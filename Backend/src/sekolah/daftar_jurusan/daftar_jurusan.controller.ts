@@ -27,6 +27,13 @@ import { DaftarJurusanEntity } from './entities/daftar-jurusan.entity';
 export class DaftarJurusanController {
   constructor(private readonly daftarJurusanService: DaftarJurusanService) {}
 
+  @Get('dropdown')
+  async findAllForDropdown(
+    @CurrentSekolah('id') sekolah_id: number,
+  ): Promise<{ data: DaftarJurusanEntity[] }> {
+    return this.daftarJurusanService.findAllForDropdown(sekolah_id);
+  }
+
   @Get()
   async findAll(
     // @CurrentSekolah('id') sekolah_id: number,

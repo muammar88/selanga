@@ -61,7 +61,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
         name: 'Ruangan & Jurusan',
         icon: 'fa-chalkboard-user',
         path: 'daftar_ruangan_jurusan',
-        tab: JSON.stringify([{ id: tabs[12].id }, { id: tabs[23].id }]),
+        tab: JSON.stringify([{ id: tabs[12].id }, { id: tabs[23].id }, { id: tabs[24].id }]),
         created_at: new Date(),
         updated_at: new Date(),
       },

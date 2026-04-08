@@ -14,6 +14,8 @@ import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
 import subjectSeed from './seeds/subjectSeed';
 import roomSeed from './seeds/roomSeed';
+import streamSeed from './seeds/streamSeed';
+import kelasSeed from './seeds/kelasSeed';
 
 const prisma = new PrismaClient();
 
@@ -62,6 +64,12 @@ async function main() {
 
   console.log('Seeding Room...');
   await roomSeed(prisma);
+
+  console.log('Seeding Stream...');
+  await streamSeed(prisma);
+
+  console.log('Seeding Kelas...');
+  await kelasSeed(prisma);
 }
 
 main()
