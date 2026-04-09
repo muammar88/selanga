@@ -327,6 +327,9 @@ CREATE INDEX "Presensi_sekolah_id_idx" ON "Presensi"("sekolah_id");
 -- CreateIndex
 CREATE UNIQUE INDEX "Presensi_pegawai_id_presensi_date_key" ON "Presensi"("pegawai_id", "presensi_date");
 
+-- CreateIndex
+CREATE UNIQUE INDEX "WorkTime_sekolah_id_work_day_id_key" ON "WorkTime"("sekolah_id", "work_day_id");
+
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
