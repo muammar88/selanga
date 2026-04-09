@@ -88,10 +88,10 @@ export class PegawaiService {
     }
   }
 
-  async findOne(id: number): Promise<PegawaiEntity> {
+  async findOne(id: number, sekolah_id?: number): Promise<PegawaiEntity> {
     try {
-      const pegawai = await this.prisma.pegawai.findUnique({
-        where: { id },
+      const pegawai = await this.prisma.pegawai.findFirst({
+        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
       });
 
       if (!pegawai) {
