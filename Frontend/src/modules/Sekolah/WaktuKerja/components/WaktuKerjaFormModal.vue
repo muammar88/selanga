@@ -5,7 +5,7 @@ import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-import { waktuKerjaService } from '@/service/admin_sekolah/waktu_kerja';
+import { waktuKerjaService } from '@/service/sekolah/waktu_kerja';
 import { ref, watch } from 'vue';
 
 const {

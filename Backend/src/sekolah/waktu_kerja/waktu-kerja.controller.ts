@@ -28,7 +28,7 @@ export class WaktuKerjaController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
   ): Promise<{ data: { list: any[]; total: number } }> {
     const feed = await this.waktuKerjaService.findAll(sekolah_id);
 
@@ -47,7 +47,7 @@ export class WaktuKerjaController {
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createWaktuKerjaDto: CreateWaktuKerjaDto,
   ): Promise<WaktuKerjaEntity> {
     return this.waktuKerjaService.create(sekolah_id, createWaktuKerjaDto);

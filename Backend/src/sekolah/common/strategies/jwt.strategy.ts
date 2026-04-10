@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { ConfigService } from '@nestjs/config';
 import { AuthService } from 'src/sekolah/auth/auth.service';
 
 interface JwtPayload {
@@ -49,6 +49,7 @@ export class JwtSekolahStrategy extends PassportStrategy(
 
     return {
       id: q.id,
+      sekolah_id: payload.role === 'admin' ? q.id : (q as any).sekolah_id,
       uuid: payload.uuid,
       role: payload.role,
       username: q.username,

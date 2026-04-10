@@ -15,11 +15,11 @@ import {
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { DaftarJurusanService } from './daftar_jurusan.service';
 import { CreateDaftarJurusanDto } from './dto/create-daftar-jurusan.dto';
 import { UpdateDaftarJurusanDto } from './dto/update-daftar-jurusan.dto';
-import { DaftarJurusanService } from './daftar_jurusan.service';
-import { FindDaftarJurusanPipe } from './pipes/daftar-jurusan-find.pipe';
 import { DaftarJurusanEntity } from './entities/daftar-jurusan.entity';
+import { FindDaftarJurusanPipe } from './pipes/daftar-jurusan-find.pipe';
 
 @Controller('sekolah/:sekolah_uuid/daftar-jurusan')
 @UseGuards(JwtSekolahAuthGuard)
@@ -52,7 +52,7 @@ export class DaftarJurusanController {
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createDaftarJurusanDto: CreateDaftarJurusanDto,
   ): Promise<DaftarJurusanEntity> {
     return this.daftarJurusanService.create(sekolah_id, createDaftarJurusanDto);
