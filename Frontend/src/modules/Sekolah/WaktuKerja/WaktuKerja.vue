@@ -39,15 +39,15 @@ const tableColumns = [
   },
   {
     key: 'jam_masuk',
-    label: 'Window Masuk (Check-in)',
-    headerClass: 'text-left w-[25%]',
-    cellClass: 'text-left',
+    label: 'Waktu Masuk (Check-in)',
+    headerClass: 'text-center w-[25%]',
+    cellClass: 'text-center',
   },
   {
     key: 'jam_pulang',
-    label: 'Window Pulang (Check-out)',
-    headerClass: 'text-left w-[25%]',
-    cellClass: 'text-left',
+    label: 'Waktu Pulang (Check-out)',
+    headerClass: 'text-center w-[25%]',
+    cellClass: 'text-center',
   },
   {
     key: 'updated_at',
@@ -158,7 +158,7 @@ onMounted(() => {
 
       <!-- Kolom Jam Masuk -->
       <template #cell-jam_masuk="{ row }">
-        <div v-if="row.id" class="flex items-center gap-2">
+        <div v-if="row.id" class="flex items-center justify-center gap-2 text-center">
           <div
             class="px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100 text-xs font-mono font-bold"
           >
@@ -170,7 +170,7 @@ onMounted(() => {
 
       <!-- Kolom Jam Pulang -->
       <template #cell-jam_pulang="{ row }">
-        <div v-if="row.id" class="flex items-center gap-2">
+        <div v-if="row.id" class="flex items-center justify-center gap-2 text-center">
           <div
             class="px-2 py-1 bg-orange-50 text-orange-700 rounded border border-orange-100 text-xs font-mono font-bold"
           >

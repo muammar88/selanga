@@ -151,10 +151,11 @@ model Sekolah {
   oneTimeHolliday OneTimeHolliday[]
   permit Permit[]
   subject Subject[]
-
   stream Stream[]
   room Room[]
   kelas Kelas[]
+  parent Parent[]
+  siswa Siswa[]
 }
 
 model JabatanSekolah {
@@ -366,6 +367,33 @@ model SubjectSchedule {
   pegawai  Pegawai   @relation(fields: [pegawai_id], references: [id])
   kelas  Kelas   @relation(fields: [kelas_id], references: [id])
   room  Room   @relation(fields: [room_id], references: [id])
+}
+
+model Parent {
+  id    Int     @id @default(autoincrement())
+  sekolah_id Int
+  name  String?
+  telegram String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
+   // hasMany
+  siswa  Siswa[]
+}
+
+model Siswa {
+  id    Int     @id @default(autoincrement())
+  sekolah_id Int
+  parent_id Int
+  name  String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
+  parent Parent   @relation(fields: [parent_id], references: [id])
 }
 
 
