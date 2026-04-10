@@ -11,7 +11,7 @@ const router = useRouter();
 const handleLogout = () => {
   localStorage.removeItem('token-administrator');
   localStorage.removeItem('token-administrator-refresh');
-  router.push('/login-admin');
+  // router.push('/login-admin');
 };
 </script>
 
@@ -48,4 +48,3 @@ const handleLogout = () => {
 <style scoped>
 /* No extra styles needed as BaseFormModal handles it */
 </style>
-

@@ -21,7 +21,7 @@ enum StatusPegawai {
 }
 
 enum StatusAktif {
-  aktif 
+  aktif
   nonaktif
   pensiun
 }
@@ -135,13 +135,13 @@ model Sekolah {
   subscription_end_at   DateTime?
   meta Json? @db.JsonB
   refresh_token String?
-  
+
 
   username String @unique
   password String
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
- 
+
   // hasMany
   jabatanSekolah  JabatanSekolah[]
   pegawai  Pegawai[]
@@ -175,17 +175,17 @@ model Pegawai {
   uuid  String  @unique @default(uuid()) @db.Uuid
   sekolah_id Int
   name  String?
-  nip   String? 
+  nip   String?
   jabatan_id  Int
 
   gender Gender
   status_pegawai StatusPegawai
   status_aktif StatusAktif
   refresh_token String?
-  
+
   username String
   password String
-  
+
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
@@ -240,6 +240,8 @@ model WorkTime {
   // belongsTo
   sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
   workDay  WorkDay   @relation(fields: [work_day_id], references: [id])
+
+  @@unique([sekolah_id, work_day_id])
 }
 
 model AnnualHolliday {
@@ -299,7 +301,7 @@ model Subject {
 
   // belongsTo
   sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
-  
+
   // hasMany
   subjectSchedule  SubjectSchedule[]
 }

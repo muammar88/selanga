@@ -20,7 +20,7 @@ export class DaftarRuanganService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(
-    uuid: string,
+    sekolah_id: number,
     search?: string,
     page: number = 1,
     limit: number = 10,
@@ -29,9 +29,7 @@ export class DaftarRuanganService {
       const skip = (page - 1) * limit;
 
       const where: Prisma.RoomWhereInput = {
-        sekolah: {
-          uuid,
-        },
+        sekolah_id,
         ...(search
           ? { name: { contains: search, mode: 'insensitive' as const } }
           : {}),
@@ -70,10 +68,10 @@ export class DaftarRuanganService {
     }
   }
 
-  async findOne(id: number): Promise<DaftarRuanganEntity> {
+  async findOne(id: number, sekolah_id?: number): Promise<DaftarRuanganEntity> {
     try {
-      const room = await this.prisma.room.findUnique({
-        where: { id },
+      const room = await this.prisma.room.findFirst({
+        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
       });
 
       if (!room) {

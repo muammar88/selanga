@@ -15,11 +15,11 @@ import {
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { DaftarRuanganService } from './daftar_ruangan.service';
 import { CreateDaftarRuanganDto } from './dto/create-daftar-ruangan.dto';
 import { UpdateDaftarRuanganDto } from './dto/update-daftar-ruangan.dto';
-import { DaftarRuanganService } from './daftar_ruangan.service';
-import { FindDaftarRuanganPipe } from './pipes/daftar-ruangan-find.pipe';
 import { DaftarRuanganEntity } from './entities/daftar-ruangan.entity';
+import { FindDaftarRuanganPipe } from './pipes/daftar-ruangan-find.pipe';
 
 @Controller('sekolah/:sekolah_uuid/daftar-ruangan')
 @UseGuards(JwtSekolahAuthGuard)
@@ -29,14 +29,13 @@ export class DaftarRuanganController {
 
   @Get()
   async findAll(
-    // @CurrentSekolah('id') sekolah_id: number,
-    @Param('uuid') uuid: string,
+    @CurrentSekolah('id') sekolah_id: number,
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ): Promise<{ data: { list: DaftarRuanganEntity[]; total: number } }> {
     const feed = await this.daftarRuanganService.findAll(
-      uuid,
+      sekolah_id,
       search,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
