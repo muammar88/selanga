@@ -17,6 +17,11 @@ export const tabComponents: Record<string, any> = {
   riwayat_izin_pegawai: defineAsyncComponent(
     () => import('@modules/Sekolah/RiwayatIzinPegawai/RiwayatIzinPegawai.vue'),
   ),
+  riwayat_absensi_pegawai: defineAsyncComponent(
+    () => import('@modules/Sekolah/RiwayatAbsensiPegawai/RiwayatAbsensiPegawai.vue'),
+  ),
+
+  // RiwayatAbsensiPegawai
   waktu_kerja: defineAsyncComponent(() => import('@modules/Sekolah/WaktuKerja/WaktuKerja.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

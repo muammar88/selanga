@@ -299,6 +299,14 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Pembayaran SPP',
+        icon: 'fa-money-bills',
+        path: 'pembayaran_spp',
+        desc: 'Halaman yang menampilkan pembayaran SPP.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

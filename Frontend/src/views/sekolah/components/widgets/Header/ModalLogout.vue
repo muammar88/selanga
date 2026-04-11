@@ -19,9 +19,10 @@ const handleLogout = () => {
   <BaseFormModal
     :show="isOpen"
     title="Konfirmasi Logout"
-    submit-label="Ya, Logout Sekarang"
+    submit-label="Logout"
     @close="emit('close')"
     @cancel="emit('close')"
+    size="max-w-xs"
     @submit="handleLogout"
   >
     <template #submit-icon>
