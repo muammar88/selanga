@@ -10,7 +10,7 @@ export class JabatanController {
 
   @Get('options')
   async getOptions(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
   ): Promise<{ data: { id: number; name: string | null }[] }> {
     const data = await this.jabatanService.findAllOptions(sekolah_id);
     return data;

@@ -4,7 +4,7 @@ import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-import { mataPelajaranService } from '@/service/admin_sekolah/mata_pelajaran';
+import { mataPelajaranService } from '@/service/sekolah/mata_pelajaran';
 import { ref, watch } from 'vue';
 
 const {

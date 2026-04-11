@@ -29,7 +29,7 @@ export class PegawaiController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
@@ -51,7 +51,7 @@ export class PegawaiController {
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createPegawaiDto: CreatePegawaiDto,
   ): Promise<PegawaiEntity> {
     return this.pegawaiService.create(sekolah_id, createPegawaiDto);

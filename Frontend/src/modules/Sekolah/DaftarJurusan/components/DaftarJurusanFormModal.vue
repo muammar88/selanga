@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { useNotification } from '@/composables/useNotification';
-import { daftarJurusanService } from '@/service/admin_sekolah/daftar_jurusan';
 import InputText from '@/components/Form/InputText.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
+import { useNotification } from '@/composables/useNotification';
+import { daftarJurusanService } from '@/service/sekolah/daftar_jurusan';
+import { ref, watch } from 'vue';
 
 type Jurusan = {
   id: number;

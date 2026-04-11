@@ -18,7 +18,7 @@ import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
-import { daftarRuanganService } from '@/service/admin_sekolah/daftar_ruangan';
+import { daftarRuanganService } from '@/service/sekolah/daftar_ruangan';
 
 const {
   showNotification,

@@ -2,7 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
-import { mataPelajaranService } from '@/service/admin_sekolah/mata_pelajaran';
+import { mataPelajaranService } from '@/service/sekolah/mata_pelajaran';
 import { onMounted, ref } from 'vue';
 
 // Modal Page

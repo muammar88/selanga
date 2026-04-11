@@ -1,14 +1,9 @@
-import { Exclude } from 'class-transformer';
 import { IsOptional, IsString } from 'class-validator';
 
-export class UpdateProfileDto {
+export class UpdateProfileSekolahDto {
   @IsString()
   @IsOptional()
-  username: string;
-
-  @IsString()
-  @IsOptional()
-  fullname: string;
+  username?: string;
 
   @IsString()
   @IsOptional()

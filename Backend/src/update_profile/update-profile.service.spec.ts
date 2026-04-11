@@ -1,0 +1,121 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { UpdateProfileService } from './update-profile.service';
+
+describe('UpdateProfileService', () => {
+  let service: UpdateProfileService;
+  let prisma: PrismaService;
+
+  const mockPrisma = {
+    admin: {
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    sekolah: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    pegawai: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+  };
+
+  const mockJwtService = {
+    signAsync: jest.fn().mockResolvedValue('mock-token'),
+  };
+
+  const mockConfigService = {
+    get: jest.fn((key: string) => {
+      if (key === 'JWT_SECRET') return 'secret';
+      if (key === 'JWT_SECRET_SEKOLAH') return 'secret-sekolah';
+      return '60s';
+    }),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        UpdateProfileService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: JwtService, useValue: mockJwtService },
+        { provide: ConfigService, useValue: mockConfigService },
+      ],
+    }).compile();
+
+    service = module.get<UpdateProfileService>(UpdateProfileService);
+    prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('updatePegawai (Multitenancy Check)', () => {
+    it('should throw NotFoundException if pegawai not in the same school', async () => {
+      mockPrisma.pegawai.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updatePegawai(
+          1,
+          100,
+          { name: 'Hack' },
+          { uuid: 'u1', role: 'pegawai' },
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should successfully update data if in the same school', async () => {
+      const mockPegawai = { id: 100, sekolah_id: 1, username: 'user1' };
+      mockPrisma.pegawai.findFirst.mockResolvedValue(mockPegawai); // found
+      mockPrisma.pegawai.update.mockResolvedValue({
+        ...mockPegawai,
+        name: 'Updated',
+      });
+
+      const result = await service.updatePegawai(
+        1,
+        100,
+        { name: 'Updated' },
+        { uuid: 'u1', role: 'pegawai' },
+      );
+
+      expect(result.message).toBe('Profil berhasil diperbarui');
+      expect(prisma.pegawai.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 100, sekolah_id: 1 }, // Kunci keamanan multitenancy
+        }),
+      );
+    });
+  });
+
+  describe('updateAdmin', () => {
+    it('should throw ConflictException if username already taken', async () => {
+      mockPrisma.admin.findUnique
+        .mockResolvedValueOnce({ id: 1 }) // current user
+        .mockResolvedValueOnce({ id: 2, username: 'taken' }); // existing other user
+
+      await expect(
+        service.updateAdmin(1, { username: 'taken' }),
+      ).rejects.toThrow(ConflictException);
+    });
+  });
+
+  describe('Security (Serialization Check)', () => {
+    it('should NOT include password in the returned data', async () => {
+      const mockAdmin = { id: 1, fullname: 'Admin', password: 'hashed-secret' };
+      mockPrisma.admin.findUnique.mockResolvedValue(mockAdmin);
+      mockPrisma.admin.update.mockResolvedValue(mockAdmin);
+
+      const result = await service.updateAdmin(1, { fullname: 'New Name' });
+
+      expect(result.data.password).toBeUndefined(); // Password harus ter-exclude
+      expect(result.data.fullname).toBeDefined();
+    });
+  });
+});

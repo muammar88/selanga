@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
-import { waktuKerjaService } from '@/service/admin_sekolah/waktu_kerja';
+import { waktuKerjaService } from '@/service/sekolah/waktu_kerja';
 import { onMounted, ref } from 'vue';
 
 // Modal Page
