@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import { useHead } from '@vueuse/head';
 import { API_URL } from '@/config/config';
+import { get_main_data } from '@/service/sekolah';
+import { useAuthStore } from '@/stores/authStore';
+import { useSekolahStore } from '@/stores/sekolahStore';
 import type { Navigation } from '@/types/navigation';
 import type { Sekolah } from '@/types/sekolah';
-import { useSekolahStore } from '@/stores/sekolahStore';
-import { get_main_data } from '@/service/sekolah';
+import { useHead } from '@vueuse/head';
+import { onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import DasboardArea from './components/DashboardArea.vue';
 
 const route = useRoute();
 const navigation = ref<Navigation>([]);
 const sekolah = ref<Sekolah>();
+const authStore = useAuthStore();
 
 async function fetchData() {
   const sekolahStore = useSekolahStore();
@@ -32,7 +34,7 @@ async function fetchData() {
     });
 
     useHead({
-      title: 'Dashboard Area || ' + sekolah.value?.name || 'Dashboard Sekolah',
+      title: 'Dashboard Area || ' + (sekolah.value?.name || 'Dashboard Sekolah'),
       meta: [
         {
           name: 'description',
@@ -64,6 +66,7 @@ async function fetchData() {
 
 onMounted(async () => {
   await fetchData();
+  await authStore.fetchUser(false);
 });
 </script>
 <template>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import AdministratorArea from './components/AdministratorArea.vue';
+import { useAuthStore } from '@/stores/authStore';
 import type { Navigation } from '@/types/navigation';
+import { onMounted, ref } from 'vue';
+import AdministratorArea from './components/AdministratorArea.vue';
 
 // Service API
 import { get_main_data } from '@/service/administrator';
 
 const navigation = ref<Navigation>([]);
+const authStore = useAuthStore();
 
 async function fetchData() {
   try {
@@ -24,6 +26,7 @@ async function fetchData() {
 
 onMounted(async () => {
   await fetchData();
+  await authStore.fetchUser(true);
 });
 </script>
 
