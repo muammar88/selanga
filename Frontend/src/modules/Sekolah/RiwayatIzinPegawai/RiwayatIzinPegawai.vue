@@ -2,11 +2,11 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
-// import { mataPelajaranService } from '@/service/admin_sekolah/mata_pelajaran';
+import { permitService } from '@/service/sekolah/permit';
 import { onMounted, ref } from 'vue';
 
-// // Modal Page
-// import MataPelajaranFormModal from './components/MataPelajaranFormModal.vue';
+// Modal Page
+import RiwayatIzinPegawaiFormModal from './components/RiwayatIzinPegawaiFormModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -42,8 +42,8 @@ const tableColumns = [
     cellClass: 'text-center',
   },
   {
-    key: 'tipe_izin',
-    label: 'Tipe Izin',
+    key: 'jenis_izin',
+    label: 'Jenis Izin',
     headerClass: 'text-center w-[10%] pl-4',
     cellClass: 'text-center',
   },
@@ -102,7 +102,7 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await mataPelajaranService.getAll(
+    const response = await permitService.getAll(
       searchQuery.value,
       perPage.value,
       currentPage.value,
@@ -125,35 +125,34 @@ const paginationProps = ref({
   perPage,
 });
 
-// // Aksi tabel
-// const handleAdd = () => {
-//   formMode.value = 'add';
-//   selectedMataPelajaran.value = null;
-//   showFormModal.value = true;
-// };
+// Aksi tabel
+const handleAdd = () => {
+  formMode.value = 'add';
+  selectedMataPelajaran.value = null;
+  showFormModal.value = true;
+};
 
-// const handleEdit = (row: any) => {
-//   formMode.value = 'edit';
-//   selectedMataPelajaran.value = { ...row };
-//   showFormModal.value = true;
-// };
-
-// const handleDelete = (row: any) => {
-//   displayConfirmation(
-//     'Konfirmasi Hapus',
-//     `Apakah Anda yakin ingin menghapus mata pelajaran <strong>${row.name}</strong>?`,
-//     async () => {
-//       try {
-//         await mataPelajaranService.delete(row.id.toString());
-//         displayNotification('Mata pelajaran berhasil dihapus', 'success');
-//         fetchData();
-//       } catch (error) {
-//         displayNotification('Gagal menghapus mata pelajaran', 'error');
-//         console.error('Error saat menghapus mata pelajaran:', error);
-//       }
-//     },
-//   );
-// };
+const handleDelete = (row: any) => {
+  displayConfirmation(
+    'Konfirmasi Hapus',
+    `Apakah Anda yakin ingin menghapus riwayat izin pegawai <strong>${row.pegawai.name}</strong>?`,
+    async () => {
+      try {
+        await permitService.delete(row.id.toString());
+        displayNotification(
+          `Riwayat izin pegawai <strong>${row.pegawai.name}</strong> berhasil dihapus`,
+          'success',
+        );
+        fetchData();
+      } catch (error) {
+        displayNotification(
+          `Gagal menghapus riwayat izin pegawai <strong>${row.pegawai.name}</strong>`,
+          'error',
+        );
+      }
+    },
+  );
+};
 
 onMounted(() => {
   fetchData();
@@ -170,32 +169,63 @@ onMounted(() => {
         </p>
       </div>
     </div>
-
     <BaseTable
       :columns="tableColumns"
       :data="dataMataPelajaran"
       :loading="isLoading"
       :pagination="paginationProps"
-      search-placeholder="Cari izin pegawai..."
-      add-label="Tambah Izin Pegawai"
+      search-placeholder="Cari izin nama atau nip pegawai..."
+      add-label="Ajukan Izin Pegawai"
       @search="fetchData"
       @add="handleAdd"
       @page-change="pageNow"
       :showNumbering="false"
       :showActions="false"
     >
-      <!-- <template #cell-action="{ row }">
+      <!-- Info Pegawai -->
+      <template #cell-info_pegawai="{ row }">
+        <div class="flex items-center gap-3">
+          <!-- Avatar -->
+          <div class="flex-shrink-0">
+            <div
+              class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-900 flex items-center justify-center text-white font-semibold text-sm"
+            >
+              {{ row.pegawai.name.charAt(0).toUpperCase() }}
+            </div>
+          </div>
+          <!-- Info -->
+          <div class="text-left flex-grow">
+            <div class="font-semibold text-gray-900 truncate">{{ row.pegawai.name }}</div>
+            <div class="text-xs text-gray-600 mt-0.5">NIP: {{ row.pegawai.nip }}</div>
+            <div class="text-xs text-blue-700 font-semibold mt-0.5">{{ row.pegawai.jabatan }}</div>
+          </div>
+        </div>
+      </template>
+      <!-- Jenis Izin -->
+      <template #cell-jenis_izin="{ row }">
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-100 text-blue-800"
+        >
+          {{ row.type.toUpperCase().replace(/_/g, ' ') }}
+        </span>
+      </template>
+      <template #cell-mulai_tanggal_izin="{ row }">
+        {{ row.start_permit_date }}
+      </template>
+      <template #cell-akhir_tanggal_izin="{ row }">
+        {{ row.end_permit_date }}
+      </template>
+      <template #cell-updated_at="{ row }">
+        {{ row.updated_at }}
+      </template>
+      <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleEdit(row)" title="Edit Mata Pelajaran"
-            ><EditIcon></EditIcon
-          ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Mata Pelajaran"
+          <DangerButton @click="handleDelete(row)" title="Hapus Riwayat Izin Pegawai"
             ><DeleteIcon
           /></DangerButton>
         </div>
-      </template> -->
+      </template>
     </BaseTable>
-
     <!-- Notification Modal -->
     <Notification
       :show-notification="showNotification"
@@ -203,7 +233,6 @@ onMounted(() => {
       :notification-message-html="notificationMessage"
       @close="hideNotification"
     />
-
     <!-- Confirmation Modal -->
     <Confirmation
       :show-confirm-dialog="showConfirmDialog"
@@ -223,9 +252,8 @@ onMounted(() => {
         Hapus
       </button>
     </Confirmation>
-
     <!-- Form Modal Add/Edit -->
-    <MataPelajaranFormModal
+    <RiwayatIzinPegawaiFormModal
       :show="showFormModal"
       :mode="formMode"
       :initial-data="selectedMataPelajaran"
