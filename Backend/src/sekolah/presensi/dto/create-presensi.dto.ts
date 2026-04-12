@@ -1,34 +1,35 @@
-import { $Enums } from '@prisma/client';
-import { Type } from 'class-transformer';
 import {
-  IsEnum,
   IsNotEmpty,
   IsNumber,
   IsString,
   Validate,
-  IsDate,
+  Matches,
 } from 'class-validator';
-
-// import { IsPegawaiExist } from '../validators/is-pegawai-exist.validator';
+import { IsPegawaiExist } from '../validators/is-pegawai-exist.validator';
 
 export class CreatePresensiDto {
   @IsNumber({}, { message: '$property harus berupa angka' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  // @Validate(IsPegawaiExist)
+  @Validate(IsPegawaiExist)
   pegawai_id!: number;
 
-  @Type(() => Date)
-  @IsDate({ message: '$property harus berupa tanggal' })
+  @IsString({ message: '$property harus berupa tanggal' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  date_presensi!: Date;
+  date_presensi!: string;
 
-  @Type(() => Date)
-  @IsDate({ message: '$property harus berupa waktu' })
+  @IsString({ message: '$property harus berupa waktu' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  check_in_time!: Date;
+  @Matches(/^\d{2}:\d{2}$/, {
+    message: 'format harus HH:mm',
+  })
+  check_in_time!: string;
 
-  @Type(() => Date)
-  @IsDate({ message: '$property harus berupa waktu' })
+  @IsString({ message: '$property harus berupa waktu' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  check_out_time!: Date;
+  @Matches(/^\d{2}:\d{2}$/, {
+    message: 'format harus HH:mm',
+  })
+  check_out_time!: string;
+
+  sekolah_id!: number;
 }

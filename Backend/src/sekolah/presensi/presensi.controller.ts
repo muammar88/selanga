@@ -53,7 +53,7 @@ export class PresensiController {
     @CurrentSekolah('id') sekolah_id: number,
     @Body() createPresensiDto: CreatePresensiDto,
   ): Promise<any> {
-    return this.presensiService.create(sekolah_id, createPresensiDto);
+    return this.presensiService.create(Number(sekolah_id), createPresensiDto);
   }
 
   @Delete(':id')

@@ -5,10 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-// import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePresensiDto } from './dto/create-presensi.dto';
-// import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { PresensiEntity } from './entities/presensi.entity';
 import { plainToInstance } from 'class-transformer';
 import moment from 'moment';
@@ -97,6 +95,9 @@ export class PresensiService {
             check_out_time: presensi.check_out_time
               ? moment(presensi.check_out_time).format('DD MMMM YYYY HH:mm')
               : null,
+            date_presensi: moment(presensi.presensi_date).format(
+              'DD MMMM YYYY',
+            ),
             created_at: moment(presensi.created_at).format(
               'DD MMMM YYYY HH:mm',
             ),
@@ -154,12 +155,11 @@ export class PresensiService {
     }
   }
 
-  async findOnePegawai(sekolah_id: number, pegawai_id: number) {
+  async findOnePegawai(pegawai_id: number) {
     try {
       return await this.prisma.pegawai.findFirst({
         where: {
           id: Number(pegawai_id),
-          sekolah_id,
         },
       });
     } catch (error) {
@@ -170,18 +170,43 @@ export class PresensiService {
     }
   }
 
+  async isAlreadyPresensi(pegawai_id: number, date_presensi: string) {
+    const start = new Date(`${date_presensi}T00:00:00`);
+    const end = new Date(`${date_presensi}T23:59:59`);
+
+    const data = await this.prisma.presensi.findFirst({
+      where: {
+        pegawai_id: pegawai_id,
+        presensi_date: {
+          gte: start,
+          lte: end,
+        },
+      },
+    });
+
+    return !!data;
+  }
+
   async create(
     sekolah_id: number,
     createPresensiDto: CreatePresensiDto,
   ): Promise<{ error: string | null; message: string }> {
     try {
+      const checkIn = new Date(
+        `${createPresensiDto.date_presensi}T${createPresensiDto.check_in_time}:00`,
+      );
+
+      const checkOut = new Date(
+        `${createPresensiDto.date_presensi}T${createPresensiDto.check_out_time}:00`,
+      );
+
       await this.prisma.presensi.create({
         data: {
           sekolah_id,
           pegawai_id: createPresensiDto.pegawai_id,
-          presensi_date: createPresensiDto.date_presensi,
-          check_in_time: createPresensiDto.check_in_time,
-          check_out_time: createPresensiDto.check_out_time,
+          presensi_date: new Date(createPresensiDto.date_presensi),
+          check_in_time: checkIn,
+          check_out_time: checkOut,
         },
       });
       return { error: null, message: 'Success' };

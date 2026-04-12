@@ -284,7 +284,7 @@ onMounted(() => {
       <!-- TANGGAL -->
       <template #cell-tanggal_absensi="{ row }">
         <div class="flex justify-center">
-          {{ row.created_at || '-' }}
+          {{ row.date_presensi || '-' }}
         </div>
       </template>
 

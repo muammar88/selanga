@@ -100,7 +100,8 @@ const handleSubmit = async () => {
     displayNotification('Presensi pegawai berhasil dilakukan.', 'success');
   } catch (error) {
     console.error('Submit error:', error);
-    displayNotification('Gagal melakukan presensi pegawai', 'error');
+    console.error('Submit error:', error.response.data.message);
+    displayNotification(error.response.data.message, 'error');
   } finally {
     emit('close');
     resetForm();

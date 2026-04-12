@@ -8,7 +8,6 @@ import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePermitDto } from './dto/create-permit.dto';
-// import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { PermitEntity } from './entities/permit.entity';
 
 import moment from 'moment';
@@ -221,9 +220,6 @@ export class PermitService {
         where: { id: permit_id },
       });
     } catch (error) {
-      console.log('Error deleting permit:-------');
-      console.log(error);
-      console.log('Error deleting permit:-------');
       if (error instanceof ConflictException) throw error;
       throw new InternalServerErrorException('Gagal menghapus permit');
     }
