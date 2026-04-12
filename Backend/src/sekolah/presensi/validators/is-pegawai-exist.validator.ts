@@ -24,6 +24,7 @@ export class IsPegawaiExist implements ValidatorConstraintInterface {
 
     const pegawai = await this.presensiService.findOnePegawai(
       Number(sekolah_id),
+      Number(pegawai_id),
     );
     if (!pegawai) {
       throw new NotFoundException(

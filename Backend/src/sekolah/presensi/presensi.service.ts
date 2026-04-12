@@ -179,7 +179,7 @@ export class PresensiService {
         data: {
           sekolah_id,
           pegawai_id: createPresensiDto.pegawai_id,
-          date_presensi: createPresensiDto.date_presensi,
+          presensi_date: createPresensiDto.date_presensi,
           check_in_time: createPresensiDto.check_in_time,
           check_out_time: createPresensiDto.check_out_time,
         },

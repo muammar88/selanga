@@ -9,7 +9,7 @@ export class DaftarKelasEntity implements PrismaKelas {
   sekolah_id: number;
 
   stream_id: number;
-  level: number | null;
+  level!: number;
   name: string;
 
   @Exclude()

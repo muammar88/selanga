@@ -18,7 +18,7 @@ import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
-import { daftarKelasService } from '@/service/admin_sekolah/daftar_kelas';
+import { daftarKelasService } from '@/service/sekolah/daftar_kelas';
 
 const {
   showNotification,
@@ -186,7 +186,9 @@ onMounted(() => {
 
       <!-- Kolom Jurusan -->
       <template #cell-stream_name="{ row }">
-        <span class="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-semibold border border-blue-100">
+        <span
+          class="text-xs px-2 py-1 bg-blue-50 text-blue-600 rounded-full font-semibold border border-blue-100"
+        >
           {{ row.stream?.name || '-' }}
         </span>
       </template>
@@ -197,9 +199,7 @@ onMounted(() => {
           <LightButton @click="handleEdit(row)" title="Edit Kelas"
             ><EditIcon></EditIcon
           ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Kelas"
-            ><DeleteIcon
-          /></DangerButton>
+          <DangerButton @click="handleDelete(row)" title="Hapus Kelas"><DeleteIcon /></DangerButton>
         </div>
       </template>
     </BaseTable>

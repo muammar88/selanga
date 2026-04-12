@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue';
 import { useNotification } from '@/composables/useNotification';
-import { daftarKelasService } from '@/service/admin_sekolah/daftar_kelas';
-import { daftarJurusanService } from '@/service/admin_sekolah/daftar_jurusan';
+import { daftarKelasService } from '@/service/sekolah/daftar_kelas';
+import { daftarJurusanService } from '@/service/sekolah/daftar_jurusan';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
@@ -56,11 +56,9 @@ const fetchStreams = async () => {
   try {
     const response = await daftarJurusanService.getDropdown();
     streams.value = response.data.map((item: any) => ({
-    id: String(item.id), // ⬅️ UBAH JADI STRING
-    name: item.name,
-}));
-
-
+      id: String(item.id), // ⬅️ UBAH JADI STRING
+      name: item.name,
+    }));
   } catch (error) {
     console.error('Gagal mengambil data jurusan:', error);
   }
@@ -75,29 +73,25 @@ const loadFormData = async () => {
       const response = await daftarKelasService.getById(props.initialData.id);
       const data = response.data;
       form.value = {
-      stream_id: String(data.stream_id),
-      level: data.level ? String(data.level) : '',
-      name: data.name || '',
-};
-
+        stream_id: String(data.stream_id),
+        level: data.level ? String(data.level) : '',
+        name: data.name || '',
+      };
     } catch (error) {
       console.error('Gagal mengambil detail kelas:', error);
       form.value = {
-      stream_id: String(props.initialData.stream_id),
-      level: props.initialData.level ? String(props.initialData.level) : '',
-      name: props.initialData.name || ''
-};
-
+        stream_id: String(props.initialData.stream_id),
+        level: props.initialData.level ? String(props.initialData.level) : '',
+        name: props.initialData.name || '',
+      };
     } finally {
       isLoading.value = false;
     }
-
   } else {
-    resetForm();        // ⬅️ jadi ''
+    resetForm(); // ⬅️ jadi ''
     await fetchStreams();
   }
 };
-
 
 watch(
   () => props.show,
@@ -157,7 +151,6 @@ const handleSubmit = async () => {
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   }
 };
-
 </script>
 
 <template>
