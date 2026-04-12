@@ -221,13 +221,25 @@ onMounted(() => {
     >
       <!-- Kolom Nama & NIP -->
       <template #cell-pegawai_info="{ row }">
-        <div class="flex items-center gap-4 py-2">
-          <div class="flex flex-col flex-1 truncate">
-            <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
-            <span class="text-xs text-gray-500 mt-0.5 whitespace-nowrap"
-              >NIP: {{ row.nip || '-' }} <span class="text-gray-300 mx-1">•</span>
-              <span class="capitalize">{{ row.gender.replace('_', ' ') }}</span></span
+        <div class="flex items-center gap-3">
+          <!-- Avatar -->
+          <div class="flex-shrink-0">
+            <div
+              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-900 flex items-center justify-center text-white font-semibold text-sm shadow-sm"
             >
+              {{ row.name ? row.name.charAt(0).toUpperCase() : '?' }}
+            </div>
+          </div>
+
+          <!-- Info -->
+          <div class="flex items-center gap-4 py-2">
+            <div class="flex flex-col flex-1 truncate">
+              <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
+              <span class="text-xs text-gray-500 mt-0.5 whitespace-nowrap"
+                >NIP: {{ row.nip || '-' }} <span class="text-gray-300 mx-1">•</span>
+                <span class="capitalize">{{ row.gender.replace('_', ' ') }}</span></span
+              >
+            </div>
           </div>
         </div>
       </template>

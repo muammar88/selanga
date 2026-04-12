@@ -150,7 +150,7 @@ onMounted(() => {
       <!-- Kolom Hari -->
       <template #cell-hari="{ row }">
         <span
-          class="text-sm font-bold"
+          class="text-sm font-semibold"
           :class="row.id ? 'text-gray-800' : 'text-gray-300 italic'"
           >{{ row.waktuHari?.name || '-' }}</span
         >
