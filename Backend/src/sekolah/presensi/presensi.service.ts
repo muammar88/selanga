@@ -7,7 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 // import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
-// import { CreatePermitDto } from './dto/create-permit.dto';
+import { CreatePresensiDto } from './dto/create-presensi.dto';
 // import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { PresensiEntity } from './entities/presensi.entity';
 import { plainToInstance } from 'class-transformer';
@@ -129,93 +129,67 @@ export class PresensiService {
     }
   }
 
-  // async findDataPegawaiPermit(sekolah_id: number) {
-  //   try {
-  //     const today = new Date();
+  async findDataPegawai(sekolah_id: number) {
+    try {
+      const pegawais = await this.prisma.pegawai.findMany({
+        where: {
+          sekolah_id,
+        },
+        orderBy: {
+          created_at: 'desc',
+        },
+      });
 
-  //     const pegawais = await this.prisma.pegawai.findMany({
-  //       where: {
-  //         sekolah_id,
-  //         NOT: {
-  //           permit: {
-  //             some: {
-  //               start_permit_date: {
-  //                 lte: today,
-  //               },
-  //               end_permit_date: {
-  //                 gte: today,
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //       orderBy: {
-  //         created_at: 'desc',
-  //       },
-  //     });
+      return {
+        data: pegawais.map((pegawai) => ({
+          id: pegawai.id,
+          name: pegawai.name + (pegawai.nip ? ` (NIP: ${pegawai.nip})` : ''),
+        })),
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException(
+        'Gagal mengambil data pegawai untuk permit',
+      );
+    }
+  }
 
-  //     return {
-  //       data: pegawais.map((pegawai) => ({
-  //         id: pegawai.id,
-  //         name: pegawai.name + (pegawai.nip ? ` (NIP: ${pegawai.nip})` : ''),
-  //       })),
-  //     };
-  //   } catch (error) {
-  //     if (error instanceof NotFoundException) throw error;
-  //     throw new InternalServerErrorException(
-  //       'Gagal mengambil data pegawai untuk permit',
-  //     );
-  //   }
-  // }
+  async findOnePegawai(sekolah_id: number, pegawai_id: number) {
+    try {
+      return await this.prisma.pegawai.findFirst({
+        where: {
+          id: Number(pegawai_id),
+          sekolah_id,
+        },
+      });
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+      throw new InternalServerErrorException(
+        'Gagal mendapatkan data pegawai untuk permit',
+      );
+    }
+  }
 
-  // async findPegawaiNotPermit(pegawai_id: number) {
-  //   const today = new Date();
-  //   try {
-  //     return await this.prisma.pegawai.findFirst({
-  //       where: {
-  //         id: Number(pegawai_id),
-  //         NOT: {
-  //           permit: {
-  //             some: {
-  //               start_permit_date: {
-  //                 lte: today,
-  //               },
-  //               end_permit_date: {
-  //                 gte: today,
-  //               },
-  //             },
-  //           },
-  //         },
-  //       },
-  //     });
-  //   } catch (error) {
-  //     if (error instanceof ConflictException) throw error;
-  //     throw new InternalServerErrorException(
-  //       'Gagal mendapatkan data pegawai untuk permit',
-  //     );
-  //   }
-  // }
-
-  // async create(
-  //   sekolah_id: number,
-  //   createPermitDto: CreatePermitDto,
-  // ): Promise<{ error: string | null; message: string }> {
-  //   try {
-  //     await this.prisma.permit.create({
-  //       data: {
-  //         sekolah_id,
-  //         pegawai_id: createPermitDto.pegawai_id,
-  //         start_permit_date: createPermitDto.start_permit_date,
-  //         end_permit_date: createPermitDto.end_permit_date,
-  //         type: createPermitDto.type,
-  //       },
-  //     });
-  //     return { error: null, message: 'Success' };
-  //   } catch (error) {
-  //     if (error instanceof ConflictException) throw error;
-  //     throw new InternalServerErrorException('Gagal membuat menyimpan permit');
-  //   }
-  // }
+  async create(
+    sekolah_id: number,
+    createPresensiDto: CreatePresensiDto,
+  ): Promise<{ error: string | null; message: string }> {
+    try {
+      await this.prisma.presensi.create({
+        data: {
+          sekolah_id,
+          pegawai_id: createPresensiDto.pegawai_id,
+          date_presensi: createPresensiDto.date_presensi,
+          check_in_time: createPresensiDto.check_in_time,
+          check_out_time: createPresensiDto.check_out_time,
+        },
+      });
+      return { error: null, message: 'Success' };
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+      throw new InternalServerErrorException('Gagal membuat menyimpan permit');
+    }
+  }
 
   async remove(presensi_id: number): Promise<void> {
     try {

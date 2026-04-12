@@ -11,25 +11,24 @@ import {
 
 // import { IsPegawaiExist } from '../validators/is-pegawai-exist.validator';
 
-export class CreatePermitDto {
-  // @IsNumber({}, { message: '$property harus berupa angka' })
-  // @IsNotEmpty({ message: '$property tidak boleh kosong' })
+export class CreatePresensiDto {
+  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsNotEmpty({ message: '$property tidak boleh kosong' })
   // @Validate(IsPegawaiExist)
-  // pegawai_id!: number;
+  pegawai_id!: number;
 
   @Type(() => Date)
   @IsDate({ message: '$property harus berupa tanggal' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  start_permit_date!: Date;
+  date_presensi!: Date;
 
   @Type(() => Date)
-  @IsDate({ message: '$property harus berupa tanggal' })
+  @IsDate({ message: '$property harus berupa waktu' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  end_permit_date!: Date;
+  check_in_time!: Date;
 
-  @IsEnum($Enums.PermitType, {
-    message: `$property harus bernilai salah satu dari: ${Object.values($Enums.PermitType).join(', ')}`,
-  })
+  @Type(() => Date)
+  @IsDate({ message: '$property harus berupa waktu' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  type!: $Enums.PermitType;
+  check_out_time!: Date;
 }

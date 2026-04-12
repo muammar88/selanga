@@ -15,7 +15,7 @@ import {
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FindAllPagesDto } from '../common/dto/find-all-pages.dto';
-// import { CreatePermitDto } from './dto/create-permit.dto';
+import { CreatePresensiDto } from './dto/create-presensi.dto';
 import { PresensiService } from './presensi.service';
 import { FindPresensiPipe } from './pipes/presensi-find.pipe';
 
@@ -43,18 +43,18 @@ export class PresensiController {
     );
   }
 
-  // @Get('get_data_pegawai')
-  // async findDataPegawaiPermit(@CurrentSekolah('id') sekolah_id: number) {
-  //   return this.permitService.findDataPegawaiPermit(sekolah_id);
-  // }
+  @Get('get_data_pegawai')
+  async findDataPegawai(@CurrentSekolah('id') sekolah_id: number) {
+    return this.presensiService.findDataPegawai(sekolah_id);
+  }
 
-  // @Post()
-  // async create(
-  //   @CurrentSekolah('id') sekolah_id: number,
-  //   @Body() createPermitDto: CreatePermitDto,
-  // ): Promise<any> {
-  //   return this.permitService.create(sekolah_id, createPermitDto);
-  // }
+  @Post()
+  async create(
+    @CurrentSekolah('id') sekolah_id: number,
+    @Body() createPresensiDto: CreatePresensiDto,
+  ): Promise<any> {
+    return this.presensiService.create(sekolah_id, createPresensiDto);
+  }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)

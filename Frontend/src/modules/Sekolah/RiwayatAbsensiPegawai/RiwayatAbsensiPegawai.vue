@@ -5,6 +5,9 @@ import { usePagination } from '@/composables/usePaginations';
 import { presensiService } from '@/service/sekolah/presensi';
 import { onMounted, ref } from 'vue';
 
+// Modal Page
+import RiwayatAbsensiPegawaiFormModal from './components/RiwayatAbsensiPegawaiFormModal.vue';
+
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
 
@@ -51,6 +54,12 @@ const searchQuery = ref('');
 ====================== */
 const data = ref<any[]>([]);
 const isLoading = ref(false);
+
+// Form State
+const showFormModal = ref(false);
+const formMode = ref<'add' | 'edit'>('add');
+// const selectedRiwayatAbsensiPegawai = ref<RiwayatAbsensiPegawai | null>(null);
+const isSubmitting = ref(false);
 
 /* ======================
    Pagination
@@ -158,6 +167,13 @@ const handleDelete = (row: any) => {
       }
     },
   );
+};
+
+// Aksi tabel
+const handleAdd = () => {
+  formMode.value = 'add';
+  // selectedMataPelajaran.value = null;
+  showFormModal.value = true;
 };
 
 onMounted(() => {
@@ -321,6 +337,17 @@ onMounted(() => {
         Hapus
       </button>
     </Confirmation>
+
+    <!-- Form Modal Add Input Absensi -->
+    <RiwayatAbsensiPegawaiFormModal
+      :show="showFormModal"
+      :mode="formMode"
+      :loading="isSubmitting"
+      @close="
+        showFormModal = false;
+        fetchData();
+      "
+    />
   </div>
 </template>
 <style scoped>
