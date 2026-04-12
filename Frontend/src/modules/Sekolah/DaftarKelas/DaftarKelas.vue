@@ -34,9 +34,15 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
   {
+    key: 'level',
+    label: 'Level',
+    headerClass: 'text-center w-[10%]',
+    cellClass: 'text-center',
+  },
+  {
     key: 'name',
     label: 'Nama Kelas',
-    headerClass: 'text-center w-[40%]',
+    headerClass: 'text-center w-[30%]',
     cellClass: 'text-center',
   },
   {
@@ -56,6 +62,7 @@ const tableColumns = [
 interface Kelas {
   id: number;
   stream_id: number;
+  level: number;
   name: string;
   stream?: {
     name: string;
@@ -167,6 +174,11 @@ onMounted(() => {
       :showNumbering="false"
       :showActions="false"
     >
+      <!-- Kolom Level -->
+      <template #cell-level="{ row }">
+        <span class="text-sm text-gray-800 font-semibold">{{ row.level }}</span>
+      </template>
+
       <!-- Kolom Nama -->
       <template #cell-name="{ row }">
         <span class="text-sm text-gray-800 font-medium">{{ row.name }}</span>

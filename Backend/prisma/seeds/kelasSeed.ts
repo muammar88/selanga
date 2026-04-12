@@ -16,16 +16,21 @@ export default async function kelasSeed(prisma: PrismaClient) {
       });
 
       for (const stream of streams) {
-        const classPrefixes = ['X', 'XI', 'XII'];
+        const classPrefixes = [
+          { name: 'X', level: 10 },
+          { name: 'XI', level: 11 },
+          { name: 'XII', level: 12 },
+        ];
 
-        for (const prefix of classPrefixes) {
+        for (const classInfo of classPrefixes) {
           // Create 2 classes for each grade and stream
           for (let i = 1; i <= 2; i++) {
             await prisma.kelas.create({
               data: {
                 sekolah_id: school.id,
                 stream_id: stream.id,
-                name: `${prefix} ${stream.name} ${i}`,
+                level: classInfo.level,
+                name: `${classInfo.name} ${stream.name} ${i}`,
               },
             });
           }

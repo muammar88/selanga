@@ -102,6 +102,7 @@ export class DaftarKelasService {
         data: {
           sekolah_id,
           stream_id: createDaftarKelasDto.stream_id,
+          level: createDaftarKelasDto.level,
           name: createDaftarKelasDto.name,
         },
         include: {

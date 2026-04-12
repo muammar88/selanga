@@ -6,6 +6,10 @@ export class CreateDaftarKelasDto {
   stream_id: number;
 
   @IsNotEmpty()
+  @IsNumber()
+  level: number;
+
+  @IsNotEmpty()
   @IsString()
   name: string;
 

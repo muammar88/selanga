@@ -12,6 +12,7 @@ import Notification from '@/components/Modal/Notification.vue';
 type Kelas = {
   id: number;
   stream_id: number;
+  level: number;
   name: string;
 };
 
@@ -40,6 +41,7 @@ const streams = ref<{ id: number; name: string }[]>([]);
 
 const defaultForm = () => ({
   stream_id: '',
+  level: '',
   name: '',
 });
 
@@ -74,6 +76,7 @@ const loadFormData = async () => {
       const data = response.data;
       form.value = {
       stream_id: String(data.stream_id),
+      level: data.level ? String(data.level) : '',
       name: data.name || '',
 };
 
@@ -81,6 +84,7 @@ const loadFormData = async () => {
       console.error('Gagal mengambil detail kelas:', error);
       form.value = {
       stream_id: String(props.initialData.stream_id),
+      level: props.initialData.level ? String(props.initialData.level) : '',
       name: props.initialData.name || ''
 };
 
@@ -115,6 +119,11 @@ const validateForm = () => {
     isValid = false;
   }
 
+  if (!form.value.level) {
+    errors.value.level = 'Level harus diisi.';
+    isValid = false;
+  }
+
   if (!form.value.name.trim()) {
     errors.value.name = 'Nama kelas tidak boleh kosong.';
     isValid = false;
@@ -127,7 +136,8 @@ const handleSubmit = async () => {
 
   const payload = {
     ...form.value,
-    stream_id: Number(form.value.stream_id), 
+    stream_id: Number(form.value.stream_id),
+    level: Number(form.value.level),
   };
 
   try {
@@ -174,6 +184,15 @@ const handleSubmit = async () => {
         :options="streams"
         required
         :errorMessage="errors?.stream_id"
+      />
+      <InputText
+        v-model="form.level"
+        id="level"
+        label="Level"
+        type="number"
+        placeholder="Contoh: 10"
+        required
+        :errorMessage="errors?.level"
       />
       <InputText
         v-model="form.name"
