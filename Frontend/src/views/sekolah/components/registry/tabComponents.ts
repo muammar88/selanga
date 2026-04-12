@@ -14,13 +14,13 @@ export const tabComponents: Record<string, any> = {
   daftar_ruangan: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarRuangan/DaftarRuangan.vue'),
   ),
+  daftar_kelas: defineAsyncComponent(() => import('@modules/Sekolah/DaftarKelas/DaftarKelas.vue')),
   riwayat_izin_pegawai: defineAsyncComponent(
     () => import('@modules/Sekolah/RiwayatIzinPegawai/RiwayatIzinPegawai.vue'),
   ),
   riwayat_absensi_pegawai: defineAsyncComponent(
     () => import('@modules/Sekolah/RiwayatAbsensiPegawai/RiwayatAbsensiPegawai.vue'),
   ),
-
   // RiwayatAbsensiPegawai
   waktu_kerja: defineAsyncComponent(() => import('@modules/Sekolah/WaktuKerja/WaktuKerja.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),

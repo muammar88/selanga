@@ -6,19 +6,19 @@ import jabatanSekolahSeed from './seeds/jabatanSekolah.seed';
 import menuSeed from './seeds/menu.seed';
 import menuAdminSeed from './seeds/menuAdmin.seed';
 import pegawaiSeed from './seeds/pegawai.seed';
-import roomSeed from './seeds/roomSeed';
 import sekolahSeed from './seeds/sekolah.seed';
-import subjectSeed from './seeds/subjectSeed';
 import subMenuSeed from './seeds/subMenu.seed';
 import subMenuAdminSeed from './seeds/subMenuAdmin.seed';
 import tabSeed from './seeds/tab.seed';
 import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
+import subjectSeed from './seeds/subjectSeed';
+import roomSeed from './seeds/roomSeed';
+import streamSeed from './seeds/streamSeed';
+import kelasSeed from './seeds/kelasSeed';
 import workTimeSeed from './seeds/workTime.seed';
 import permitSeed from './seeds/permit.seed';
 import presensiSeed from './seeds/presensi.seed';
-
-//
 
 const prisma = new PrismaClient();
 
@@ -64,6 +64,12 @@ async function main() {
 
   console.log('Seeding Room...');
   await roomSeed(prisma);
+
+  console.log('Seeding Stream...');
+  await streamSeed(prisma);
+
+  console.log('Seeding Kelas...');
+  await kelasSeed(prisma);
 
   console.log('Seeding Work Time...');
   await workTimeSeed(prisma);

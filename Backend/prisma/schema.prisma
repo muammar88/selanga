@@ -337,8 +337,8 @@ model Kelas{
   id    Int     @id @default(autoincrement())
   sekolah_id Int
   stream_id Int
-  name  String?
-  level Int
+  level     Int?
+  name      String?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 

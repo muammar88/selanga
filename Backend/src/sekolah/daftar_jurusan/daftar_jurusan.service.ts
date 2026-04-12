@@ -131,4 +131,19 @@ export class DaftarJurusanService {
       throw new InternalServerErrorException('Gagal menghapus data jurusan');
     }
   }
+
+  async findAllForDropdown(sekolah_id: number): Promise<{ data: DaftarJurusanEntity[] }> {
+    try {
+      const streams = await this.prisma.stream.findMany({
+        where: { sekolah_id },
+        orderBy: { name: 'asc' },
+      });
+
+      return {
+        data: plainToInstance(DaftarJurusanEntity, streams),
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil data dropdown jurusan');
+    }
+  }
 }
