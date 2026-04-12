@@ -10,6 +10,7 @@ import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { PermitModule } from './permit/permit.module';
+import { PresensiModule } from './presensi/presensi.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { PermitModule } from './permit/permit.module';
     DaftarJurusanModule,
     WaktuKerjaModule,
     PermitModule,
+    PresensiModule,
     PrismaModule,
   ],
   controllers: [SekolahController],

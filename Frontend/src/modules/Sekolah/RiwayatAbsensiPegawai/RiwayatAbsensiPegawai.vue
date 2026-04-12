@@ -2,24 +2,25 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
-import { mataPelajaranService } from '@/service/sekolah/mata_pelajaran';
+import { presensiService } from '@/service/sekolah/presensi';
 import { onMounted, ref } from 'vue';
-
-// Modal Page
-// import MataPelajaranFormModal from './components/MataPelajaranFormModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
+
 // Modal
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
+
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
-import LightButton from '@/components/Button/LightButton.vue';
+
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
-import EditIcon from '@/components/Icons/EditIcon.vue';
 
+/* ======================
+   Notification
+====================== */
 const {
   showNotification,
   notificationType,
@@ -28,50 +29,99 @@ const {
   hideNotification,
 } = useNotification();
 
+/* ======================
+   Confirmation
+====================== */
 const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
   useConfirmation();
 
-const getUuid = () => localStorage.getItem('uuid') || '';
+/* ======================
+   Filter State
+====================== */
+const filterDateStart = ref('');
+const filterDateEnd = ref('');
 
-// Definisi Kolom Tabel & Interface
+/* ======================
+   Search
+====================== */
+const searchQuery = ref('');
+
+/* ======================
+   Data
+====================== */
+const data = ref<any[]>([]);
+const isLoading = ref(false);
+
+/* ======================
+   Pagination
+====================== */
+const { currentPage, totalPages, pages, totalRow, perPage } = usePagination(() => fetchData(), {
+  perPage: 10,
+  totalRow: 0,
+});
+
+/* ======================
+   Fetch Data
+====================== */
+const fetchData = async (keyword?: string) => {
+  if (typeof keyword === 'string') {
+    searchQuery.value = keyword;
+    currentPage.value = 1;
+  }
+
+  isLoading.value = true;
+
+  try {
+    const response = await presensiService.getAll(
+      filterDateStart.value,
+      filterDateEnd.value,
+      perPage.value,
+      currentPage.value,
+    );
+
+    data.value = response.data.list;
+    totalRow.value = response.data.total;
+  } catch (error) {
+    console.error(error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+/* ======================
+   Filter Handler
+====================== */
+const onFilter = () => {
+  currentPage.value = 1;
+  fetchData();
+};
+
+/* ======================
+   Helper: Durasi Kerja
+====================== */
+const calculateDuration = (start: string, end: string) => {
+  if (!start || !end) return '-';
+
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+
+  const diffMs = endDate.getTime() - startDate.getTime();
+  const hours = Math.floor(diffMs / (1000 * 60 * 60));
+  const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+  return `${hours}j ${minutes}m`;
+};
+
+/* ======================
+   Table Columns
+====================== */
 const tableColumns = [
-  {
-    key: 'info_pegawai',
-    label: 'Info Pegawai',
-    headerClass: 'text-center w-[30%] pl-4',
-    cellClass: 'text-center',
-  },
-
-  {
-    key: 'waktu_masuk',
-    label: 'Waktu Masuk',
-    headerClass: 'text-center w-[10%] pl-4',
-    cellClass: 'text-center pl-4',
-  },
-  {
-    key: 'waktu_keluar',
-    label: 'Waktu Keluar',
-    headerClass: 'text-center w-[10%] pl-4',
-    cellClass: 'text-center pl-4',
-  },
-  {
-    key: 'tanggal_absensi',
-    label: 'Tanggal Absensi',
-    headerClass: 'text-center w-[15%] pl-4',
-    cellClass: 'text-center pl-4',
-  },
-  {
-    key: 'durasi_kerja',
-    label: 'Durasi Kerja',
-    headerClass: 'text-center w-[15%] pl-4',
-    cellClass: 'text-center pl-4',
-  },
-  {
-    key: 'ip',
-    label: 'IP Address',
-    headerClass: 'text-center w-[10%] pl-4',
-    cellClass: 'text-center pl-4',
-  },
+  { key: 'info_pegawai', label: 'Info Pegawai', headerClass: 'text-center w-[20%]' },
+  { key: 'waktu_masuk', label: 'Waktu Masuk', headerClass: 'text-center w-[15%]' },
+  { key: 'waktu_keluar', label: 'Waktu Keluar', headerClass: 'text-center w-[15%]' },
+  { key: 'tanggal_absensi', label: 'Tanggal Absensi', headerClass: 'text-center w-[15%]' },
+  { key: 'durasi_kerja', label: 'Durasi Kerja', headerClass: 'text-center w-[15%]' },
+  { key: 'ip', label: 'IP Address', headerClass: 'text-center w-[10%]' },
   {
     key: 'action',
     label: 'Aksi',
@@ -80,83 +130,31 @@ const tableColumns = [
   },
 ];
 
-interface MataPelajaran {
-  id: number;
-  name: string;
-}
-
-const dataMataPelajaran = ref<MataPelajaran[]>([]);
-const isLoading = ref(false);
-const searchQuery = ref('');
-
-// Form State
-const showFormModal = ref(false);
-const formMode = ref<'add' | 'edit'>('add');
-const selectedMataPelajaran = ref<MataPelajaran | null>(null);
-const isSubmitting = ref(false);
-
-// Inisialisasi Composable Pagination
-const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
-  () => fetchData(),
-  { perPage: 10, totalRow: 0 },
-);
-
-const fetchData = async (keyword?: string | Event) => {
-  if (typeof keyword === 'string') {
-    searchQuery.value = keyword;
-    currentPage.value = 1;
-  }
-
-  isLoading.value = true;
-  try {
-    const response = await mataPelajaranService.getAll(
-      searchQuery.value,
-      perPage.value,
-      currentPage.value,
-    );
-
-    dataMataPelajaran.value = response.data.list;
-    totalRow.value = response.data.total;
-  } catch (error) {
-    console.error('Gagal mengambil data:', error);
-  } finally {
-    isLoading.value = false;
-  }
-};
-
-const paginationProps = ref({
+/* ======================
+   Pagination Props
+====================== */
+const paginationProps = {
   currentPage,
   totalPages,
   pages,
   totalRow,
   perPage,
-});
-
-// Aksi tabel
-const handleAdd = () => {
-  formMode.value = 'add';
-  selectedMataPelajaran.value = null;
-  showFormModal.value = true;
 };
 
-const handleEdit = (row: any) => {
-  formMode.value = 'edit';
-  selectedMataPelajaran.value = { ...row };
-  showFormModal.value = true;
-};
-
+/* ======================
+   Delete
+====================== */
 const handleDelete = (row: any) => {
   displayConfirmation(
     'Konfirmasi Hapus',
-    `Apakah Anda yakin ingin menghapus mata pelajaran <strong>${row.name}</strong>?`,
+    `Apakah Anda yakin ingin menghapus data ini?`,
     async () => {
       try {
-        await mataPelajaranService.delete(row.id.toString());
-        displayNotification('Mata pelajaran berhasil dihapus', 'success');
+        await presensiService.delete(row.id.toString());
+        displayNotification('Berhasil dihapus', 'success');
         fetchData();
-      } catch (error) {
-        displayNotification('Gagal menghapus mata pelajaran', 'error');
-        console.error('Error saat menghapus mata pelajaran:', error);
+      } catch (e) {
+        displayNotification('Gagal menghapus', 'error');
       }
     },
   );
@@ -169,53 +167,134 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Riwayat Absensi Pegawai</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Data Riwayat Absensi Pegawai
-        </p>
-      </div>
+    <!-- Header -->
+    <div class="mb-6">
+      <h1 class="text-3xl font-bold text-[#0f2155]">Riwayat Absensi Pegawai</h1>
+      <p class="text-xs text-gray-400 uppercase mt-1">Manajemen Data Riwayat Absensi Pegawai</p>
     </div>
 
+    <!-- Table -->
     <BaseTable
       :columns="tableColumns"
-      :data="dataMataPelajaran"
+      :data="data"
       :loading="isLoading"
       :pagination="paginationProps"
-      search-placeholder="Cari pegawai by nama, nip..."
-      :show-search="false"
       add-label="Input Absensi Pegawai"
-      @search="fetchData"
       @add="handleAdd"
-      @page-change="pageNow"
+      :show-search="false"
       :showNumbering="false"
       :showActions="false"
+      @page-change="(page) => (currentPage = page)"
     >
+      <!-- FILTER -->
       <template #filters>
-        <div class="base-table-search group">
-          <input
-            type="date"
-            v-model="FilterDate"
-            @change="onFilter"
-            placeholder="Tanggal"
-            class="base-table-search-input"
-          />
+        <div class="grid grid-cols-2 gap-3 w-full max-w-md">
+          <div class="flex flex-col">
+            <!-- <span class="text-xs text-gray-500 mb-1">Tanggal Mulai</span> -->
+            <input
+              type="date"
+              v-model="filterDateStart"
+              @change="onFilter"
+              class="base-table-search-input"
+            />
+          </div>
+
+          <div class="flex flex-col">
+            <!-- <span class="text-xs text-gray-500 mb-1">Tanggal Selesai</span> -->
+            <input
+              type="date"
+              v-model="filterDateEnd"
+              @change="onFilter"
+              class="base-table-search-input"
+            />
+          </div>
         </div>
       </template>
+
+      <!-- INFO PEGAWAI -->
+      <!-- <template #cell-info_pegawai="{ row }">
+        <div class="text-left">
+          <div class="font-semibold text-gray-800">
+            {{ row.pegawai?.name }}
+          </div>
+          <div class="text-xs text-gray-400">
+            {{ row.pegawai?.nip || '-' }} • {{ row.pegawai?.jabatan }}
+          </div>
+        </div>
+      </template> -->
+      <template #cell-info_pegawai="{ row }">
+        <div class="flex items-center gap-3">
+          <!-- Avatar -->
+          <div class="flex-shrink-0">
+            <div
+              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-900 flex items-center justify-center text-white font-semibold text-sm shadow-sm"
+            >
+              {{ row.pegawai?.name ? row.pegawai.name.charAt(0).toUpperCase() : '?' }}
+            </div>
+          </div>
+
+          <!-- Info -->
+          <div class="text-left flex-grow">
+            <div class="font-semibold text-gray-900 truncate">
+              {{ row.pegawai?.name || '-' }}
+            </div>
+
+            <div class="text-xs text-gray-500 mt-0.5">NIP: {{ row.pegawai?.nip || '-' }}</div>
+
+            <div class="text-xs text-indigo-700 font-semibold mt-0.5">
+              {{ row.pegawai?.jabatan || '-' }}
+            </div>
+          </div>
+        </div>
+      </template>
+      <!-- WAKTU MASUK -->
+      <template #cell-waktu_masuk="{ row }">
+        <div class="flex justify-center">
+          <span class="font-mono text-xs">
+            {{ row.check_in_time || '-' }}
+          </span>
+        </div>
+      </template>
+
+      <!-- WAKTU KELUAR -->
+      <template #cell-waktu_keluar="{ row }">
+        <div class="flex justify-center">
+          <span class="font-mono text-xs">
+            {{ row.check_out_time || '-' }}
+          </span>
+        </div>
+      </template>
+
+      <!-- TANGGAL -->
+      <template #cell-tanggal_absensi="{ row }">
+        <div class="flex justify-center">
+          {{ row.created_at || '-' }}
+        </div>
+      </template>
+
+      <!-- DURASI -->
+      <template #cell-durasi_kerja="{ row }">
+        <div class="flex justify-center">
+          {{ calculateDuration(row.check_in_time, row.check_out_time) }}
+        </div>
+      </template>
+
+      <!-- IP -->
+      <template #cell-ip>
+        <div class="flex justify-center">-</div>
+      </template>
+
+      <!-- ACTION -->
       <template #cell-action="{ row }">
-        <div class="flex justify-center gap-2">
-          <LightButton @click="handleEdit(row)" title="Edit Mata Pelajaran"
-            ><EditIcon></EditIcon
-          ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Mata Pelajaran"
-            ><DeleteIcon
-          /></DangerButton>
+        <div class="flex justify-center">
+          <DangerButton @click="handleDelete(row)">
+            <DeleteIcon />
+          </DangerButton>
         </div>
       </template>
     </BaseTable>
 
-    <!-- Notification Modal -->
+    <!-- Notification -->
     <Notification
       :show-notification="showNotification"
       :notification-type="notificationType"
@@ -223,7 +302,7 @@ onMounted(() => {
       @close="hideNotification"
     />
 
-    <!-- Confirmation Modal -->
+    <!-- Confirmation -->
     <Confirmation
       :show-confirm-dialog="showConfirmDialog"
       :confirm-title="confirmTitle"
@@ -242,33 +321,12 @@ onMounted(() => {
         Hapus
       </button>
     </Confirmation>
-
-    <!-- Form Modal Add/Edit -->
-    <MataPelajaranFormModal
-      :show="showFormModal"
-      :mode="formMode"
-      :initial-data="selectedMataPelajaran"
-      :loading="isSubmitting"
-      @close="
-        showFormModal = false;
-        fetchData();
-        selectedMataPelajaran = null;
-      "
-    />
   </div>
 </template>
-
 <style scoped>
 .font-display {
   font-family: 'Playfair Display', serif;
 }
-
-.base-table-search {
-  position: relative;
-  width: 100%;
-  max-width: 320px;
-}
-
 .base-table-search-input {
   width: 100%;
   padding: 0.6rem 0.875rem 0.6rem 2.5rem;

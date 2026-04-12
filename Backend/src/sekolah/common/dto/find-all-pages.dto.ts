@@ -10,6 +10,14 @@ export class FindAllPagesDto {
   @IsString()
   search?: string;
 
+  @IsOptional()
+  @IsString()
+  date_start?: string;
+
+  @IsOptional()
+  @IsString()
+  date_end?: string;
+
   @IsNotEmpty({ message: 'Page wajib diisi' })
   @IsNumberString({}, { message: 'Page harus dalam angka' })
   page!: string;

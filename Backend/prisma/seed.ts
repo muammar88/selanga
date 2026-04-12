@@ -16,6 +16,9 @@ import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
 import workTimeSeed from './seeds/workTime.seed';
 import permitSeed from './seeds/permit.seed';
+import presensiSeed from './seeds/presensi.seed';
+
+//
 
 const prisma = new PrismaClient();
 
@@ -67,6 +70,9 @@ async function main() {
 
   console.log('Seeding Permit...');
   await permitSeed(prisma);
+
+  console.log('Seeding Presensi...');
+  await presensiSeed(prisma);
 }
 
 main()
