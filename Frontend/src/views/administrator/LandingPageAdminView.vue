@@ -254,7 +254,7 @@ const schoolLogos = [
           >FAQ</a
         >
         <router-link
-          to="/login-admin"
+          to="/login"
           class="mt-5 block bg-blue-600 text-white text-center font-black text-sm px-5 py-4 rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
           @click="toggleMenu"
         >
@@ -311,7 +311,7 @@ const schoolLogos = [
             </p>
             <div class="flex flex-wrap gap-4 fade-up-4">
               <router-link
-                to="/login-admin"
+                to="/login"
                 class="bg-white text-blue-700 font-black px-8 py-4 rounded-2xl hover:bg-blue-50 transition-all shadow-2xl shadow-black/20 hover:-translate-y-1 flex items-center gap-3 group"
               >
                 Masuk ke Panel
@@ -1068,7 +1068,7 @@ const schoolLogos = [
             </p>
             <div class="flex flex-wrap gap-4 justify-center">
               <router-link
-                to="/login-admin"
+                to="/login"
                 class="bg-white text-blue-700 font-black px-10 py-5 rounded-2xl hover:bg-blue-50 transition-all shadow-2xl hover:-translate-y-1 text-lg"
               >
                 Mulai Gratis Sekarang →

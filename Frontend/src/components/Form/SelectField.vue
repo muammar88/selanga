@@ -12,7 +12,7 @@
       :id="id"
       v-model="model"
       :disabled="disabled"
-      @change="$emit('update:modelValue', $event.target.value)"
+      @change="handleChange"
       :class="[
         'w-full text-gray-700 px-4 py-2 border rounded-lg transition-all duration-200',
         error
@@ -32,8 +32,8 @@
 </template>
 
 <script setup>
-defineProps({
-  modelValue: String,
+const props = defineProps({
+  modelValue: [String, Number],
   label: String,
   id: String,
   placeholder: {
@@ -51,7 +51,18 @@ defineProps({
   disabled: { type: Boolean, default: false },
 });
 
-const model = defineModel({ default: '' });
+const emit = defineEmits(['update:modelValue']);
+const model = defineModel();
 
-defineEmits(['update:modelValue']);
+const handleChange = (event) => {
+  const val = event.target.value;
+
+  const firstOptionId = props.options?.[0]?.id;
+  const isNumber = typeof firstOptionId === 'number';
+
+  const finalValue = isNumber && val !== '' ? Number(val) : val;
+
+  model.value = finalValue;
+  emit('update:modelValue', finalValue);
+};
 </script>

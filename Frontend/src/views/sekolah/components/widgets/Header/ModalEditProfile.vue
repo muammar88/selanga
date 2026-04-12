@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import InputPassword from '@/components/Form/InputPassword.vue';
 import InputText from '@/components/Form/InputText.vue';
+import SelectField from '@/components/Form/SelectField.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-import { update } from '@/service/update_profile_admin';
+import { getJabatanOptions, getMe, update } from '@/service/update_profile_sekolah';
 import { onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
@@ -23,29 +24,43 @@ const {
 
 const isLoading = ref(false);
 const errors = ref<Record<string, string>>({});
+const userRole = ref('');
+const jabatanOptions = ref<{ id: number; name: string }[]>([]);
 
 const form = ref({
-  fullname: '',
+  name: '',
+  nip: '',
+  jabatan_id: null as number | null,
   username: '',
   password: '',
   confirmPassword: '',
 });
 
-const loadAdminData = () => {
+const loadInitialData = async () => {
   try {
-    const token = localStorage.getItem('token-administrator');
-    if (!token) {
-      console.log('Token tidak ditemukan');
-      return;
+    isLoading.value = true;
+
+    const token = localStorage.getItem('token-sekolah');
+    if (!token) return;
+
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    userRole.value = payload.role;
+
+    let respData = await getMe();
+    respData = respData.data;
+    form.value.username = respData.username;
+
+    if (userRole.value === 'pegawai') {
+      const jabatanOptionsData = await getJabatanOptions();
+      form.value.name = respData.name;
+      form.value.nip = respData.nip;
+      form.value.jabatan_id = respData.jabatan_id;
+      jabatanOptions.value = jabatanOptionsData.data;
     }
-
-    const payload = token.split('.')[1];
-    const decoded = JSON.parse(atob(payload));
-
-    form.value.username = decoded.username ?? '';
-    form.value.fullname = decoded.fullname ?? '';
   } catch (error) {
-    console.error('Gagal decode token:', error);
+    console.error('Gagal memuat data profil:', error);
+  } finally {
+    isLoading.value = false;
   }
 };
 
@@ -53,9 +68,15 @@ const validateForm = () => {
   errors.value = {};
   let isValid = true;
 
-  if (!form.value.fullname) {
-    errors.value.fullname = 'Nama lengkap tidak boleh kosong';
-    isValid = false;
+  if (userRole.value === 'pegawai') {
+    if (!form.value.name) {
+      errors.value.name = 'Nama tidak boleh kosong';
+      isValid = false;
+    }
+    if (!form.value.jabatan_id) {
+      errors.value.jabatan_id = 'Jabatan harus dipilih';
+      isValid = false;
+    }
   }
 
   if (!form.value.username) {
@@ -64,13 +85,13 @@ const validateForm = () => {
   }
 
   if (form.value.password || form.value.confirmPassword) {
-    if (form.value.password !== form.value.confirmPassword) {
-      errors.value.confirmPassword = 'Password dan konfirmasi tidak cocok';
+    if (form.value.password.length < 6) {
+      errors.value.password = 'Password minimal 6 karakter';
       isValid = false;
     }
 
-    if (form.value.password.length < 6) {
-      errors.value.password = 'Password minimal 6 karakter';
+    if (form.value.password !== form.value.confirmPassword) {
+      errors.value.confirmPassword = 'Password dan konfirmasi tidak cocok';
       isValid = false;
     }
   }
@@ -81,40 +102,44 @@ const validateForm = () => {
 const handleSave = async () => {
   if (!validateForm()) return;
 
-  const payload: Record<string, string> = {
-    fullname: form.value.fullname,
+  const payload: any = {
     username: form.value.username,
   };
 
+  if (userRole.value === 'pegawai') {
+    payload.name = form.value.name;
+    payload.nip = form.value.nip;
+    payload.jabatan_id = Number(form.value.jabatan_id);
+  }
+
   if (form.value.password) {
     payload.password = form.value.password;
+    payload.confirmPassword = form.value.confirmPassword;
   }
 
   try {
     isLoading.value = true;
-    const token = localStorage.getItem('token-administrator');
-    if (!token) {
-      displayNotification('Token tidak ditemukan. Silakan login kembali.', 'error');
-      return;
+    const type = userRole.value === 'admin' ? 'sekolah' : 'pegawai';
+    const res = await update(payload, type);
+
+    if (res.data && res.data.access_token) {
+      localStorage.setItem('token-sekolah', res.data.access_token);
+      if (res.data.refresh_token) {
+        localStorage.setItem('token-sekolah-refresh', res.data.refresh_token);
+      }
     }
 
-    const payloadToken = token.split('.')[1];
-    const decoded = JSON.parse(atob(payloadToken));
-    const id = decoded.id;
-
-    await update(id, payload);
     displayNotification('Profil berhasil diperbarui', 'success');
 
-    // Tunggu sebentar agar user bisa lihat notifikasi sukses (opsional, tapi bagus untuk UX)
     setTimeout(() => {
       emit('close');
-      // Reset password fields but keep identifiers
       form.value.password = '';
       form.value.confirmPassword = '';
     }, 1500);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Update gagal:', error);
-    displayNotification('Gagal memperbarui profil. Silakan coba lagi.', 'error');
+    const msg = error?.response?.data?.message ?? 'Gagal memperbarui profil. Silakan coba lagi.';
+    displayNotification(msg, 'error');
   } finally {
     isLoading.value = false;
   }
@@ -124,7 +149,7 @@ watch(
   () => props.isOpen,
   (newVal) => {
     if (newVal) {
-      loadAdminData();
+      loadInitialData();
       errors.value = {};
       form.value.password = '';
       form.value.confirmPassword = '';
@@ -133,7 +158,7 @@ watch(
 );
 
 onMounted(() => {
-  loadAdminData();
+  if (props.isOpen) loadInitialData();
 });
 </script>
 
@@ -150,23 +175,46 @@ onMounted(() => {
     <div class="space-y-6">
       <div class="mb-2">
         <p class="text-[11px] text-gray-400 font-bold uppercase tracking-[0.2em]">
-          Administrator Account Settings
+          {{ userRole === 'admin' ? 'Sekolah Admin' : 'Pegawai' }} Account Settings
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <InputText
-          v-model="form.fullname"
-          id="fullname"
-          label="Nama Lengkap"
-          placeholder="Masukkan nama lengkap"
-          required
-          :error="errors.fullname"
-        />
+      <!-- Fields for Pegawai Only -->
+      <template v-if="userRole === 'pegawai'">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <InputText
+            v-model="form.name"
+            id="pegawai-name"
+            label="Nama Lengkap"
+            placeholder="Masukkan nama lengkap"
+            required
+            :error="errors.name"
+          />
+          <InputText
+            v-model="form.nip"
+            id="pegawai-nip"
+            label="NIP"
+            placeholder="Masukkan NIP (opsional)"
+            :error="errors.nip"
+          />
+        </div>
+        <div>
+          <SelectField
+            v-model="form.jabatan_id"
+            label="Jabatan"
+            :options="jabatanOptions"
+            placeholder="Pilih Jabatan"
+            required
+            :error="errors.jabatan_id"
+          />
+        </div>
+      </template>
 
+      <!-- Shared Field: Username -->
+      <div class="grid grid-cols-1 gap-5">
         <InputText
           v-model="form.username"
-          id="username"
+          id="sekolah-username"
           label="Username"
           placeholder="Masukkan username"
           required
@@ -188,7 +236,7 @@ onMounted(() => {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <InputPassword
           v-model="form.password"
-          id="password"
+          id="sekolah-password"
           label="Password Baru"
           placeholder="Kosongkan jika tidak ingin ganti"
           :note="'Minimal 6 karakter'"
@@ -197,7 +245,7 @@ onMounted(() => {
 
         <InputPassword
           v-model="form.confirmPassword"
-          id="confirmPassword"
+          id="sekolah-confirmPassword"
           label="Konfirmasi Password"
           placeholder="Ulangi password baru"
           :error="errors.confirmPassword"
@@ -216,5 +264,5 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Custom styling if needed, but mostly using tailwind and components */
+/* Custom styling if needed */
 </style>

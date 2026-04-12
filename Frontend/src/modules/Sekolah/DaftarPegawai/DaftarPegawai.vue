@@ -19,6 +19,7 @@ import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
+// import EditIcon from '@/components/Icons/EditIcon.vue';
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -277,6 +278,9 @@ onMounted(() => {
 
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
+          <LightButton @click="handleEdit(row)" title="Kirim Pesan Telegram">
+            <font-awesome-icon icon="fa-brands fa-whatsapp" title="Kirim pesan ke pegawai" />
+          </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Pegawai"
             ><EditIcon></EditIcon
           ></LightButton>

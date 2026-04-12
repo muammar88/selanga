@@ -9,7 +9,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MobileModule } from './mobile/mobile.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SekolahModule } from './sekolah/sekolah.module';
-import { UpdateProfileModule } from './update_profile/update_profile.module';
+import { UpdateProfileModule } from './update_profile/update-profile.module';
 
 @Module({
   imports: [

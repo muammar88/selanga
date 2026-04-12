@@ -11,7 +11,7 @@ const router = useRouter();
 const handleLogout = () => {
   localStorage.removeItem('token-administrator');
   localStorage.removeItem('token-administrator-refresh');
-  router.push('/login-admin');
+  router.push('/login');
 };
 </script>
 
@@ -19,9 +19,10 @@ const handleLogout = () => {
   <BaseFormModal
     :show="isOpen"
     title="Konfirmasi Logout"
-    submit-label="Ya, Logout Sekarang"
+    submit-label="Logout"
     @close="emit('close')"
     @cancel="emit('close')"
+    size="max-w-xs"
     @submit="handleLogout"
   >
     <template #submit-icon>
@@ -48,4 +49,3 @@ const handleLogout = () => {
 <style scoped>
 /* No extra styles needed as BaseFormModal handles it */
 </style>
-

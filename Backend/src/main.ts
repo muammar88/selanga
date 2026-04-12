@@ -4,14 +4,18 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { WinstonModule } from 'nest-winston';
 import { AppModule } from './app.module';
 import { setupSwagger } from './common/config/swagger.config';
+import { winstonConfig } from './common/config/winston.config';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
-import { winstonConfig } from './common/logger/winston.config';
+import { useContainer } from 'class-validator';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: WinstonModule.createLogger(winstonConfig),
   });
+
+  // ✅ TAMBAH INI (WAJIB)
+  useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
   // RESPONSE FORMAT SUCCESS
   app.useGlobalInterceptors(new TransformInterceptor());

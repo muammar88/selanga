@@ -11,6 +11,7 @@ import { AuthDto } from './dto/auth.dto';
 
 interface JwtPayload {
   id: number;
+  sekolah_id: number;
   uuid: string;
   role: string;
   username: string;
@@ -69,6 +70,7 @@ export class AuthService {
         } = r;
         const payload = {
           id: r.id,
+          sekolah_id: r.sekolah_id,
           uuid,
           role: 'pegawai',
           username: r.username,
@@ -102,6 +104,7 @@ export class AuthService {
         const { password, created_at, updated_at, id, ...result } = q;
         const payload = {
           id: q.id,
+          sekolah_id: q.id,
           uuid,
           role: 'admin',
           username: q.username,
@@ -136,6 +139,7 @@ export class AuthService {
 
       const payload = {
         id: payloadVerify.id,
+        sekolah_id: payloadVerify.sekolah_id,
         role: payloadVerify.role,
         username: payloadVerify.username,
         name: payloadVerify.name,

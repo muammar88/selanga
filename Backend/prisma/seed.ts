@@ -16,6 +16,9 @@ import subjectSeed from './seeds/subjectSeed';
 import roomSeed from './seeds/roomSeed';
 import streamSeed from './seeds/streamSeed';
 import kelasSeed from './seeds/kelasSeed';
+import workTimeSeed from './seeds/workTime.seed';
+import permitSeed from './seeds/permit.seed';
+import presensiSeed from './seeds/presensi.seed';
 
 const prisma = new PrismaClient();
 
@@ -40,9 +43,6 @@ async function main() {
 
   console.log('Seeding Sekolah...');
   await sekolahSeed(prisma);
-
-  // console.log('Seeding Pegawai...');
-  // await pegawaiSeed(prisma);
 
   console.log('Seeding Tab');
   await tabSeed(prisma);
@@ -70,6 +70,15 @@ async function main() {
 
   console.log('Seeding Kelas...');
   await kelasSeed(prisma);
+
+  console.log('Seeding Work Time...');
+  await workTimeSeed(prisma);
+
+  console.log('Seeding Permit...');
+  await permitSeed(prisma);
+
+  console.log('Seeding Presensi...');
+  await presensiSeed(prisma);
 }
 
 main()

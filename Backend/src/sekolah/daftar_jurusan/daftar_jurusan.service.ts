@@ -70,10 +70,10 @@ export class DaftarJurusanService {
     }
   }
 
-  async findOne(id: number): Promise<DaftarJurusanEntity> {
+  async findOne(id: number, sekolah_id?: number): Promise<DaftarJurusanEntity> {
     try {
-      const room = await this.prisma.stream.findUnique({
-        where: { id },
+      const room = await this.prisma.stream.findFirst({
+        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
       });
 
       if (!room) {
@@ -82,6 +82,7 @@ export class DaftarJurusanService {
 
       return plainToInstance(DaftarJurusanEntity, room);
     } catch (error) {
+
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal mengambil detail jurusan');
     }
