@@ -24,7 +24,9 @@ export const tabComponents: Record<string, any> = {
   jadwal_mata_pelajaran: defineAsyncComponent(
     () => import('@modules/Sekolah/JadwalMataPelajaran/JadwalMataPelajaran.vue'),
   ),
-  // RiwayatAbsensiPegawai
   waktu_kerja: defineAsyncComponent(() => import('@modules/Sekolah/WaktuKerja/WaktuKerja.vue')),
+  daftar_hari_libur: defineAsyncComponent(
+    () => import('@modules/Sekolah/DaftarHariLibur/DaftarHariLibur.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
