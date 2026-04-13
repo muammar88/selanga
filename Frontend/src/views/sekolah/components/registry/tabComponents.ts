@@ -28,5 +28,8 @@ export const tabComponents: Record<string, any> = {
   daftar_hari_libur: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarHariLibur/DaftarHariLibur.vue'),
   ),
+  daftar_hari_libur_tahunan: defineAsyncComponent(
+    () => import('@modules/Sekolah/DaftarHariLiburTahunan/DaftarHariLiburTahunan.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
