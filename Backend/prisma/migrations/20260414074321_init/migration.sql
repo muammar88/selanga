@@ -8,6 +8,12 @@ CREATE TYPE "StatusPegawai" AS ENUM ('pns', 'pppk', 'honorer', 'kontrak');
 CREATE TYPE "StatusAktif" AS ENUM ('aktif', 'nonaktif', 'pensiun');
 
 -- CreateEnum
+CREATE TYPE "StatusSiswa" AS ENUM ('aktif', 'lulus', 'pindah', 'keluar');
+
+-- CreateEnum
+CREATE TYPE "Day" AS ENUM ('senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu');
+
+-- CreateEnum
 CREATE TYPE "PermitType" AS ENUM ('dinas_luar', 'izin', 'cuti_hamil', 'sakit');
 
 -- CreateTable
@@ -136,6 +142,9 @@ CREATE TABLE "Sekolah" (
     "subscription_end_at" TIMESTAMP(3),
     "meta" JSONB,
     "refresh_token" TEXT,
+    "latitude" DOUBLE PRECISION,
+    "longitude" DOUBLE PRECISION,
+    "attendance_radius" DOUBLE PRECISION,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -173,6 +182,30 @@ CREATE TABLE "Pegawai" (
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Pegawai_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GroupSekolah" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "access" JSONB,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "GroupSekolah_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "UserSekolah" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "pegawai_id" INTEGER NOT NULL,
+    "group_id" INTEGER NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "UserSekolah_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -286,6 +319,7 @@ CREATE TABLE "Kelas" (
     "id" SERIAL NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
     "stream_id" INTEGER NOT NULL,
+    "level" INTEGER,
     "name" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -300,13 +334,75 @@ CREATE TABLE "SubjectSchedule" (
     "pegawai_id" INTEGER NOT NULL,
     "kelas_id" INTEGER NOT NULL,
     "room_id" INTEGER NOT NULL,
-    "day" INTEGER NOT NULL,
+    "day" "Day" NOT NULL,
     "start_time" TEXT NOT NULL,
     "end_time" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "SubjectSchedule_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Parent" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT,
+    "telegram" TEXT,
+    "gender" "Gender" NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Parent_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Siswa" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "parent_id" INTEGER NOT NULL,
+    "kelas_id" INTEGER,
+    "photo" TEXT,
+    "name" TEXT NOT NULL,
+    "nis" TEXT,
+    "gender" "Gender" NOT NULL,
+    "birth_place" TEXT,
+    "birth_date" TIMESTAMP(3),
+    "address" TEXT,
+    "level" INTEGER NOT NULL,
+    "tahun_masuk" INTEGER NOT NULL,
+    "status" "StatusSiswa" NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Siswa_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Spp" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "level" INTEGER NOT NULL,
+    "amount" INTEGER,
+    "active" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Spp_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SppSiswa" (
+    "id" SERIAL NOT NULL,
+    "siswa_id" INTEGER NOT NULL,
+    "spp_id" INTEGER NOT NULL,
+    "amount_paid" INTEGER NOT NULL,
+    "paid_at" TIMESTAMP(3),
+    "installment_number" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "SppSiswa_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -344,6 +440,18 @@ ALTER TABLE "Pegawai" ADD CONSTRAINT "Pegawai_sekolah_id_fkey" FOREIGN KEY ("sek
 
 -- AddForeignKey
 ALTER TABLE "Pegawai" ADD CONSTRAINT "Pegawai_jabatan_id_fkey" FOREIGN KEY ("jabatan_id") REFERENCES "JabatanSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "GroupSekolah" ADD CONSTRAINT "GroupSekolah_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserSekolah" ADD CONSTRAINT "UserSekolah_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserSekolah" ADD CONSTRAINT "UserSekolah_group_id_fkey" FOREIGN KEY ("group_id") REFERENCES "GroupSekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserSekolah" ADD CONSTRAINT "UserSekolah_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Presensi" ADD CONSTRAINT "Presensi_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -395,3 +503,24 @@ ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_kelas_id_fkey" FOR
 
 -- AddForeignKey
 ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_room_id_fkey" FOREIGN KEY ("room_id") REFERENCES "Room"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Parent" ADD CONSTRAINT "Parent_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "Parent"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_kelas_id_fkey" FOREIGN KEY ("kelas_id") REFERENCES "Kelas"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Spp" ADD CONSTRAINT "Spp_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_spp_id_fkey" FOREIGN KEY ("spp_id") REFERENCES "Spp"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

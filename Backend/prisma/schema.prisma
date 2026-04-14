@@ -159,12 +159,16 @@ model Sekolah {
   subscription_end_at   DateTime?
   meta Json? @db.JsonB
   refresh_token String?
-
+  latitude Float?
+  longitude Float?
+  attendance_radius Float?
 
   username String @unique
   password String
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
+
+
 
   // hasMany
   jabatanSekolah  JabatanSekolah[]
