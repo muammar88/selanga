@@ -26,6 +26,13 @@ enum StatusAktif {
   pensiun
 }
 
+enum StatusSiswa {
+   aktif 
+   lulus 
+   pindah 
+   keluar
+}
+
 enum Day {
   senin
   selasa
@@ -174,6 +181,8 @@ model Sekolah {
   parent Parent[]
   siswa Siswa[]
   spp Spp[]
+  groupSekolah GroupSekolah[]
+  userSekolah  UserSekolah[]
 }
 
 model JabatanSekolah {
@@ -216,6 +225,37 @@ model Pegawai {
   presensi  Presensi[]
   permit Permit[]
   subjectSchedule SubjectSchedule[]
+  userSekolah  UserSekolah[]
+}
+
+model GroupSekolah {
+  id    Int     @id @default(autoincrement())
+  sekolah_id Int
+  name  String?
+  access Json? @db.JsonB
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
+  
+  // hasMany
+  userSekolah  UserSekolah[]
+}
+
+model UserSekolah {
+  id    Int     @id @default(autoincrement())
+  sekolah_id Int
+  pegawai_id Int
+  group_id Int
+  
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
+  groupSekolah GroupSekolah   @relation(fields: [group_id], references: [id])
+  pegawai  Pegawai   @relation(fields: [pegawai_id], references: [id])
 }
 
 model Presensi {
@@ -359,6 +399,7 @@ model Kelas{
 
   // hasMany
   subjectSchedule  SubjectSchedule[]
+  siswa  Siswa[]
 }
 
 model SubjectSchedule {
@@ -385,6 +426,7 @@ model Parent {
   sekolah_id Int
   name  String?
   telegram String?
+  gender Gender
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
@@ -399,14 +441,24 @@ model Siswa {
   id    Int     @id @default(autoincrement())
   sekolah_id Int
   parent_id Int
+  kelas_id Int?
+  photo String?
   name  String
-  nisn  String?
+  nis  String?
+  gender Gender
+  birth_place String?
+  birth_date DateTime?
+  address  String?
+  level Int
+  tahun_masuk Int
+  status StatusSiswa
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
   // belongsTo
   sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
   parent Parent   @relation(fields: [parent_id], references: [id])
+  kelas Kelas?   @relation(fields: [kelas_id], references: [id])
   
   // hasMany
   sppSiswa  SppSiswa[]
