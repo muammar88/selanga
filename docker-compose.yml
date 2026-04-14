@@ -1,0 +1,70 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: selanga_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: selanga_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backEnd:
+    image: muammar88/selanga-backend:1.0.0 # 🔥 ganti ke image baru kamu
+    container_name: selanga_backend
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/selanga_db
+
+      JWT_SECRET: localenv
+      JWT_EXPIRES: 60
+
+      JWT_REFRESH_SECRET: refresh_secret_key
+      JWT_REFRESH_EXPIRES: 7d
+
+      JWT_SECRET_SEKOLAH: localenv
+      JWT_EXPIRES_SEKOLAH: 1d
+
+      JWT_REFRESH_SECRET_SEKOLAH: refresh_secret_key
+      JWT_REFRESH_EXPIRES_SEKOLAH: 7d
+
+      JWT_SECRET_MOBILE: localenvmobile
+      JWT_EXPIRES_MOBILE: 6000
+
+      JWT_REFRESH_SECRET_MOBILE: refresh_secret_key_mobile
+      JWT_REFRESH_EXPIRES_MOBILE: 7d
+
+      SUMBER_URL: http://localhost:8099
+
+      SWAGGER_USER: admin
+      SWAGGER_PASSWORD: selanga123
+
+  frontEnd:
+    image: muammar88/selanga-frontend:1.0.0 # 🔥 sudah disesuaikan
+    container_name: selanga_frontend
+    restart: always
+    ports:
+      - "8099:80"
+    environment:
+      VITE_APP_API_BASE_URL: "http://app:3000"
+      NODE_ENV: "production"
+    depends_on:
+      - backEnd
+
+volumes:
+  postgres_data:
