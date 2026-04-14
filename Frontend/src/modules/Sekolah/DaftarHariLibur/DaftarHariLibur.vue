@@ -154,6 +154,7 @@ onMounted(() => {
       :loading="isLoading"
       :pagination="paginationProps"
       :show-add="true"
+      add-label="Tambah Hari Libur"
       :show-search="true"
       :show-numbering="true"
       :show-actions="false"
@@ -167,19 +168,20 @@ onMounted(() => {
         <div class="flex items-center gap-3 py-1">
           <div class="flex-shrink-0">
             <div
-              class="w-10 h-10 rounded-xl bg-orange-50 flex flex-col justify-center items-center shadow-sm border border-orange-100"
+              class="w-10 h-10 rounded-xl bg-indigo-50 flex flex-col justify-center items-center shadow-sm border border-indigo-100"
             >
               <span
-                class="text-[9px] font-black text-orange-600 uppercase tracking-wider leading-none mt-1"
+                class="text-[9px] font-black text-indigo-600 uppercase tracking-wider leading-none mt-1"
                 >TGL</span
               >
-              <span class="text-sm font-bold text-orange-900 leading-none mt-0.5 mb-1">{{
+              <span class="text-sm font-semibold text-indigo-900 leading-none mt-0.5 mb-1">{{
                 row.holiday ? row.holiday.split('-')[2] : '?'
               }}</span>
             </div>
           </div>
+
           <div class="flex flex-col">
-            <span class="text-sm font-bold text-gray-800">{{ row.holiday || '-' }}</span>
+            <span class="text-sm font-semibold text-gray-800">{{ row.holiday || '-' }}</span>
           </div>
         </div>
       </template>

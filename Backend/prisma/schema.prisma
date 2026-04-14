@@ -173,6 +173,7 @@ model Sekolah {
   kelas Kelas[]
   parent Parent[]
   siswa Siswa[]
+  spp Spp[]
 }
 
 model JabatanSekolah {
@@ -360,7 +361,6 @@ model Kelas{
   subjectSchedule  SubjectSchedule[]
 }
 
-
 model SubjectSchedule {
   id    Int     @id @default(autoincrement())
   subject_id Int
@@ -390,6 +390,7 @@ model Parent {
 
   // belongsTo
   sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
+
    // hasMany
   siswa  Siswa[]
 }
@@ -398,14 +399,47 @@ model Siswa {
   id    Int     @id @default(autoincrement())
   sekolah_id Int
   parent_id Int
-  name  String?
+  name  String
+  nisn  String?
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
   // belongsTo
   sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
   parent Parent   @relation(fields: [parent_id], references: [id])
+  
+  // hasMany
+  sppSiswa  SppSiswa[]
 }
 
+model Spp {
+  id    Int     @id @default(autoincrement())
+  sekolah_id Int
+  level Int
+  amount Int?
+  active Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
+  // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
 
+  // hasMany
+  sppSiswa  SppSiswa[]
+}
+
+model SppSiswa {
+  id    Int     @id @default(autoincrement())
+  siswa_id Int
+  spp_id Int
+  amount_paid Int
+  paid_at DateTime?
+  installment_number String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  siswa  Siswa   @relation(fields: [siswa_id], references: [id])
+  spp Spp   @relation(fields: [spp_id], references: [id])
+}
