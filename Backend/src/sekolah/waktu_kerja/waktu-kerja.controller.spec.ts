@@ -95,7 +95,10 @@ describe('WaktuKerjaController', () => {
     it('should update and return the waktu-kerja', async () => {
       const waktuKerja = { id: 1 } as WaktuKerjaEntity;
       const updateDto: UpdateWaktuKerjaDto = { start_check_in: '06:00' };
-      const updatedWaktuKerja = { id: 1, start_check_in: '06:00' } as WaktuKerjaEntity;
+      const updatedWaktuKerja = {
+        id: 1,
+        start_check_in: '06:00',
+      } as WaktuKerjaEntity;
 
       mockWaktuKerjaService.update.mockResolvedValue(updatedWaktuKerja);
 

@@ -3,50 +3,59 @@ import { Exclude, Expose } from 'class-transformer';
 
 export class SekolahProfile implements PrismaSekolah {
   @Expose()
-  id: number;
+  id!: number;
 
   @Expose()
-  name: string;
+  name!: string;
 
   @Expose()
-  username: string;
+  username!: string;
 
   @Exclude()
-  alamat: string;
+  alamat!: string;
 
   @Expose()
-  uuid: string;
+  uuid!: string;
 
   @Exclude()
-  icon: string | null;
+  icon!: string | null;
 
   @Exclude()
-  theme_path: string | null;
+  theme_path!: string | null;
 
   @Exclude()
-  description: string | null;
+  description!: string | null;
 
   @Exclude()
-  subscription_start_at: Date | null;
+  subscription_start_at!: Date | null;
 
   @Exclude()
-  subscription_end_at: Date | null;
+  subscription_end_at!: Date | null;
 
   @Exclude()
-  logo: string;
+  logo!: string;
 
   @Exclude()
-  meta: string;
+  meta!: string;
 
   @Exclude()
-  refresh_token: string;
+  refresh_token!: string;
 
   @Exclude()
-  created_at: Date;
+  latitude!: number | null;
 
   @Exclude()
-  updated_at: Date;
+  longitude!: number | null;
 
   @Exclude()
-  password: string;
+  attendance_radius!: number | null;
+
+  @Exclude()
+  created_at!: Date;
+
+  @Exclude()
+  updated_at!: Date;
+
+  @Exclude()
+  password!: string;
 }

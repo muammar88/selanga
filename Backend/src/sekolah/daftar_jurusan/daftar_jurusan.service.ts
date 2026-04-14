@@ -82,7 +82,6 @@ export class DaftarJurusanService {
 
       return plainToInstance(DaftarJurusanEntity, room);
     } catch (error) {
-
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal mengambil detail jurusan');
     }
@@ -132,7 +131,9 @@ export class DaftarJurusanService {
     }
   }
 
-  async findAllForDropdown(sekolah_id: number): Promise<{ data: DaftarJurusanEntity[] }> {
+  async findAllForDropdown(
+    sekolah_id: number,
+  ): Promise<{ data: DaftarJurusanEntity[] }> {
     try {
       const streams = await this.prisma.stream.findMany({
         where: { sekolah_id },
@@ -143,7 +144,9 @@ export class DaftarJurusanService {
         data: plainToInstance(DaftarJurusanEntity, streams),
       };
     } catch (error) {
-      throw new InternalServerErrorException('Gagal mengambil data dropdown jurusan');
+      throw new InternalServerErrorException(
+        'Gagal mengambil data dropdown jurusan',
+      );
     }
   }
 }

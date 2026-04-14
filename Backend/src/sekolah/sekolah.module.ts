@@ -14,6 +14,7 @@ import { PresensiModule } from './presensi/presensi.module';
 import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
+import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
     HariLiburModule,
     HariLiburTahunanModule,
     PrismaModule,
+    JadwalMataPelajaranModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

@@ -49,7 +49,7 @@ export class JwtSekolahStrategy extends PassportStrategy(
 
     return {
       id: q.id,
-      sekolah_id: payload.role === 'admin' ? q.id : (q as any).sekolah_id,
+      sekolah_id: payload.role === 'admin' ? q.id : q.sekolah_id,
       uuid: payload.uuid,
       role: payload.role,
       username: q.username,

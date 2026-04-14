@@ -12,5 +12,4 @@ export class CreateDaftarKelasDto {
   @IsNotEmpty()
   @IsString()
   name: string;
-
 }

@@ -330,6 +330,7 @@ CREATE TABLE "Kelas" (
 -- CreateTable
 CREATE TABLE "SubjectSchedule" (
     "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
     "subject_id" INTEGER NOT NULL,
     "pegawai_id" INTEGER NOT NULL,
     "kelas_id" INTEGER NOT NULL,
@@ -491,6 +492,9 @@ ALTER TABLE "Kelas" ADD CONSTRAINT "Kelas_sekolah_id_fkey" FOREIGN KEY ("sekolah
 
 -- AddForeignKey
 ALTER TABLE "Kelas" ADD CONSTRAINT "Kelas_stream_id_fkey" FOREIGN KEY ("stream_id") REFERENCES "Stream"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "SubjectSchedule" ADD CONSTRAINT "SubjectSchedule_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "Subject"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

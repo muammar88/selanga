@@ -2,30 +2,33 @@ import { Sekolah as PrismaSekolah } from '@prisma/client';
 import { Exclude } from 'class-transformer';
 
 export class Sekolah implements PrismaSekolah {
-  id: number;
-  uuid: string;
+  id!: number;
+  uuid!: string;
 
-  name: string | null;
-  logo: string | null;
-  icon: string | null;
-  theme_path: string | null;
-  alamat: string | null;
-  description: string | null;
-  meta: Record<string, any> | null;
-  refresh_token: string | null;
+  name!: string | null;
+  logo!: string | null;
+  icon!: string | null;
+  theme_path!: string | null;
+  alamat!: string | null;
+  description!: string | null;
+  meta!: Record<string, any> | null;
+  refresh_token!: string | null;
+  latitude!: number | null;
+  longitude!: number | null;
+  attendance_radius!: number | null;
 
-  username: string;
-
-  @Exclude()
-  password: string;
-
-  subscription_start_at: Date | null;
-
-  subscription_end_at: Date | null;
+  username!: string;
 
   @Exclude()
-  created_at: Date;
+  password!: string;
+
+  subscription_start_at!: Date | null;
+
+  subscription_end_at!: Date | null;
 
   @Exclude()
-  updated_at: Date;
+  created_at!: Date;
+
+  @Exclude()
+  updated_at!: Date;
 }

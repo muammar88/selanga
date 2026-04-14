@@ -43,9 +43,7 @@ export class DaftarKelasService {
           include: {
             stream: true,
           },
-          orderBy: [
-            { name: 'asc' },
-          ],
+          orderBy: [{ name: 'asc' }],
           skip,
           take: Number(limit),
         }),

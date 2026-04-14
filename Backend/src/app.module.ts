@@ -15,7 +15,7 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
   imports: [
     AdministratorModule,
     ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '..', 'uploads'),
+      rootPath: join(__dirname, '..', 'uploads'),
       serveRoot: '/public',
     }),
     ConfigModule.forRoot({

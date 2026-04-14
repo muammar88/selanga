@@ -168,8 +168,6 @@ model Sekolah {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-
-
   // hasMany
   jabatanSekolah  JabatanSekolah[]
   pegawai  Pegawai[]
@@ -187,6 +185,7 @@ model Sekolah {
   spp Spp[]
   groupSekolah GroupSekolah[]
   userSekolah  UserSekolah[]
+  subjectSchedule SubjectSchedule[]
 }
 
 model JabatanSekolah {
@@ -408,6 +407,7 @@ model Kelas{
 
 model SubjectSchedule {
   id    Int     @id @default(autoincrement())
+  sekolah_id Int
   subject_id Int
   pegawai_id Int
   kelas_id Int
@@ -419,6 +419,7 @@ model SubjectSchedule {
   updated_at DateTime @default(now()) @updatedAt
 
   // belongsTo
+  sekolah  Sekolah   @relation(fields: [sekolah_id], references: [id])
   subject  Subject   @relation(fields: [subject_id], references: [id])
   pegawai  Pegawai   @relation(fields: [pegawai_id], references: [id])
   kelas  Kelas   @relation(fields: [kelas_id], references: [id])

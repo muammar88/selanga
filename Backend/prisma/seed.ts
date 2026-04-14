@@ -21,6 +21,7 @@ import tabSeed from './seeds/tab.seed';
 import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
 import workTimeSeed from './seeds/workTime.seed';
+import subjectScheduleSeed from './seeds/subjectSchedule.seed';
 
 const prisma = new PrismaClient();
 
@@ -87,6 +88,9 @@ async function main() {
 
   console.log('Seeding Annual Holiday...');
   await annualHollidaySeed(prisma);
+
+  console.log('Seeding Subject Schedule...');
+  await subjectScheduleSeed(prisma);
 }
 
 main()
