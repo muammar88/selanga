@@ -37,14 +37,16 @@
           </div>
 
           <!-- Body Form -->
-          <div class="p-6 overflow-y-auto custom-scrollbar flex-1 max-h-[70vh]">
+          <div class="relative z-10 p-6 overflow-y-auto custom-scrollbar flex-1 max-h-[70vh]">
             <form @submit.prevent="handleSubmit" :id="formId" class="space-y-1">
               <slot></slot>
             </form>
           </div>
 
           <!-- Footer -->
-          <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3">
+          <div
+            class="relative z-0 px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3"
+          >
             <button
               type="button"
               @click="handleCancel"

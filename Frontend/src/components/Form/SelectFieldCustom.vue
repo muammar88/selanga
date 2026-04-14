@@ -7,9 +7,14 @@
 
     <!-- Dropdown input -->
     <div
-      @click="toggleDropdown"
-      class="w-full border rounded-lg px-4 py-2 bg-white flex justify-between items-center cursor-pointer min-h-[42px]"
-      :class="error ? 'border-red-500' : 'border-gray-300'"
+      @click="!disabled && toggleDropdown()"
+      class="w-full border rounded-lg px-4 py-2 flex justify-between items-center min-h-[42px] transition-all duration-200"
+      :class="[
+        error ? 'border-red-500' : 'border-gray-300 focus:ring-2 focus:ring-seulanga-primary',
+        disabled
+          ? 'bg-gray-200 text-gray-500 cursor-not-allowed opacity-80'
+          : 'bg-white cursor-pointer',
+      ]"
       style="overflow-x: hidden"
     >
       <!-- ini biar teks wrap ke bawah -->
@@ -30,19 +35,22 @@
     </div>
 
     <!-- Dropdown list -->
-    <div
-      v-if="isOpen"
-      class="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-md max-h-48 overflow-y-auto overflow-x-hidden"
-    >
+    <Teleport to="body">
       <div
-        v-for="option in options"
-        :key="option.id"
-        @click="selectOption(option)"
-        class="px-4 py-2 text-gray-700 hover:bg-green-50 cursor-pointer whitespace-normal break-words"
+        v-if="isOpen"
+        :style="dropdownStyle"
+        class="dropdown-menu-teleport bg-white border border-gray-200 rounded-lg shadow-2xl max-h-48 overflow-y-auto overflow-x-hidden max-w-full"
       >
-        {{ option.name }}
+        <div
+          v-for="option in options"
+          :key="option.id"
+          @click="selectOption(option)"
+          class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer whitespace-normal break-words transition-colors"
+        >
+          {{ option.name }}
+        </div>
       </div>
-    </div>
+    </Teleport>
 
     <p v-if="error" class="text-red-500 text-sm mt-1">{{ error }}</p>
     <p v-if="note" class="text-xs text-gray-600 mt-2">{{ note }}</p>
@@ -50,10 +58,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
-  modelValue: String,
+  modelValue: [String, Number],
   label: String,
   options: { type: Array, required: true },
   placeholder: { type: String, default: 'Pilih salah satu' },
@@ -61,15 +69,39 @@ const props = defineProps({
   note: String,
   label_status: { type: Boolean, default: true },
   required: { type: Boolean, default: false },
+  disabled: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['update:modelValue']);
 const isOpen = ref(false);
 const dropdownRef = ref(null);
+const dropdownStyle = ref({});
 
-const selectedOption = computed(() => props.options.find((opt) => opt.id === props.modelValue));
+const selectedOption = computed(() =>
+  props.options.find((opt) => String(opt.id) === String(props.modelValue)),
+);
 
-const toggleDropdown = () => (isOpen.value = !isOpen.value);
+const updatePosition = () => {
+  if (dropdownRef.value) {
+    const rect = dropdownRef.value.getBoundingClientRect();
+    dropdownStyle.value = {
+      position: 'fixed',
+      top: `${rect.bottom + 4}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      zIndex: 99999,
+    };
+  }
+};
+
+const toggleDropdown = async () => {
+  isOpen.value = !isOpen.value;
+  if (isOpen.value) {
+    await nextTick();
+    updatePosition();
+  }
+};
+
 const selectOption = (option) => {
   emit('update:modelValue', option.id);
   isOpen.value = false;
@@ -77,12 +109,32 @@ const selectOption = (option) => {
 
 // Tutup dropdown kalau klik di luar
 const handleClickOutside = (e) => {
-  if (dropdownRef.value && !dropdownRef.value.contains(e.target)) {
+  if (!isOpen.value) return;
+
+  if (dropdownRef.value && dropdownRef.value.contains(e.target)) return;
+
+  const teleportMenu = document.querySelector('.dropdown-menu-teleport');
+  if (teleportMenu && teleportMenu.contains(e.target)) return;
+
+  isOpen.value = false;
+};
+
+// Tutup dropdown kalau di scroll agar tidak "ngambang" karena position fixed
+const handleScroll = (e) => {
+  if (isOpen.value) {
+    if (e.target.classList && e.target.classList.contains('dropdown-menu-teleport')) return;
     isOpen.value = false;
   }
 };
-onMounted(() => document.addEventListener('click', handleClickOutside));
-onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside));
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside);
+  window.addEventListener('scroll', handleScroll, true);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside);
+  window.removeEventListener('scroll', handleScroll, true);
+});
 </script>
 
 <style scoped>
