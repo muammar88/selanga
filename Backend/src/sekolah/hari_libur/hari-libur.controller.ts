@@ -27,12 +27,12 @@ import { FindHariLiburPipe } from './pipes/hari-libur-find.pipe';
 export class HariLiburController {
   constructor(private readonly hariLiburService: HariLiburService) {}
 
-  @Get('dropdown')
-  async findAllForDropdown(
-    @CurrentSekolah('id') sekolah_id: number,
-  ): Promise<{ data: HariLiburEntity[] }> {
-    return this.hariLiburService.findAllForDropdown(sekolah_id);
-  }
+  // @Get('dropdown')
+  // async findAllForDropdown(
+  //   @CurrentSekolah('id') sekolah_id: number,
+  // ): Promise<{ data: HariLiburEntity[] }> {
+  //   return this.hariLiburService.findAllForDropdown(sekolah_id);
+  // }
 
   @Get()
   async findAll(

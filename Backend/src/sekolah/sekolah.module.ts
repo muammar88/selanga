@@ -5,6 +5,7 @@ import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
 import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
 import { DaftarRuanganModule } from './daftar_ruangan/daftar_ruangan.module';
 import { HariLiburModule } from './hari_libur/hari-libur.module';
+import { HariLiburTahunanModule } from './hari_libur_tahunan/hari-libur-tahunan.module';
 import { JabatanModule } from './jabatan/jabatan.module';
 import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { PegawaiModule } from './pegawai/pegawai.module';
@@ -27,6 +28,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
     PermitModule,
     PresensiModule,
     HariLiburModule,
+    HariLiburTahunanModule,
     PrismaModule,
   ],
   controllers: [SekolahController],

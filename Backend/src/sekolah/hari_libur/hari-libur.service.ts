@@ -155,22 +155,22 @@ export class HariLiburService {
     }
   }
 
-  async findAllForDropdown(
-    sekolah_id: number,
-  ): Promise<{ data: HariLiburEntity[] }> {
-    try {
-      const records = await this.prisma.oneTimeHolliday.findMany({
-        where: { sekolah_id },
-        orderBy: { holiday: 'asc' },
-      });
+  // async findAllForDropdown(
+  //   sekolah_id: number,
+  // ): Promise<{ data: HariLiburEntity[] }> {
+  //   try {
+  //     const records = await this.prisma.oneTimeHolliday.findMany({
+  //       where: { sekolah_id },
+  //       orderBy: { holiday: 'asc' },
+  //     });
 
-      return {
-        data: plainToInstance(HariLiburEntity, records),
-      };
-    } catch (error) {
-      throw new InternalServerErrorException(
-        'Gagal mengambil data dropdown hari libur',
-      );
-    }
-  }
+  //     return {
+  //       data: plainToInstance(HariLiburEntity, records),
+  //     };
+  //   } catch (error) {
+  //     throw new InternalServerErrorException(
+  //       'Gagal mengambil data dropdown hari libur',
+  //     );
+  //   }
+  // }
 }

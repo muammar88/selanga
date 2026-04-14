@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 
 import adminSeed from './seeds/admin.seed';
+import annualHollidaySeed from './seeds/annualHolliday.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
 import jabatanSekolahSeed from './seeds/jabatanSekolah.seed';
 import kelasSeed from './seeds/kelasSeed';
@@ -83,6 +84,9 @@ async function main() {
 
   console.log('Seeding One Time Holiday...');
   await oneTimeHollidaySeed(prisma);
+
+  console.log('Seeding Annual Holiday...');
+  await annualHollidaySeed(prisma);
 }
 
 main()
