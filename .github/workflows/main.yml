@@ -20,12 +20,12 @@ jobs:
 
       - name: Build and push Docker image frontend
         run: |
-          docker build -t muammar88/selanga-frontend:1.0.0 ./frontend
+          docker build -t muammar88/selanga-frontend:1.0.0 ./Frontend
           docker push muammar88/selanga-frontend:1.0.0
 
       - name: Build and push Docker image backend
         run: |
-          docker build -t muammar88/selanga-backend:1.0.0 ./backend
+          docker build -t muammar88/selanga-backend:1.0.0 ./Backend
           docker push muammar88/selanga-backend:1.0.0
 
       - name: Deploy to server via SSH
