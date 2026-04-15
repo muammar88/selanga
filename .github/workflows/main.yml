@@ -28,7 +28,10 @@ jobs:
 
       - name: Build and push Docker image frontend
         run: |
-          docker build -t muammar88/selanga-frontend:1.0.0 ./Frontend
+          docker build \
+            --build-arg VITE_API_URL=${{ secrets.VITE_API_URL }} \
+            -t muammar88/selanga-frontend:1.0.0 ./Frontend
+
           docker push muammar88/selanga-frontend:1.0.0
 
       - name: Deploy to server via SSH
