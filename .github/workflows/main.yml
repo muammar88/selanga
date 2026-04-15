@@ -49,7 +49,7 @@ jobs:
             docker compose up -d --force-recreate
 
             echo "📜 Run migration"
-            docker exec -i selanga-backend npx prisma migrate deploy
+            docker exec -i selanga_backend npx prisma migrate deploy
 
             echo "🌱 Generate Prisma Client"
-            docker exec -i selanga-backend npx prisma generate
+            docker exec -i selanga_backend npx prisma generate
