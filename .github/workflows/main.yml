@@ -20,6 +20,10 @@ jobs:
 
       - name: Build and push Docker image backend
         run: |
+          docker build \
+            --build-arg DATABASE_URL="postgresql://user:pass@localhost:5432/dummy" \
+            -t muammar88/selanga-backend:1.0.0 ./backend
+            
           docker build -t muammar88/selanga-backend:1.0.0 ./Backend
           docker push muammar88/selanga-backend:1.0.0
 
