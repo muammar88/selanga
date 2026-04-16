@@ -5,6 +5,9 @@ export class SekolahProfile implements PrismaSekolah {
   @Expose()
   id!: number;
 
+  @Exclude()
+  site_id!: number;
+
   @Expose()
   name!: string;
 

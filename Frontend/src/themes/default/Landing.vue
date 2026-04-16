@@ -121,7 +121,7 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between">
         <!-- Logo -->
-        <router-link to="/" class="flex items-center gap-2 group">
+        <a class="flex items-center gap-2 group">
           <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-all">
             <img
               :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
@@ -135,7 +135,7 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
           >
             {{ sekolahStore.pageMeta?.title }}
           </span>
-        </router-link>
+        </a>
         <!-- Desktop Menu -->
         <div class="hidden lg:flex items-center gap-8">
           <a
@@ -178,17 +178,16 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
             "
             >Kontak</a
           >
-          <router-link
-            :to="`${sekolahStore.pageMeta.loginLink}`"
+          <a
+            href="/login"
             class="font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2"
             :class="
               isScrolled
                 ? 'bg-blue-600 text-white hover:bg-blue-700'
                 : 'bg-white text-blue-700 hover:bg-blue-50'
             "
+            >Masuk Portal</a
           >
-            Masuk Portal
-          </router-link>
         </div>
         <!-- Mobile Toggle -->
         <button

@@ -10,6 +10,8 @@ import { MobileModule } from './mobile/mobile.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SekolahModule } from './sekolah/sekolah.module';
 import { UpdateProfileModule } from './update_profile/update-profile.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -31,6 +33,9 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
     },
+    AppService,
   ],
+  // providers: [SekolahService],
+  controllers: [AppController],
 })
 export class AppModule {}

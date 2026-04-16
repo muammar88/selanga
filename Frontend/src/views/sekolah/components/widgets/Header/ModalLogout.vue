@@ -9,9 +9,9 @@ const emit = defineEmits(['close']);
 const router = useRouter();
 
 const handleLogout = () => {
-  localStorage.removeItem('token-administrator');
-  localStorage.removeItem('token-administrator-refresh');
-  // router.push('/login-admin');
+  localStorage.removeItem('token-sekolah');
+  localStorage.removeItem('token-sekolah-refresh');
+  window.location.href = '/login';
 };
 </script>
 

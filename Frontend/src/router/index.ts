@@ -1,205 +1,69 @@
 import { createRouter, createWebHistory } from 'vue-router';
-
-import AdministratorPageView from '@/views/administrator/AdministratorView.vue';
-import LandingPageAdminView from '@/views/administrator/LandingPageAdminView.vue';
-import LoginAdminView from '@/views/administrator/LoginAdminView.vue';
-
-import AbsensiSekolahView from '@/views/sekolah/AbsensiView.vue';
-import DashboardSekolahView from '@/views/sekolah/DashboardSekolahView.vue';
-import LandingView from '@/views/sekolah/LandingView.vue';
-import LoginAbsensiSekolahView from '@/views/sekolah/LoginAbsensiView.vue';
-import LoginSekolahView from '@/views/sekolah/LoginView.vue';
-import PPDBView from '@/views/sekolah/PPDBView.vue';
-
 import { useSekolahStore } from '@/stores/sekolahStore';
-import { getApiBaseUrl } from '@/utils/apiBase';
 
-const API_BASE_URL = getApiBaseUrl();
+// Gunakan variabel lingkungan dari .env
+import { API_URL } from '@/config/config';
+const API_BASE_URL = API_URL;
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      name: 'admin-landing-page',
-      component: LandingPageAdminView,
+      name: 'landing-page',
+      component: () => import('@/views/Resolver.vue'),
       meta: {
-        title: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
-        link: [
-          {
-            rel: 'icon',
-            type: 'image/x-icon',
-            href: '/public/favicon.ico',
-          },
-          {
-            rel: 'canonical',
-            href: 'https://selanga.com',
-          },
-        ],
-        meta: [
-          {
-            name: 'description',
-            content:
-              'Selanga adalah aplikasi SaaS manajemen sekolah untuk membantu administrasi sekolah, pengelolaan siswa, guru, akademik, dan laporan secara digital.',
-          },
-          {
-            name: 'keywords',
-            content:
-              'Selanga, aplikasi sekolah, sistem informasi sekolah, manajemen sekolah, aplikasi pendidikan, software sekolah, SaaS sekolah, sistem akademik',
-          },
-          {
-            name: 'author',
-            content: 'Selanga',
-          },
-          {
-            name: 'robots',
-            content: 'index, follow',
-          },
-          {
-            name: 'viewport',
-            content: 'width=device-width, initial-scale=1',
-          },
-          {
-            name: 'theme-color',
-            content: '#1b45bd',
-          },
-          {
-            property: 'og:title',
-            content: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
-          },
-          {
-            property: 'og:description',
-            content:
-              'Platform SaaS untuk membantu sekolah mengelola data siswa, guru, akademik, dan administrasi secara modern dan efisien.',
-          },
-          {
-            property: 'og:type',
-            content: 'website',
-          },
-          {
-            property: 'og:url',
-            content: 'https://selanga.com',
-          },
-          {
-            property: 'og:site_name',
-            content: 'Selanga',
-          },
-          {
-            property: 'og:image',
-            content: 'https://selanga.com/og-image.png',
-          },
-          {
-            name: 'twitter:card',
-            content: 'summary_large_image',
-          },
-          {
-            name: 'twitter:title',
-            content: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
-          },
-          {
-            name: 'twitter:description',
-            content:
-              'Aplikasi SaaS untuk manajemen sekolah modern: siswa, guru, akademik, dan administrasi dalam satu platform.',
-          },
-          {
-            name: 'twitter:image',
-            content: 'https://selanga.com/og-image.png',
-          },
-        ],
+        layout: 'landing-page',
+        authType: 'landing-page',
       },
     },
     {
       path: '/login',
       name: 'login',
-      component: LoginAdminView,
+      component: () => import('@/views/Resolver.vue'),
       meta: {
-        title: 'Login Area || Aplikasi Selanga',
-        link: [
-          {
-            rel: 'icon',
-            type: 'image/x-icon',
-            href: '/public/favicon.ico',
-          },
-          {
-            rel: 'canonical',
-            href: 'https://selanga.com',
-          },
-        ],
-        description: 'Akses panel administrator untuk mengelola data sekolah.',
-        meta: [
-          {
-            name: 'robots',
-            content: 'noindex, nofollow',
-          },
-        ],
+        layout: 'login-page',
+        authType: 'login-page',
       },
     },
     {
-      path: '/administrator',
-      name: 'administrator',
-      component: AdministratorPageView,
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import('@/views/Resolver.vue'),
       meta: {
-        title: 'Administrator Area || Aplikasi Selanga',
-        requiresAuth: true,
-        authType: 'administrator',
-        link: [
-          {
-            rel: 'icon',
-            type: 'image/x-icon',
-            href: '/public/favicon.ico',
-          },
-          {
-            rel: 'canonical',
-            href: 'https://selanga.com',
-          },
-        ],
+        layout: 'dashboard-page',
+        authType: 'dashboard-page',
       },
     },
     {
-      path: '/sekolah/:uuid',
-      name: 'sekolah-landing-page',
-      component: LandingView,
-      meta: {
-        title: 'Sekolah',
-      },
-    },
-    {
-      path: '/sekolah/:uuid/login',
-      name: 'login-sekolah',
-      component: LoginSekolahView,
-      meta: {
-        title: 'Login Sekolah',
-      },
-    },
-    {
-      path: '/sekolah/:uuid/dashboard',
-      name: 'dashboard-sekolah',
-      component: DashboardSekolahView,
-      meta: {
-        title: 'Dashboard Sekolah',
-        requiresAuth: true,
-        authType: 'dashboard',
-      },
-    },
-    {
-      path: '/sekolah/:uuid/login-absensi',
+      path: '/login-absensi',
       name: 'login-absensi',
-      component: LoginAbsensiSekolahView,
+      component: () => import('@/views/Resolver.vue'),
       meta: {
         title: 'Login Absensi Sekolah',
+        layout: 'login-absensi-page',
+        authType: 'login-absensi-page',
       },
     },
     {
-      path: '/sekolah/:uuid/absensi',
+      path: '/absensi',
       name: 'absensi',
-      component: AbsensiSekolahView,
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Absensi Sekolah',
+        layout: 'absensi-page',
+        authType: 'absensi-page',
+      },
     },
+
     {
-      path: '/sekolah/:uuid/ppdb',
+      path: '/ppdb',
       name: 'ppdb',
-      component: PPDBView,
+      component: () => import('@/views/Resolver.vue'),
       meta: {
         title: 'PPDB Sekolah',
+        layout: 'ppdb-page',
+        authType: 'ppdb-page',
       },
     },
     {
@@ -211,10 +75,30 @@ const router = createRouter({
 });
 
 router.beforeEach(async (to, from, next) => {
-  const sekolahStore = useSekolahStore();
+  const host = window.location.host;
 
-  if (to.params.uuid) {
-    sekolahStore.setUuid(to.params.uuid as string);
+  try {
+    // 🔥 cek ke backend
+    const res = await fetch(`${API_BASE_URL}/site/check-domain?domain=${host}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error('Domain tidak ditemukan');
+    }
+
+    const data = await res.json();
+
+    console.log('Response dari backend:', data.data.uuid);
+    if (data.data.type === 'sekolah' && data.data.uuid) {
+      const sekolahStore = useSekolahStore();
+      sekolahStore.setUuid(data.data.uuid as string);
+    }
+  } catch (error) {
+    return next({ name: 'not-found' });
   }
 
   if (!to.meta.requiresAuth) {
@@ -232,12 +116,12 @@ router.beforeEach(async (to, from, next) => {
 
     case 'dashboard':
       tokenKey = 'token-sekolah';
-      redirectPath = `/sekolah/${to.params.uuid}/dashboard`;
+      redirectPath = `/dashboard`;
       break;
 
     case 'absensi':
       tokenKey = 'token-absensi';
-      redirectPath = `/sekolah/${to.params.uuid}`;
+      redirectPath = `/absensi`;
       break;
 
     default:

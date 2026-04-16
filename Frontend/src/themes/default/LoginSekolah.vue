@@ -53,7 +53,7 @@ const handleLogin = async () => {
   if (!validateForm()) return;
 
   try {
-    const response = await axios.post(API_URL + `/sekolah/${route.params.uuid}/auth/login`, {
+    const response = await axios.post(API_URL + `/sekolah/${sekolahStore.uuid}/auth/login`, {
       role: role.value,
       username: username.value,
       password: password.value,
@@ -64,7 +64,7 @@ const handleLogin = async () => {
       localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
       displayNotification('Proses login berhasil dilakukan.', 'success');
       setTimeout(() => {
-        const param = `/sekolah/` + route.params.uuid + `/dashboard`;
+        const param = `/dashboard`;
         window.location.href = param;
       }, 1200);
     }

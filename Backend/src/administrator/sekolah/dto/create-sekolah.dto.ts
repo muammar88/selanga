@@ -1,6 +1,10 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsNumber } from 'class-validator';
 
 export class CreateSekolahDto {
+  @IsNumber()
+  @IsNotEmpty()
+  site_id: number;
+
   @IsString()
   @IsOptional()
   name: string | null;

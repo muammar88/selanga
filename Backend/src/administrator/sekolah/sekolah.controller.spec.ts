@@ -50,12 +50,14 @@ describe('SekolahController', () => {
   describe('create', () => {
     it('should call service.create with dto and file', async () => {
       const dto = {
+        site_id: 1,
         name: 'SD Test',
         username: 'sdtest',
         password: 'password123',
         alamat: 'Jl. Test',
         logo: null,
         theme_path: 'default',
+        waktu_berlangganan: 12,
       };
       const file = { originalname: 'test.png' } as Express.Multer.File;
 

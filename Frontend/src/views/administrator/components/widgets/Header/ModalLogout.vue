@@ -11,7 +11,7 @@ const router = useRouter();
 const handleLogout = () => {
   localStorage.removeItem('token-administrator');
   localStorage.removeItem('token-administrator-refresh');
-  router.push('/login');
+  window.location.href = '/login';
 };
 </script>
 

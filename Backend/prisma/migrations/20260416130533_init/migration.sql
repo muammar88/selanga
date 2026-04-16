@@ -16,6 +16,9 @@ CREATE TYPE "Day" AS ENUM ('senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu',
 -- CreateEnum
 CREATE TYPE "PermitType" AS ENUM ('dinas_luar', 'izin', 'cuti_hamil', 'sakit');
 
+-- CreateEnum
+CREATE TYPE "TypeSite" AS ENUM ('sekolah', 'selanga');
+
 -- CreateTable
 CREATE TABLE "Admin" (
     "id" SERIAL NOT NULL,
@@ -129,8 +132,22 @@ CREATE TABLE "WorkDay" (
 );
 
 -- CreateTable
+CREATE TABLE "Site" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT,
+    "url" TEXT,
+    "ssl" TEXT,
+    "type" "TypeSite" NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Site_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Sekolah" (
     "id" SERIAL NOT NULL,
+    "site_id" INTEGER NOT NULL,
     "uuid" UUID NOT NULL,
     "name" TEXT,
     "logo" TEXT,
@@ -432,6 +449,9 @@ ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE "Submenu" ADD CONSTRAINT "Submenu_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "Menu"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Sekolah" ADD CONSTRAINT "Sekolah_site_id_fkey" FOREIGN KEY ("site_id") REFERENCES "Site"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "JabatanSekolah" ADD CONSTRAINT "JabatanSekolah_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

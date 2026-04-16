@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router';
 import axios from 'axios';
 import { useHead } from '@vueuse/head';
 import { ref, onMounted } from 'vue';
+// import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { API_URL } from '@/config/config';
 
@@ -73,8 +74,14 @@ async function loadComponent(uuid: string) {
 }
 
 onMounted(() => {
-  const uuid = route.params.uuid as string;
-  loadComponent(uuid);
+  if (!sekolahStore.uuid) {
+    import('@/views/errors/NotFoundView.vue').then((module) => {
+      dynamicComponent.value = module.default;
+    });
+    return;
+  }
+
+  loadComponent(sekolahStore.uuid);
 });
 </script>
 

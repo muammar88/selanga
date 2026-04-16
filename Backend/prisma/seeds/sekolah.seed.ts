@@ -6,9 +6,10 @@ export default async function sekolahSeed(prisma: PrismaClient) {
 
   const data = [
     {
+      site_id: 2,
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
-      name: 'SMAN 1 Banda Aceh',
+      name: 'SMAN 9 ABDYA',
       username: 'admin',
       alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Banda Aceh',
       description:
@@ -20,7 +21,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
           headline_accent: 'Generasi Unggul',
           headline_suffix: 'Ditempa.',
           subheadline:
-            'SMA Negeri 1 Banda Aceh hadir untuk mencetak lulusan berkarakter, terampil, dan siap bersaing di era global.',
+            'SMAN 9 ABDYA hadir untuk mencetak lulusan berkarakter, terampil, dan siap bersaing di era global.',
           hero_image:
             'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
           cta_primary: { label: 'Daftar Sekarang', url: '/login' },
@@ -34,20 +35,20 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         about: {
           headline: 'Berdiri & Mengabdi untuk Aceh',
           paragraphs: [
-            'SMA Negeri 1 Banda Aceh adalah sekolah unggulan di Banda Aceh yang berkomitmen mencetak lulusan berkualitas, berkarakter, dan siap menghadapi dunia kerja maupun pendidikan tinggi.',
+            'SMAN 9 ABDYA adalah sekolah unggulan di Banda Aceh yang berkomitmen mencetak lulusan berkualitas, berkarakter, dan siap menghadapi dunia kerja maupun pendidikan tinggi.',
             'Dengan tenaga pendidik profesional dan fasilitas modern, kami menciptakan lingkungan belajar yang kondusif agar setiap siswa dapat mengembangkan potensi terbaik mereka dan berkontribusi bagi masyarakat.',
           ],
         },
         testimonials: {
           section_title: 'Kata Mereka',
           section_desc:
-            'Cerita nyata dari siswa dan orang tua yang telah mempercayakan pendidikan kepada SMAN 1 Banda Aceh.',
+            'Cerita nyata dari siswa dan orang tua yang telah mempercayakan pendidikan kepada SMAN 9 ABDYA.',
           data: [
             {
               name: 'Ibu Fitriani',
               role: 'Orang Tua Siswa Kelas XI',
               content:
-                '"SMAN 1 Banda Aceh benar-benar mengubah cara pandang anak saya tentang pendidikan. Guru-gurunya sangat peduli dan lingkungannya sangat kondusif. Pilihan terbaik untuk putra-putri kita!"',
+                '"SMAN 9 ABDYA benar-benar mengubah cara pandang anak saya tentang pendidikan. Guru-gurunya sangat peduli dan lingkungannya sangat kondusif. Pilihan terbaik untuk putra-putri kita!"',
               img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80',
               dark: true,
             },
@@ -63,7 +64,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
               name: 'Bapak Hendra',
               role: 'Orang Tua Siswa Kelas X',
               content:
-                '"Sebagai orang tua, saya sangat puas dengan pembinaan karakter di sekolah ini. Anak saya tumbuh jadi pribadi yang mandiri, disiplin, dan berprestasi. Terima kasih SMAN 1!"',
+                '"Sebagai orang tua, saya sangat puas dengan pembinaan karakter di sekolah ini. Anak saya tumbuh jadi pribadi yang mandiri, disiplin, dan berprestasi. Terima kasih SMAN 9!"',
               img: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&q=80',
               dark: false,
             },
@@ -72,12 +73,12 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         contact: {
           address: 'Jl. Prof. A. Majid Ibrahim I No.7, Banda Aceh',
           phone: '(0651) 21072',
-          email: 'sman1bna@aceh.sch.id',
+          email: 'sman9abdya@aceh.sch.id',
         },
         footer: {
           tagline:
             'Mencetak generasi unggul, berkarakter, dan berdaya saing tinggi untuk Aceh yang lebih maju.',
-          copyright: '© 2025 SMAN 1 BANDA ACEH. HAK CIPTA DILINDUNGI.',
+          copyright: '© 2025 SMAN 9 ABDYA. HAK CIPTA DILINDUNGI.',
           social: {
             facebook: '#',
             instagram: '#',
@@ -136,6 +137,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       },
     },
     {
+      site_id: 3,
       uuid: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
       name: 'SMAN 2 Banda Aceh',
@@ -250,6 +252,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       },
     },
     {
+      site_id: 4,
       uuid: '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
       name: 'SMAN 3 Banda Aceh',
@@ -304,6 +307,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       },
     },
     {
+      site_id: 5,
       uuid: '6ba7b812-9dad-11d1-80b4-00c04fd430c8',
       icon: 'favicon.ico',
       name: 'SMA Lab School Unsyiah',
@@ -313,6 +317,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         'Sekolah laboratorium yang mengintegrasikan teknologi dan riset dalam pembelajaran.',
     },
     {
+      site_id: 6,
       uuid: '6ba7b813-9dad-11d1-80b4-00c04fd430c8',
       icon: 'favicon.ico',
       name: 'SMAN 10 Fajar Harapan',

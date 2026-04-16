@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 
+import siteSeed from './seeds/site.seed';
 import adminSeed from './seeds/admin.seed';
 import annualHollidaySeed from './seeds/annualHolliday.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
@@ -27,6 +28,9 @@ import groupSekolahSeed from './seeds/grup.seed';
 const prisma = new PrismaClient();
 
 async function main() {
+  console.log('Seeding Site...');
+  await siteSeed(prisma);
+
   console.log('Seeding Admin...');
   await adminSeed(prisma);
 

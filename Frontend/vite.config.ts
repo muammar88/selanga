@@ -21,5 +21,6 @@ export default defineConfig({
       interval: 1000, // Biar pollingnya gak seberat itu
       ignored: ['**/node_modules/**', '**/.git/**', '**/dist/**'],
     },
+    allowedHosts: true,
   },
 });

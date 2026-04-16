@@ -50,6 +50,12 @@ enum PermitType {
   sakit
 }
 
+enum TypeSite {
+  sekolah
+  selanga
+}
+
+
 model Admin {
   id    Int     @id @default(autoincrement())
   fullname  String
@@ -146,8 +152,22 @@ model WorkDay {
   workTime  WorkTime[]
 }
 
+model Site {
+  id    Int     @id @default(autoincrement())
+  name  String?
+  url String?
+  ssl String?
+  type  TypeSite
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // hasMany
+  sekolah  Sekolah[]
+}
+
 model Sekolah {
   id    Int     @id @default(autoincrement())
+  site_id Int
   uuid  String  @unique @default(uuid()) @db.Uuid
   name  String?
   logo  String?
@@ -167,6 +187,9 @@ model Sekolah {
   password String
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  site  Site   @relation(fields: [site_id], references: [id])
 
   // hasMany
   jabatanSekolah  JabatanSekolah[]

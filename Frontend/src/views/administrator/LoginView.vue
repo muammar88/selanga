@@ -6,6 +6,7 @@ import LoadingScreen from '@/components/LoadingScreen.vue';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { useHead } from '@vueuse/head';
 
 const sekolahStore = useSekolahStore();
 
@@ -16,10 +17,31 @@ const { showNotification, notificationType, notificationMessage, displayNotifica
 const form = ref<{ username: string; password: string }>({ username: '', password: '' });
 const errors = ref<Record<string, string>>({});
 const isPasswordVisible = ref(false);
-
 const togglePassword = () => {
   isPasswordVisible.value = !isPasswordVisible.value;
 };
+
+useHead({
+  title: 'Login Area || Aplikasi Selanga',
+  link: [
+    {
+      rel: 'icon',
+      type: 'image/x-icon',
+      href: '/public/favicon.ico',
+    },
+    {
+      rel: 'canonical',
+      href: 'https://selanga.com',
+    },
+  ],
+  description: 'Akses panel administrator untuk mengelola data sekolah.',
+  meta: [
+    {
+      name: 'robots',
+      content: 'noindex, nofollow',
+    },
+  ],
+});
 
 // Validasi
 const validateForm = () => {
@@ -54,7 +76,7 @@ const handleLogin = async () => {
     localStorage.setItem('token-administrator-refresh', response.data.data.refresh_token);
     displayNotification('Proses login berhasil dilakukan.', 'success');
     setTimeout(() => {
-      window.location.href = '/administrator';
+      window.location.href = '/dashboard';
     }, 1200);
   } catch (error: any) {
     displayNotification(error.response.data.message, 'error');
@@ -106,7 +128,6 @@ onMounted(() => {
             </span>
           </div>
         </router-link>
-
         <div class="anim-2">
           <div
             class="inline-block bg-white/10 backdrop-blur-sm border border-white/20 text-white text-[11px] font-black uppercase tracking-[0.2em] px-4 py-2 rounded-lg mb-6"

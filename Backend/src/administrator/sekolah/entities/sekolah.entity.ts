@@ -3,6 +3,7 @@ import { Exclude } from 'class-transformer';
 
 export class Sekolah implements PrismaSekolah {
   id!: number;
+  site_id!: number;
   uuid!: string;
 
   name!: string | null;

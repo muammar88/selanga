@@ -40,12 +40,14 @@ describe('SekolahService', () => {
   describe('create', () => {
     it('should create a school without logo', async () => {
       const dto = {
+        site_id: 1,
         name: 'SD Test',
         username: 'sdtest',
         password: 'password123',
         alamat: 'Jl. Test',
         logo: null,
         theme_path: 'default',
+        waktu_berlangganan: 12,
       };
 
       mockPrismaService.sekolah.findFirst.mockResolvedValue(null);
@@ -59,12 +61,14 @@ describe('SekolahService', () => {
 
     it('should save file when logo is provided', async () => {
       const dto = {
+        site_id: 1,
         name: 'SD Test',
         username: 'sdtest2',
         password: 'password123',
         alamat: 'Jl. Test',
         logo: null,
         theme_path: 'default',
+        waktu_berlangganan: 12,
       };
 
       const mockFile = {

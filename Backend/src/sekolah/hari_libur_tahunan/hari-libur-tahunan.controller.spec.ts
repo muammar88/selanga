@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CreateHariLiburTahunanDto } from './dto/create-hari-libur-tahunan.dto';
+import { CreateHariLiburDto } from './dto/create-hari-libur-tahunan.dto';
 import { HariLiburTahunanController } from './hari-libur-tahunan.controller';
 import { HariLiburTahunanService } from './hari-libur-tahunan.service';
 
@@ -54,7 +54,7 @@ describe('HariLiburTahunanController', () => {
 
   describe('create', () => {
     it('should create a record', async () => {
-      const dto: CreateHariLiburTahunanDto = {
+      const dto: CreateHariLiburDto = {
         day: 1,
         month: 1,
         desc: 'Test Libur Tahunan',

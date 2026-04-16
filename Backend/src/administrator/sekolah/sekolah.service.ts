@@ -150,6 +150,7 @@ export class SekolahService {
 
       const sekolah = await this.prisma.sekolah.create({
         data: {
+          site_id: createSekolahDto.site_id,
           name: createSekolahDto.name,
           alamat: createSekolahDto.alamat,
           logo: filename,

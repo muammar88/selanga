@@ -4,33 +4,33 @@ import { useSekolahStore } from '@/stores/sekolahStore';
 import { useHead } from '@vueuse/head';
 import axios from 'axios';
 import { onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import type { Component } from 'vue';
 
 const sekolahStore = useSekolahStore();
 
-// const pageMeta = sekolahStore.pageMeta;
-
-const dynamicComponent = ref<any>(null);
+const dynamicComponent = ref<Component | null>(null);
 const isLoading = ref(true);
-
-const route = useRoute();
 
 async function loadComponent(uuid: string) {
   try {
     isLoading.value = true;
+
     const realURL = `${API_URL}/sekolah/${uuid}/uuid_check`;
     const res = await axios.get(realURL);
+    const data = res.data?.data;
 
+    // 🔥 set meta ke store
     sekolahStore.setPageMeta({
-      theme: res.data?.data?.theme_path || 'default',
-      title: res.data?.data?.title || 'Selanga',
-      description: res.data?.data?.description || 'Description',
-      icon: res.data?.data?.icon || 'favicon.ico',
-      loginLink: `${route.params.uuid}/login`,
-      logo: res.data?.data?.logo,
-      meta: res.data?.data?.meta,
+      theme: data?.theme_path || 'default',
+      title: data?.title || 'Selanga',
+      description: data?.description || 'Description',
+      icon: data?.icon || 'favicon.ico',
+      loginLink: `/login`, // sudah tidak pakai uuid di URL
+      logo: data?.logo,
+      meta: data?.meta,
     });
 
+    // 🔥 set head (SEO)
     useHead({
       title: sekolahStore.pageMeta.title,
       meta: [
@@ -51,21 +51,24 @@ async function loadComponent(uuid: string) {
         {
           rel: 'icon',
           type: 'image/png',
-          href: API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta.icon}`,
+          href: `${API_URL}/public/sekolah/icon/${sekolahStore.pageMeta.icon}`,
         },
       ],
     });
 
+    // 🔥 load theme dynamic
     const module = await import(`@/themes/${sekolahStore.pageMeta.theme}/Landing.vue`);
+
     dynamicComponent.value = module.default;
   } catch (error: any) {
-    const status = error.response?.status;
+    const status = error?.response?.status;
 
-    if (status != 200) {
-      const module = await import(`@/views/errors/NotFoundView.vue`);
+    // 🔥 fallback error
+    if (status !== 200) {
+      const module = await import('@/views/errors/NotFoundView.vue');
       dynamicComponent.value = module.default;
     } else {
-      const module = await import(`@/themes/default/Landing.vue`);
+      const module = await import('@/themes/default/Landing.vue');
       dynamicComponent.value = module.default;
     }
   } finally {
@@ -73,21 +76,31 @@ async function loadComponent(uuid: string) {
   }
 }
 
+// 🔥 saat pertama load
 onMounted(() => {
-  const uuid = route.params.uuid as string;
-  loadComponent(uuid);
+  if (!sekolahStore.uuid) {
+    // ❌ kalau uuid belum ada → NotFound
+    import('@/views/errors/NotFoundView.vue').then((module) => {
+      dynamicComponent.value = module.default;
+    });
+    return;
+  }
+
+  loadComponent(sekolahStore.uuid);
 });
 
+// 🔥 kalau uuid berubah (misal dari RootResolver)
 watch(
-  () => route.params.uuid,
+  () => sekolahStore.uuid,
   (newUuid) => {
     if (newUuid) {
-      loadComponent(newUuid as string);
+      loadComponent(newUuid);
     }
   },
 );
 </script>
 
 <template>
-  <component :is="dynamicComponent" v-if="dynamicComponent" />
+  <div v-if="isLoading">Loading...</div>
+  <component :is="dynamicComponent" v-else />
 </template>
