@@ -15,6 +15,7 @@ import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
+import { RingkasanModule } from './ringkasan/ringkasan.module';
 import { GrupModule } from './grup/grup.module';
 
 @Module({
@@ -33,6 +34,7 @@ import { GrupModule } from './grup/grup.module';
     HariLiburTahunanModule,
     PrismaModule,
     JadwalMataPelajaranModule,
+    RingkasanModule,
     GrupModule,
   ],
   controllers: [SekolahController],

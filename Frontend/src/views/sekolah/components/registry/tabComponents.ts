@@ -31,6 +31,7 @@ export const tabComponents: Record<string, any> = {
   daftar_hari_libur_tahunan: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarHariLiburTahunan/DaftarHariLiburTahunan.vue'),
   ),
+  ringkasan: defineAsyncComponent(() => import('@modules/Sekolah/Ringkasan/Ringkasan.vue')),
   daftar_grup: defineAsyncComponent(
     () => import('@modules/Sekolah/Grup/Grup.vue'),
   ),
