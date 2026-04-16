@@ -1,0 +1,145 @@
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateGrupDto } from './dto/create-grup.dto';
+import { UpdateGrupDto } from './dto/update-grup.dto';
+import { GrupEntity } from './entities/grup.entity';
+
+import moment from 'moment';
+import 'moment/locale/id';
+
+moment.locale('id');
+
+@Injectable()
+export class GrupService {
+  constructor(private prisma: PrismaService) {}
+
+  async findAll(
+    sekolah_id: number,
+    search?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: { list: GrupEntity[]; total: number } }> {
+    try {
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.GroupSekolahWhereInput = {
+        sekolah_id,
+        ...(search
+          ? { name: { contains: search, mode: 'insensitive' as const } }
+          : {}),
+      };
+
+      const [groups, total] = await Promise.all([
+        this.prisma.groupSekolah.findMany({
+          where,
+          orderBy: {
+            created_at: 'desc',
+          },
+          skip,
+          take: Number(limit),
+        }),
+        this.prisma.groupSekolah.count({ where }),
+      ]);
+
+      return {
+        data: {
+          list: plainToInstance(
+            GrupEntity,
+            groups.map((group) => ({
+              ...group,
+              updated_at: group.updated_at
+                ? moment(group.updated_at).format('DD MMMM YYYY HH:mm')
+                : null,
+            })),
+          ),
+          total,
+        },
+      };
+    } catch (error) {
+      console.error('Error at findAll:', error);
+      throw new InternalServerErrorException(
+        'Gagal mengambil data grup sekolah',
+      );
+    }
+  }
+
+  async findOne(id: number, sekolah_id?: number): Promise<GrupEntity> {
+    try {
+      const group = await this.prisma.groupSekolah.findFirst({
+        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+      });
+
+      if (!group) {
+        throw new NotFoundException(`Grup dengan ID ${id} tidak ditemukan`);
+      }
+
+      return plainToInstance(GrupEntity, group);
+    } catch (error) {
+      console.error('Error at findOne:', error);
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal mengambil detail grup');
+    }
+  }
+
+  async create(
+    sekolah_id: number,
+    createGrupDto: CreateGrupDto,
+  ): Promise<GrupEntity> {
+    try {
+      const group = await this.prisma.groupSekolah.create({
+        data: {
+          sekolah_id,
+          name: createGrupDto.name,
+          access: createGrupDto.access ? (createGrupDto.access as Prisma.InputJsonValue) : Prisma.JsonNull,
+        },
+      });
+
+      return plainToInstance(GrupEntity, group);
+    } catch (error) {
+      console.error('Error at create:', error);
+      throw new InternalServerErrorException('Gagal membuat data grup');
+    }
+  }
+
+  async update(
+    group: GrupEntity,
+    updateGrupDto: UpdateGrupDto,
+  ): Promise<GrupEntity> {
+    try {
+      const data: Prisma.GroupSekolahUpdateInput = {
+        name: updateGrupDto.name,
+      };
+
+      if (updateGrupDto.access !== undefined) {
+        data.access = updateGrupDto.access as Prisma.InputJsonValue;
+      }
+
+      const updated = await this.prisma.groupSekolah.update({
+        where: { id: group.id },
+        data,
+      });
+
+      return plainToInstance(GrupEntity, updated);
+    } catch (error) {
+      console.error('Error at update:', error);
+      throw new InternalServerErrorException('Gagal memperbarui data grup');
+    }
+  }
+
+  async remove(group: GrupEntity): Promise<void> {
+    try {
+      await this.prisma.groupSekolah.delete({
+        where: { id: group.id },
+      });
+    } catch (error) {
+      console.error('Error at remove:', error);
+      throw new InternalServerErrorException('Gagal menghapus data grup');
+    }
+  }
+}
