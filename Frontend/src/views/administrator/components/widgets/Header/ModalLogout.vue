@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import BaseFormModal from '@/components/Modal/Form.vue';
 
-const props = defineProps<{
+defineProps<{
   isOpen: boolean;
 }>();
 const emit = defineEmits(['close']);
-const router = useRouter();
 
 const handleLogout = () => {
   localStorage.removeItem('token-administrator');
