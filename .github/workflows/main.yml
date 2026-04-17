@@ -48,7 +48,7 @@ jobs:
             docker pull muammar88/selanga-backend:1.0.0
 
             echo "♻️ Restart container"
-            docker compose down
+            docker compose down -v
             docker compose up -d --force-recreate
 
             echo "📜 Run migration"
