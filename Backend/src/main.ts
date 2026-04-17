@@ -65,15 +65,17 @@ async function bootstrap() {
         try {
           if (!origin) return callback(null, true);
 
-          // const host = origin
-          //   .replace('http://', '')
-          //   .replace('https://', '')
-          //   .split(':')[0];
-          // console.log('CORS check origin:', origin);
-          // console.log('CORS check host:', host);
-
           const site = await prisma.site.findFirst({
-            where: { url: origin },
+            where: {
+              OR: [
+                {
+                  url: origin,
+                },
+                {
+                  ssl: origin,
+                },
+              ],
+            },
           });
           console.log('1');
           // console.log);

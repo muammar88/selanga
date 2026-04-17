@@ -1,8 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSekolahStore } from '@/stores/sekolahStore';
-
-// Gunakan variabel lingkungan dari .env
 import { API_URL } from '@/config/config';
+
 const API_BASE_URL = API_URL;
 
 const router = createRouter({
@@ -55,7 +54,6 @@ const router = createRouter({
         authType: 'absensi-page',
       },
     },
-
     {
       path: '/ppdb',
       name: 'ppdb',

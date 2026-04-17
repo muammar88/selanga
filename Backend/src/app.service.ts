@@ -29,7 +29,16 @@ export class AppService {
     console.log('Mengecek domain:', cleanDomain);
 
     const site = await this.prisma.site.findFirst({
-      where: { url: cleanDomain },
+      where: {
+        OR: [
+          {
+            url: cleanDomain,
+          },
+          {
+            ssl: cleanDomain,
+          },
+        ],
+      },
       include: {
         sekolah: true,
       },
