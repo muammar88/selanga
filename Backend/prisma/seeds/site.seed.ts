@@ -12,6 +12,22 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        name: 'Selanga',
+        url: 'http://selanga.com',
+        ssl: 'https://selanga.com',
+        type: 'selanga',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'SMA Negeri 9 Abdya',
+        url: 'http://demo.selanga.com',
+        ssl: 'https://demo.selanga.com',
+        type: 'sekolah',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
         name: 'SMA Negeri 9 Abdya',
         url: 'http://sman9abdya.local:5173',
         ssl: 'https://sman9abdya.local:5173',
