@@ -48,11 +48,11 @@ jobs:
             docker pull muammar88/selanga-backend:1.0.0
 
             echo "♻️ Restart container"
-            docker compose down
+            docker compose down -v
             docker compose up -d --force-recreate
 
             echo "📜 Run migration"
-            docker exec -i selanga_backend npx prisma migrate deploy
+            docker exec -i selanga_backend npx prisma migrate reset --force
 
             echo "🌱 Generate Prisma Client"
             docker exec -i selanga_backend npx prisma generate
