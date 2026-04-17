@@ -6,7 +6,7 @@ import { jadwalMataPelajaranService } from '@/service/sekolah/jadwal_mata_pelaja
 import { onMounted, ref } from 'vue';
 
 // Modal Page
-// import MataPelajaranFormModal from './components/MataPelajaranFormModal.vue';
+import JadwalMataPelajaranFormModal from './components/JadwalMataPelajaranFormModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -245,16 +245,8 @@ onMounted(() => {
       <template #cell-waktu="{ row }">
         <div class="flex flex-col items-center justify-center text-xs leading-tight">
           <div class="flex items-center gap-1 text-gray-500">
-            <span class="font-medium">Mulai</span>
             <span class="font-mono text-gray-800">
-              {{ formatTime(row.start_time) }}
-            </span>
-          </div>
-
-          <div class="flex items-center gap-1 text-gray-500">
-            <span class="font-medium">Akhir</span>
-            <span class="font-mono text-gray-800">
-              {{ formatTime(row.end_time) }}
+              {{ formatTime(row.start_time) }} - {{ formatTime(row.end_time) }}
             </span>
           </div>
         </div>
@@ -266,7 +258,6 @@ onMounted(() => {
           <LightButton @click="handleEdit(row)" title="Edit Jadwal Mata Pelajaran">
             <EditIcon />
           </LightButton>
-
           <DangerButton @click="handleDelete(row)" title="Hapus Jadwal Mata Pelajaran">
             <DeleteIcon />
           </DangerButton>
@@ -301,5 +292,18 @@ onMounted(() => {
         Hapus
       </button>
     </Confirmation>
+
+    <!-- Form Modal Add/Edit -->
+    <JadwalMataPelajaranFormModal
+      :show="showFormModal"
+      :mode="formMode"
+      :initial-data="selectedMataPelajaran"
+      :loading="isSubmitting"
+      @close="
+        showFormModal = false;
+        fetchData();
+        selectedMataPelajaran = null;
+      "
+    />
   </div>
 </template>

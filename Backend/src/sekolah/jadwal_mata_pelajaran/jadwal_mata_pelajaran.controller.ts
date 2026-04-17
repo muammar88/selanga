@@ -37,12 +37,6 @@ export class JadwalMataPelajaranController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    //  return this.mataPelajaranService.findAll(
-    //   uuid,
-    //   search,
-    //   page ? parseInt(page, 10) : 1,
-    //   limit ? parseInt(limit, 10) : 10,
-    // );
     return this.jadwalMataPelajaranService.findAll(
       uuid,
       search,
@@ -61,8 +55,8 @@ export class JadwalMataPelajaranController {
   //   return this.jadwalMataPelajaranService.update(+id, updateJadwalMataPelajaranDto);
   // }
 
-  // @Delete(':id')
-  // remove(@Param('id') id: string) {
-  //   return this.jadwalMataPelajaranService.remove(+id);
-  // }
+  @Delete(':id')
+  remove(@Param('uuid') uuid: string, @Param('id') id: string) {
+    return this.jadwalMataPelajaranService.remove(uuid, +id);
+  }
 }

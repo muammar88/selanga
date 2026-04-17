@@ -22,9 +22,9 @@ async function loadComponent(uuid: string) {
     // 🔥 set meta ke store
     sekolahStore.setPageMeta({
       theme: data?.theme_path || 'default',
-      title: data?.title || 'Selanga',
+      title: data?.title,
       description: data?.description || 'Description',
-      icon: data?.icon || 'favicon.ico',
+      icon: data?.icon,
       loginLink: `/login`, // sudah tidak pakai uuid di URL
       logo: data?.logo,
       meta: data?.meta,
@@ -101,6 +101,6 @@ watch(
 </script>
 
 <template>
-  <div v-if="isLoading">Loading...</div>
-  <component :is="dynamicComponent" v-else />
+  <!-- <div v-if="isLoading">Loading...</div> -->
+  <component :is="dynamicComponent" />
 </template>

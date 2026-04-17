@@ -1,14 +1,11 @@
 import {
-  // ConflictException,
   Injectable,
   InternalServerErrorException,
-  // NotFoundException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-//import { CreateJadwalMataPelajaranDto } from './dto/create-jadwal_mata_pelajaran.dto';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
-// import { UpdateJadwalMataPelajaranDto } from './dto/update-jadwal_mata_pelajaran.dto';
 import { SubjectScheduleEntity } from './entities/subject-schedule-findAll.entity';
 
 import moment from 'moment';
@@ -17,6 +14,19 @@ import 'moment/locale/id';
 @Injectable()
 export class JadwalMataPelajaranService {
   constructor(private prisma: PrismaService) {}
+
+  private async getSekolahId(uuid: string): Promise<number> {
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
+
+    if (!sekolah) {
+      throw new NotFoundException('Sekolah tidak ditemukan');
+    }
+
+    return sekolah.id;
+  }
 
   async findAll(
     uuid: string,
@@ -101,6 +111,35 @@ export class JadwalMataPelajaranService {
     } catch (error) {
       throw new InternalServerErrorException(
         'Gagal mengambil data jadwal mata pelajaran',
+      );
+    }
+  }
+
+  async remove(uuid: string, id: number) {
+    const sekolah_id = await this.getSekolahId(uuid);
+
+    // Verify the subject belongs to this sekolah
+    const existing = await this.prisma.subjectSchedule.findFirst({
+      where: { id, sekolah_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(
+        `Jadwal mata pelajaran dengan ID ${id} tidak ditemukan`,
+      );
+    }
+
+    try {
+      await this.prisma.subjectSchedule.delete({
+        where: { id },
+      });
+
+      return {
+        message: 'Jadwal mata pelajaran berhasil dihapus',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Gagal menghapus jadwal mata pelajaran',
       );
     }
   }

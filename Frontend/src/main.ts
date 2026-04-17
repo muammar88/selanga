@@ -444,7 +444,7 @@ app.use(terbilangPlugin);
 app.use(datePlugin);
 
 router.beforeEach((to, from, next) => {
-  const defaultTitle = 'Nama Aplikasi Anda';
+  const defaultTitle = 'Loading...';
   document.title = to.meta.title || defaultTitle;
   next();
 });
