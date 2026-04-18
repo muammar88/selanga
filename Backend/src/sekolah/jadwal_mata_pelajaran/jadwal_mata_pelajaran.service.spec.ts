@@ -9,7 +9,9 @@ describe('JadwalMataPelajaranService', () => {
       providers: [JadwalMataPelajaranService],
     }).compile();
 
-    service = module.get<JadwalMataPelajaranService>(JadwalMataPelajaranService);
+    service = module.get<JadwalMataPelajaranService>(
+      JadwalMataPelajaranService,
+    );
   });
 
   it('should be defined', () => {

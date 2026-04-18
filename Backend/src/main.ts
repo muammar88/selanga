@@ -62,8 +62,13 @@ async function bootstrap() {
   app.enableCors({
     origin: (origin, callback) => {
       void (async () => {
+        console.log('ORIGIN------:', origin);
         try {
           if (!origin) return callback(null, true);
+
+          console.log('CORS check origin:', origin);
+          console.log('CORS check origin:', origin);
+          console.log('CORS check origin:', origin);
 
           const site = await prisma.site.findFirst({
             where: {
@@ -78,7 +83,7 @@ async function bootstrap() {
             },
           });
           console.log('1');
-          // console.log);
+          console.log(site);
           console.log('1');
           if (site) {
             return callback(null, true);

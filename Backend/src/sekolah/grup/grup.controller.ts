@@ -67,9 +67,7 @@ export class GrupController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(
-    @Param('id', FindGrupPipe) group: GrupEntity,
-  ): Promise<void> {
+  async remove(@Param('id', FindGrupPipe) group: GrupEntity): Promise<void> {
     return this.grupService.remove(group);
   }
 }

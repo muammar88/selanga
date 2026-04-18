@@ -2,6 +2,8 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  InternalServerErrorException,
+  HttpException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -24,16 +26,72 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
+  // async login(uuid: string, dto: AuthDto) {
+  //   const pegawai = await this.findOnePegawai(uuid, dto.username);
+
+  //   if (!pegawai) {
+  //     throw new NotFoundException(
+  //       `Pegawai dengan Username ${dto.username} tidak ditemukan`,
+  //     );
+  //   }
+
+  //   if (pegawai && (await bcrypt.compare(dto.password, pegawai.password))) {
+  //     const {
+  //       password: _p,
+  //       created_at: _ca,
+  //       updated_at: _ua,
+  //       id: _id,
+  //       sekolah: {
+  //         id: _sid,
+  //         password: _sp,
+  //         subscription_start_at: _ssa,
+  //         subscription_end_at: _sea,
+  //         created_at: _sca,
+  //         updated_at: _sua,
+  //         meta: _meta,
+  //         ...sekolah
+  //       },
+  //       ...result
+  //     } = pegawai;
+  //     const payload: JwtPayload = {
+  //       id: pegawai.id,
+  //       uuid,
+  //       username: pegawai.username,
+  //       name: pegawai.name || '',
+  //     };
+
+  //     return {
+  //       data: {
+  //         ...result,
+  //         sekolah,
+  //         access_token: await this.jwtService.signAsync(payload),
+  //         refresh_token: await this.jwtService.signAsync(payload, {
+  //           secret: this.configService.get('JWT_REFRESH_SECRET_MOBILE'),
+  //           expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_MOBILE'),
+  //         }),
+  //       },
+  //     };
+  //   }
+
+  //   throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
+  // }
+
   async login(uuid: string, dto: AuthDto) {
-    const pegawai = await this.findOnePegawai(uuid, dto.username);
+    try {
+      const pegawai = await this.findOnePegawai(uuid, dto.username);
 
-    if (!pegawai) {
-      throw new NotFoundException(
-        `Pegawai dengan Username ${dto.username} tidak ditemukan`,
-      );
-    }
+      if (!pegawai) {
+        throw new NotFoundException(
+          `Pegawai dengan Username ${dto.username} tidak ditemukan`,
+        );
+      }
 
-    if (pegawai && (await bcrypt.compare(dto.password, pegawai.password))) {
+      const isMatch = await bcrypt.compare(dto.password, pegawai.password);
+
+      if (!isMatch) {
+        throw new UnauthorizedException('Password salah');
+      }
+
       const {
         password: _p,
         created_at: _ca,
@@ -51,6 +109,7 @@ export class AuthService {
         },
         ...result
       } = pegawai;
+
       const payload: JwtPayload = {
         id: pegawai.id,
         uuid,
@@ -69,9 +128,20 @@ export class AuthService {
           }),
         },
       };
-    }
+    } catch (error) {
+      // 👇 ini penting untuk lihat error asli di console
+      console.error('[LOGIN ERROR]', error);
 
-    throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
+      // kalau error sudah punya status HTTP, lempar ulang
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      // fallback kalau error tidak ter-handle
+      throw new InternalServerErrorException(
+        error?.message || 'Terjadi kesalahan pada proses login',
+      );
+    }
   }
 
   async findOnePegawai(uuid: string, username: string) {

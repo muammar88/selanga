@@ -96,7 +96,9 @@ export class GrupService {
         data: {
           sekolah_id,
           name: createGrupDto.name,
-          access: createGrupDto.access ? (createGrupDto.access as Prisma.InputJsonValue) : Prisma.JsonNull,
+          access: createGrupDto.access
+            ? (createGrupDto.access as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
         },
       });
 

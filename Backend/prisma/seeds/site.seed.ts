@@ -4,6 +4,7 @@ export default async function siteSeed(prisma: PrismaClient) {
   await prisma.site.createMany({
     data: [
       {
+        id: 4,
         name: 'Selanga',
         url: 'http://selanga.local:5173',
         ssl: 'https://selanga.local:5173',
@@ -12,6 +13,16 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 5,
+        name: 'Selanga',
+        url: 'http://selanga.local:3000',
+        ssl: 'https://selanga.local:3000',
+        type: 'selanga',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        id: 6,
         name: 'Selanga',
         url: 'http://selanga.com',
         ssl: 'https://selanga.com',
@@ -20,6 +31,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 7,
         name: 'SMA Negeri 9 Abdya',
         url: 'http://demo.selanga.com',
         ssl: 'https://demo.selanga.com',
@@ -28,6 +40,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 8,
         name: 'SMA Negeri 9 Abdya',
         url: 'http://sman9abdya.local:5173',
         ssl: 'https://sman9abdya.local:5173',
@@ -36,6 +49,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 9,
         name: 'SMA Negeri 2 Banda Aceh',
         url: 'http://sman2bandaaceh.local:5173',
         ssl: 'https://sman2bandaaceh.local:5173',
@@ -44,6 +58,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 10,
         name: 'SMA Negeri 3 Banda Aceh',
         url: 'http://sman3bandaaceh.local:5173',
         ssl: 'https://sman3bandaaceh.local:5173',
@@ -52,6 +67,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 11,
         name: 'SMA Lab School Unsyiah',
         url: 'http://smalabschoolunsyiah.local:5173',
         ssl: 'https://smalabschoolunsyiah.local:5173',
@@ -60,6 +76,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
+        id: 12,
         name: 'SMA 10 Fajar Harapan',
         url: 'http://sma10fajarharapan.local',
         ssl: 'https://sma10fajarharapan.local',

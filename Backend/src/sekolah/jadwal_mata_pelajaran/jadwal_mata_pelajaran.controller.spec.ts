@@ -11,7 +11,9 @@ describe('JadwalMataPelajaranController', () => {
       providers: [JadwalMataPelajaranService],
     }).compile();
 
-    controller = module.get<JadwalMataPelajaranController>(JadwalMataPelajaranController);
+    controller = module.get<JadwalMataPelajaranController>(
+      JadwalMataPelajaranController,
+    );
   });
 
   it('should be defined', () => {

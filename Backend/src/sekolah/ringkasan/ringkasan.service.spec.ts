@@ -74,7 +74,8 @@ describe('RingkasanService', () => {
       mockPrismaService.pegawai.findMany.mockResolvedValue(mockPegawai);
       mockPrismaService.pegawai.count.mockResolvedValue(3);
 
-      const result = await service.findAllHistoryPegawaiAbsensiToday(sekolah_id);
+      const result =
+        await service.findAllHistoryPegawaiAbsensiToday(sekolah_id);
 
       expect(result.data.list[0].status_presensi).toBe('Hadir');
       expect(result.data.list[0].jabatan).toBe('Guru');
@@ -91,10 +92,10 @@ describe('RingkasanService', () => {
       const sekolah_id = 1;
 
       mockPrismaService.pegawai.count.mockResolvedValueOnce(10); // totalPegawai
-      mockPrismaService.pegawai.count.mockResolvedValueOnce(3);  // totalPegawaiBelumAbsensi
-      mockPrismaService.pegawai.count.mockResolvedValueOnce(2);  // totalPegawaiIzin
-      mockPrismaService.siswa.count.mockResolvedValueOnce(100);  // totalSiswa
-      mockPrismaService.siswa.count.mockResolvedValueOnce(5);    // totalSiswaTunggakSpp
+      mockPrismaService.pegawai.count.mockResolvedValueOnce(3); // totalPegawaiBelumAbsensi
+      mockPrismaService.pegawai.count.mockResolvedValueOnce(2); // totalPegawaiIzin
+      mockPrismaService.siswa.count.mockResolvedValueOnce(100); // totalSiswa
+      mockPrismaService.siswa.count.mockResolvedValueOnce(5); // totalSiswaTunggakSpp
 
       const result = await service.getSummaryStats(sekolah_id);
 

@@ -17,6 +17,7 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @ApiOperation({ summary: 'Login Pegawai via Mobile' })
+  @ApiBody({ type: AuthDto })
   @Post('login')
   async login(@Req() req: Request, @Body() dto: AuthDto) {
     const uuid = req.params['uuid'] as string;
