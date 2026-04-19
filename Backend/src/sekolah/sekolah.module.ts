@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
@@ -19,6 +19,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
 import { RingkasanModule } from './ringkasan/ringkasan.module';
 import { PenggunaModule } from './pengguna/pengguna.module';
+import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
 
 @Module({
   imports: [
@@ -40,8 +41,10 @@ import { PenggunaModule } from './pengguna/pengguna.module';
     GrupModule,
     SppFeeModule,
     PenggunaModule,
+    forwardRef(() => OrangTuaWaliModule), // 🔥 pakai ini
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
+  exports: [SekolahService],
 })
 export class SekolahModule {}

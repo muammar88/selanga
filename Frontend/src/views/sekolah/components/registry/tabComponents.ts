@@ -34,8 +34,9 @@ export const tabComponents: Record<string, any> = {
   ringkasan: defineAsyncComponent(() => import('@modules/Sekolah/Ringkasan/Ringkasan.vue')),
   daftar_grup: defineAsyncComponent(() => import('@modules/Sekolah/Grup/Grup.vue')),
   biaya_spp: defineAsyncComponent(() => import('@modules/Sekolah/BiayaSpp/BiayaSpp.vue')),
-  daftar_pengguna: defineAsyncComponent(
-    () => import('@modules/Sekolah/Pengguna/Pengguna.vue'),
+  daftar_pengguna: defineAsyncComponent(() => import('@modules/Sekolah/Pengguna/Pengguna.vue')),
+  orang_tua_wali: defineAsyncComponent(
+    () => import('@modules/Sekolah/OrangTuaWali/OrangTuaWali.vue'),
   ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

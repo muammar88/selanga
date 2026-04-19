@@ -91,10 +91,6 @@ export class SekolahService {
           : null,
       };
 
-      // if() {
-      // userInfo
-      // }
-
       return {
         message: 'Success',
         data: { menus: result, sekolah: resultSekolahTo, userInfo },
@@ -122,5 +118,18 @@ export class SekolahService {
 
       throw new InternalServerErrorException('Gagal mengambil detail sekolah');
     }
+  }
+
+  async getSekolahId(uuid: string): Promise<number> {
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
+
+    if (!sekolah) {
+      throw new NotFoundException('Sekolah tidak ditemukan');
+    }
+
+    return sekolah.id;
   }
 }
