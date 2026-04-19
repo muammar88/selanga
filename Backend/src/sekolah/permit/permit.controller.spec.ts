@@ -1,9 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { $Enums } from '@prisma/client';
 import { CreatePermitDto } from './dto/create-permit.dto';
-import { PermitEntity } from './entities/permit.entity';
 import { PermitController } from './permit.controller';
 import { PermitService } from './permit.service';
+import { $Enums } from '@prisma/client';
 
 describe('PermitController', () => {
   let controller: PermitController;
@@ -27,7 +26,7 @@ describe('PermitController', () => {
       ],
     }).compile();
 
-    controller = module.get<PermitController>(PermitController);
+    controller = await module.resolve<PermitController>(PermitController);
     service = module.get<PermitService>(PermitService);
   });
 
@@ -56,31 +55,30 @@ describe('PermitController', () => {
   });
 
   describe('create', () => {
-    it('should create and return a new permit', async () => {
+    it('should create and return success message wrapped in data', async () => {
       const createDto: CreatePermitDto = {
         pegawai_id: 1,
-        permit_type: $Enums.PermitType.izin,
-        start_date: new Date(),
-        end_date: new Date(),
-        reason: 'Sakit',
+        type: $Enums.PermitType.izin,
+        start_permit_date: new Date(),
+        end_permit_date: new Date(),
       };
 
-      const newPermit = { id: 1, ...createDto };
-      mockPermitService.create.mockResolvedValue(newPermit);
+      const mockResponse = { error: null, message: 'Success' };
+      mockPermitService.create.mockResolvedValue(mockResponse);
 
       const result = await controller.create(1, createDto);
 
-      expect(result).toBe(newPermit);
+      expect(result).toEqual({ data: mockResponse });
       expect(service.create).toHaveBeenCalledWith(1, createDto);
     });
   });
 
   describe('remove', () => {
     it('should remove a permit', async () => {
-      const permit = { id: 1 };
+      const mockEntity = { id: 1 };
       mockPermitService.remove.mockResolvedValue(undefined);
 
-      await controller.remove(permit);
+      await controller.remove(mockEntity);
 
       expect(service.remove).toHaveBeenCalledWith(1);
     });

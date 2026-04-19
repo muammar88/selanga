@@ -15,10 +15,8 @@ import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
-import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
-import EditIcon from '@/components/Icons/EditIcon.vue';
 
 const {
   showNotification,

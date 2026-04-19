@@ -4,15 +4,19 @@ import { AuthModule } from './auth/auth.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
 import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
 import { DaftarRuanganModule } from './daftar_ruangan/daftar_ruangan.module';
+import { GrupModule } from './grup/grup.module';
 import { HariLiburModule } from './hari_libur/hari-libur.module';
 import { HariLiburTahunanModule } from './hari_libur_tahunan/hari-libur-tahunan.module';
 import { JabatanModule } from './jabatan/jabatan.module';
+import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
 import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { PegawaiModule } from './pegawai/pegawai.module';
 import { PermitModule } from './permit/permit.module';
 import { PresensiModule } from './presensi/presensi.module';
+import { RingkasanModule } from './ringkasan/ringkasan.module';
 import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
+import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
 import { RingkasanModule } from './ringkasan/ringkasan.module';
@@ -37,6 +41,7 @@ import { PenggunaModule } from './pengguna/pengguna.module';
     JadwalMataPelajaranModule,
     RingkasanModule,
     GrupModule,
+    SppFeeModule,
     PenggunaModule,
   ],
   controllers: [SekolahController],

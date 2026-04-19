@@ -15,11 +15,11 @@ import {
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { DaftarKelasService } from './daftar_kelas.service';
 import { CreateDaftarKelasDto } from './dto/create-daftar-kelas.dto';
 import { UpdateDaftarKelasDto } from './dto/update-daftar-kelas.dto';
-import { DaftarKelasService } from './daftar_kelas.service';
-import { FindDaftarKelasPipe } from './pipes/daftar-kelas-find.pipe';
 import { DaftarKelasEntity } from './entities/daftar-kelas.entity';
+import { FindDaftarKelasPipe } from './pipes/daftar-kelas-find.pipe';
 
 @Controller('sekolah/:sekolah_uuid/daftar-kelas')
 @UseGuards(JwtSekolahAuthGuard)
@@ -45,7 +45,9 @@ export class DaftarKelasController {
   }
 
   @Get(':id')
-  async findOne(@Param('id', FindDaftarKelasPipe) item: DaftarKelasEntity) {
+  async findOne(
+    @Param('id', FindDaftarKelasPipe) item: DaftarKelasEntity,
+  ): Promise<{ data: DaftarKelasEntity }> {
     return { data: item };
   }
 
@@ -53,16 +55,24 @@ export class DaftarKelasController {
   async create(
     @CurrentSekolah('id') sekolah_id: number,
     @Body() createDaftarKelasDto: CreateDaftarKelasDto,
-  ): Promise<DaftarKelasEntity> {
-    return this.daftarKelasService.create(sekolah_id, createDaftarKelasDto);
+  ): Promise<{ data: DaftarKelasEntity }> {
+    const result = await this.daftarKelasService.create(
+      sekolah_id,
+      createDaftarKelasDto,
+    );
+    return { data: result };
   }
 
   @Put(':id')
   async update(
     @Param('id', FindDaftarKelasPipe) item: DaftarKelasEntity,
     @Body() updateDaftarKelasDto: UpdateDaftarKelasDto,
-  ): Promise<DaftarKelasEntity> {
-    return this.daftarKelasService.update(item, updateDaftarKelasDto);
+  ): Promise<{ data: DaftarKelasEntity }> {
+    const result = await this.daftarKelasService.update(
+      item,
+      updateDaftarKelasDto,
+    );
+    return { data: result };
   }
 
   @Delete(':id')

@@ -53,11 +53,11 @@ describe('HariLiburController', () => {
         holiday: '2024-01-01',
         desc: 'Test Libur',
       };
-      const expectedResult = { id: 1, ...dto };
-      service.create.mockResolvedValue(expectedResult);
+      const mockResult = { id: 1, ...dto };
+      service.create.mockResolvedValue(mockResult);
 
       const result = await controller.create(1, dto);
-      expect(result).toEqual(expectedResult);
+      expect(result).toEqual({ data: mockResult });
       expect(service.create).toHaveBeenCalledWith(1, dto);
     });
   });

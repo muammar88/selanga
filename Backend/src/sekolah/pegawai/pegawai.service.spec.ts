@@ -37,8 +37,8 @@ describe('PegawaiService', () => {
       ],
     }).compile();
 
-    service = module.get<PegawaiService>(PegawaiService);
-    prisma = module.get<PrismaService>(PrismaService);
+    service = await module.resolve<PegawaiService>(PegawaiService);
+    prisma = await module.resolve<PrismaService>(PrismaService);
   });
 
   afterEach(() => {
@@ -74,17 +74,17 @@ describe('PegawaiService', () => {
   describe('findOne', () => {
     it('should return a pegawai if found', async () => {
       const mockPegawai = { id: 1, name: 'John Doe' };
-      mockPrismaService.pegawai.findUnique.mockResolvedValue(mockPegawai);
+      mockPrismaService.pegawai.findFirst.mockResolvedValue(mockPegawai);
 
       const result = await service.findOne(1);
       expect(result.name).toEqual('John Doe');
-      expect(prisma.pegawai.findUnique).toHaveBeenCalledWith({
+      expect(prisma.pegawai.findFirst).toHaveBeenCalledWith({
         where: { id: 1 },
       });
     });
 
     it('should throw NotFoundException if pegawai not found', async () => {
-      mockPrismaService.pegawai.findUnique.mockResolvedValue(null);
+      mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
 
       await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
     });

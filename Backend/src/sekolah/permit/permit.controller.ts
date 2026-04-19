@@ -51,8 +51,9 @@ export class PermitController {
   async create(
     @CurrentSekolah('id') sekolah_id: number,
     @Body() createPermitDto: CreatePermitDto,
-  ): Promise<any> {
-    return this.permitService.create(sekolah_id, createPermitDto);
+  ): Promise<{ data: any }> {
+    const result = await this.permitService.create(sekolah_id, createPermitDto);
+    return { data: result };
   }
 
   @Delete(':id')

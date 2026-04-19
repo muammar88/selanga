@@ -29,8 +29,8 @@ describe('PegawaiController', () => {
       ],
     }).compile();
 
-    controller = module.get<PegawaiController>(PegawaiController);
-    service = module.get<PegawaiService>(PegawaiService);
+    controller = await module.resolve<PegawaiController>(PegawaiController);
+    service = await module.resolve<PegawaiService>(PegawaiService);
   });
 
   afterEach(() => {
@@ -80,7 +80,7 @@ describe('PegawaiController', () => {
 
       const result = await controller.create(1, createDto);
 
-      expect(result).toBe(newPegawai);
+      expect(result).toEqual({ data: newPegawai });
       expect(service.create).toHaveBeenCalledWith(1, createDto);
     });
   });
@@ -95,7 +95,7 @@ describe('PegawaiController', () => {
 
       const result = await controller.update(pegawai, updateDto);
 
-      expect(result).toBe(updatedPegawai);
+      expect(result).toEqual({ data: updatedPegawai });
       expect(service.update).toHaveBeenCalledWith(pegawai, updateDto);
     });
   });

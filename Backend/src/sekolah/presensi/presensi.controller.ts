@@ -52,8 +52,12 @@ export class PresensiController {
   async create(
     @CurrentSekolah('id') sekolah_id: number,
     @Body() createPresensiDto: CreatePresensiDto,
-  ): Promise<any> {
-    return this.presensiService.create(Number(sekolah_id), createPresensiDto);
+  ): Promise<{ data: any }> {
+    const result = await this.presensiService.create(
+      Number(sekolah_id),
+      createPresensiDto,
+    );
+    return { data: result };
   }
 
   @Delete(':id')

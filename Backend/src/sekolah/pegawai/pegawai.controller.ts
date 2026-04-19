@@ -53,16 +53,21 @@ export class PegawaiController {
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createPegawaiDto: CreatePegawaiDto,
-  ): Promise<PegawaiEntity> {
-    return this.pegawaiService.create(sekolah_id, createPegawaiDto);
+  ): Promise<{ data: PegawaiEntity }> {
+    const result = await this.pegawaiService.create(
+      sekolah_id,
+      createPegawaiDto,
+    );
+    return { data: result };
   }
 
   @Put(':id')
   async update(
     @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
     @Body() updatePegawaiDto: UpdatePegawaiDto,
-  ): Promise<PegawaiEntity> {
-    return this.pegawaiService.update(pegawai, updatePegawaiDto);
+  ): Promise<{ data: PegawaiEntity }> {
+    const result = await this.pegawaiService.update(pegawai, updatePegawaiDto);
+    return { data: result };
   }
 
   @Delete(':id')

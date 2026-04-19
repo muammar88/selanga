@@ -11,10 +11,18 @@ describe('FindWaktuKerjaPipe', () => {
     findOne: jest.fn(),
   };
 
+  const mockRequest = {
+    user: { id: 1 },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FindWaktuKerjaPipe,
+        {
+          provide: 'REQUEST',
+          useValue: mockRequest,
+        },
         {
           provide: WaktuKerjaService,
           useValue: mockWaktuKerjaService,
@@ -22,7 +30,7 @@ describe('FindWaktuKerjaPipe', () => {
       ],
     }).compile();
 
-    pipe = module.get<FindWaktuKerjaPipe>(FindWaktuKerjaPipe);
+    pipe = await module.resolve<FindWaktuKerjaPipe>(FindWaktuKerjaPipe);
     service = module.get<WaktuKerjaService>(WaktuKerjaService);
   });
 
@@ -36,7 +44,7 @@ describe('FindWaktuKerjaPipe', () => {
 
     const result = await pipe.transform('1');
     expect(result).toEqual(mockWaktuKerja);
-    expect(service.findOne).toHaveBeenCalledWith(1);
+    expect(service.findOne).toHaveBeenCalledWith(1, 1);
   });
 
   it('should throw NotFoundException if id is invalid format', async () => {
