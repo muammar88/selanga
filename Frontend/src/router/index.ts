@@ -103,9 +103,10 @@ router.beforeEach(async (to, from, next) => {
 
       if (data?.data?.type === 'sekolah' && data?.data?.uuid) {
         sekolahStore.setUuid(data.data.uuid);
-      } else {
-        throw new Error('Invalid domain response');
       }
+      // else {
+      //   throw new Error('Invalid domain response');
+      // }
     } catch (error) {
       console.error('Domain check error:', error);
 
