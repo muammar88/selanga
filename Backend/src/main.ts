@@ -92,6 +92,8 @@ async function bootstrap() {
           return callback(new Error('Not allowed by CORS'), false);
         } catch (err) {
           console.log('2');
+          console.log(err);
+          console.log('2');
           return callback(new Error('CORS error'), false);
         }
       })();
