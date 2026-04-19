@@ -1,8 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
-import siteSeed from './seeds/site.seed';
 import adminSeed from './seeds/admin.seed';
 import annualHollidaySeed from './seeds/annualHolliday.seed';
+import groupSekolahSeed from './seeds/grup.seed';
 import jabatanDefaultSeed from './seeds/jabatanDefault.seed';
 import jabatanSekolahSeed from './seeds/jabatanSekolah.seed';
 import kelasSeed from './seeds/kelasSeed';
@@ -14,7 +14,11 @@ import permitSeed from './seeds/permit.seed';
 import presensiSeed from './seeds/presensi.seed';
 import roomSeed from './seeds/roomSeed';
 import sekolahSeed from './seeds/sekolah.seed';
+import siteSeed from './seeds/site.seed';
+import sppSeed from './seeds/spp.seed';
+import sppSiswaSeed from './seeds/sppSiswa.seed';
 import streamSeed from './seeds/streamSeed';
+import subjectScheduleSeed from './seeds/subjectSchedule.seed';
 import subjectSeed from './seeds/subjectSeed';
 import subMenuSeed from './seeds/subMenu.seed';
 import subMenuAdminSeed from './seeds/subMenuAdmin.seed';
@@ -22,8 +26,6 @@ import tabSeed from './seeds/tab.seed';
 import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
 import workTimeSeed from './seeds/workTime.seed';
-import subjectScheduleSeed from './seeds/subjectSchedule.seed';
-import groupSekolahSeed from './seeds/grup.seed';
 
 const prisma = new PrismaClient();
 
@@ -99,6 +101,12 @@ async function main() {
 
   console.log('Seeding Group Sekolah...');
   await groupSekolahSeed(prisma);
+
+  console.log('Seeding SPP Fee...');
+  await sppSeed(prisma);
+
+  console.log('Seeding SPP Siswa...');
+  await sppSiswaSeed(prisma);
 }
 
 main()
