@@ -36,21 +36,16 @@ const tableColumns = [
   {
     key: 'level_info',
     label: 'Tingkat Kelas',
-    headerClass: 'text-left w-[20%] pl-4',
-    cellClass: 'text-left pl-4 font-bold text-gray-800 text-lg',
+    headerClass: 'text-center w-[30%] pl-4',
+    cellClass: 'text-center pl-4 font-bold text-gray-800 text-lg',
   },
   {
     key: 'amount_info',
     label: 'Nominal Biaya',
-    headerClass: 'text-left w-[30%]',
-    cellClass: 'text-left',
-  },
-  {
-    key: 'status',
-    label: 'Status Aktif',
-    headerClass: 'text-center w-[20%]',
+    headerClass: 'text-center w-[40%]',
     cellClass: 'text-center',
   },
+
   {
     key: 'updated_at',
     label: 'Terakhir Diperbarui',
@@ -178,42 +173,20 @@ onMounted(() => {
     >
       <!-- Kolom Level -->
       <template #cell-level_info="{ row }">
-        <div class="py-2">Tingkat {{ row.level }}</div>
+        <div class="py-2 font-medium text-sm">Tingkat {{ row.level }}</div>
       </template>
 
       <!-- Kolom Nominal -->
       <template #cell-amount_info="{ row }">
-        <div class="flex items-center gap-2 py-2">
-          <div
-            class="px-3 py-1.5 bg-indigo-50 border border-indigo-100 rounded-md text-sm font-semibold text-indigo-700 shadow-sm"
-          >
-            {{ formatRupiah(row.amount) }}
-          </div>
-        </div>
-      </template>
-
-      <!-- Kolom Status -->
-      <template #cell-status="{ row }">
-        <div class="flex justify-center items-center py-2">
-          <span
-            v-if="row.active"
-            class="px-2.5 py-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-200 rounded leading-none"
-          >
-            Aktif
-          </span>
-          <span
-            v-else
-            class="px-2.5 py-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-500 border border-gray-200 rounded leading-none"
-          >
-            Mati
-          </span>
+        <div class="flex items-center justify-center gap-2 py-2 font-medium text-sm">
+          {{ formatRupiah(row.amount) }}
         </div>
       </template>
 
       <!-- Kolom Update at -->
       <template #cell-updated_at="{ row }">
         <div class="flex flex-col text-center justify-center py-2">
-          <span class="text-xs font-semibold text-gray-600">{{ row.updated_at }}</span>
+          <span class="font-medium text-sm text-gray-600">{{ row.updated_at }}</span>
         </div>
       </template>
 
