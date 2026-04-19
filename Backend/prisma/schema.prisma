@@ -207,6 +207,7 @@ model Sekolah {
   groupSekolah    GroupSekolah[]
   userSekolah     UserSekolah[]
   subjectSchedule SubjectSchedule[]
+  tahunAjaran     TahunAjaran[]
 }
 
 model JabatanSekolah {
@@ -476,7 +477,7 @@ model Siswa {
   birth_date  DateTime?
   address     String?
   level       Int
-  tahun_masuk Int
+  tahun_ajaran_id Int
   status      StatusSiswa
   created_at  DateTime    @default(now())
   updated_at  DateTime    @default(now()) @updatedAt
@@ -485,6 +486,7 @@ model Siswa {
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
   parent  Parent  @relation(fields: [parent_id], references: [id])
   kelas   Kelas?  @relation(fields: [kelas_id], references: [id])
+  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id])
 
   // hasMany
   sppSiswa SppSiswa[]
@@ -523,4 +525,20 @@ model SppSiswa {
   // belongsTo
   siswa Siswa @relation(fields: [siswa_id], references: [id])
   spp   Spp   @relation(fields: [spp_id], references: [id])
+}
+
+model TahunAjaran {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  start_date DateTime @db.Date
+  end_date   DateTime @db.Date
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+
+  // hasMany
+  siswa Siswa[]
 }

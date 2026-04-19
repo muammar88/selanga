@@ -26,6 +26,7 @@ import tabSeed from './seeds/tab.seed';
 import tabAdminSeed from './seeds/tabAdmin.seed';
 import workDaySeed from './seeds/workDay.seed';
 import workTimeSeed from './seeds/workTime.seed';
+import tahunAjaranSeed from './seeds/tahunAjaran.seed';
 
 const prisma = new PrismaClient();
 
@@ -53,6 +54,9 @@ async function main() {
 
   console.log('Seeding Sekolah...');
   await sekolahSeed(prisma);
+
+  console.log('Seeding Tahun Ajaran...');
+  await tahunAjaranSeed(prisma);
 
   console.log('Seeding Tab');
   await tabSeed(prisma);

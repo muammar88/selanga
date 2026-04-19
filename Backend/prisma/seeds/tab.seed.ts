@@ -307,6 +307,14 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Tahun Ajaran',
+        icon: 'fa-calendar',
+        path: 'tahun_ajaran',
+        desc: 'Halaman yang menampilkan tahun ajaran.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

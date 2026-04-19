@@ -52,6 +52,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
           { id: tabs[14].id },
           { id: tabs[24].id },
           { id: tabs[35].id },
+          { id: tabs[38].id },
         ]),
         created_at: new Date(),
         updated_at: new Date(),

@@ -26,7 +26,7 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
             name: 'Siswa Kelas 10',
             gender: Gender.laki_laki,
             level: 10,
-            tahun_masuk: 2024,
+            tahun_ajaran_id: 1,
             status: StatusSiswa.aktif,
           },
           {
@@ -35,7 +35,7 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
             name: 'Siswa Kelas 11',
             gender: Gender.perempuan,
             level: 11,
-            tahun_masuk: 2023,
+            tahun_ajaran_id: 1,
             status: StatusSiswa.aktif,
           },
           {
@@ -44,7 +44,7 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
             name: 'Siswa Kelas 12',
             gender: Gender.laki_laki,
             level: 12,
-            tahun_masuk: 2022,
+            tahun_ajaran_id: 1,
             status: StatusSiswa.aktif,
           },
         ],
