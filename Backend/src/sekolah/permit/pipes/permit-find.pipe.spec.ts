@@ -1,57 +1,65 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PegawaiService } from '../pegawai.service';
-import { FindPegawaiPipe } from './pegawai-find.pipe';
+import { PermitService } from '../permit.service';
+import { FindPermitPipe } from './permit-find.pipe';
 
-describe('FindPegawaiPipe', () => {
-  let pipe: FindPegawaiPipe;
-  let service: PegawaiService;
+describe('FindPermitPipe', () => {
+  let pipe: FindPermitPipe;
+  let service: PermitService;
 
-  const mockPegawaiService = {
+  const mockPermitService = {
     findOne: jest.fn(),
+  };
+
+  const mockRequest = {
+    user: { id: 1 },
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        FindPegawaiPipe,
+        FindPermitPipe,
         {
-          provide: PegawaiService,
-          useValue: mockPegawaiService,
+          provide: 'REQUEST',
+          useValue: mockRequest,
+        },
+        {
+          provide: PermitService,
+          useValue: mockPermitService,
         },
       ],
     }).compile();
 
-    pipe = module.get<FindPegawaiPipe>(FindPegawaiPipe);
-    service = module.get<PegawaiService>(PegawaiService);
+    pipe = await module.resolve<FindPermitPipe>(FindPermitPipe);
+    service = module.get<PermitService>(PermitService);
   });
 
   it('should be defined', () => {
     expect(pipe).toBeDefined();
   });
 
-  it('should return a school if found', async () => {
-    const mockPegawai = { id: 1, name: 'SD Test' };
-    mockPegawaiService.findOne.mockResolvedValue(mockPegawai);
+  it('should return a permit if found', async () => {
+    const mockPermit = { id: 1, sekolah_id: 1, type: 'izin' };
+    mockPermitService.findOne.mockResolvedValue(mockPermit);
 
     const result = await pipe.transform('1');
-    expect(result).toEqual(mockPegawai);
-    expect(service.findOne).toHaveBeenCalledWith(1);
+    expect(result).toEqual(mockPermit);
+    expect(service.findOne).toHaveBeenCalledWith(1, 1);
   });
 
   it('should throw NotFoundException if ID is not a number', async () => {
     await expect(pipe.transform('abc')).rejects.toThrow(NotFoundException);
     await expect(pipe.transform('abc')).rejects.toThrow(
-      'Format ID Pegawai tidak valid',
+      'Format ID Permit tidak valid',
     );
   });
 
-  it('should throw NotFoundException if school is not found', async () => {
-    mockPegawaiService.findOne.mockResolvedValue(null);
+  it('should throw NotFoundException if permit is not found', async () => {
+    mockPermitService.findOne.mockResolvedValue(null);
 
     await expect(pipe.transform('99')).rejects.toThrow(NotFoundException);
     await expect(pipe.transform('99')).rejects.toThrow(
-      'Pegawai dengan ID 99 tidak ditemukan',
+      'Permit dengan ID 99 tidak ditemukan',
     );
   });
 });

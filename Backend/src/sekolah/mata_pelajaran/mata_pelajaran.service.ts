@@ -47,10 +47,7 @@ export class MataPelajaranService {
         },
       });
 
-      return {
-        message: 'Mata pelajaran berhasil ditambahkan',
-        data: subject,
-      };
+      return subject;
     } catch (error) {
       throw new InternalServerErrorException(
         'Gagal menambahkan mata pelajaran',
@@ -129,10 +126,7 @@ export class MataPelajaranService {
       );
     }
 
-    return {
-      message: 'Success',
-      data: subject,
-    };
+    return subject;
   }
 
   async update(uuid: string, id: number, dto: UpdateMataPelajaranDto) {
@@ -157,10 +151,7 @@ export class MataPelajaranService {
         },
       });
 
-      return {
-        message: 'Mata pelajaran berhasil diperbarui',
-        data: subject,
-      };
+      return subject;
     } catch (error) {
       throw new InternalServerErrorException(
         'Gagal memperbarui mata pelajaran',

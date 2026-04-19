@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CreateHariLiburDto } from './dto/create-hari-libur-tahunan.dto';
+import { UpdateHariLiburDto } from './dto/update-hari-libur-tahunan.dto';
 import { HariLiburTahunanController } from './hari-libur-tahunan.controller';
 import { HariLiburTahunanService } from './hari-libur-tahunan.service';
 
@@ -52,6 +53,14 @@ describe('HariLiburTahunanController', () => {
     });
   });
 
+  describe('findOne', () => {
+    it('should return a specific record via pipe', async () => {
+      const mockEntity = { id: 1 } as any;
+      const result = await controller.findOne(mockEntity);
+      expect(result).toEqual({ data: mockEntity });
+    });
+  });
+
   describe('create', () => {
     it('should create a record', async () => {
       const dto: CreateHariLiburDto = {
@@ -59,12 +68,25 @@ describe('HariLiburTahunanController', () => {
         month: 1,
         desc: 'Test Libur Tahunan',
       };
-      const expectedResult = { id: 1, ...dto };
-      service.create.mockResolvedValue(expectedResult);
+      const mockResult = { id: 1, ...dto };
+      service.create.mockResolvedValue(mockResult);
 
       const result = await controller.create(1, dto);
-      expect(result).toEqual(expectedResult);
+      expect(result).toEqual({ data: mockResult });
       expect(service.create).toHaveBeenCalledWith(1, dto);
+    });
+  });
+
+  describe('update', () => {
+    it('should update a record', async () => {
+      const dto: UpdateHariLiburDto = { desc: 'Updated Libur' };
+      const mockEntity = { id: 1, day: 1, month: 1, desc: 'Test' } as any;
+      const mockResult = { ...mockEntity, ...dto };
+      service.update.mockResolvedValue(mockResult);
+
+      const result = await controller.update(mockEntity, dto);
+      expect(result).toEqual({ data: mockResult });
+      expect(service.update).toHaveBeenCalledWith(mockEntity, dto);
     });
   });
 

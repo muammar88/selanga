@@ -1,21 +1,19 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
-  Req,
-  Query,
+  Get,
+  Param,
   ParseIntPipe,
+  Post,
   Put,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
-import { MataPelajaranService } from './mata_pelajaran.service';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateMataPelajaranDto } from './dto/create-mata-pelajaran.dto';
 import { UpdateMataPelajaranDto } from './dto/update-mata-pelajaran.dto';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { MataPelajaranService } from './mata_pelajaran.service';
 
 @Controller('sekolah/:uuid/mata-pelajaran')
 @UseGuards(JwtSekolahAuthGuard)
@@ -23,15 +21,16 @@ export class MataPelajaranController {
   constructor(private readonly mataPelajaranService: MataPelajaranService) {}
 
   @Post()
-  create(
+  async create(
     @Param('uuid') uuid: string,
     @Body() createDto: CreateMataPelajaranDto,
-  ) {
-    return this.mataPelajaranService.create(uuid, createDto);
+  ): Promise<{ data: any }> {
+    const result = await this.mataPelajaranService.create(uuid, createDto);
+    return { data: result };
   }
 
   @Get()
-  findAll(
+  async findAll(
     @Param('uuid') uuid: string,
     @Query('search') search?: string,
     @Query('page') page?: string,
@@ -46,21 +45,29 @@ export class MataPelajaranController {
   }
 
   @Get(':id')
-  findOne(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
-    return this.mataPelajaranService.findOne(uuid, id);
+  async findOne(
+    @Param('uuid') uuid: string,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<{ data: any }> {
+    const result = await this.mataPelajaranService.findOne(uuid, id);
+    return { data: result };
   }
 
   @Put(':id')
-  update(
+  async update(
     @Param('uuid') uuid: string,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDto: UpdateMataPelajaranDto,
-  ) {
-    return this.mataPelajaranService.update(uuid, id, updateDto);
+  ): Promise<{ data: any }> {
+    const result = await this.mataPelajaranService.update(uuid, id, updateDto);
+    return { data: result };
   }
 
   @Delete(':id')
-  remove(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
+  async remove(
+    @Param('uuid') uuid: string,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
     return this.mataPelajaranService.remove(uuid, id);
   }
 }

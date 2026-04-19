@@ -1,36 +1,32 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { $Enums } from '@prisma/client';
-import { CreatePegawaiDto } from './dto/create-pegawai.dto';
-import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
-import { PegawaiEntity } from './entities/pegawai.entity';
-import { PegawaiController } from './pegawai.controller';
-import { PegawaiService } from './pegawai.service';
+import { CreatePresensiDto } from './dto/create-presensi.dto';
+import { PresensiController } from './presensi.controller';
+import { PresensiService } from './presensi.service';
 
-describe('PegawaiController', () => {
-  let controller: PegawaiController;
-  let service: PegawaiService;
+describe('PresensiController', () => {
+  let controller: PresensiController;
+  let service: PresensiService;
 
-  const mockPegawaiService = {
+  const mockPresensiService = {
     findAll: jest.fn(),
-    findOne: jest.fn(),
+    findDataPegawai: jest.fn(),
     create: jest.fn(),
-    update: jest.fn(),
     remove: jest.fn(),
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [PegawaiController],
+      controllers: [PresensiController],
       providers: [
         {
-          provide: PegawaiService,
-          useValue: mockPegawaiService,
+          provide: PresensiService,
+          useValue: mockPresensiService,
         },
       ],
     }).compile();
 
-    controller = module.get<PegawaiController>(PegawaiController);
-    service = module.get<PegawaiService>(PegawaiService);
+    controller = await module.resolve<PresensiController>(PresensiController);
+    service = module.get<PresensiService>(PresensiService);
   });
 
   afterEach(() => {
@@ -42,61 +38,55 @@ describe('PegawaiController', () => {
   });
 
   describe('findAll', () => {
-    it('should return a list of pegawai', async () => {
-      const expectedResult = { data: { list: [], total: 0 } };
-      mockPegawaiService.findAll.mockResolvedValue(expectedResult);
+    it('should return paginated presensi data', async () => {
+      const mockResult = { data: { list: [], total: 0 } };
+      mockPresensiService.findAll.mockResolvedValue(mockResult);
 
-      const result = await controller.findAll(1, '', '1', '10');
+      const result = await controller.findAll(1, {
+        date_start: '2024-01-01',
+        date_end: '2024-01-31',
+        page: '1',
+        limit: '10',
+      });
 
-      expect(result).toBe(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(1, '', 1, 10);
-    });
-  });
-
-  describe('findOne', () => {
-    it('should return a single pegawai', () => {
-      const pegawai = { id: 1, name: 'John' } as PegawaiEntity;
-      const result = controller.findOne(pegawai);
-
-      expect(result).toEqual({ data: pegawai });
+      expect(result).toBe(mockResult);
+      expect(service.findAll).toHaveBeenCalledWith(
+        1,
+        '2024-01-01',
+        '2024-01-31',
+        1,
+        10,
+      );
     });
   });
 
   describe('create', () => {
-    it('should create and return a new pegawai', async () => {
-      const createDto: CreatePegawaiDto = {
-        name: 'Jane Doe',
-        nip: '123456789',
-        jabatan_id: 2,
-        gender: $Enums.Gender.perempuan,
-        status_pegawai: $Enums.StatusPegawai.pns,
-        status_aktif: $Enums.StatusAktif.aktif,
-        username: 'janedoe',
-        password: 'password',
+    it('should create and return success message wrapped in data', async () => {
+      const dto: CreatePresensiDto = {
+        pegawai_id: 1,
+        date_presensi: '2024-01-01',
+        check_in_time: '08:00',
+        check_out_time: '17:00',
       };
 
-      const newPegawai = { id: 1, ...createDto };
-      mockPegawaiService.create.mockResolvedValue(newPegawai);
+      const mockResponse = { error: null, message: 'Success' };
+      mockPresensiService.create.mockResolvedValue(mockResponse);
 
-      const result = await controller.create(1, createDto);
+      const result = await controller.create(1, dto);
 
-      expect(result).toBe(newPegawai);
-      expect(service.create).toHaveBeenCalledWith(1, createDto);
+      expect(result).toEqual({ data: mockResponse });
+      expect(service.create).toHaveBeenCalledWith(1, dto);
     });
   });
 
-  describe('update', () => {
-    it('should update and return the pegawai', async () => {
-      const pegawai = { id: 1, name: 'Old' } as PegawaiEntity;
-      const updateDto: UpdatePegawaiDto = { name: 'New' };
-      const updatedPegawai = { id: 1, name: 'New' } as PegawaiEntity;
+  describe('remove', () => {
+    it('should remove a presensi record', async () => {
+      const mockEntity = { id: 1 };
+      mockPresensiService.remove.mockResolvedValue(undefined);
 
-      mockPegawaiService.update.mockResolvedValue(updatedPegawai);
+      await controller.remove(mockEntity);
 
-      const result = await controller.update(pegawai, updateDto);
-
-      expect(result).toBe(updatedPegawai);
-      expect(service.update).toHaveBeenCalledWith(pegawai, updateDto);
+      expect(service.remove).toHaveBeenCalledWith(1);
     });
   });
 });

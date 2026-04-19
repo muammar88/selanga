@@ -11,10 +11,18 @@ describe('FindPegawaiPipe', () => {
     findOne: jest.fn(),
   };
 
+  const mockRequest = {
+    user: { id: 1 },
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FindPegawaiPipe,
+        {
+          provide: 'REQUEST',
+          useValue: mockRequest,
+        },
         {
           provide: PegawaiService,
           useValue: mockPegawaiService,
@@ -22,7 +30,7 @@ describe('FindPegawaiPipe', () => {
       ],
     }).compile();
 
-    pipe = module.get<FindPegawaiPipe>(FindPegawaiPipe);
+    pipe = await module.resolve<FindPegawaiPipe>(FindPegawaiPipe);
     service = module.get<PegawaiService>(PegawaiService);
   });
 
@@ -36,7 +44,7 @@ describe('FindPegawaiPipe', () => {
 
     const result = await pipe.transform('1');
     expect(result).toEqual(mockPegawai);
-    expect(service.findOne).toHaveBeenCalledWith(1);
+    expect(service.findOne).toHaveBeenCalledWith(1, 1);
   });
 
   it('should throw NotFoundException if ID is not a number', async () => {

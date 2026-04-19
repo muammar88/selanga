@@ -60,16 +60,21 @@ export class HariLiburController {
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createHariLiburDto: CreateHariLiburDto,
-  ): Promise<HariLiburEntity> {
-    return this.hariLiburService.create(sekolah_id, createHariLiburDto);
+  ): Promise<{ data: HariLiburEntity }> {
+    const result = await this.hariLiburService.create(
+      sekolah_id,
+      createHariLiburDto,
+    );
+    return { data: result };
   }
 
   @Put(':id')
   async update(
     @Param('id', FindHariLiburPipe) rec: HariLiburEntity,
     @Body() updateHariLiburDto: UpdateHariLiburDto,
-  ): Promise<HariLiburEntity> {
-    return this.hariLiburService.update(rec, updateHariLiburDto);
+  ): Promise<{ data: HariLiburEntity }> {
+    const result = await this.hariLiburService.update(rec, updateHariLiburDto);
+    return { data: result };
   }
 
   @Delete(':id')

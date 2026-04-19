@@ -1,35 +1,31 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { $Enums } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { CreatePegawaiDto } from './dto/create-pegawai.dto';
-import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
-import { PegawaiEntity } from './entities/pegawai.entity';
-import { PegawaiService } from './pegawai.service';
+import { CreatePresensiDto } from './dto/create-presensi.dto';
+import { PresensiService } from './presensi.service';
 
-jest.mock('bcrypt');
-
-describe('PegawaiService', () => {
-  let service: PegawaiService;
+describe('PresensiService', () => {
+  let service: PresensiService;
   let prisma: PrismaService;
 
   const mockPrismaService = {
-    pegawai: {
+    presensi: {
       findMany: jest.fn(),
-      findUnique: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
-      update: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
+    },
+    pegawai: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        PegawaiService,
+        PresensiService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -37,7 +33,7 @@ describe('PegawaiService', () => {
       ],
     }).compile();
 
-    service = module.get<PegawaiService>(PegawaiService);
+    service = module.get<PresensiService>(PresensiService);
     prisma = module.get<PrismaService>(PrismaService);
   });
 
@@ -50,119 +46,71 @@ describe('PegawaiService', () => {
   });
 
   describe('findAll', () => {
-    it('should return a list of pegawai and total count', async () => {
-      const mockPegawais = [
-        {
-          id: 1,
-          name: 'John Doe',
-          username: 'johndoe',
-          jabatanSekolah: { name: 'Guru' },
-        },
-      ];
-      mockPrismaService.pegawai.findMany.mockResolvedValue(mockPegawais);
-      mockPrismaService.pegawai.count.mockResolvedValue(1);
+    it('should return paginated presensi records', async () => {
+      mockPrismaService.presensi.findMany.mockResolvedValue([]);
+      mockPrismaService.presensi.count.mockResolvedValue(0);
 
-      const result = await service.findAll(1, 'John', 1, 10);
-
-      expect(result.data.list.length).toEqual(1);
-      expect(result.data.total).toEqual(1);
-      expect(prisma.pegawai.findMany).toHaveBeenCalled();
-      expect(prisma.pegawai.count).toHaveBeenCalled();
+      const result = await service.findAll(
+        1,
+        '2024-01-01',
+        '2024-01-31',
+        1,
+        10,
+      );
+      expect(result.data.list).toBeDefined();
+      expect(result.data.total).toEqual(0);
     });
   });
 
   describe('findOne', () => {
-    it('should return a pegawai if found', async () => {
-      const mockPegawai = { id: 1, name: 'John Doe' };
-      mockPrismaService.pegawai.findUnique.mockResolvedValue(mockPegawai);
+    it('should return a presensi record if found', async () => {
+      const mockRecord = { id: 1, sekolah_id: 1 };
+      mockPrismaService.presensi.findFirst.mockResolvedValue(mockRecord);
 
-      const result = await service.findOne(1);
-      expect(result.name).toEqual('John Doe');
-      expect(prisma.pegawai.findUnique).toHaveBeenCalledWith({
-        where: { id: 1 },
-      });
+      const result = await service.findOne(1, 1);
+      expect(result.id).toEqual(1);
     });
 
-    it('should throw NotFoundException if pegawai not found', async () => {
-      mockPrismaService.pegawai.findUnique.mockResolvedValue(null);
+    it('should throw NotFoundException if not found', async () => {
+      mockPrismaService.presensi.findFirst.mockResolvedValue(null);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
+    });
+  });
 
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+  describe('findDataPegawai', () => {
+    it('should return a list of pegawai formatted for dropdown', async () => {
+      const mockPegawais = [{ id: 1, name: 'John Doe', nip: '123' }];
+      mockPrismaService.pegawai.findMany.mockResolvedValue(mockPegawais);
+
+      const result = await service.findDataPegawai(1);
+      expect(result.data[0].id).toEqual(1);
+      expect(result.data[0].name).toContain('John Doe');
     });
   });
 
   describe('create', () => {
-    const createDto: CreatePegawaiDto = {
-      name: 'Jane Doe',
-      nip: '123456789',
-      jabatan_id: 2,
-      gender: $Enums.Gender.perempuan,
-      status_pegawai: $Enums.StatusPegawai.pns,
-      status_aktif: $Enums.StatusAktif.aktif,
-      username: 'janedoe',
-      password: 'password',
-    };
+    it('should create a presensi record successfully', async () => {
+      const dto: CreatePresensiDto = {
+        pegawai_id: 1,
+        date_presensi: '2024-01-01',
+        check_in_time: '08:00',
+        check_out_time: '17:00',
+      };
+      mockPrismaService.presensi.create.mockResolvedValue({ id: 1 });
 
-    it('should create a new pegawai if username is unique', async () => {
-      mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
-      (bcrypt.genSalt as jest.Mock).mockResolvedValue('salt');
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
-      mockPrismaService.pegawai.create.mockResolvedValue({
-        id: 2,
-        ...createDto,
-        password: 'hashed_password',
-      });
-
-      const result = await service.create(1, createDto);
-
-      expect(result).toBeDefined();
-      expect(prisma.pegawai.create).toHaveBeenCalled();
-    });
-
-    it('should throw ConflictException if username is duplicated', async () => {
-      mockPrismaService.pegawai.findFirst.mockResolvedValue({ id: 3 });
-
-      await expect(service.create(1, createDto)).rejects.toThrow(
-        ConflictException,
-      );
-    });
-  });
-
-  describe('update', () => {
-    const mockPegawai = {
-      id: 1,
-      username: 'old_uname',
-      name: 'Old Name',
-    } as PegawaiEntity;
-    const updateDto: UpdatePegawaiDto = { name: 'New Name' };
-
-    it('should update pegawai successfully', async () => {
-      mockPrismaService.pegawai.update.mockResolvedValue({
-        ...mockPegawai,
-        name: 'New Name',
-      });
-
-      const result = await service.update(mockPegawai, updateDto);
-
-      expect(result.name).toEqual('New Name');
-      expect(prisma.pegawai.update).toHaveBeenCalled();
-    });
-
-    it('should throw ConflictException if updating to an existing username', async () => {
-      mockPrismaService.pegawai.findFirst.mockResolvedValue({ id: 2 });
-
-      await expect(
-        service.update(mockPegawai, { username: 'taken_uname' }),
-      ).rejects.toThrow(ConflictException);
+      const result = await service.create(1, dto);
+      expect(result).toEqual({ error: null, message: 'Success' });
+      expect(mockPrismaService.presensi.create).toHaveBeenCalled();
     });
   });
 
   describe('remove', () => {
-    it('should remove a pegawai', async () => {
-      const mockPegawai = { id: 1 } as PegawaiEntity;
-      mockPrismaService.pegawai.delete.mockResolvedValue(mockPegawai);
-
-      await service.remove(mockPegawai);
-      expect(prisma.pegawai.delete).toHaveBeenCalledWith({ where: { id: 1 } });
+    it('should remove a presensi record', async () => {
+      mockPrismaService.presensi.delete.mockResolvedValue({ id: 1 });
+      await service.remove(1);
+      expect(mockPrismaService.presensi.delete).toHaveBeenCalledWith({
+        where: { id: 1 },
+      });
     });
   });
 });
