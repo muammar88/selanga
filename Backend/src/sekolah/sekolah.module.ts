@@ -18,6 +18,10 @@ import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
 import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
+import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
+import { RingkasanModule } from './ringkasan/ringkasan.module';
+import { GrupModule } from './grup/grup.module';
+import { PenggunaModule } from './pengguna/pengguna.module';
 
 @Module({
   imports: [
@@ -38,6 +42,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
     RingkasanModule,
     GrupModule,
     SppFeeModule,
+    PenggunaModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

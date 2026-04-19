@@ -271,8 +271,8 @@ model UserSekolah {
   id         Int @id @default(autoincrement())
   sekolah_id Int
   pegawai_id Int
-  group_id   Int
-
+  group_id Int
+  access Json? @db.JsonB
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
