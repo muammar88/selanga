@@ -35,5 +35,8 @@ export const tabComponents: Record<string, any> = {
   daftar_grup: defineAsyncComponent(
     () => import('@modules/Sekolah/Grup/Grup.vue'),
   ),
+  daftar_pengguna: defineAsyncComponent(
+    () => import('@modules/Sekolah/Pengguna/Pengguna.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
