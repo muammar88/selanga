@@ -37,6 +37,7 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin, callback) => {
+      console.log('ORIGIN------111111111:', origin);
       void (async () => {
         console.log('ORIGIN------:', origin);
         try {
