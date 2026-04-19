@@ -242,12 +242,12 @@ onMounted(() => {
     <OrangTuaWaliFormModal
       :show="showFormModal"
       :mode="formMode"
-      :initial-data="selectedMataPelajaran"
+      :initial-data="selectedOrangTua"
       :loading="isSubmitting"
       @close="
         showFormModal = false;
         fetchData();
-        selectedMataPelajaran = null;
+        selectedOrangTua = null;
       "
     />
     <!-- <MataPelajaranFormModal
