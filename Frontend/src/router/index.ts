@@ -69,7 +69,7 @@ const router = createRouter({
       name: 'not-found',
       component: () => import('@/views/errors/NotFoundView.vue'),
       meta: {
-        skipDomainCheck: true, // 🔥 penting
+        skipDomainCheck: true,
       },
     },
   ],
@@ -78,12 +78,10 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const sekolahStore = useSekolahStore();
 
-  // 🔥 1. Skip untuk route tertentu (hindari loop)
   if (to.meta.skipDomainCheck) {
     return next();
   }
 
-  // 🔥 2. Cek domain hanya sekali (cache di store)
   if (!sekolahStore.uuid) {
     const host = window.location.host;
 
@@ -104,13 +102,9 @@ router.beforeEach(async (to, from, next) => {
       if (data?.data?.type === 'sekolah' && data?.data?.uuid) {
         sekolahStore.setUuid(data.data.uuid);
       }
-      // else {
-      //   throw new Error('Invalid domain response');
-      // }
     } catch (error) {
       console.error('Domain check error:', error);
 
-      // 🔥 Hindari redirect loop
       if (to.name !== 'not-found') {
         return next({ name: 'not-found' });
       }
@@ -119,7 +113,6 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  // 🔥 3. Handle auth
   if (!to.meta.requiresAuth) {
     return next();
   }
@@ -155,68 +148,6 @@ router.beforeEach(async (to, from, next) => {
 
   next();
 });
-// router.beforeEach(async (to, from, next) => {
-//   const host = window.location.host;
-
-//   try {
-//     // 🔥 cek ke backend
-//     const res = await fetch(`${API_BASE_URL}/site/check-domain?domain=${host}`, {
-//       method: 'GET',
-//       headers: {
-//         'Content-Type': 'application/json',
-//       },
-//     });
-
-//     if (!res.ok) {
-//       throw new Error('Domain tidak ditemukan');
-//     }
-
-//     const data = await res.json();
-
-//     console.log('Response dari backend:', data.data.uuid);
-//     if (data.data.type === 'sekolah' && data.data.uuid) {
-//       const sekolahStore = useSekolahStore();
-//       sekolahStore.setUuid(data.data.uuid as string);
-//     }
-//   } catch (error) {
-//     return next({ name: 'not-found' });
-//   }
-
-//   if (!to.meta.requiresAuth) {
-//     return next();
-//   }
-
-//   let tokenKey = '';
-//   let redirectPath = '/';
-
-//   switch (to.meta.authType) {
-//     case 'administrator':
-//       tokenKey = 'token-administrator';
-//       redirectPath = '/';
-//       break;
-
-//     case 'dashboard':
-//       tokenKey = 'token-sekolah';
-//       redirectPath = `/dashboard`;
-//       break;
-
-//     case 'absensi':
-//       tokenKey = 'token-absensi';
-//       redirectPath = `/absensi`;
-//       break;
-
-//     default:
-//       return next('/');
-//   }
-
-//   const token = localStorage.getItem(tokenKey);
-
-//   if (!token) {
-//     return next(redirectPath);
-//   }
-
-//   next();
-// });
 
 router.afterEach((to) => {
   if (to.meta.title) {

@@ -17,7 +17,6 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
         },
       });
 
-      // Bikin 3 siswa untuk level 10, 11, 12
       await prisma.siswa.createMany({
         data: [
           {
@@ -64,7 +63,6 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
     for (const siswa of siswaList) {
       const spp = actvSpps.find((s) => s.level === siswa.level);
       if (spp) {
-        // Tagihan ke-1 (Belum dibayar, amount_paid = 0)
         sppSiswaData.push({
           siswa_id: siswa.id,
           spp_id: spp.id,
@@ -75,7 +73,6 @@ export default async function sppSiswaSeed(prisma: PrismaClient) {
           installment_number: 'Bulan 1',
         });
 
-        // Tagihan ke-2 (Sudah dibayar / Lunas)
         sppSiswaData.push({
           siswa_id: siswa.id,
           spp_id: spp.id,
