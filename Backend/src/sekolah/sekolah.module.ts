@@ -20,6 +20,7 @@ import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_p
 import { RingkasanModule } from './ringkasan/ringkasan.module';
 import { PenggunaModule } from './pengguna/pengguna.module';
 import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
+import { PpdbModule } from './ppdb/ppdb.module';
 
 @Module({
   imports: [
@@ -41,7 +42,8 @@ import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
     GrupModule,
     SppFeeModule,
     PenggunaModule,
-    forwardRef(() => OrangTuaWaliModule), // 🔥 pakai ini
+    forwardRef(() => OrangTuaWaliModule),
+    forwardRef(() => PpdbModule),
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

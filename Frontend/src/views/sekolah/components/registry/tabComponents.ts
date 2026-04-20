@@ -38,5 +38,6 @@ export const tabComponents: Record<string, any> = {
   orang_tua_wali: defineAsyncComponent(
     () => import('@modules/Sekolah/OrangTuaWali/OrangTuaWali.vue'),
   ),
+  ppdb: defineAsyncComponent(() => import('@modules/Sekolah/DaftarPpdb/DaftarPpdb.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

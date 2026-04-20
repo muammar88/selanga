@@ -30,7 +30,7 @@ export class OrangTuaWaliService {
     search?: string,
     page: number = 1,
     limit: number = 10,
-  ) {
+  ): Promise<{ data: { list: any[]; total: number } }> {
     try {
       const skip = (page - 1) * limit;
 
@@ -65,7 +65,6 @@ export class OrangTuaWaliService {
       ]);
 
       return {
-        message: 'Success',
         data: {
           list: plainToInstance(
             FindAllOrangTuaWali,

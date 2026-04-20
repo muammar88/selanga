@@ -8,12 +8,13 @@ import {
   Delete,
   Query,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
 import { OrangTuaWaliService } from './orang_tua_wali.service';
-// import { CreateOrangTuaDto } from './dto/create-orang_tua.dto';
-// import { UpdateOrangTuaDto } from './dto/update-orang_tua.dto';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @Controller('sekolah/:uuid/orang-tua-wali')
+@UseGuards(JwtSekolahAuthGuard)
 export class OrangTuaWaliController {
   constructor(private readonly orangTuaWaliService: OrangTuaWaliService) {}
 
@@ -31,24 +32,6 @@ export class OrangTuaWaliController {
       limit ? parseInt(limit, 10) : 10,
     );
   }
-
-  // @Post()
-  // create(@Body() createOrangTuaDto: CreateOrangTuaDto) {
-  //   return this.orangTuaService.create(createOrangTuaDto);
-  // }
-
-  // @Get(':id')
-  // findOne(@Param('id') id: string) {
-  //   return this.orangTuaService.findOne(+id);
-  // }
-
-  // @Patch(':id')
-  // update(
-  //   @Param('id') id: string,
-  //   @Body() updateOrangTuaDto: UpdateOrangTuaDto,
-  // ) {
-  //   return this.orangTuaService.update(+id, updateOrangTuaDto);
-  // }
 
   @Delete(':id')
   async remove(

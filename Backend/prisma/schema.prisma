@@ -215,6 +215,7 @@ model Sekolah {
   subjectSchedule SubjectSchedule[]
   tahunAjaran     TahunAjaran[]
   ppdb            Ppdb[]
+  pendaftarPpdb   PendaftarPpdb[]
 }
 
 model JabatanSekolah {
@@ -573,6 +574,7 @@ model Ppdb {
 
 model PendaftarPpdb {
   id         Int      @id @default(autoincrement())
+  sekolah_id Int
   ppdb_id    Int
   name       String?
   nisn       String
@@ -581,5 +583,6 @@ model PendaftarPpdb {
   updated_at DateTime @default(now()) @updatedAt
 
   // belongsTo
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
   ppdb Ppdb @relation(fields: [ppdb_id], references: [id])
 }
