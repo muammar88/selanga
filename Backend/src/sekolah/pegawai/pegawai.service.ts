@@ -192,4 +192,16 @@ export class PegawaiService {
       throw new InternalServerErrorException('Gagal menghapus data pegawai');
     }
   }
+
+  async getOptions(sekolah_id: number) {
+    try {
+      return this.prisma.pegawai.findMany({
+        where: { sekolah_id, status_aktif: 'aktif' },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil opsi pegawai');
+    }
+  }
 }

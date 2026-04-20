@@ -2,17 +2,15 @@ import api from '@/service/api_sekolah';
 
 export const mataPelajaranService = {
   // GET ALL
-  getAll: async ( searchQuery?: string, limit?: number, page?: number) => {
+  getAll: async (searchQuery?: string, limit?: number, page?: number) => {
     try {
-      const response = await api.get(`/mata-pelajaran`, 
-        {
-          params: {
-            search: searchQuery,
-            limit,
-            page,
-          },
-        }
-      );
+      const response = await api.get(`/mata-pelajaran`, {
+        params: {
+          search: searchQuery,
+          limit,
+          page,
+        },
+      });
       return response.data;
     } catch (error) {
       console.error(error);
@@ -21,7 +19,7 @@ export const mataPelajaranService = {
   },
 
   // GET BY ID
-  getById: async ( id: string) => {
+  getById: async (id: string) => {
     try {
       const response = await api.get(`/mata-pelajaran/${id}`);
       return response.data;
@@ -32,12 +30,9 @@ export const mataPelajaranService = {
   },
 
   // CREATE
-  create: async ( data: any) => {
+  create: async (data: any) => {
     try {
-      const response = await api.post(
-        `/mata-pelajaran`,
-        data
-      );
+      const response = await api.post(`/mata-pelajaran`, data);
       return response.data;
     } catch (error) {
       console.error(error);
@@ -46,12 +41,19 @@ export const mataPelajaranService = {
   },
 
   // UPDATE
-  update: async ( id: string, data: any) => {
+  update: async (id: string, data: any) => {
     try {
-      const response = await api.put(
-        `/mata-pelajaran/${id}`,
-        data
-      );
+      const response = await api.put(`/mata-pelajaran/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+
+  getOptions: async () => {
+    try {
+      const response = await api.get('/mata-pelajaran/options');
       return response.data;
     } catch (error) {
       console.error(error);
@@ -60,11 +62,9 @@ export const mataPelajaranService = {
   },
 
   // DELETE
-  delete: async ( id: string) => {
+  delete: async (id: string) => {
     try {
-      const response = await api.delete(
-        `/mata-pelajaran/${id}`
-      );
+      const response = await api.delete(`/mata-pelajaran/${id}`);
       return response.data;
     } catch (error) {
       console.error(error);

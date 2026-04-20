@@ -128,4 +128,16 @@ export class DaftarRuanganService {
       throw new InternalServerErrorException('Gagal menghapus data ruangan');
     }
   }
+
+  async getOptions(sekolah_id: number) {
+    try {
+      return this.prisma.room.findMany({
+        where: { sekolah_id },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil opsi ruangan');
+    }
+  }
 }

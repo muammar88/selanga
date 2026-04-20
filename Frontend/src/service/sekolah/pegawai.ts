@@ -52,6 +52,15 @@ export const pegawaiService = {
       throw error;
     }
   },
+  getOptions: async () => {
+    try {
+      const response = await api.get('/pegawai/options');
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
   delete: async (id: string) => {
     try {
       const response = await api.delete(`/pegawai/${id}`);

@@ -66,6 +66,12 @@ const tableColumns = [
     cellClass: 'text-center',
   },
   {
+    key: 'ruangan',
+    label: 'Ruangan',
+    headerClass: 'text-center w-[10%] pl-4',
+    cellClass: 'text-center',
+  },
+  {
     key: 'waktu',
     label: 'Waktu',
     headerClass: 'text-center w-[15%] pl-4',
@@ -79,19 +85,29 @@ const tableColumns = [
   },
 ];
 
-interface MataPelajaran {
+interface JadwalMataPelajaran {
   id: number;
-  name: string;
+  subject_id: number;
+  pegawai_id: number;
+  kelas_id: number;
+  room_id: number;
+  day: string;
+  start_time: string;
+  end_time: string;
+  subject?: { name: string };
+  pegawai?: { name: string };
+  kelas?: { name: string };
+  room?: { name: string };
 }
 
-const dataMataPelajaran = ref<MataPelajaran[]>([]);
+const dataJadwal = ref<JadwalMataPelajaran[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
 
 // Form State
 const showFormModal = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
-const selectedMataPelajaran = ref<MataPelajaran | null>(null);
+const selectedJadwal = ref<JadwalMataPelajaran | null>(null);
 const isSubmitting = ref(false);
 
 // Inisialisasi Composable Pagination
@@ -114,7 +130,7 @@ const fetchData = async (keyword?: string | Event) => {
       currentPage.value,
     );
 
-    dataMataPelajaran.value = response.data.list;
+    dataJadwal.value = response.data.list;
     totalRow.value = response.data.total;
   } catch (error) {
     console.error('Gagal mengambil data:', error);
@@ -134,28 +150,28 @@ const paginationProps = ref({
 // Aksi tabel
 const handleAdd = () => {
   formMode.value = 'add';
-  selectedMataPelajaran.value = null;
+  selectedJadwal.value = null;
   showFormModal.value = true;
 };
 
-const handleEdit = (row: any) => {
+const handleEdit = (row: JadwalMataPelajaran) => {
   formMode.value = 'edit';
-  selectedMataPelajaran.value = { ...row };
+  selectedJadwal.value = { ...row };
   showFormModal.value = true;
 };
 
-const handleDelete = (row: any) => {
+const handleDelete = (row: JadwalMataPelajaran) => {
   displayConfirmation(
     'Konfirmasi Hapus',
-    `Apakah Anda yakin ingin menghapus mata pelajaran <strong>${row.name}</strong>?`,
+    `Apakah Anda yakin ingin menghapus jadwal mata pelajaran <strong>${row.subject?.name || ''}</strong>?`,
     async () => {
       try {
         await jadwalMataPelajaranService.delete(row.id.toString());
-        displayNotification('Mata pelajaran berhasil dihapus', 'success');
+        displayNotification('Jadwal mata pelajaran berhasil dihapus', 'success');
         fetchData();
       } catch (error) {
-        displayNotification('Gagal menghapus mata pelajaran', 'error');
-        console.error('Error saat menghapus mata pelajaran:', error);
+        displayNotification('Gagal menghapus jadwal mata pelajaran', 'error');
+        console.error('Error saat menghapus jadwal mata pelajaran:', error);
       }
     },
   );
@@ -185,7 +201,7 @@ onMounted(() => {
     </div>
     <BaseTable
       :columns="tableColumns"
-      :data="dataMataPelajaran"
+      :data="dataJadwal"
       :loading="isLoading"
       :pagination="paginationProps"
       search-placeholder="Cari jadwal mata pelajaran..."
@@ -237,6 +253,15 @@ onMounted(() => {
         <div class="flex justify-center">
           <span class="font-mono text-xs capitalize">
             {{ row.day ?? '-' }}
+          </span>
+        </div>
+      </template>
+
+      <!-- Ruangan -->
+      <template #cell-ruangan="{ row }">
+        <div class="flex justify-center">
+          <span class="font-mono text-xs">
+            {{ row.room?.name ?? '-' }}
           </span>
         </div>
       </template>
@@ -297,12 +322,12 @@ onMounted(() => {
     <JadwalMataPelajaranFormModal
       :show="showFormModal"
       :mode="formMode"
-      :initial-data="selectedMataPelajaran"
+      :initial-data="selectedJadwal"
       :loading="isSubmitting"
       @close="
         showFormModal = false;
         fetchData();
-        selectedMataPelajaran = null;
+        selectedJadwal = null;
       "
     />
   </div>

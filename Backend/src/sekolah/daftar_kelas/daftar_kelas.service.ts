@@ -142,4 +142,16 @@ export class DaftarKelasService {
       throw new InternalServerErrorException('Gagal menghapus data kelas');
     }
   }
+
+  async getOptions(uuid: string) {
+    try {
+      return this.prisma.kelas.findMany({
+        where: { sekolah: { uuid } },
+        select: { id: true, name: true },
+        orderBy: [{ name: 'asc' }],
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil opsi kelas');
+    }
+  }
 }

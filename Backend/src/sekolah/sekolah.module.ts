@@ -16,7 +16,7 @@ import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
 import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
-import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal_mata_pelajaran.module';
+import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal-mata-pelajaran.module';
 import { RingkasanModule } from './ringkasan/ringkasan.module';
 import { PenggunaModule } from './pengguna/pengguna.module';
 import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';

@@ -44,6 +44,12 @@ export class MataPelajaranController {
     );
   }
 
+  @Get('options')
+  async getOptions(@Param('uuid') uuid: string): Promise<{ data: any }> {
+    const result = await this.mataPelajaranService.getOptions(uuid);
+    return { data: result };
+  }
+
   @Get(':id')
   async findOne(
     @Param('uuid') uuid: string,

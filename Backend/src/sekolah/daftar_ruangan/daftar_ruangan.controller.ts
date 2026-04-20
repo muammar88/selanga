@@ -44,6 +44,14 @@ export class DaftarRuanganController {
     return feed;
   }
 
+  @Get('options')
+  async getOptions(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+  ): Promise<{ data: any }> {
+    const result = await this.daftarRuanganService.getOptions(sekolah_id);
+    return { data: result };
+  }
+
   @Get(':id')
   async findOne(@Param('id', FindDaftarRuanganPipe) room: DaftarRuanganEntity) {
     return { data: room };

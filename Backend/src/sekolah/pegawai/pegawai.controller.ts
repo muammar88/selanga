@@ -44,6 +44,14 @@ export class PegawaiController {
     return feed;
   }
 
+  @Get('options')
+  async getOptions(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+  ): Promise<{ data: any }> {
+    const result = await this.pegawaiService.getOptions(sekolah_id);
+    return { data: result };
+  }
+
   @Get(':id')
   findOne(@Param('id', FindPegawaiPipe) pegawai: PegawaiEntity) {
     return { data: pegawai };
