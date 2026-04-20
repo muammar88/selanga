@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CetakIcon from '@/components/Icons/CetakIcon.vue';
 import BaseTable from '@/components/Table/BaseTable.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { ringkasanService } from '@/service/sekolah/ringkasan';
@@ -442,8 +441,11 @@ onMounted(() => {
           >
             <span class="font-black text-sm uppercase tracking-wider">Rekap Absensi</span>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold opacity-50 uppercase">CETAK PDF</span>
-              <CetakIcon class="w-5 h-5 group-hover:animate-bounce" />
+              <span class="text-[12px] font-bold opacity-50 uppercase">CETAK PDF</span>
+              <font-awesome-icon
+                icon="fa-solid fa-print"
+                class="w-4 h-4 text-white group-hover:animate-bounce"
+              />
             </div>
           </button>
 
@@ -452,8 +454,11 @@ onMounted(() => {
           >
             <span class="font-black text-sm uppercase tracking-wider">Riwayat Absensi</span>
             <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold opacity-50 uppercase">CETAK PDF</span>
-              <CetakIcon class="w-5 h-5 group-hover:animate-bounce" />
+              <span class="text-[12px] font-bold opacity-50 uppercase">CETAK PDF</span>
+              <font-awesome-icon
+                icon="fa-solid fa-print"
+                class="w-4 h-4 text-white group-hover:animate-bounce"
+              />
             </div>
           </button>
         </div>

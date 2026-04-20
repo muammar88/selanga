@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum StatusLulus {
+  lulus
+  tidak_lulus
+  pending
+}
+
 enum Gender {
   laki_laki
   perempuan
@@ -208,6 +214,7 @@ model Sekolah {
   userSekolah     UserSekolah[]
   subjectSchedule SubjectSchedule[]
   tahunAjaran     TahunAjaran[]
+  ppdb            Ppdb[]
 }
 
 model JabatanSekolah {
@@ -541,4 +548,38 @@ model TahunAjaran {
 
   // hasMany
   siswa Siswa[]
+  ppdb Ppdb[]
+}
+
+model Ppdb {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  tahun_ajaran_id Int
+  name       String?
+  active     Boolean  @default(false)
+  description String?  @db.Text
+  start_date DateTime @db.Date
+  end_date   DateTime @db.Date
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id])
+
+  // hasMany
+  pendaftarPpdb PendaftarPpdb[]
+}
+
+model PendaftarPpdb {
+  id         Int      @id @default(autoincrement())
+  ppdb_id    Int
+  name       String?
+  nisn       String
+  status_lulus StatusLulus
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  // belongsTo
+  ppdb Ppdb @relation(fields: [ppdb_id], references: [id])
 }
