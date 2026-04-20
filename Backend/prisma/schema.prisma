@@ -577,7 +577,7 @@ model PendaftarPpdb {
   sekolah_id Int
   ppdb_id    Int
   name       String?
-  nisn       String
+  nem        String?
   status_lulus StatusLulus
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt

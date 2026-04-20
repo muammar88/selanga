@@ -39,5 +39,8 @@ export const tabComponents: Record<string, any> = {
     () => import('@modules/Sekolah/OrangTuaWali/OrangTuaWali.vue'),
   ),
   ppdb: defineAsyncComponent(() => import('@modules/Sekolah/DaftarPpdb/DaftarPpdb.vue')),
+  pendaftar_ppdb: defineAsyncComponent(
+    () => import('@modules/Sekolah/PendaftarPpdb/PendaftarPpdb.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

@@ -9,7 +9,7 @@ import { SekolahService } from './../sekolah.service';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
-import { FindAllPPDB } from './entities/find_all_ppdb';
+import { FindAllPPDB } from './entities/find_all_ppdb.entity';
 
 import moment from 'moment';
 import 'moment/locale/id';

@@ -28,6 +28,7 @@ import workDaySeed from './seeds/workDay.seed';
 import workTimeSeed from './seeds/workTime.seed';
 import tahunAjaranSeed from './seeds/tahunAjaran.seed';
 import ppdbSeed from './seeds/ppdb.seed';
+import pendaftarPpdbSeed from './seeds/pendaftarPpdb';
 
 const prisma = new PrismaClient();
 
@@ -115,6 +116,9 @@ async function main() {
 
   console.log('Seeding PPDB...');
   await ppdbSeed(prisma);
+
+  console.log('Seeding Pendaftar PPDB...');
+  await pendaftarPpdbSeed(prisma);
 }
 
 main()
