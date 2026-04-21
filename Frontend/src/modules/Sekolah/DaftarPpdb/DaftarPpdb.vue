@@ -6,7 +6,7 @@ import { ppdbService } from '@/service/sekolah/ppdb';
 import { onMounted, ref } from 'vue';
 
 // Modal Page
-// import MataPelajaranFormModal from './components/MataPelajaranFormModal.vue';
+import DaftarPpdbFormModal from './components/DaftarPpdbFormModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -33,11 +33,13 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 
 const getUuid = () => localStorage.getItem('uuid') || '';
 
+const confirmButtonsType = ref('delete');
+
 const tableColumns = [
   {
     key: 'name',
     label: 'Nama PPDB',
-    headerClass: 'text-center w-[20%] pl-4',
+    headerClass: 'text-center w-[17%] pl-4',
     cellClass: 'text-center',
   },
   {
@@ -49,7 +51,7 @@ const tableColumns = [
   {
     key: 'status',
     label: 'Status',
-    headerClass: 'text-center w-[5%] pl-4',
+    headerClass: 'text-center w-[8%] pl-4',
     cellClass: 'text-center',
   },
   {
@@ -158,6 +160,7 @@ const handleEdit = (row: any) => {
 };
 
 const handleDelete = (row: any) => {
+  confirmButtonsType.value = 'delete';
   displayConfirmation(
     'Konfirmasi Hapus',
     `Apakah Anda yakin ingin menghapus data ppdb <strong>${row.name}</strong>?`,
@@ -169,6 +172,24 @@ const handleDelete = (row: any) => {
       } catch (error) {
         displayNotification('Gagal menghapus data ppdb', 'error');
         console.error('Error saat menghapus data ppdb:', error);
+      }
+    },
+  );
+};
+
+const handleActivation = async (row: any) => {
+  confirmButtonsType.value = 'activate';
+  displayConfirmation(
+    'Konfirmasi Aktivasi',
+    `Apakah Anda yakin ingin mengaktifkan data ppdb <strong>${row.name}</strong> ini?`,
+    async () => {
+      try {
+        await ppdbService.activate(row.id.toString());
+        displayNotification('Data ppdb berhasil diaktifkan', 'success');
+        fetchData();
+      } catch (error) {
+        displayNotification('Gagal mengaktifkan data ppdb', 'error');
+        console.error('Error saat mengaktifkan data ppdb:', error);
       }
     },
   );
@@ -205,6 +226,9 @@ onMounted(() => {
     >
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
+          <LightButton @click="handleActivation(row)" title="Aktifkan PPDB" v-if="!row.active">
+            <font-awesome-icon icon="fa-solid fa-check-double" />
+          </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Data PPDB"
             ><EditIcon></EditIcon
           ></LightButton>
@@ -214,10 +238,12 @@ onMounted(() => {
         </div>
       </template>
 
+      <!-- Tahun Ajaran -->
       <template #cell-tahun_ajaran="{ row }">
         <span>{{ row.tahunAjaran?.name || '-' }}</span>
       </template>
 
+      <!-- Status -->
       <template #cell-status="{ row }">
         <span
           :class="[
@@ -229,6 +255,7 @@ onMounted(() => {
         </span>
       </template>
 
+      <!-- Start Date -->
       <template #cell-start_date="{ row }">
         <span>{{ row.start_date }}</span>
       </template>
@@ -256,24 +283,29 @@ onMounted(() => {
       </button>
       <button
         @click="confirm"
-        class="rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 focus:outline-none shadow-[0_0_15px_rgba(225,29,72,0.5)]"
+        :class="{
+          'bg-rose-600 hover:bg-rose-700 shadow-[0_0_15px_rgba(225,29,72,0.5)]':
+            confirmButtonsType === 'delete',
+          'bg-green-600 hover:bg-green-700': confirmButtonsType === 'activate',
+        }"
+        class="rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none"
       >
-        Hapus
+        {{ confirmButtonsType === 'delete' ? 'Hapus' : 'Aktifkan' }}
       </button>
     </Confirmation>
 
     <!-- Form Modal Add/Edit -->
-    <!-- <MataPelajaranFormModal
+    <DaftarPpdbFormModal
       :show="showFormModal"
       :mode="formMode"
-      :initial-data="selectedMataPelajaran"
+      :initial-data="selected"
       :loading="isSubmitting"
       @close="
         showFormModal = false;
         fetchData();
-        selectedMataPelajaran = null;
+        selected = null;
       "
-    /> -->
+    />
   </div>
 </template>
 

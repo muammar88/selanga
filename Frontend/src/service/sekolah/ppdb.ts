@@ -16,33 +16,42 @@ export const ppdbService = {
       throw error;
     }
   },
-  // getData: async () => {
-  //   try {
-  //     const response = await api.get(`/permit/get_data_pegawai`);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
-  // create: async (data: any) => {
-  //   try {
-  //     const response = await api.post('/permit', data);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
-  // update: async (id: string, data: any) => {
-  //   try {
-  //     const response = await api.put(`/pegawai/${id}`, data);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
+  getById: async (id: string) => {
+    try {
+      const response = await api.get(`/ppdb/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+  create: async (data: any) => {
+    try {
+      const response = await api.post('/ppdb', data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+  activate: async (id: string) => {
+    try {
+      const response = await api.patch(`/ppdb/${id}/activate`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+  update: async (id: string, data: any) => {
+    try {
+      const response = await api.put(`/ppdb/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
   delete: async (id: string) => {
     try {
       const response = await api.delete(`/ppdb/${id}`);

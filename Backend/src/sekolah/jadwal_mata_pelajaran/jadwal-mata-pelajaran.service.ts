@@ -11,7 +11,7 @@ import { UpdateJadwalMataPelajaranDto } from './dto/update-jadwal-mata-pelajaran
 import { SubjectScheduleEntity } from './entities/subject-schedule-findAll.entity';
 
 import moment from 'moment';
-import 'moment/locale/id';
+moment.locale('id');
 
 @Injectable()
 export class JadwalMataPelajaranService {
@@ -94,7 +94,7 @@ export class JadwalMataPelajaranService {
           total,
         },
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal mengambil data jadwal mata pelajaran',
       );
@@ -161,7 +161,7 @@ export class JadwalMataPelajaranService {
         message: 'Jadwal mata pelajaran berhasil ditambahkan',
         data: this.transformEntity(subjectSchedule),
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal menambahkan jadwal mata pelajaran',
       );
@@ -201,7 +201,7 @@ export class JadwalMataPelajaranService {
         message: 'Jadwal mata pelajaran berhasil diperbarui',
         data: this.transformEntity(subjectSchedule),
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal memperbarui jadwal mata pelajaran',
       );
@@ -220,7 +220,7 @@ export class JadwalMataPelajaranService {
       return {
         message: 'Jadwal mata pelajaran berhasil dihapus',
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal menghapus jadwal mata pelajaran',
       );

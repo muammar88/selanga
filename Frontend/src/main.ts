@@ -73,6 +73,7 @@ import {
   faChartLine,
   faChartPie,
   faCheck,
+  faCheckDouble,
   faChevronDown,
   faChevronUp,
   faCircleArrowRight,
@@ -423,6 +424,7 @@ library.add(
   faUserCheck,
   faMars,
   faVenus,
+  faCheckDouble,
 );
 
 // Buat App Vue
