@@ -18,38 +18,38 @@ export const orangTuaWaliService = {
     }
   },
 
-  // // GET BY ID
-  // getById: async (id: string) => {
-  //   try {
-  //     const response = await api.get(`/mata-pelajaran/${id}`);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
+  // GET BY ID
+  getById: async (id: string) => {
+    try {
+      const response = await api.get(`/orang-tua-wali/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 
-  // // CREATE
-  // create: async (data: any) => {
-  //   try {
-  //     const response = await api.post(`/mata-pelajaran`, data);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
+  // CREATE
+  create: async (data: any) => {
+    try {
+      const response = await api.post(`/orang-tua-wali`, data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 
-  // // UPDATE
-  // update: async (id: string, data: any) => {
-  //   try {
-  //     const response = await api.put(`/mata-pelajaran/${id}`, data);
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
+  // UPDATE
+  update: async (id: string, data: any) => {
+    try {
+      const response = await api.patch(`/orang-tua-wali/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 
   // DELETE
   delete: async (id: string) => {
