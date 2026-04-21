@@ -1,7 +1,7 @@
 import {
   Injectable,
-  NotFoundException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
@@ -183,6 +183,22 @@ export class MataPelajaranService {
       };
     } catch (error) {
       throw new InternalServerErrorException('Gagal menghapus mata pelajaran');
+    }
+  }
+
+  async getOptions(uuid: string) {
+    const sekolah_id = await this.getSekolahId(uuid);
+
+    try {
+      return this.prisma.subject.findMany({
+        where: { sekolah_id },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Gagal mengambil opsi mata pelajaran',
+      );
     }
   }
 }

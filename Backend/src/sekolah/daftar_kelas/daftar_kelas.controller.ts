@@ -44,6 +44,14 @@ export class DaftarKelasController {
     return feed;
   }
 
+  @Get('options')
+  async getOptions(
+    @Param('sekolah_uuid') uuid: string,
+  ): Promise<{ data: any }> {
+    const result = await this.daftarKelasService.getOptions(uuid);
+    return { data: result };
+  }
+
   @Get(':id')
   async findOne(
     @Param('id', FindDaftarKelasPipe) item: DaftarKelasEntity,

@@ -59,6 +59,16 @@ export const daftarRuanganService = {
     }
   },
 
+  getOptions: async () => {
+    try {
+      const response = await api.get('/daftar-ruangan/options');
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+
   // DELETE
   delete: async ( id: string | number) => {
     try {

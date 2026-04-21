@@ -110,10 +110,10 @@ export class SubjectScheduleEntity {
   id: number;
 
   @Exclude() sekolah_id: number;
-  @Exclude() subject_id: number;
-  @Exclude() pegawai_id: number;
-  @Exclude() kelas_id: number;
-  @Exclude() room_id: number;
+  subject_id: number;
+  pegawai_id: number;
+  kelas_id: number;
+  room_id: number;
 
   jumlah_siswa?: number;
   day: DayEnum;
