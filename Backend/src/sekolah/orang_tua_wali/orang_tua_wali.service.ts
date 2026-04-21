@@ -81,8 +81,77 @@ export class OrangTuaWaliService {
       };
     } catch (error) {
       throw new InternalServerErrorException(
-        'Gagal mengambil data mata pelajaran',
+        'Gagal mengambil data orang tua wali',
       );
+    }
+  }
+
+  async findOne(uuid: string, id: number) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const parent = await this.prisma.parent.findFirst({
+      where: { id, sekolah_id },
+      include: {
+        siswa: true,
+      },
+    });
+
+    if (!parent) {
+      throw new NotFoundException(
+        `Orang tua wali dengan ID ${id} tidak ditemukan`,
+      );
+    }
+
+    return {
+      data: parent,
+    };
+  }
+
+  async create(uuid: string, data: any) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    try {
+      const parent = await this.prisma.parent.create({
+        data: {
+          ...data,
+          sekolah_id,
+        },
+      });
+
+      return {
+        message: 'Orang tua wali berhasil ditambahkan',
+        data: parent,
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal menambahkan orang tua wali');
+    }
+  }
+
+  async update(uuid: string, id: number, data: any) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const existing = await this.prisma.parent.findFirst({
+      where: { id, sekolah_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(
+        `Orang tua wali dengan ID ${id} tidak ditemukan`,
+      );
+    }
+
+    try {
+      const parent = await this.prisma.parent.update({
+        where: { id },
+        data,
+      });
+
+      return {
+        message: 'Orang tua wali berhasil diperbarui',
+        data: parent,
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal memperbarui orang tua wali');
     }
   }
 

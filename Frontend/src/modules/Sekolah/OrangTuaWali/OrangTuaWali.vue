@@ -77,6 +77,8 @@ interface OrangTua {
   id: number;
   name: string;
   telegram: string;
+  gender: string;
+  updated_at: string;
   siswa: Siswa[];
 }
 
@@ -250,17 +252,6 @@ onMounted(() => {
         selectedOrangTua = null;
       "
     />
-    <!-- <MataPelajaranFormModal
-      :show="showFormModal"
-      :mode="formMode"
-      :initial-data="selectedMataPelajaran"
-      :loading="isSubmitting"
-      @close="
-        showFormModal = false;
-        fetchData();
-        selectedMataPelajaran = null;
-      "
-    /> -->
   </div>
 </template>
 
