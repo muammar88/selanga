@@ -18,6 +18,9 @@ class PpdbEntity {
   end_date!: Date;
 
   @Expose()
+  active!: boolean;
+
+  @Expose()
   @Type(() => TahunAjaranEntity)
   tahunAjaran?: TahunAjaranEntity;
 }

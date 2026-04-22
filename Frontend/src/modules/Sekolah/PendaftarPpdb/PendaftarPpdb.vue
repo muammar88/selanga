@@ -217,9 +217,17 @@ onMounted(() => {
           <div class="font-semibold">
             {{ row.ppdb.name }}
           </div>
-          <div class="text-xs text-gray-500">
+          <div class="text-xs text-gray-500 mb-2">
             {{ row.ppdb.start_date }} - {{ row.ppdb.end_date }}
           </div>
+          <span
+            :class="[
+              'px-2 py-1 rounded-full text-xs font-medium',
+              row.ppdb.active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800',
+            ]"
+          >
+            {{ row.ppdb.active ? 'Aktif' : 'Tidak Aktif' }}
+          </span>
         </div>
         <span v-else>-</span>
       </template>
