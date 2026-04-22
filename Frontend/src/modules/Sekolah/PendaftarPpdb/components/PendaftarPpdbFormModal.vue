@@ -31,6 +31,7 @@ const errors = ref<Record<string, string>>({});
 
 const defaultForm = () => ({
   name: '',
+  nem: '',
 });
 
 const form = ref(defaultForm());
@@ -54,11 +55,13 @@ watch(
 
           form.value = {
             name: data.name ?? '',
+            nem: data.nem ?? '',
           };
         } catch (error) {
           // Fallback ke initialData
           form.value = {
             name: props.initialData.name || '',
+            nem: props.initialData.nem || '',
           };
         } finally {
           isLoadingData.value = false;
@@ -138,6 +141,13 @@ const handleSubmit = async () => {
           placeholder="Masukkan nama pendaftar ppdb"
           required
           :errorMessage="errors?.name"
+        />
+        <InputText
+          v-model="form.nem"
+          id="pendaftar-ppdb-nem"
+          label="NEM"
+          placeholder="Masukkan NEM pendaftar ppdb"
+          :errorMessage="errors?.nem"
         />
       </div>
     </div>

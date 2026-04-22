@@ -20,11 +20,6 @@ import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 export class PendaftarPpdbController {
   constructor(private readonly pendaftarPpdbService: PendaftarPpdbService) {}
 
-  // @Post()
-  // create(@Body() createPendaftarPpdbDto: CreatePendaftarPpdbDto) {
-  //   return this.pendaftarPpdbService.create(createPendaftarPpdbDto);
-  // }
-
   @Get()
   findAll(
     @Param('uuid') uuid: string,
@@ -38,6 +33,11 @@ export class PendaftarPpdbController {
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
     );
+  }
+
+  @Post()
+  create(@Body() createDto: CreateDto) {
+    return this.pendaftarPpdbService.create(createDto);
   }
 
   // @Get(':id')
