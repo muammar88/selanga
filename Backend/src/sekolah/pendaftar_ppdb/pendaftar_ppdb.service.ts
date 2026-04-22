@@ -5,8 +5,9 @@ import {
   Inject,
   forwardRef,
 } from '@nestjs/common';
-// import { CreatePendaftarPpdbDto } from './dto/create-pendaftar_ppdb.dto';
-// import { UpdatePendaftarPpdbDto } from './dto/update-pendaftar_ppdb.dto';
+import { CreateDto } from './dto/create.dto';
+import { UpdatePendaftarPpdbDto } from './dto/update.dto';
+
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
@@ -26,9 +27,28 @@ export class PendaftarPpdbService {
     private sekolahService: SekolahService,
   ) {}
 
+  async create(uuid: string, createDto: CreateDto) {
+    try {
+      const sekolah = await this.sekolahService.findOneByUUID(uuid);
+      if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+
+      return await this.prisma.pendaftarPpdb.create({
+        data: {
+          ...createDto,
+          sekolah_id: sekolah.id,
+          status_lulus: 'pending',
+        },
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
+    }
+  }
+
   async findAll(
     uuid: string,
     search?: string,
+    ppdb_id?: number,
     page: number = 1,
     limit: number = 10,
   ): Promise<{ data: { list: any[]; total: number } }> {
@@ -47,6 +67,7 @@ export class PendaftarPpdbService {
               },
             }
           : {}),
+        ...(ppdb_id ? { ppdb_id: Number(ppdb_id) } : {}),
       };
 
       const [pendaftarPpdbs, total] = await Promise.all([
@@ -105,15 +126,67 @@ export class PendaftarPpdbService {
     }
   }
 
-  // findOne(id: number) {
-  //   return `This action returns a #${id} pendaftarPpdb`;
-  // }
+  async findOne(id: number) {
+    try {
+      const data = await this.prisma.pendaftarPpdb.findUnique({
+        where: { id },
+        include: {
+          ppdb: true,
+        },
+      });
 
-  // update(id: number, updatePendaftarPpdbDto: UpdatePendaftarPpdbDto) {
-  //   return `This action updates a #${id} pendaftarPpdb`;
-  // }
+      if (!data) throw new NotFoundException('Data tidak ditemukan');
 
-  remove(id: number) {
-    return `This action removes a #${id} pendaftarPpdb`;
+      return {
+        data,
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal mengambil data pendaftar');
+    }
+  }
+
+  async update(id: number, updateDto: UpdatePendaftarPpdbDto) {
+    try {
+      await this.findOne(id);
+
+      return await this.prisma.pendaftarPpdb.update({
+        where: { id },
+        data: updateDto,
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal memperbarui pendaftar');
+    }
+  }
+
+  async accept(id: number) {
+    try {
+      await this.findOne(id);
+
+      return await this.prisma.pendaftarPpdb.update({
+        where: { id },
+        data: {
+          status_lulus: 'lulus',
+        },
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal menerima pendaftar');
+    }
+  }
+
+  async remove(id: number) {
+    try {
+      await this.findOne(id);
+
+      return await this.prisma.pendaftarPpdb.delete({
+        where: { id },
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal menghapus pendaftar');
+    }
   }
 }
+
