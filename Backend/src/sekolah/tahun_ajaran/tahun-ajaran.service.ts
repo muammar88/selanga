@@ -33,7 +33,11 @@ export class TahunAjaranService {
         },
       });
 
-      return tahunAjaran;
+      return plainToInstance(TahunAjaranEntity, {
+        ...tahunAjaran,
+        start_date: moment(tahunAjaran.start_date).format('YYYY-MM-DD'),
+        end_date: moment(tahunAjaran.end_date).format('YYYY-MM-DD'),
+      });
     } catch (error) {
       throw new InternalServerErrorException('Gagal menambahkan tahun ajaran');
     }
@@ -155,7 +159,11 @@ export class TahunAjaranService {
         },
       });
 
-      return tahunAjaran;
+      return plainToInstance(TahunAjaranEntity, {
+        ...tahunAjaran,
+        start_date: moment(tahunAjaran.start_date).format('YYYY-MM-DD'),
+        end_date: moment(tahunAjaran.end_date).format('YYYY-MM-DD'),
+      });
     } catch (error) {
       throw new InternalServerErrorException('Gagal memperbarui tahun ajaran');
     }

@@ -52,7 +52,11 @@ export class TahunAjaranController {
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createTahunAjaranDto: CreateTahunAjaranDto,
   ) {
-    return this.tahunAjaranService.create(sekolah_id, createTahunAjaranDto);
+    const result = await this.tahunAjaranService.create(
+      sekolah_id,
+      createTahunAjaranDto,
+    );
+    return { data: result };
   }
 
   @Put(':id')
@@ -60,7 +64,11 @@ export class TahunAjaranController {
     @Param('id', FindTahunAjaranPipe) rec: TahunAjaranEntity,
     @Body() updateTahunAjaranDto: UpdateTahunAjaranDto,
   ) {
-    return this.tahunAjaranService.update(rec, updateTahunAjaranDto);
+    const result = await this.tahunAjaranService.update(
+      rec,
+      updateTahunAjaranDto,
+    );
+    return { data: result };
   }
 
   @Delete(':id')
