@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { TahunAjaranService } from './tahun_ajaran.service';
-import { TahunAjaranController } from './tahun_ajaran.controller';
 import { PrismaModule } from 'src/prisma/prisma.module';
+import { TahunAjaranController } from './tahun-ajaran.controller';
+import { TahunAjaranService } from './tahun-ajaran.service';
 
 @Module({
   imports: [PrismaModule],
