@@ -53,14 +53,19 @@
               :disabled="loading"
               class="px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 disabled:opacity-50 transition-all font-bold"
             >
-              BATAL
+              {{ cancelLabel ? cancelLabel.toUpperCase() : 'BATAL' }}
             </button>
             <button
               v-if="submitLabel"
               type="submit"
               :form="formId"
               :disabled="loading"
-              class="relative px-5 py-2 text-sm font-medium text-white bg-seulanga-primary rounded-lg hover:bg-seulanga-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-seulanga-primary disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
+              class="relative px-5 py-2 text-sm font-medium text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
+              :class="
+                submitVariant === 'danger'
+                  ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
+                  : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary'
+              "
             >
               <template v-if="!loading">
                 <slot name="submit-icon">
@@ -89,6 +94,8 @@ const props = defineProps<{
   title: string;
   size?: string;
   submitLabel?: string;
+  submitVariant?: 'primary' | 'danger';
+  cancelLabel?: string;
   loading?: boolean;
   id?: string;
 }>();

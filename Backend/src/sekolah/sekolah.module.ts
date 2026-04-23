@@ -23,6 +23,7 @@ import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
 import { PpdbModule } from './ppdb/ppdb.module';
 import { PendaftarPpdbModule } from './pendaftar_ppdb/pendaftar_ppdb.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
+import { GaleriModule } from './galeri/galeri.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
     forwardRef(() => PpdbModule),
     forwardRef(() => PendaftarPpdbModule),
     TahunAjaranModule,
+    GaleriModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

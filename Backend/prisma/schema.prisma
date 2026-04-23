@@ -7,7 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
 enum StatusBerita {
   DRAFT
   PUBLISHED
@@ -286,8 +285,8 @@ model Presensi {
   ip                  String?
   created_at          DateTime  @default(now())
   updated_at          DateTime  @default(now()) @updatedAt
-  pegawai         Pegawai   @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
-  sekolah         Sekolah   @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  pegawai             Pegawai   @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
+  sekolah             Sekolah   @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 
   @@unique([pegawai_id, presensi_date])
   @@index([sekolah_id])
@@ -318,7 +317,7 @@ model AnnualHolliday {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
 model OneTimeHolliday {
@@ -329,7 +328,7 @@ model OneTimeHolliday {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
 model Permit {
@@ -342,27 +341,27 @@ model Permit {
   created_at        DateTime   @default(now())
   updated_at        DateTime   @default(now()) @updatedAt
 
-  pegawai           Pegawai    @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
-  sekolah           Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  pegawai Pegawai @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
 model Subject {
-  id              Int               @id @default(autoincrement())
-  sekolah_id      Int
-  name            String?
-  created_at      DateTime          @default(now())
-  updated_at      DateTime          @default(now()) @updatedAt
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   subjectSchedule SubjectSchedule[] // hasMany
 }
 
 model Room {
-  id              Int               @id @default(autoincrement())
-  sekolah_id      Int
-  name            String?
-  created_at      DateTime          @default(now())
-  updated_at      DateTime          @default(now()) @updatedAt
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   subjectSchedule SubjectSchedule[] // hasMany
@@ -375,18 +374,18 @@ model Stream {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  kelas      Kelas[] // hasMany
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  kelas   Kelas[] // hasMany
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
 model Kelas {
-  id              Int               @id @default(autoincrement())
-  sekolah_id      Int
-  stream_id       Int
-  level           Int?
-  name            String?
-  created_at      DateTime          @default(now())
-  updated_at      DateTime          @default(now()) @updatedAt
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  stream_id  Int
+  level      Int?
+  name       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   stream          Stream            @relation(fields: [stream_id], references: [id]) // belongsTo Stream
@@ -407,11 +406,11 @@ model SubjectSchedule {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  kelas      Kelas    @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
-  pegawai    Pegawai  @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
-  room       Room     @relation(fields: [room_id], references: [id]) // belongsTo Room
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  subject    Subject  @relation(fields: [subject_id], references: [id]) // belongsTo Subject
+  kelas   Kelas   @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
+  pegawai Pegawai @relation(fields: [pegawai_id], references: [id]) // belongsTo Pegawai
+  room    Room    @relation(fields: [room_id], references: [id]) // belongsTo Room
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  subject Subject @relation(fields: [subject_id], references: [id]) // belongsTo Subject
 }
 
 model Parent {
@@ -423,8 +422,8 @@ model Parent {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  siswa      Siswa[] // hasMany
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  siswa   Siswa[] // hasMany
 }
 
 model Siswa {
@@ -444,25 +443,25 @@ model Siswa {
   created_at      DateTime    @default(now())
   updated_at      DateTime    @default(now()) @updatedAt
   tahun_ajaran_id Int
-  
-  kelas           Kelas?      @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
-  parent          Parent      @relation(fields: [parent_id], references: [id]) // belongsTo Parent
-  sekolah         Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  tahunAjaran     TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
-  sppSiswa        SppSiswa[] // hasMany
+
+  kelas       Kelas?      @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
+  parent      Parent      @relation(fields: [parent_id], references: [id]) // belongsTo Parent
+  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
+  sppSiswa    SppSiswa[] // hasMany
 }
 
 model Spp {
-  id         Int        @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   sekolah_id Int
   level      Int
   amount     Int?
-  active     Boolean    @default(false)
-  created_at DateTime   @default(now())
-  updated_at DateTime   @default(now()) @updatedAt
+  active     Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
-  sekolah    Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  sppSiswa   SppSiswa[] // hasMany
+  sekolah  Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  sppSiswa SppSiswa[] // hasMany
 }
 
 model SppSiswa {
@@ -478,8 +477,8 @@ model SppSiswa {
   created_at         DateTime  @default(now())
   updated_at         DateTime  @default(now()) @updatedAt
 
-  siswa              Siswa     @relation(fields: [siswa_id], references: [id]) // belongsTo Siswa
-  spp                Spp       @relation(fields: [spp_id], references: [id]) // belongsTo Spp
+  siswa Siswa @relation(fields: [siswa_id], references: [id]) // belongsTo Siswa
+  spp   Spp   @relation(fields: [spp_id], references: [id]) // belongsTo Spp
 }
 
 model TahunAjaran {
@@ -490,30 +489,29 @@ model TahunAjaran {
   end_date   DateTime @db.Date
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
-  
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 
-  ppdb       Ppdb[] // hasMany
-  siswa      Siswa[] // hasMany
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+
+  ppdb  Ppdb[] // hasMany
+  siswa Siswa[] // hasMany
 }
 
 model Ppdb {
-  id              Int             @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   sekolah_id      Int
   tahun_ajaran_id Int
   name            String?
-  active          Boolean         @default(false)
+  active          Boolean  @default(false)
   description     String?
-  start_date      DateTime        @db.Date
-  end_date        DateTime        @db.Date
-  created_at      DateTime        @default(now())
-  updated_at      DateTime        @default(now()) @updatedAt
+  start_date      DateTime @db.Date
+  end_date        DateTime @db.Date
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now()) @updatedAt
 
-  
-  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  tahunAjaran     TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
+  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
 
-  pendaftarPpdb   PendaftarPpdb[] // hasMany
+  pendaftarPpdb PendaftarPpdb[] // hasMany
 }
 
 model PendaftarPpdb {
@@ -525,77 +523,84 @@ model PendaftarPpdb {
   created_at   DateTime    @default(now())
   updated_at   DateTime    @default(now()) @updatedAt
   nem          String?
-  
-  ppdb         Ppdb        @relation(fields: [ppdb_id], references: [id]) // belongsTo Ppdb
-  sekolah      Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+
+  ppdb    Ppdb    @relation(fields: [ppdb_id], references: [id]) // belongsTo Ppdb
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
 model Gallery {
-  id           Int         @id @default(autoincrement())
-  sekolah_id   Int
-  title        String
-  description  String @db.Text
-  created_at   DateTime    @default(now())
-  updated_at   DateTime    @default(now()) @updatedAt
+  id          Int      @id @default(autoincrement())
+  sekolah_id  Int
+  title       String
+  description String   @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
 
-  sekolah      Sekolah     @relation(fields: [sekolah_id], references: [id]) 
-  imagePhoto   ImagePhoto[] // hasMany
+  sekolah    Sekolah      @relation(fields: [sekolah_id], references: [id])
+  imagePhoto ImagePhoto[] // hasMany
 }
 
 model ImagePhoto {
-  id          Int          @id @default(autoincrement())
-  gallery_id  Int
-  name        String 
-  description String @db.Text
-  created_at   DateTime    @default(now())
-  updated_at   DateTime    @default(now()) @updatedAt
+  id         Int @id @default(autoincrement())
+  gallery_id Int
 
-  gallery     Gallery @relation(fields: [gallery_id], references: [id]) 
+  file_name String
+  file_path String
+
+  mime_type String?
+  size      Int?
+
+  name        String
+  description String   @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt
+
+  gallery Gallery @relation(fields: [gallery_id], references: [id])
 }
 
 model Berita {
-  id            Int       @id @default(autoincrement())
-  sekolah_id    Int
+  id         Int @id @default(autoincrement())
+  sekolah_id Int
 
-  title         String
-  slug          String    @unique
-  content       String    @db.Text
-  excerpt       String?   @db.Text
+  title   String
+  slug    String  @unique
+  content String  @db.Text
+  excerpt String? @db.Text
 
-  thumbnail     String?   // url gambar utama
-  author        String?   // atau relasi ke tabel user
+  thumbnail String? // url gambar utama
+  author    String? // atau relasi ke tabel user
 
-  status        StatusBerita @default(DRAFT)
+  status StatusBerita @default(DRAFT)
 
-  published_at  DateTime?
-  created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
+  published_at DateTime?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
 
   // optional tambahan
-  views         Int       @default(0)
+  views Int @default(0)
 
-  berita_tags   BeritaTag[]
-  sekolah       Sekolah     @relation(fields: [sekolah_id], references: [id]) 
+  berita_tags BeritaTag[]
+  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id])
 }
 
 model BeritaTag {
-  berita_id  Int
-  tag_id     Int
+  berita_id Int
+  tag_id    Int
 
-  berita     Berita @relation(fields: [berita_id], references: [id])
-  tag        Tag    @relation(fields: [tag_id], references: [id])
+  berita Berita @relation(fields: [berita_id], references: [id])
+  tag    Tag    @relation(fields: [tag_id], references: [id])
 
   @@id([berita_id, tag_id])
 }
 
 model Tag {
-  id          Int      @id @default(autoincrement())
-  sekolah_id  Int
-  name        String   @unique
-  slug        String   @unique
+  id         Int    @id @default(autoincrement())
+  sekolah_id Int
+  name       String @unique
+  slug       String @unique
 
-  created_at  DateTime @default(now())
+  created_at DateTime @default(now())
 
-  berita      BeritaTag[]
-  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) 
+  berita  BeritaTag[]
+  sekolah Sekolah     @relation(fields: [sekolah_id], references: [id])
 }
