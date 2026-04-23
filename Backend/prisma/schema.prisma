@@ -83,7 +83,7 @@ model MenuAdmin {
   tab           String?
   created_at    DateTime       @default(now())
   updated_at    DateTime       @default(now()) @updatedAt
-  subMenusAdmin SubMenuAdmin[] // hasMany
+  subMenusAdmin SubMenuAdmin[] 
 }
 
 model SubMenuAdmin {
@@ -116,7 +116,7 @@ model Menu {
   tab        String?
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
-  submenus   Submenu[] // hasMany
+  submenus   Submenu[] 
 }
 
 model Submenu {
@@ -153,7 +153,7 @@ model WorkDay {
   name       String?
   created_at DateTime   @default(now())
   updated_at DateTime   @default(now()) @updatedAt
-  workTime   WorkTime[] // hasMany
+  workTime   WorkTime[] 
 }
 
 model Site {
@@ -164,7 +164,7 @@ model Site {
   type       TypeSite
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
-  sekolah    Sekolah[] // hasMany
+  sekolah    Sekolah[] 
 }
 
 model Sekolah {
@@ -188,30 +188,30 @@ model Sekolah {
   password              String
   created_at            DateTime          @default(now())
   updated_at            DateTime          @default(now()) @updatedAt
-  annualHolliday        AnnualHolliday[] // hasMany
-  groupSekolah          GroupSekolah[] // hasMany
-  jabatanSekolah        JabatanSekolah[] // hasMany
-  kelas                 Kelas[] // hasMany
-  oneTimeHolliday       OneTimeHolliday[] // hasMany
-  parent                Parent[] // hasMany
-  pegawai               Pegawai[] // hasMany
-  pendaftarPpdb         PendaftarPpdb[] // hasMany
-  permit                Permit[] // hasMany
-  ppdb                  Ppdb[] // hasMany
-  presensi              Presensi[] // hasMany
-  room                  Room[] // hasMany
+  annualHolliday        AnnualHolliday[] 
+  groupSekolah          GroupSekolah[] 
+  jabatanSekolah        JabatanSekolah[] 
+  kelas                 Kelas[] 
+  oneTimeHolliday       OneTimeHolliday[] 
+  parent                Parent[] 
+  pegawai               Pegawai[] 
+  pendaftarPpdb         PendaftarPpdb[] 
+  permit                Permit[] 
+  ppdb                  Ppdb[] 
+  presensi              Presensi[] 
+  room                  Room[] 
   site                  Site              @relation(fields: [site_id], references: [id]) // belongsTo Site
-  siswa                 Siswa[] // hasMany
-  spp                   Spp[] // hasMany
-  stream                Stream[] // hasMany
-  subject               Subject[] // hasMany
-  subjectSchedule       SubjectSchedule[] // hasMany
-  tahunAjaran           TahunAjaran[] // hasMany
-  userSekolah           UserSekolah[] // hasMany
-  workTime              WorkTime[] // hasMany
-  gallery               Gallery[] // hasMany
-  berita                Berita[] // hasMany
-  tag                   Tag[] // hasMany
+  siswa                 Siswa[] 
+  spp                   Spp[] 
+  stream                Stream[] 
+  subject               Subject[] 
+  subjectSchedule       SubjectSchedule[] 
+  tahunAjaran           TahunAjaran[] 
+  userSekolah           UserSekolah[] 
+  workTime              WorkTime[] 
+  gallery               Gallery[] 
+  berita                Berita[] 
+  tag                   Tag[] 
 
   @@unique([site_id, username])
 }
@@ -223,7 +223,7 @@ model JabatanSekolah {
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
   sekolah    Sekolah   @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  pegawai    Pegawai[] // hasMany
+  pegawai    Pegawai[] 
 }
 
 model Pegawai {
@@ -243,10 +243,10 @@ model Pegawai {
   updated_at      DateTime          @default(now()) @updatedAt
   jabatanSekolah  JabatanSekolah    @relation(fields: [jabatan_id], references: [id]) // belongsTo JabatanSekolah
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  permit          Permit[] // hasMany
-  presensi        Presensi[] // hasMany
-  subjectSchedule SubjectSchedule[] // hasMany
-  userSekolah     UserSekolah[] // hasMany
+  permit          Permit[] 
+  presensi        Presensi[] 
+  subjectSchedule SubjectSchedule[] 
+  userSekolah     UserSekolah[] 
 }
 
 model GroupSekolah {
@@ -257,7 +257,7 @@ model GroupSekolah {
   created_at  DateTime      @default(now())
   updated_at  DateTime      @default(now()) @updatedAt
   sekolah     Sekolah       @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  userSekolah UserSekolah[] // hasMany
+  userSekolah UserSekolah[] 
 }
 
 model UserSekolah {
@@ -355,7 +355,7 @@ model Subject {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  subjectSchedule SubjectSchedule[] // hasMany
+  subjectSchedule SubjectSchedule[] 
 }
 
 model Room {
@@ -366,7 +366,7 @@ model Room {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  subjectSchedule SubjectSchedule[] // hasMany
+  subjectSchedule SubjectSchedule[] 
 }
 
 model Stream {
@@ -376,7 +376,7 @@ model Stream {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  kelas   Kelas[] // hasMany
+  kelas   Kelas[] 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
@@ -391,8 +391,8 @@ model Kelas {
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   stream          Stream            @relation(fields: [stream_id], references: [id]) // belongsTo Stream
-  siswa           Siswa[] // hasMany
-  subjectSchedule SubjectSchedule[] // hasMany
+  siswa           Siswa[] 
+  subjectSchedule SubjectSchedule[] 
 }
 
 model SubjectSchedule {
@@ -425,7 +425,7 @@ model Parent {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  siswa   Siswa[] // hasMany
+  siswa   Siswa[] 
 }
 
 model Siswa {
@@ -450,8 +450,8 @@ model Siswa {
   parent      Parent      @relation(fields: [parent_id], references: [id]) // belongsTo Parent
   sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
-  sppSiswa    SppSiswa[] // hasMany
-  pendaftarPpdb    PendaftarPpdb? // hasMany
+  sppSiswa    SppSiswa[] 
+  pendaftarPpdb    PendaftarPpdb? 
 }
 
 model Spp {
@@ -464,7 +464,7 @@ model Spp {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah  Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  sppSiswa SppSiswa[] // hasMany
+  sppSiswa SppSiswa[] 
 }
 
 model SppSiswa {
@@ -495,8 +495,8 @@ model TahunAjaran {
 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 
-  ppdb  Ppdb[] // hasMany
-  siswa Siswa[] // hasMany
+  ppdb  Ppdb[] 
+  siswa Siswa[] 
 }
 
 model Ppdb {
@@ -514,7 +514,7 @@ model Ppdb {
   sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
 
-  pendaftarPpdb PendaftarPpdb[] // hasMany
+  pendaftarPpdb PendaftarPpdb[] 
 }
 
 model PendaftarPpdb {
@@ -544,7 +544,7 @@ model Gallery {
   updated_at  DateTime @default(now()) @updatedAt
 
   sekolah    Sekolah      @relation(fields: [sekolah_id], references: [id])
-  imagePhoto ImagePhoto[] // hasMany
+  imagePhoto ImagePhoto[] 
 }
 
 model ImagePhoto {
