@@ -492,6 +492,10 @@ CREATE TABLE "Gallery" (
 CREATE TABLE "ImagePhoto" (
     "id" SERIAL NOT NULL,
     "gallery_id" INTEGER NOT NULL,
+    "file_name" TEXT NOT NULL,
+    "file_path" TEXT NOT NULL,
+    "mime_type" TEXT,
+    "size" INTEGER,
     "name" TEXT NOT NULL,
     "description" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

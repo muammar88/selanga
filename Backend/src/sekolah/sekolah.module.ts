@@ -24,6 +24,7 @@ import { PpdbModule } from './ppdb/ppdb.module';
 import { PendaftarPpdbModule } from './pendaftar_ppdb/pendaftar_ppdb.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { PendaftarPpdbLulusModule } from './pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.module';
+import { GaleriModule } from './galeri/galeri.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { PendaftarPpdbLulusModule } from './pendaftar_ppdb_lulus/pendaftar_ppdb_
     forwardRef(() => PendaftarPpdbModule),
     TahunAjaranModule,
     PendaftarPpdbLulusModule,
+    GaleriModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
