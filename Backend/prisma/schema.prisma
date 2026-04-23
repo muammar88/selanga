@@ -72,7 +72,7 @@ model Admin {
   username   String   @unique
   password   String
   created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
+  updated_at DateTime @updatedAt
 }
 
 model MenuAdmin {
@@ -212,6 +212,8 @@ model Sekolah {
   gallery               Gallery[] // hasMany
   berita                Berita[] // hasMany
   tag                   Tag[] // hasMany
+
+  @@unique([site_id, username])
 }
 
 model JabatanSekolah {
@@ -449,6 +451,7 @@ model Siswa {
   sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
   sppSiswa    SppSiswa[] // hasMany
+  pendaftarPpdb    PendaftarPpdb? // hasMany
 }
 
 model Spp {
@@ -520,6 +523,10 @@ model PendaftarPpdb {
   ppdb_id      Int
   name         String?
   status_lulus StatusLulus
+
+  siswa_id     Int?        @unique
+  siswa        Siswa?      @relation(fields: [siswa_id], references: [id])
+
   created_at   DateTime    @default(now())
   updated_at   DateTime    @default(now()) @updatedAt
   nem          String?
@@ -596,11 +603,14 @@ model BeritaTag {
 model Tag {
   id         Int    @id @default(autoincrement())
   sekolah_id Int
-  name       String @unique
-  slug       String @unique
+  name       String
+  slug       String
 
   created_at DateTime @default(now())
 
   berita  BeritaTag[]
-  sekolah Sekolah     @relation(fields: [sekolah_id], references: [id])
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+
+  @@unique([sekolah_id, name])
+  @@unique([sekolah_id, slug])
 }

@@ -32,7 +32,7 @@ CREATE TABLE "Admin" (
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Admin_pkey" PRIMARY KEY ("id")
 );
@@ -469,6 +469,7 @@ CREATE TABLE "PendaftarPpdb" (
     "ppdb_id" INTEGER NOT NULL,
     "name" TEXT,
     "status_lulus" "StatusLulus" NOT NULL,
+    "siswa_id" INTEGER,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "nem" TEXT,
@@ -552,6 +553,9 @@ CREATE UNIQUE INDEX "Sekolah_uuid_key" ON "Sekolah"("uuid");
 CREATE UNIQUE INDEX "Sekolah_username_key" ON "Sekolah"("username");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Sekolah_site_id_username_key" ON "Sekolah"("site_id", "username");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Pegawai_uuid_key" ON "Pegawai"("uuid");
 
 -- CreateIndex
@@ -564,13 +568,16 @@ CREATE UNIQUE INDEX "Presensi_pegawai_id_presensi_date_key" ON "Presensi"("pegaw
 CREATE UNIQUE INDEX "WorkTime_sekolah_id_work_day_id_key" ON "WorkTime"("sekolah_id", "work_day_id");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "PendaftarPpdb_siswa_id_key" ON "PendaftarPpdb"("siswa_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Berita_slug_key" ON "Berita"("slug");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Tag_name_key" ON "Tag"("name");
+CREATE UNIQUE INDEX "Tag_sekolah_id_name_key" ON "Tag"("sekolah_id", "name");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Tag_slug_key" ON "Tag"("slug");
+CREATE UNIQUE INDEX "Tag_sekolah_id_slug_key" ON "Tag"("sekolah_id", "slug");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -688,6 +695,9 @@ ALTER TABLE "Ppdb" ADD CONSTRAINT "Ppdb_sekolah_id_fkey" FOREIGN KEY ("sekolah_i
 
 -- AddForeignKey
 ALTER TABLE "Ppdb" ADD CONSTRAINT "Ppdb_tahun_ajaran_id_fkey" FOREIGN KEY ("tahun_ajaran_id") REFERENCES "TahunAjaran"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
