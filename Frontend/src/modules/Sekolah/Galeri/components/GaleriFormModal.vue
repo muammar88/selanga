@@ -214,7 +214,7 @@ const handleSubmit = async () => {
           id="photos"
           label="Koleksi Foto"
           button-text="Pilih Beberapa Foto"
-          :max-files="20"
+          :max-files="0"
           :max-size-per-file="1024"
           v-model="form.photos"
           :error="errors?.photos"

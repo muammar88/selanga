@@ -49,8 +49,9 @@
           <span class="text-gray-500"> atau drag & drop</span>
         </div>
         <p class="text-xs text-gray-500">
-          {{ acceptText }} • Maks {{ maxFiles }} file
-          <span v-if="maxSizePerFile"> • {{ maxSizePerFile }} KB/file</span>
+          {{ acceptText }}
+          <span v-if="maxFiles > 0"> • Maks {{ maxFiles }} file</span>
+          <span v-if="maxSizePerFile"> • Maks {{ maxSizePerFile }} KB/file</span>
         </p>
       </div>
     </label>
@@ -70,7 +71,12 @@
         <div
           class="flex-shrink-0 w-full sm:w-32 h-32 bg-gray-200 rounded overflow-hidden relative group"
         >
-          <img v-if="item.previewUrl" :src="item.previewUrl" class="w-full h-full object-cover" />
+          <img
+            v-if="item.previewUrl"
+            :src="item.previewUrl"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
           <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -146,7 +152,7 @@ const props = defineProps({
   accept: { type: String, default: 'image/png, image/jpeg, image/jpg' },
   acceptText: { type: String, default: 'PNG, JPG, JPEG' },
   multiple: { type: Boolean, default: true },
-  maxFiles: { type: Number, default: 10 },
+  maxFiles: { type: Number, default: 0 }, // 0 berarti tidak ada batas
   maxSizePerFile: { type: Number, default: 1024 }, // KB
   required: { type: Boolean, default: false },
   error: { type: String, default: '' },
@@ -185,7 +191,7 @@ function handleFiles(newFiles: File[]) {
   const errors: string[] = [];
 
   for (const file of newFiles) {
-    if (currentTotal >= props.maxFiles) {
+    if (props.maxFiles > 0 && currentTotal >= props.maxFiles) {
       if (!errors.includes(`Maksimal ${props.maxFiles} foto tercapai.`)) {
         errors.push(`Maksimal ${props.maxFiles} foto tercapai.`);
       }

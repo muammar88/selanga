@@ -62,6 +62,7 @@ watch(
               :src="`${API_URL}${data?.imagePhoto?.[selectedImageIndex].file_path}`"
               class="max-w-full max-h-[60vh] object-contain rounded-lg"
               :alt="data?.imagePhoto?.[selectedImageIndex].name"
+              loading="lazy"
             />
 
             <!-- Navigation Buttons -->
@@ -135,7 +136,11 @@ watch(
               : 'border-transparent opacity-60 hover:opacity-100'
           "
         >
-          <img :src="`${API_URL}${photo.file_path}`" class="w-full h-full object-cover" />
+          <img
+            :src="`${API_URL}${photo.file_path}`"
+            class="w-full h-full object-cover"
+            loading="lazy"
+          />
         </div>
       </div>
     </div>

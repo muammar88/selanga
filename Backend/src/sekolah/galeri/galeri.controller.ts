@@ -27,8 +27,6 @@ import { GaleriEntity } from './entities/galeri.entity';
 import { GaleriService } from './galeri.service';
 import { FindGaleriPipe } from './pipes/galeri-find.pipe';
 
-const MAX_UPLOAD_FILES = 20; // Dapat disesuaikan kebutuhan (jumlah maksimum foto per upload)
-
 @Controller('sekolah/:sekolah_uuid/galeri')
 @UseGuards(JwtSekolahAuthGuard)
 @UseInterceptors(ClassSerializerInterceptor)
@@ -58,7 +56,7 @@ export class GaleriController {
   }
 
   @Post()
-  @UseInterceptors(FilesInterceptor('photos', MAX_UPLOAD_FILES))
+  @UseInterceptors(FilesInterceptor('photos'))
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createGaleriDto: CreateGaleriDto,
@@ -95,7 +93,7 @@ export class GaleriController {
   }
 
   @Put(':id')
-  @UseInterceptors(FilesInterceptor('photos', MAX_UPLOAD_FILES))
+  @UseInterceptors(FilesInterceptor('photos'))
   async update(
     @Param('id', FindGaleriPipe) rec: GaleriEntity,
     @Body() updateGaleriDto: UpdateGaleriDto,

@@ -210,6 +210,7 @@ onMounted(() => {
               :src="API_URL + photo.file_path"
               :alt="photo.name"
               class="w-full h-full object-cover"
+              loading="lazy"
             />
           </div>
 
