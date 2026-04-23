@@ -7,6 +7,448 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Admin {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  username   String   @unique
+  password   String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model MenuAdmin {
+  id            Int            @id @default(autoincrement())
+  name          String?
+  path          String?
+  icon          String?
+  tab           String?
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @default(now()) @updatedAt
+  subMenusAdmin SubMenuAdmin[]
+}
+
+model SubMenuAdmin {
+  id         Int       @id @default(autoincrement())
+  menu_id    Int
+  name       String?
+  path       String?
+  icon       String?
+  tab        String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+  menuAdmin  MenuAdmin @relation(fields: [menu_id], references: [id])
+}
+
+model TabAdmin {
+  id         Int      @id @default(autoincrement())
+  name       String?
+  icon       String?
+  path       String?
+  desc       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model Menu {
+  id         Int       @id @default(autoincrement())
+  name       String?
+  path       String?
+  icon       String?
+  tab        String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+  submenus   Submenu[]
+}
+
+model Submenu {
+  id         Int      @id @default(autoincrement())
+  menu_id    Int
+  name       String?
+  path       String?
+  icon       String?
+  tab        String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  menu       Menu     @relation(fields: [menu_id], references: [id])
+}
+
+model Tab {
+  id         Int      @id @default(autoincrement())
+  name       String?
+  icon       String?
+  path       String?
+  desc       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model JabatanDefault {
+  id         Int      @id @default(autoincrement())
+  name       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+model WorkDay {
+  id         Int        @id @default(autoincrement())
+  name       String?
+  created_at DateTime   @default(now())
+  updated_at DateTime   @default(now()) @updatedAt
+  workTime   WorkTime[]
+}
+
+model Site {
+  id         Int       @id @default(autoincrement())
+  name       String?
+  url        String?
+  ssl        String?
+  type       TypeSite
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+  sekolah    Sekolah[]
+}
+
+model Sekolah {
+  id                    Int               @id @default(autoincrement())
+  site_id               Int
+  uuid                  String            @unique @default(uuid()) @db.Uuid
+  name                  String?
+  logo                  String?
+  icon                  String?
+  theme_path            String?           @default("default")
+  alamat                String?
+  description           String?
+  subscription_start_at DateTime?
+  subscription_end_at   DateTime?
+  meta                  Json?
+  refresh_token         String?
+  latitude              Float?
+  longitude             Float?
+  attendance_radius     Float?
+  username              String            @unique
+  password              String
+  created_at            DateTime          @default(now())
+  updated_at            DateTime          @default(now()) @updatedAt
+  annualHolliday        AnnualHolliday[]
+  groupSekolah          GroupSekolah[]
+  jabatanSekolah        JabatanSekolah[]
+  kelas                 Kelas[]
+  oneTimeHolliday       OneTimeHolliday[]
+  parent                Parent[]
+  pegawai               Pegawai[]
+  pendaftarPpdb         PendaftarPpdb[]
+  permit                Permit[]
+  ppdb                  Ppdb[]
+  presensi              Presensi[]
+  room                  Room[]
+  site                  Site              @relation(fields: [site_id], references: [id])
+  siswa                 Siswa[]
+  spp                   Spp[]
+  stream                Stream[]
+  subject               Subject[]
+  subjectSchedule       SubjectSchedule[]
+  tahunAjaran           TahunAjaran[]
+  userSekolah           UserSekolah[]
+  workTime              WorkTime[]
+}
+
+model JabatanSekolah {
+  id         Int       @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt
+  sekolah    Sekolah   @relation(fields: [sekolah_id], references: [id])
+  pegawai    Pegawai[]
+}
+
+model Pegawai {
+  id              Int               @id @default(autoincrement())
+  uuid            String            @unique @default(uuid()) @db.Uuid
+  sekolah_id      Int
+  name            String?
+  nip             String?
+  jabatan_id      Int
+  gender          Gender
+  status_pegawai  StatusPegawai
+  status_aktif    StatusAktif
+  refresh_token   String?
+  username        String
+  password        String
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @default(now()) @updatedAt
+  jabatanSekolah  JabatanSekolah    @relation(fields: [jabatan_id], references: [id])
+  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
+  permit          Permit[]
+  presensi        Presensi[]
+  subjectSchedule SubjectSchedule[]
+  userSekolah     UserSekolah[]
+}
+
+model GroupSekolah {
+  id          Int           @id @default(autoincrement())
+  sekolah_id  Int
+  name        String?
+  access      Json?
+  created_at  DateTime      @default(now())
+  updated_at  DateTime      @default(now()) @updatedAt
+  sekolah     Sekolah       @relation(fields: [sekolah_id], references: [id])
+  userSekolah UserSekolah[]
+}
+
+model UserSekolah {
+  id           Int          @id @default(autoincrement())
+  sekolah_id   Int
+  pegawai_id   Int
+  group_id     Int
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @default(now()) @updatedAt
+  access       Json?
+  groupSekolah GroupSekolah @relation(fields: [group_id], references: [id])
+  pegawai      Pegawai      @relation(fields: [pegawai_id], references: [id])
+  sekolah      Sekolah      @relation(fields: [sekolah_id], references: [id])
+}
+
+model Presensi {
+  id                  Int       @id @default(autoincrement())
+  sekolah_id          Int
+  pegawai_id          Int
+  check_in_time       DateTime?
+  check_in_latitude   Float?
+  check_in_longitude  Float?
+  check_out_time      DateTime?
+  check_out_latitude  Float?
+  check_out_longitude Float?
+  presensi_date       DateTime  @db.Date
+  ip                  String?
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @default(now()) @updatedAt
+  pegawai             Pegawai   @relation(fields: [pegawai_id], references: [id])
+  sekolah             Sekolah   @relation(fields: [sekolah_id], references: [id])
+
+  @@unique([pegawai_id, presensi_date])
+  @@index([sekolah_id])
+}
+
+model WorkTime {
+  id              Int      @id @default(autoincrement())
+  sekolah_id      Int
+  work_day_id     Int
+  start_check_in  String?
+  end_check_in    String?
+  start_check_out String?
+  end_check_out   String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now()) @updatedAt
+  sekolah         Sekolah  @relation(fields: [sekolah_id], references: [id])
+  workDay         WorkDay  @relation(fields: [work_day_id], references: [id])
+
+  @@unique([sekolah_id, work_day_id])
+}
+
+model AnnualHolliday {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  day        Int
+  month      Int
+  desc       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+}
+
+model OneTimeHolliday {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  holiday    DateTime @db.Date
+  desc       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+}
+
+model Permit {
+  id                Int        @id @default(autoincrement())
+  sekolah_id        Int
+  pegawai_id        Int
+  start_permit_date DateTime   @db.Date
+  end_permit_date   DateTime   @db.Date
+  type              PermitType
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @default(now()) @updatedAt
+  pegawai           Pegawai    @relation(fields: [pegawai_id], references: [id])
+  sekolah           Sekolah    @relation(fields: [sekolah_id], references: [id])
+}
+
+model Subject {
+  id              Int               @id @default(autoincrement())
+  sekolah_id      Int
+  name            String?
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @default(now()) @updatedAt
+  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
+  subjectSchedule SubjectSchedule[]
+}
+
+model Room {
+  id              Int               @id @default(autoincrement())
+  sekolah_id      Int
+  name            String?
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @default(now()) @updatedAt
+  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
+  subjectSchedule SubjectSchedule[]
+}
+
+model Stream {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  kelas      Kelas[]
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+}
+
+model Kelas {
+  id              Int               @id @default(autoincrement())
+  sekolah_id      Int
+  stream_id       Int
+  level           Int?
+  name            String?
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @default(now()) @updatedAt
+  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
+  stream          Stream            @relation(fields: [stream_id], references: [id])
+  siswa           Siswa[]
+  subjectSchedule SubjectSchedule[]
+}
+
+model SubjectSchedule {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  subject_id Int
+  pegawai_id Int
+  kelas_id   Int
+  room_id    Int
+  day        Day
+  start_time String
+  end_time   String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  kelas      Kelas    @relation(fields: [kelas_id], references: [id])
+  pegawai    Pegawai  @relation(fields: [pegawai_id], references: [id])
+  room       Room     @relation(fields: [room_id], references: [id])
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+  subject    Subject  @relation(fields: [subject_id], references: [id])
+}
+
+model Parent {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  telegram   String?
+  gender     Gender
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+  siswa      Siswa[]
+}
+
+model Siswa {
+  id              Int         @id @default(autoincrement())
+  sekolah_id      Int
+  parent_id       Int
+  kelas_id        Int?
+  photo           String?
+  name            String
+  nis             String?
+  gender          Gender
+  birth_place     String?
+  birth_date      DateTime?
+  address         String?
+  level           Int
+  status          StatusSiswa
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @default(now()) @updatedAt
+  tahun_ajaran_id Int
+  kelas           Kelas?      @relation(fields: [kelas_id], references: [id])
+  parent          Parent      @relation(fields: [parent_id], references: [id])
+  sekolah         Sekolah     @relation(fields: [sekolah_id], references: [id])
+  tahunAjaran     TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id])
+  sppSiswa        SppSiswa[]
+}
+
+model Spp {
+  id         Int        @id @default(autoincrement())
+  sekolah_id Int
+  level      Int
+  amount     Int?
+  active     Boolean    @default(false)
+  created_at DateTime   @default(now())
+  updated_at DateTime   @default(now()) @updatedAt
+  sekolah    Sekolah    @relation(fields: [sekolah_id], references: [id])
+  sppSiswa   SppSiswa[]
+}
+
+model SppSiswa {
+  id                 Int       @id @default(autoincrement())
+  siswa_id           Int
+  spp_id             Int
+  amount_billed      Int?
+  billing_month      String?
+  billing_year       String?
+  amount_paid        Int
+  paid_at            DateTime?
+  installment_number String?
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @default(now()) @updatedAt
+  siswa              Siswa     @relation(fields: [siswa_id], references: [id])
+  spp                Spp       @relation(fields: [spp_id], references: [id])
+}
+
+model TahunAjaran {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  name       String?
+  start_date DateTime @db.Date
+  end_date   DateTime @db.Date
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  ppdb       Ppdb[]
+  siswa      Siswa[]
+  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+}
+
+model Ppdb {
+  id              Int             @id @default(autoincrement())
+  sekolah_id      Int
+  tahun_ajaran_id Int
+  name            String?
+  active          Boolean         @default(false)
+  description     String?
+  start_date      DateTime        @db.Date
+  end_date        DateTime        @db.Date
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @default(now()) @updatedAt
+  pendaftarPpdb   PendaftarPpdb[]
+  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id])
+  tahunAjaran     TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id])
+}
+
+model PendaftarPpdb {
+  id           Int         @id @default(autoincrement())
+  sekolah_id   Int
+  ppdb_id      Int
+  name         String?
+  status_lulus StatusLulus
+  created_at   DateTime    @default(now())
+  updated_at   DateTime    @default(now()) @updatedAt
+  nem          String?
+  ppdb         Ppdb        @relation(fields: [ppdb_id], references: [id])
+  sekolah      Sekolah     @relation(fields: [sekolah_id], references: [id])
+}
+
 enum StatusLulus {
   lulus
   tidak_lulus
@@ -58,531 +500,4 @@ enum PermitType {
 enum TypeSite {
   sekolah
   selanga
-}
-
-model Admin {
-  id         Int      @id @default(autoincrement())
-  fullname   String
-  username   String   @unique
-  password   String   @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-}
-
-model MenuAdmin {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  path       String?
-  icon       String?
-  tab        String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  subMenusAdmin SubMenuAdmin[]
-}
-
-model SubMenuAdmin {
-  id         Int      @id @default(autoincrement())
-  menu_id    Int
-  name       String?
-  path       String?
-  icon       String?
-  tab        String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  menuAdmin MenuAdmin @relation(fields: [menu_id], references: [id])
-}
-
-model TabAdmin {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  icon       String?
-  path       String?
-  desc       String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-}
-
-model Menu {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  path       String?
-  icon       String?
-  tab        String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  submenus Submenu[]
-}
-
-model Submenu {
-  id         Int      @id @default(autoincrement())
-  menu_id    Int
-  name       String?
-  path       String?
-  icon       String?
-  tab        String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  menu Menu @relation(fields: [menu_id], references: [id])
-}
-
-model Tab {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  icon       String?
-  path       String?
-  desc       String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-}
-
-model JabatanDefault {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-}
-
-model WorkDay {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // hasMany
-  workTime WorkTime[]
-}
-
-model Site {
-  id         Int      @id @default(autoincrement())
-  name       String?
-  url        String?
-  ssl        String?
-  type       TypeSite
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // hasMany
-  sekolah Sekolah[]
-}
-
-model Sekolah {
-  id                    Int       @id @default(autoincrement())
-  site_id               Int
-  uuid                  String    @unique @default(uuid()) @db.Uuid
-  name                  String?
-  logo                  String?
-  icon                  String?
-  theme_path            String?   @default("default")
-  alamat                String?   @db.Text
-  description           String?   @db.Text
-  subscription_start_at DateTime?
-  subscription_end_at   DateTime?
-  meta                  Json?     @db.JsonB
-  refresh_token         String?
-  latitude              Float?
-  longitude             Float?
-  attendance_radius     Float?
-
-  username   String   @unique
-  password   String
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  site Site @relation(fields: [site_id], references: [id])
-
-  // hasMany
-  jabatanSekolah  JabatanSekolah[]
-  pegawai         Pegawai[]
-  presensi        Presensi[]
-  workTime        WorkTime[]
-  annualHolliday  AnnualHolliday[]
-  oneTimeHolliday OneTimeHolliday[]
-  permit          Permit[]
-  subject         Subject[]
-  stream          Stream[]
-  room            Room[]
-  kelas           Kelas[]
-  parent          Parent[]
-  siswa           Siswa[]
-  spp             Spp[]
-  groupSekolah    GroupSekolah[]
-  userSekolah     UserSekolah[]
-  subjectSchedule SubjectSchedule[]
-  tahunAjaran     TahunAjaran[]
-  ppdb            Ppdb[]
-  pendaftarPpdb   PendaftarPpdb[]
-}
-
-model JabatanSekolah {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah   @relation(fields: [sekolah_id], references: [id])
-  // hasMany
-  pegawai Pegawai[]
-}
-
-model Pegawai {
-  id         Int     @id @default(autoincrement())
-  uuid       String  @unique @default(uuid()) @db.Uuid
-  sekolah_id Int
-  name       String?
-  nip        String?
-  jabatan_id Int
-
-  gender         Gender
-  status_pegawai StatusPegawai
-  status_aktif   StatusAktif
-  refresh_token  String?
-
-  username String
-  password String
-
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah        Sekolah        @relation(fields: [sekolah_id], references: [id])
-  jabatanSekolah JabatanSekolah @relation(fields: [jabatan_id], references: [id])
-
-  // hasMany
-  presensi        Presensi[]
-  permit          Permit[]
-  subjectSchedule SubjectSchedule[]
-  userSekolah     UserSekolah[]
-}
-
-model GroupSekolah {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  access     Json?    @db.JsonB
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-
-  // hasMany
-  userSekolah UserSekolah[]
-}
-
-model UserSekolah {
-  id         Int @id @default(autoincrement())
-  sekolah_id Int
-  pegawai_id Int
-  group_id Int
-  access Json? @db.JsonB
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah      Sekolah      @relation(fields: [sekolah_id], references: [id])
-  groupSekolah GroupSekolah @relation(fields: [group_id], references: [id])
-  pegawai      Pegawai      @relation(fields: [pegawai_id], references: [id])
-}
-
-model Presensi {
-  id         Int @id @default(autoincrement())
-  sekolah_id Int
-  pegawai_id Int
-
-  check_in_time      DateTime?
-  check_in_latitude  Float?
-  check_in_longitude Float?
-
-  check_out_time      DateTime?
-  check_out_latitude  Float?
-  check_out_longitude Float?
-
-  presensi_date DateTime @db.Date
-  ip            String?
-
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  pegawai Pegawai @relation(fields: [pegawai_id], references: [id])
-
-  @@unique([pegawai_id, presensi_date])
-  @@index([sekolah_id])
-}
-
-model WorkTime {
-  id              Int      @id @default(autoincrement())
-  sekolah_id      Int
-  work_day_id     Int
-  start_check_in  String?
-  end_check_in    String?
-  start_check_out String?
-  end_check_out   String?
-  created_at      DateTime @default(now())
-  updated_at      DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  workDay WorkDay @relation(fields: [work_day_id], references: [id])
-
-  @@unique([sekolah_id, work_day_id])
-}
-
-model AnnualHolliday {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  day        Int
-  month      Int
-  desc       String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-}
-
-model OneTimeHolliday {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  holiday    DateTime @db.Date
-  desc       String?  @db.Text
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-}
-
-model Permit {
-  id                Int        @id @default(autoincrement())
-  sekolah_id        Int
-  pegawai_id        Int
-  start_permit_date DateTime   @db.Date
-  end_permit_date   DateTime   @db.Date
-  type              PermitType
-
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  pegawai Pegawai @relation(fields: [pegawai_id], references: [id])
-}
-
-model Subject {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-
-  // hasMany
-  subjectSchedule SubjectSchedule[]
-}
-
-model Room {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
-  // hasMany
-  subjectSchedule SubjectSchedule[]
-}
-
-model Stream {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  // hasMany
-  kelas   Kelas[]
-}
-
-model Kelas {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  stream_id  Int
-  level      Int?
-  name       String?
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  stream  Stream  @relation(fields: [stream_id], references: [id])
-
-  // hasMany
-  subjectSchedule SubjectSchedule[]
-  siswa           Siswa[]
-}
-
-model SubjectSchedule {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  subject_id Int
-  pegawai_id Int
-  kelas_id   Int
-  room_id    Int
-  day        Day
-  start_time String
-  end_time   String
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  subject Subject @relation(fields: [subject_id], references: [id])
-  pegawai Pegawai @relation(fields: [pegawai_id], references: [id])
-  kelas   Kelas   @relation(fields: [kelas_id], references: [id])
-  room    Room    @relation(fields: [room_id], references: [id])
-}
-
-model Parent {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  telegram   String?
-  gender     Gender
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-
-  // hasMany
-  siswa Siswa[]
-}
-
-model Siswa {
-  id          Int         @id @default(autoincrement())
-  sekolah_id  Int
-  parent_id   Int
-  kelas_id    Int?
-  photo       String?
-  name        String
-  nis         String?
-  gender      Gender
-  birth_place String?
-  birth_date  DateTime?
-  address     String?
-  level       Int
-  tahun_ajaran_id Int
-  status      StatusSiswa
-  created_at  DateTime    @default(now())
-  updated_at  DateTime    @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  parent  Parent  @relation(fields: [parent_id], references: [id])
-  kelas   Kelas?  @relation(fields: [kelas_id], references: [id])
-  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id])
-
-  // hasMany
-  sppSiswa SppSiswa[]
-}
-
-model Spp {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  level      Int
-  amount     Int?
-  active     Boolean  @default(false)
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-
-  // hasMany
-  sppSiswa SppSiswa[]
-}
-
-model SppSiswa {
-  id                 Int       @id @default(autoincrement())
-  siswa_id           Int
-  spp_id             Int
-  amount_billed      Int?
-  amount_paid        Int
-  billing_month      String?
-  billing_year       String?
-  paid_at            DateTime?
-  installment_number String?
-
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  siswa Siswa @relation(fields: [siswa_id], references: [id])
-  spp   Spp   @relation(fields: [spp_id], references: [id])
-}
-
-model TahunAjaran {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  start_date DateTime @db.Date
-  end_date   DateTime @db.Date
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-
-  // hasMany
-  siswa Siswa[]
-  ppdb Ppdb[]
-}
-
-model Ppdb {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  tahun_ajaran_id Int
-  name       String?
-  active     Boolean  @default(false)
-  description String?  @db.Text
-  start_date DateTime @db.Date
-  end_date   DateTime @db.Date
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id])
-
-  // hasMany
-  pendaftarPpdb PendaftarPpdb[]
-}
-
-model PendaftarPpdb {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  ppdb_id    Int
-  name       String?
-  nem        String?
-  status_lulus StatusLulus
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-
-  // belongsTo
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
-  ppdb Ppdb @relation(fields: [ppdb_id], references: [id])
 }
