@@ -42,6 +42,9 @@ export const tabComponents: Record<string, any> = {
   pendaftar_ppdb: defineAsyncComponent(
     () => import('@modules/Sekolah/PendaftarPpdb/PendaftarPpdb.vue'),
   ),
+  pendaftar_ppdb_lulus: defineAsyncComponent(
+    () => import('@modules/Sekolah/PendaftarPpdbLulus/PendaftarPpdbLulus.vue'),
+  ),
   tahun_ajaran: defineAsyncComponent(
     () => import('@modules/Sekolah/TahunAjaran/TahunAjaran.vue')
   ),

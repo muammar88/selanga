@@ -5,6 +5,7 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { pendaftarPpdbService } from '@/service/sekolah/pendaftar_ppdb';
+import { ppdbService } from '@/service/sekolah/ppdb';
 import { ref, watch } from 'vue';
 
 const {
@@ -32,7 +33,18 @@ const errors = ref<Record<string, string>>({});
 const defaultForm = () => ({
   name: '',
   nem: '',
+  ppdb_id: '',
 });
+
+const ppdbList = ref<any[]>([]);
+const fetchPpdbList = async () => {
+  try {
+    const response = await ppdbService.getAll('', 100, 1);
+    ppdbList.value = response.data.list;
+  } catch (error) {
+    console.error('Gagal mengambil daftar PPDB:', error);
+  }
+};
 
 const form = ref(defaultForm());
 const isLoadingData = ref(false);
@@ -47,6 +59,7 @@ watch(
   () => props.show,
   async (isShow) => {
     if (isShow) {
+      fetchPpdbList();
       if (props.mode === 'edit' && props.initialData) {
         isLoadingData.value = true;
         try {
@@ -56,12 +69,14 @@ watch(
           form.value = {
             name: data.name ?? '',
             nem: data.nem ?? '',
+            ppdb_id: data.ppdb_id?.toString() ?? '',
           };
         } catch (error) {
           // Fallback ke initialData
           form.value = {
             name: props.initialData.name || '',
             nem: props.initialData.nem || '',
+            ppdb_id: props.initialData.ppdb_id?.toString() || '',
           };
         } finally {
           isLoadingData.value = false;
@@ -82,6 +97,10 @@ const validateForm = () => {
     errors.value.name = 'Nama pendaftar ppdb tidak boleh kosong.';
     isValid = false;
   }
+  if (!form.value.ppdb_id) {
+    errors.value.ppdb_id = 'Sesi PPDB harus dipilih.';
+    isValid = false;
+  }
 
   return isValid;
 };
@@ -91,6 +110,8 @@ const handleSubmit = async () => {
 
   const payload = {
     name: form.value.name,
+    nem: form.value.nem || undefined,
+    ppdb_id: parseInt(form.value.ppdb_id),
   };
 
   try {
@@ -103,7 +124,7 @@ const handleSubmit = async () => {
     }
   } catch (error) {
     console.error('Submit error:', error);
-    displayNotification('Gagal menyimpan data mata pelajaran', 'error');
+    displayNotification('Gagal menyimpan data pendaftar PPDB', 'error');
   } finally {
     emit('close');
     resetForm();
@@ -142,6 +163,22 @@ const handleSubmit = async () => {
           required
           :errorMessage="errors?.name"
         />
+        
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            Sesi PPDB <span class="text-red-500">*</span>
+          </label>
+          <select
+            v-model="form.ppdb_id"
+            class="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          >
+            <option value="" disabled>Pilih Sesi PPDB</option>
+            <option v-for="ppdb in ppdbList" :key="ppdb.id" :value="ppdb.id">
+              {{ ppdb.name }}
+            </option>
+          </select>
+          <p v-if="errors?.ppdb_id" class="mt-1 text-sm text-red-600">{{ errors.ppdb_id }}</p>
+        </div>
         <InputText
           v-model="form.nem"
           id="pendaftar-ppdb-nem"

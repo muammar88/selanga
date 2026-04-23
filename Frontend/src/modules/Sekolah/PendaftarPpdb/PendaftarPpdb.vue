@@ -3,7 +3,8 @@ import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { pendaftarPpdbService } from '@/service/sekolah/pendaftar_ppdb';
-import { onMounted, ref } from 'vue';
+import { ppdbService } from '@/service/sekolah/ppdb';
+import { onMounted, ref, watch } from 'vue';
 
 // Modal Page
 import PendaftarPpdbFormModal from './components/PendaftarPpdbFormModal.vue';
@@ -19,6 +20,7 @@ import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
+import ForwardIcon from '@/components/Icons/ForwardIcon.vue';
 
 const {
   showNotification,
@@ -28,8 +30,16 @@ const {
   hideNotification,
 } = useNotification();
 
-const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
-  useConfirmation();
+const {
+  showConfirmDialog,
+  confirmTitle,
+  confirmMessage,
+  confirmLabel,
+  confirmVariant,
+  displayConfirmation,
+  confirm,
+  cancel,
+} = useConfirmation();
 
 const getUuid = () => localStorage.getItem('uuid') || '';
 
@@ -64,12 +74,6 @@ const tableColumns = [
     headerClass: 'text-center w-[15%] pl-4',
     cellClass: 'text-center pl-4',
   },
-  {
-    key: 'action',
-    label: 'Aksi',
-    headerClass: 'text-center w-[10%]',
-    cellClass: 'text-center',
-  },
 ];
 
 interface Sekolah {
@@ -98,6 +102,17 @@ interface Ppdb {
 const data = ref<Ppdb[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
+const selectedPpdbId = ref<string>('');
+const ppdbList = ref<any[]>([]);
+
+const fetchPpdbList = async () => {
+  try {
+    const response = await ppdbService.getAll('', 100, 1);
+    ppdbList.value = response.data.list;
+  } catch (error) {
+    console.error('Gagal mengambil daftar PPDB:', error);
+  }
+};
 
 // Form State
 const showFormModal = ref(false);
@@ -123,6 +138,9 @@ const fetchData = async (keyword?: string | Event) => {
       searchQuery.value,
       perPage.value,
       currentPage.value,
+      {
+        ppdb_id: selectedPpdbId.value ? parseInt(selectedPpdbId.value) : undefined,
+      },
     );
 
     data.value = response.data.list;
@@ -133,6 +151,11 @@ const fetchData = async (keyword?: string | Event) => {
     isLoading.value = false;
   }
 };
+
+watch(selectedPpdbId, () => {
+  currentPage.value = 1;
+  fetchData();
+});
 
 const paginationProps = ref({
   currentPage,
@@ -155,6 +178,25 @@ const handleEdit = (row: any) => {
   showFormModal.value = true;
 };
 
+const handleAccept = (row: any) => {
+  displayConfirmation(
+    'Konfirmasi Lulus',
+    `Apakah Anda yakin ingin meluluskan <strong>${row.name}</strong>?`,
+    async () => {
+      try {
+        await pendaftarPpdbService.accept(row.id.toString());
+        displayNotification('Pendaftar berhasil diluluskan', 'success');
+        fetchData();
+      } catch (error) {
+        displayNotification('Gagal meluluskan pendaftar', 'error');
+        console.error('Error saat meluluskan pendaftar:', error);
+      }
+    },
+    'Luluskan',
+    'primary',
+  );
+};
+
 const handleDelete = (row: any) => {
   displayConfirmation(
     'Konfirmasi Hapus',
@@ -169,10 +211,13 @@ const handleDelete = (row: any) => {
         console.error('Error saat menghapus data ppdb:', error);
       }
     },
+    'Hapus',
+    'danger',
   );
 };
 
 onMounted(() => {
+  fetchPpdbList();
   fetchData();
 });
 </script>
@@ -199,8 +244,24 @@ onMounted(() => {
       @add="handleAdd"
       @page-change="pageNow"
       :showNumbering="false"
-      :showActions="false"
+      :show-actions="true"
+      :show-add="true"
+      :show-edit="false"
+      :show-delete="false"
     >
+      <template #filters>
+        <div class="flex items-center gap-2">
+          <select
+            v-model="selectedPpdbId"
+            class="px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm min-w-[200px]"
+          >
+            <option value="">Semua Sesi PPDB</option>
+            <option v-for="ppdb in ppdbList" :key="ppdb.id" :value="ppdb.id">
+              {{ ppdb.name }}
+            </option>
+          </select>
+        </div>
+      </template>
       <!-- Nama pendaftar -->
       <template #cell-name="{ row }">
         <div class="text-center">
@@ -240,14 +301,17 @@ onMounted(() => {
       </template>
 
       <!-- Action -->
-      <template #cell-action="{ row }">
+      <template #row-actions="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleEdit(row)" title="Edit Data Pendaftar PPDB"
-            ><EditIcon></EditIcon
-          ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Data Pendaftar PPDB"
-            ><DeleteIcon
-          /></DangerButton>
+          <LightButton @click="handleAccept(row)" title="Luluskan Pendaftar PPDB">
+            <ForwardIcon class="w-4 h-4 text-emerald-500"></ForwardIcon>
+          </LightButton>
+          <LightButton @click="handleEdit(row)" title="Edit Data Pendaftar PPDB">
+            <EditIcon class="w-4 h-4 text-amber-500"></EditIcon>
+          </LightButton>
+          <DangerButton @click="handleDelete(row)" title="Hapus Data Pendaftar PPDB">
+            <DeleteIcon />
+          </DangerButton>
         </div>
       </template>
     </BaseTable>
@@ -274,9 +338,12 @@ onMounted(() => {
       </button>
       <button
         @click="confirm"
-        class="rounded-md bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 focus:outline-none shadow-[0_0_15px_rgba(225,29,72,0.5)]"
+        :class="[
+          'rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none transition-colors shadow-sm',
+          confirmVariant === 'danger' ? 'bg-red-600 hover:bg-red-700 shadow-red-100' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100',
+        ]"
       >
-        Hapus
+        {{ confirmLabel }}
       </button>
     </Confirmation>
 
