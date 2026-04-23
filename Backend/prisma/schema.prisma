@@ -533,13 +533,24 @@ model PendaftarPpdb {
 model Gallery {
   id           Int         @id @default(autoincrement())
   sekolah_id   Int
-  url_image    String
   title        String
   description  String @db.Text
   created_at   DateTime    @default(now())
   updated_at   DateTime    @default(now()) @updatedAt
 
   sekolah      Sekolah     @relation(fields: [sekolah_id], references: [id]) 
+  imagePhoto   ImagePhoto[] // hasMany
+}
+
+model ImagePhoto {
+  id          Int          @id @default(autoincrement())
+  gallery_id  Int
+  name        String 
+  description String @db.Text
+  created_at   DateTime    @default(now())
+  updated_at   DateTime    @default(now()) @updatedAt
+
+  gallery     Gallery @relation(fields: [gallery_id], references: [id]) 
 }
 
 model Berita {
