@@ -12,6 +12,9 @@ import {
 import { PendaftarPpdbService } from './pendaftar_ppdb.service';
 import { CreateDto } from './dto/create.dto';
 import { UpdatePendaftarPpdbDto } from './dto/update.dto';
+import { CreatePipe } from './pipes/create.pipe';
+import { UpdatePipe } from './pipes/update.pipe';
+import { FindIdPipe } from './pipes/find-id.pipe';
 
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 
@@ -39,31 +42,32 @@ export class PendaftarPpdbController {
   }
 
   @Post()
-  create(@Param('uuid') uuid: string, @Body() createDto: CreateDto) {
+  create(@Param('uuid') uuid: string, @Body(CreatePipe) createDto: CreateDto) {
     return this.pendaftarPpdbService.create(uuid, createDto);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.pendaftarPpdbService.findOne(+id);
+  findOne(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
+    return this.pendaftarPpdbService.findOne(id);
   }
 
   @Patch(':id')
   update(
-    @Param('id') id: string,
-    @Body() updatePendaftarPpdbDto: UpdatePendaftarPpdbDto,
+    @Param('uuid') uuid: string,
+    @Param('id', FindIdPipe) id: number,
+    @Body(UpdatePipe) updatePendaftarPpdbDto: UpdatePendaftarPpdbDto,
   ) {
-    return this.pendaftarPpdbService.update(+id, updatePendaftarPpdbDto);
+    return this.pendaftarPpdbService.update(id, updatePendaftarPpdbDto);
   }
 
   @Patch(':id/accept')
-  accept(@Param('id') id: string) {
-    return this.pendaftarPpdbService.accept(+id);
+  accept(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
+    return this.pendaftarPpdbService.accept(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.pendaftarPpdbService.remove(+id);
+  remove(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
+    return this.pendaftarPpdbService.remove(id);
   }
 
 }

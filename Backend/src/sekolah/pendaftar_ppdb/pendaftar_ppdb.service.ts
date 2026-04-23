@@ -41,6 +41,7 @@ export class PendaftarPpdbService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
+      console.log('error',error);
       throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
     }
   }
@@ -68,6 +69,7 @@ export class PendaftarPpdbService {
             }
           : {}),
         ...(ppdb_id ? { ppdb_id: Number(ppdb_id) } : {}),
+        status_lulus: 'pending',
       };
 
       const [pendaftarPpdbs, total] = await Promise.all([
@@ -122,6 +124,7 @@ export class PendaftarPpdbService {
         },
       };
     } catch (error) {
+      console.error(error);
       throw new InternalServerErrorException('Gagal mengambil data ppdb');
     }
   }
