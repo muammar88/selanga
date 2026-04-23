@@ -1,4 +1,4 @@
 import { PartialType } from '@nestjs/swagger';
-import { CreateTahunAjaranDto } from './create-tahun_ajaran.dto';
+import { CreateTahunAjaranDto } from './create.dto';
 
 export class UpdateTahunAjaranDto extends PartialType(CreateTahunAjaranDto) {}

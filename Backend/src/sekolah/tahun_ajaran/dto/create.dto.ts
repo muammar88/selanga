@@ -1,0 +1,37 @@
+import { IsDateString, IsNotEmpty, IsString } from 'class-validator';
+
+export class CreateTahunAjaranDto {
+  @IsNotEmpty({
+    message: 'Nama tahun ajaran tidak boleh kosong',
+  })
+  @IsString({
+    message: 'Nama tahun ajaran harus berupa string',
+  })
+  name: string;
+
+  @IsNotEmpty({
+    message: 'Tanggal mulai tahun ajaran tidak boleh kosong',
+  })
+  @IsDateString(
+    {
+      strict: true,
+    },
+    {
+      message: 'Tanggal mulai tahun ajaran tidak valid',
+    },
+  )
+  start_date: string;
+
+  @IsNotEmpty({
+    message: 'Tanggal akhir tahun ajaran tidak boleh kosong',
+  })
+  @IsDateString(
+    {
+      strict: true,
+    },
+    {
+      message: 'Tanggal akhir tahun ajaran tidak valid',
+    },
+  )
+  end_date: string;
+}
