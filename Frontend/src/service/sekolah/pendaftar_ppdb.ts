@@ -25,15 +25,6 @@ export const pendaftarPpdbService = {
       throw error;
     }
   },
-  // getJabatanSekolahOptions: async () => {
-  //   try {
-  //     const response = await api.get('/jabatan/options');
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error(error);
-  //     throw error;
-  //   }
-  // },
   create: async (data: any) => {
     try {
       const response = await api.post('/pendaftar-ppdb', data);
