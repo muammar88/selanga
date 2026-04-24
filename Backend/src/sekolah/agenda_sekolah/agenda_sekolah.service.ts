@@ -40,12 +40,6 @@ export class AgendaSekolahService {
                     mode: 'insensitive',
                   },
                 },
-                // {
-                //   location: {
-                //     contains: search,
-                //     mode: 'insensitive',
-                //   },
-                // },
               ],
             }
           : {}),
