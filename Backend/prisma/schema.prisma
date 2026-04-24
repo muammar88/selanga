@@ -623,10 +623,9 @@ model Agenda {
   title        String
   description  String?   @db.Text
 
-  location     String?   // lokasi kegiatan
-
   start_date   DateTime  @db.Timestamp
   end_date     DateTime? @db.Timestamp
+
 
   is_all_day   Boolean   @default(false)
   is_active    Boolean   @default(true)
