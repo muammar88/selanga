@@ -212,6 +212,7 @@ model Sekolah {
   gallery               Gallery[] 
   berita                Berita[] 
   tag                   Tag[] 
+  agenda                Agenda[] 
 
   @@unique([site_id, username])
 }
@@ -613,4 +614,27 @@ model Tag {
 
   @@unique([sekolah_id, name])
   @@unique([sekolah_id, slug])
+}
+
+model Agenda {
+  id           Int       @id @default(autoincrement())
+  sekolah_id   Int
+
+  title        String
+  description  String?   @db.Text
+
+  location     String?   // lokasi kegiatan
+
+  start_date   DateTime  @db.Timestamp
+  end_date     DateTime? @db.Timestamp
+
+  is_all_day   Boolean   @default(false)
+
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  sekolah      Sekolah   @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
+  @@index([start_date])
 }

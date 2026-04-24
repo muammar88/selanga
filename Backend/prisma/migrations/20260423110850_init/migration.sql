@@ -543,6 +543,22 @@ CREATE TABLE "Tag" (
     CONSTRAINT "Tag_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Agenda" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "location" TEXT,
+    "start_date" TIMESTAMP NOT NULL,
+    "end_date" TIMESTAMP,
+    "is_all_day" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Agenda_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
 
@@ -578,6 +594,12 @@ CREATE UNIQUE INDEX "Tag_sekolah_id_name_key" ON "Tag"("sekolah_id", "name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Tag_sekolah_id_slug_key" ON "Tag"("sekolah_id", "slug");
+
+-- CreateIndex
+CREATE INDEX "Agenda_sekolah_id_idx" ON "Agenda"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "Agenda_start_date_idx" ON "Agenda"("start_date");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -722,3 +744,6 @@ ALTER TABLE "BeritaTag" ADD CONSTRAINT "BeritaTag_tag_id_fkey" FOREIGN KEY ("tag
 
 -- AddForeignKey
 ALTER TABLE "Tag" ADD CONSTRAINT "Tag_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Agenda" ADD CONSTRAINT "Agenda_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
