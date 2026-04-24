@@ -40,12 +40,12 @@ export class AgendaSekolahService {
                     mode: 'insensitive',
                   },
                 },
-                {
-                  location: {
-                    contains: search,
-                    mode: 'insensitive',
-                  },
-                },
+                // {
+                //   location: {
+                //     contains: search,
+                //     mode: 'insensitive',
+                //   },
+                // },
               ],
             }
           : {}),
@@ -88,7 +88,9 @@ export class AgendaSekolahService {
           ...createAgendaDto,
           sekolah_id: sekolah.id,
           start_date: new Date(createAgendaDto.start_date),
-          end_date: createAgendaDto.end_date ? new Date(createAgendaDto.end_date) : null,
+          end_date: createAgendaDto.end_date
+            ? new Date(createAgendaDto.end_date)
+            : null,
         },
       });
     } catch (error) {
@@ -110,8 +112,14 @@ export class AgendaSekolahService {
         where: { id },
         data: {
           ...updateAgendaDto,
-          start_date: updateAgendaDto.start_date ? new Date(updateAgendaDto.start_date) : existing.start_date,
-          end_date: updateAgendaDto.end_date ? new Date(updateAgendaDto.end_date) : updateAgendaDto.end_date === null ? null : existing.end_date,
+          start_date: updateAgendaDto.start_date
+            ? new Date(updateAgendaDto.start_date)
+            : existing.start_date,
+          end_date: updateAgendaDto.end_date
+            ? new Date(updateAgendaDto.end_date)
+            : updateAgendaDto.end_date === null
+              ? null
+              : existing.end_date,
         },
       });
     } catch (error) {
