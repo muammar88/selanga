@@ -629,6 +629,7 @@ model Agenda {
   end_date     DateTime? @db.Timestamp
 
   is_all_day   Boolean   @default(false)
+  is_active    Boolean   @default(true)
 
   created_at   DateTime  @default(now())
   updated_at   DateTime  @updatedAt
