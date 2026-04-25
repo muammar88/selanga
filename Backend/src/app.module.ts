@@ -16,7 +16,6 @@ import { AppService } from './app.service';
 
 @Module({
   imports: [
-    CorsService,
     AdministratorModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),
@@ -31,6 +30,7 @@ import { AppService } from './app.service';
     MobileModule,
   ],
   providers: [
+    CorsService,
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
