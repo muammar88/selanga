@@ -41,6 +41,11 @@ export class AuthService {
     });
   }
   async login(uuid: string, dto: AuthDto) {
+    
+    console.log("----0");
+    console.log("----0");
+    console.log("----0");
+
     if (dto.role == 'pegawai') {
       const r = await this.findOnePegawai(uuid, dto.username);
 
@@ -94,6 +99,10 @@ export class AuthService {
     } else if (dto.role == 'admin') {
       const q = await this.findOneSekolah(uuid, dto.username);
 
+      console.log("----1");
+      console.log(q);
+      console.log("----1");
+
       if (!q) {
         throw new NotFoundException(
           `Sekolah dengan Username ${dto.username} tidak ditemukan`,
@@ -110,6 +119,11 @@ export class AuthService {
           username: q.username,
           name: q.name,
         };
+
+        console.log("----2 Payload");
+        console.log(payload);
+        console.log("----2 Payload");
+
         return {
           data: {
             ...result,
