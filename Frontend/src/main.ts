@@ -42,6 +42,7 @@ import {
   faAddressCard,
   faAngleDown,
   faAngleRight,
+  faAnglesUp,
   faAreaChart,
   faArrowLeft,
   faArrowRight,
@@ -63,6 +64,7 @@ import {
   faCalendar,
   faCalendarCheck,
   faCalendarDays,
+  faCamera,
   faCar,
   faCaretRight,
   faChalkboard,
@@ -223,7 +225,9 @@ import { faCcVisa, faReadme, faWhatsapp } from '@fortawesome/free-brands-svg-ico
 // Tambahkan semua icon ke library FontAwesome
 library.add(
   // Solid Icons
+  faAnglesUp,
   faPrint,
+  faCamera,
   faUser,
   faUserCheck,
   faHome,

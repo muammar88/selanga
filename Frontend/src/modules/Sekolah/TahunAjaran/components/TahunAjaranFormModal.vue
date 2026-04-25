@@ -116,6 +116,7 @@ const handleSubmit = async () => {
     end_date: form.value.end_date,
   };
 
+  isLoadingData.value = true;
   try {
     if (props.mode === 'add') {
       await tahunAjaranService.create(payload);
@@ -124,6 +125,8 @@ const handleSubmit = async () => {
       await tahunAjaranService.update(props.initialData.id.toString(), payload);
       displayNotification('Data tahun ajaran berhasil diperbarui', 'success');
     }
+    emit('close');
+    resetForm();
   } catch (error: any) {
     console.error('Submit error:', error);
     let errorMessage = 'Gagal menyimpan data tahun ajaran';
@@ -134,8 +137,7 @@ const handleSubmit = async () => {
     }
     displayNotification(errorMessage, 'error');
   } finally {
-    emit('close');
-    resetForm();
+    isLoadingData.value = false;
   }
 };
 </script>

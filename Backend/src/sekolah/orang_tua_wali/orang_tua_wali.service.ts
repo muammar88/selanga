@@ -180,4 +180,17 @@ export class OrangTuaWaliService {
       throw new InternalServerErrorException('Gagal menghapus orang tua wali');
     }
   }
+
+  async getOptions(uuid: string) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+    try {
+      return this.prisma.parent.findMany({
+        where: { sekolah_id },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil opsi orang tua');
+    }
+  }
 }

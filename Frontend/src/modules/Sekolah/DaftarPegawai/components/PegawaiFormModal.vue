@@ -186,6 +186,7 @@ const handleSubmit = async () => {
     payload.password = form.value.password;
   }
 
+  isLoading.value = true;
   try {
     if (props.mode === 'add') {
       await pegawaiService.create(payload);
@@ -201,6 +202,8 @@ const handleSubmit = async () => {
     console.error('Submit error:', error);
     const errMessage = error.response?.data?.message || 'Gagal menyimpan data pegawai';
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
+  } finally {
+    isLoading.value = false;
   }
 };
 </script>
