@@ -34,15 +34,15 @@ async function bootstrap() {
   // SET UP SWAGGER
   setupSwagger(app);
 
-  const corsService = app.get(CorsService);
+  // const corsService = app.get(CorsService);
 
-  // 🔥 load awal (WAJIB)
-  await corsService.loadOrigins();
+  // // 🔥 load awal (WAJIB)
+  // await corsService.loadOrigins();
 
-  // 🔁 auto refresh tiap 30 detik
-  setInterval(() => {
-    corsService.loadOrigins();
-  }, 30000);
+  // // 🔁 auto refresh tiap 30 detik
+  // setInterval(() => {
+  //   corsService.loadOrigins();
+  // }, 30000);
 
   app.enableCors({
     origin: true,
