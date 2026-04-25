@@ -1,0 +1,315 @@
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateBeritaDto } from './dto/create-berita.dto';
+import { UpdateBeritaDto } from './dto/update-berita.dto';
+import { Prisma } from '@prisma/client';
+import * as fs from 'fs';
+import * as path from 'path';
+
+@Injectable()
+export class DaftarBeritaService {
+  private readonly uploadPath = path.join(process.cwd(), 'uploads', 'sekolah', 'tumbnail');
+
+  constructor(private prisma: PrismaService) {
+    this.ensureUploadPathExists();
+  }
+
+  private ensureUploadPathExists() {
+    if (!fs.existsSync(this.uploadPath)) {
+      fs.mkdirSync(this.uploadPath, { recursive: true });
+    }
+  }
+
+  async findAll(
+    uuid: string,
+    search?: string,
+    page: number = 1,
+    limit: number = 10,
+  ) {
+    try {
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.BeritaWhereInput = {
+        sekolah: {
+          uuid,
+        },
+        ...(search
+          ? {
+              OR: [
+                {
+                  title: {
+                    contains: search,
+                    mode: 'insensitive',
+                  },
+                },
+                {
+                  content: {
+                    contains: search,
+                    mode: 'insensitive',
+                  },
+                },
+              ],
+            }
+          : {}),
+      };
+
+      const [berita, total] = await Promise.all([
+        this.prisma.berita.findMany({
+          where,
+          include: {
+            berita_tags: {
+              include: {
+                tag: true,
+              },
+            },
+          },
+          orderBy: { created_at: 'desc' },
+          skip,
+          take: Number(limit),
+        }),
+        this.prisma.berita.count({
+          where,
+        }),
+      ]);
+
+      // Map thumbnail to include full URL if needed
+      const list = berita.map(b => ({
+        ...b,
+        thumbnail_url: b.thumbnail ? `/public/sekolah/tumbnail/${b.thumbnail}` : null
+      }));
+
+      return {
+        data: {
+          list,
+          total,
+        },
+      };
+    } catch (error) {
+      console.error(error);
+      throw new InternalServerErrorException('Gagal mengambil data berita');
+    }
+  }
+
+  async findOne(id: number) {
+    const berita = await this.prisma.berita.findUnique({
+      where: { id },
+      include: {
+        berita_tags: {
+          include: {
+            tag: true,
+          },
+        },
+      },
+    });
+
+    if (!berita) throw new NotFoundException('Berita tidak ditemukan');
+    
+    return {
+      ...berita,
+      thumbnail_url: berita.thumbnail ? `/public/sekolah/tumbnail/${berita.thumbnail}` : null
+    };
+  }
+
+  async create(uuid: string, createBeritaDto: CreateBeritaDto, file?: Express.Multer.File) {
+    try {
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { uuid },
+      });
+
+      if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+
+      const slug = this.generateSlug(createBeritaDto.title);
+      const { tags, ...beritaData } = createBeritaDto;
+
+      let thumbnailName: string | null = null;
+      if (file) {
+        const fileName = `${Date.now()}-${file.originalname}`;
+        thumbnailName = fileName;
+        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+      }
+
+      return await this.prisma.$transaction(async (tx) => {
+        const berita = await tx.berita.create({
+          data: {
+            ...beritaData,
+            thumbnail: thumbnailName,
+            slug,
+            sekolah_id: sekolah.id,
+          },
+        });
+
+        if (tags) {
+          // tags might come as string or array depending on frontend
+          const tagList = Array.isArray(tags) ? tags : JSON.parse(tags);
+          for (const tagName of tagList) {
+            const tag = await tx.tag.upsert({
+              where: {
+                sekolah_id_name: {
+                  sekolah_id: sekolah.id,
+                  name: tagName,
+                },
+              },
+              update: {},
+              create: {
+                name: tagName,
+                slug: this.generateSlug(tagName),
+                sekolah_id: sekolah.id,
+              },
+            });
+
+            await tx.beritaTag.create({
+              data: {
+                berita_id: berita.id,
+                tag_id: tag.id,
+              },
+            });
+          }
+        }
+
+        return berita;
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      console.error(error);
+      throw new InternalServerErrorException('Gagal membuat berita');
+    }
+  }
+
+  async update(id: number, updateBeritaDto: UpdateBeritaDto, file?: Express.Multer.File) {
+    try {
+      const existing = await this.prisma.berita.findUnique({
+        where: { id },
+      });
+
+      if (!existing) throw new NotFoundException('Berita tidak ditemukan');
+
+      const { tags, ...beritaData } = updateBeritaDto;
+      
+      if (beritaData.title) {
+        (beritaData as any).slug = this.generateSlug(beritaData.title);
+      }
+
+      let thumbnailName = existing.thumbnail;
+      if (file) {
+        // Delete old thumbnail if exists
+        if (existing.thumbnail) {
+          const oldPath = path.join(this.uploadPath, existing.thumbnail);
+          if (fs.existsSync(oldPath)) {
+            fs.unlinkSync(oldPath);
+          }
+        }
+        const fileName = `${Date.now()}-${file.originalname}`;
+        thumbnailName = fileName;
+        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+      }
+
+      return await this.prisma.$transaction(async (tx) => {
+        const berita = await tx.berita.update({
+          where: { id },
+          data: {
+            ...beritaData,
+            thumbnail: thumbnailName,
+          },
+        });
+
+        if (tags) {
+          const tagList = Array.isArray(tags) ? tags : JSON.parse(tags);
+          // Remove old tags
+          await tx.beritaTag.deleteMany({
+            where: { berita_id: id },
+          });
+
+          // Add new tags
+          for (const tagName of tagList) {
+            const tag = await tx.tag.upsert({
+              where: {
+                sekolah_id_name: {
+                  sekolah_id: existing.sekolah_id,
+                  name: tagName,
+                },
+              },
+              update: {},
+              create: {
+                name: tagName,
+                slug: this.generateSlug(tagName),
+                sekolah_id: existing.sekolah_id,
+              },
+            });
+
+            await tx.beritaTag.create({
+              data: {
+                berita_id: berita.id,
+                tag_id: tag.id,
+              },
+            });
+          }
+        }
+
+        return berita;
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      console.error(error);
+      throw new InternalServerErrorException('Gagal memperbarui berita');
+    }
+  }
+
+  async remove(id: number) {
+    try {
+      const existing = await this.prisma.berita.findUnique({
+        where: { id },
+      });
+
+      if (!existing) throw new NotFoundException('Berita tidak ditemukan');
+
+      // Delete thumbnail file
+      if (existing.thumbnail) {
+        const filePath = path.join(this.uploadPath, existing.thumbnail);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+
+      return await this.prisma.$transaction(async (tx) => {
+        // Delete related tags links first
+        await tx.beritaTag.deleteMany({
+          where: { berita_id: id },
+        });
+
+        return await tx.berita.delete({
+          where: { id },
+        });
+      });
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      console.error(error);
+      throw new InternalServerErrorException('Gagal menghapus berita');
+    }
+  }
+
+  async getTags(uuid: string) {
+    try {
+      return await this.prisma.tag.findMany({
+        where: {
+          sekolah: {
+            uuid,
+          },
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      throw new InternalServerErrorException('Gagal mengambil data tag');
+    }
+  }
+
+  private generateSlug(text: string): string {
+    return text
+      .toLowerCase()
+      .replace(/[^\w ]+/g, '')
+      .replace(/ +/g, '-');
+  }
+}

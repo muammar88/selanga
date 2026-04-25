@@ -49,8 +49,9 @@ export const tabComponents: Record<string, any> = {
     () => import('@modules/Sekolah/TahunAjaran/TahunAjaran.vue')
   ),
   gallery: defineAsyncComponent(() => import('@modules/Sekolah/Galeri/Galeri.vue')),
-  agenda_kegiatan_sekolah: defineAsyncComponent(
+    agenda_kegiatan_sekolah: defineAsyncComponent(
     () => import('@modules/Sekolah/AgendaSekolah/AgendaSekolah.vue'),
   ),
+  daftar_berita: defineAsyncComponent(() => import('@modules/Sekolah/DaftarBerita/DaftarBerita.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

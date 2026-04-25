@@ -1,0 +1,277 @@
+<script setup lang="ts">
+import { useConfirmation } from '@/composables/useConfirmation';
+import { useNotification } from '@/composables/useNotification';
+import { usePagination } from '@/composables/usePaginations';
+import { API_URL } from '@/config/config';
+import { daftarBeritaService } from '@/service/sekolah/daftar_berita';
+import { onMounted, ref } from 'vue';
+
+// Modal Page
+import DaftarBeritaFormModal from './components/DaftarBeritaFormModal.vue';
+
+// Table
+import BaseTable from '@/components/Table/BaseTable.vue';
+// Modal
+import Confirmation from '@/components/Modal/Confirmation.vue';
+import Notification from '@/components/Modal/Notification.vue';
+// Button
+import DangerButton from '@/components/Button/DangerButton.vue';
+import LightButton from '@/components/Button/LightButton.vue';
+// Icon
+import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
+import EditIcon from '@/components/Icons/EditIcon.vue';
+
+const {
+  showNotification,
+  notificationType,
+  notificationMessage,
+  displayNotification,
+  hideNotification,
+} = useNotification();
+
+const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
+  useConfirmation();
+
+const tableColumns = [
+  {
+    key: 'thumbnail',
+    label: 'Thumbnail',
+    headerClass: 'text-left w-[10%] pl-4',
+    cellClass: 'text-left pl-4',
+  },
+  {
+    key: 'title',
+    label: 'Judul Berita',
+    headerClass: 'text-left w-[30%]',
+    cellClass: 'text-left font-medium',
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    headerClass: 'text-center w-[10%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'tags',
+    label: 'Tags',
+    headerClass: 'text-left w-[20%]',
+    cellClass: 'text-left',
+  },
+  {
+    key: 'created_at',
+    label: 'Tanggal Dibuat',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'action',
+    label: 'Aksi',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+];
+
+const data = ref<any[]>([]);
+const isLoading = ref(false);
+const searchQuery = ref('');
+
+// Form State
+const showFormModal = ref(false);
+const formMode = ref<'add' | 'edit'>('add');
+const selected = ref<any | null>(null);
+const isSubmitting = ref(false);
+
+// Inisialisasi Composable Pagination
+const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
+  () => fetchData(),
+  { perPage: 10, totalRow: 0 },
+);
+
+const fetchData = async (keyword?: string | Event) => {
+  if (typeof keyword === 'string') {
+    searchQuery.value = keyword;
+    currentPage.value = 1;
+  }
+
+  isLoading.value = true;
+  try {
+    const response = await daftarBeritaService.getAll(searchQuery.value, perPage.value, currentPage.value);
+
+    data.value = response.data.list;
+    totalRow.value = response.data.total;
+  } catch (error) {
+    console.error('Gagal mengambil data:', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const paginationProps = ref({
+  currentPage,
+  totalPages,
+  pages,
+  totalRow,
+  perPage,
+});
+
+// Aksi tabel
+const handleAdd = () => {
+  formMode.value = 'add';
+  selected.value = null;
+  showFormModal.value = true;
+};
+
+const handleEdit = (row: any) => {
+  formMode.value = 'edit';
+  selected.value = { ...row };
+  showFormModal.value = true;
+};
+
+const handleDelete = (row: any) => {
+  displayConfirmation(
+    'Konfirmasi Hapus',
+    `Apakah Anda yakin ingin menghapus berita <strong>${row.title}</strong>?`,
+    async () => {
+      try {
+        await daftarBeritaService.delete(row.id);
+        displayNotification('Berita berhasil dihapus', 'success');
+        fetchData();
+      } catch (error) {
+        displayNotification('Gagal menghapus berita', 'error');
+        console.error('Error saat menghapus berita:', error);
+      }
+    },
+  );
+};
+
+const formatDate = (dateString?: string) => {
+  if (!dateString) return '-';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+onMounted(() => {
+  fetchData();
+});
+</script>
+
+<template>
+  <div class="px-8 py-6">
+    <div class="mb-6 flex items-center justify-between">
+      <div>
+        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Berita</h1>
+        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
+          Manajemen Berita dan Informasi Sekolah
+        </p>
+      </div>
+    </div>
+
+    <BaseTable
+      :columns="tableColumns"
+      :data="data"
+      :loading="isLoading"
+      :pagination="paginationProps"
+      search-placeholder="Cari Berita..."
+      add-label="Tambah Berita Baru"
+      @search="fetchData"
+      @add="handleAdd"
+      @page-change="pageNow"
+      :showNumbering="false"
+      :showActions="false"
+    >
+      <template #cell-thumbnail="{ row }">
+        <div class="w-16 h-10 bg-gray-200 rounded overflow-hidden flex items-center justify-center">
+          <img v-if="row.thumbnail_url" :src="`${API_URL}${row.thumbnail_url}`" alt="thumbnail" class="w-full h-full object-cover" />
+          <font-awesome-icon v-else icon="fa-solid fa-image" class="text-gray-400" />
+        </div>
+      </template>
+
+      <template #cell-status="{ row }">
+        <span
+          :class="[
+            'px-2 py-1 rounded-full text-xs font-medium',
+            row.status === 'PUBLISHED' ? 'bg-green-100 text-green-800' : 
+            row.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800',
+          ]"
+        >
+          {{ row.status }}
+        </span>
+      </template>
+
+      <template #cell-tags="{ row }">
+        <div class="flex flex-wrap gap-1">
+          <span
+            v-for="bt in row.berita_tags"
+            :key="bt.tag.id"
+            class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[10px] font-medium"
+          >
+            {{ bt.tag.name }}
+          </span>
+          <span v-if="!row.berita_tags?.length" class="text-gray-400 text-xs">-</span>
+        </div>
+      </template>
+
+      <template #cell-created_at="{ row }">
+        <span class="text-xs text-gray-500">{{ formatDate(row.created_at) }}</span>
+      </template>
+
+      <template #cell-action="{ row }">
+        <div class="flex justify-center gap-2">
+          <LightButton @click="handleEdit(row)" title="Edit Berita">
+            <EditIcon></EditIcon>
+          </LightButton>
+          <DangerButton @click="handleDelete(row)" title="Hapus Berita">
+            <DeleteIcon />
+          </DangerButton>
+        </div>
+      </template>
+    </BaseTable>
+
+    <!-- Notification Modal -->
+    <Notification
+      :show-notification="showNotification"
+      :notification-type="notificationType"
+      :notification-message-html="notificationMessage"
+      @close="hideNotification"
+    />
+
+    <Confirmation
+      :show-confirm-dialog="showConfirmDialog"
+      :confirm-title="confirmTitle"
+      :confirm-message="confirmMessage"
+    >
+      <button
+        @click="cancel"
+        class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none"
+      >
+        Batal
+      </button>
+      <button
+        @click="confirm"
+        class="rounded-md bg-rose-600 hover:bg-rose-700 shadow-[0_0_15px_rgba(225,29,72,0.5)] px-4 py-2 text-sm font-medium text-white focus:outline-none"
+      >
+        Hapus
+      </button>
+    </Confirmation>
+
+    <!-- Form Modal Add/Edit -->
+    <DaftarBeritaFormModal
+      :show="showFormModal"
+      :mode="formMode"
+      :initial-data="selected"
+      :loading="isSubmitting"
+      @close="showFormModal = false"
+      @success="fetchData"
+    />
+  </div>
+</template>
+
+<style scoped>
+.font-black {
+  font-weight: 900;
+}
+</style>
