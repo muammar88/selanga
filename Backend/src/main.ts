@@ -45,8 +45,8 @@ async function bootstrap() {
   // }, 30000);
 
   app.enableCors({
-    origin: true,
-    credentials: true,
+    origin: '*',
+    // credentials: true,
   });
   // 🚀 CORS tanpa query DB
   // app.enableCors({
