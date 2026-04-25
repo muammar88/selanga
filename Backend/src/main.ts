@@ -68,10 +68,27 @@ async function bootstrap() {
     'https://sma10fajarharapan.local',
   ];
 
+  const allowed = origins.map(o => o.replace(/\/$/, ''));
+
   app.enableCors({
-    origin: origins,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+
+      const normalized = origin.replace(/\/$/, '');
+
+      if (allowed.includes(normalized)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error('Not allowed by CORS'), false);
+    },
     credentials: true,
   });
+
+  // app.enableCors({
+  //   origin: origins,
+  //   credentials: true,
+  // });
 
   await app.listen(process.env.PORT ?? 3000);
 }
