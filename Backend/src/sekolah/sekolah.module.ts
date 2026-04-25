@@ -26,6 +26,7 @@ import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { PendaftarPpdbLulusModule } from './pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.module';
 import { GaleriModule } from './galeri/galeri.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
+import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { SiswaModule } from './siswa/siswa.module';
 
 @Module({
@@ -55,6 +56,7 @@ import { SiswaModule } from './siswa/siswa.module';
     PendaftarPpdbLulusModule,
     GaleriModule,
     AgendaSekolahModule,
+    DaftarBeritaModule,
     SiswaModule,
   ],
   controllers: [SekolahController],
