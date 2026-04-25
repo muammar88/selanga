@@ -35,23 +35,23 @@ const router = createRouter({
       },
     },
     {
-      path: '/login-absensi',
-      name: 'login-absensi',
+      path: '/login-pegawai',
+      name: 'login-pegawai',
       component: () => import('@/views/Resolver.vue'),
       meta: {
-        title: 'Login Absensi Sekolah',
-        layout: 'login-absensi-page',
-        authType: 'login-absensi-page',
+        title: 'Login Pegawai Sekolah',
+        layout: 'login-pegawai-page',
+        authType: 'login-pegawai-page',
       },
     },
     {
-      path: '/absensi',
-      name: 'absensi',
+      path: '/pegawai',
+      name: 'pegawai',
       component: () => import('@/views/Resolver.vue'),
       meta: {
-        title: 'Absensi Sekolah',
-        layout: 'absensi-page',
-        authType: 'absensi-page',
+        title: 'Area Pegawai Sekolah',
+        layout: 'pegawai-page',
+        authType: 'pegawai-page',
       },
     },
     {

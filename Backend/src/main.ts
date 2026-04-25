@@ -9,6 +9,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { useContainer } from 'class-validator';
 import { PrismaService } from './prisma/prisma.service';
+import { CorsService } from './common/service/cors.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -33,50 +34,76 @@ async function bootstrap() {
   // SET UP SWAGGER
   setupSwagger(app);
 
-  const prisma = app.get(PrismaService);
+  const corsService = app.get(CorsService);
 
+  // 🔥 load awal (WAJIB)
+  await corsService.loadOrigins();
+
+  // 🔁 auto refresh tiap 30 detik
+  setInterval(() => {
+    corsService.loadOrigins();
+  }, 30000);
+
+  // 🚀 CORS tanpa query DB
   app.enableCors({
     origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
-      void (async () => {
-        console.log('ORIGIN------:', origin);
-        try {
-          if (!origin) return callback(null, true);
-
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
-
-          const site = await prisma.site.findFirst({
-            where: {
-              OR: [
-                {
-                  url: origin,
-                },
-                {
-                  ssl: origin,
-                },
-              ],
-            },
-          });
-          console.log('1');
-          console.log(site);
-          console.log('1');
-          if (site) {
-            return callback(null, true);
-          }
-
-          return callback(new Error('Not allowed by CORS'), false);
-        } catch (err) {
-          console.log('2');
-          console.log(err);
-          console.log('2');
-          return callback(new Error('CORS error'), false);
+      try {
+        if (corsService.isAllowed(origin)) {
+          return callback(null, true);
         }
-      })();
+        return callback(new Error('Not allowed by CORS'), false);
+      } catch {
+        // 🔥 fallback biar tidak mati total
+        return callback(null, true);
+      }
     },
     credentials: true,
   });
+
+  // const prisma = app.get(PrismaService);
+
+  // app.enableCors({
+  //   origin: (origin, callback) => {
+  //     console.log('ORIGIN------111111111:', origin);
+  //     void (async () => {
+  //       console.log('ORIGIN------:', origin);
+  //       try {
+  //         if (!origin) return callback(null, true);
+
+  //         console.log('CORS check origin:', origin);
+  //         console.log('CORS check origin:', origin);
+  //         console.log('CORS check origin:', origin);
+
+  //         const site = await prisma.site.findFirst({
+  //           where: {
+  //             OR: [
+  //               {
+  //                 url: origin,
+  //               },
+  //               {
+  //                 ssl: origin,
+  //               },
+  //             ],
+  //           },
+  //         });
+  //         console.log('1');
+  //         console.log(site);
+  //         console.log('1');
+  //         if (site) {
+  //           return callback(null, true);
+  //         }
+
+  //         return callback(new Error('Not allowed by CORS'), false);
+  //       } catch (err) {
+  //         console.log('2');
+  //         console.log(err);
+  //         console.log('2');
+  //         return callback(new Error('CORS error'), false);
+  //       }
+  //     })();
+  //   },
+  //   credentials: true,
+  // });
 
   await app.listen(process.env.PORT ?? 3000);
 }

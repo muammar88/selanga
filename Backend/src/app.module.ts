@@ -4,6 +4,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { CorsService } from './common/service/cors.service';
 import { AdministratorModule } from './administrator/administrator.module';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { MobileModule } from './mobile/mobile.module';
@@ -15,6 +16,7 @@ import { AppService } from './app.service';
 
 @Module({
   imports: [
+    CorsService,
     AdministratorModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),
@@ -35,7 +37,7 @@ import { AppService } from './app.service';
     },
     AppService,
   ],
-  // providers: [SekolahService],
   controllers: [AppController],
+  exports: [CorsService],
 })
 export class AppModule {}

@@ -10,9 +10,9 @@ import AdminDashboard from '@/views/administrator/DashboardView.vue';
 
 import Sekolah from '@/views/sekolah/LandingView.vue';
 import SekolahLogin from '@/views/sekolah/LoginView.vue';
-import SekolahLoginAbsensi from '@/views/sekolah/LoginAbsensiView.vue';
+import SekolahLoginPegawai from '@/views/sekolah/LoginPegawaiView.vue';
 import SekolahDashboard from '@/views/sekolah/DashboardView.vue';
-import SekolahAbsensi from '@/views/sekolah/AbsensiView.vue';
+import SekolahPegawai from '@/views/sekolah/PegawaiView.vue';
 import SekolahPPDB from '@/views/sekolah/PPDBView.vue';
 
 import NotFound from '@/views/errors/NotFoundView.vue';
@@ -33,10 +33,10 @@ onMounted(() => {
       currentComponent.value = SekolahLogin;
     } else if (layout === 'dashboard-page') {
       currentComponent.value = SekolahDashboard;
-    } else if (layout === 'login-absensi-page') {
-      currentComponent.value = SekolahLoginAbsensi;
-    } else if (layout === 'absensi-page') {
-      currentComponent.value = SekolahAbsensi;
+    } else if (layout === 'login-pegawai-page') {
+      currentComponent.value = SekolahLoginPegawai;
+    } else if (layout === 'pegawai-page') {
+      currentComponent.value = SekolahPegawai;
     } else if (layout === 'ppdb-page') {
       currentComponent.value = SekolahPPDB;
     } else {
