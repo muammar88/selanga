@@ -14,9 +14,9 @@ export class CorsService {
     try {
       const sites = await this.prisma.site.findMany();
 
-      console.log('SERVICE------11111:');
-      console.log(sites);
-      console.log('SERVICE------11111:');
+      //   console.log('SERVICE------11111:');
+      //   console.log(sites);
+      //   console.log('SERVICE------11111:');
 
       //   const origins = sites
       //     .flatMap((s) => [s.url, s.ssl])
@@ -29,6 +29,10 @@ export class CorsService {
         .map((o) => this.normalize(o));
 
       this.allowedOrigins = new Set(origins);
+
+      console.log('SERVICE------11111:');
+      console.log(this.allowedOrigins);
+      console.log('SERVICE------11111:');
 
       this.logger.log(`CORS loaded: ${this.allowedOrigins.size} origins`);
     } catch (err) {
