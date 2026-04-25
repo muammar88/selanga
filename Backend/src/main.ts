@@ -44,43 +44,47 @@ async function bootstrap() {
     corsService.loadOrigins();
   }, 30000);
 
-  // 🚀 CORS tanpa query DB
   app.enableCors({
-    // origin: (origin, callback) => {
-    //   console.log('ORIGIN------111111111:', origin);
-    //   try {
-    //     console.log('ORIGIN------222222:', origin);
-    //     if (corsService.isAllowed(origin)) {
-    //       console.log('ORIGIN------3333:');
-    //       return callback(null, true);
-    //     }
-    //     console.log('ORIGIN------4444:');
-    //     return callback(new Error('Not allowed by CORS'), false);
-    //   } catch {
-    //     // 🔥 fallback biar tidak mati total
-    //     return callback(null, true);
-    //   }
-    // },
-    origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
-      try {
-        console.log('ORIGIN------222222:', origin);
-        if (!origin) return callback(null, true);
-
-        const normalizedOrigin = origin.replace(/^https?:\/\//, '');
-
-        if (corsService.isAllowed(normalizedOrigin)) {
-          console.log('ORIGIN------3333:');
-          return callback(null, true);
-        }
-
-        return callback(new Error('Not allowed by CORS'), false);
-      } catch {
-        return callback(null, true);
-      }
-    },
+    origin: true,
     credentials: true,
   });
+  // 🚀 CORS tanpa query DB
+  // app.enableCors({
+  //   // origin: (origin, callback) => {
+  //   //   console.log('ORIGIN------111111111:', origin);
+  //   //   try {
+  //   //     console.log('ORIGIN------222222:', origin);
+  //   //     if (corsService.isAllowed(origin)) {
+  //   //       console.log('ORIGIN------3333:');
+  //   //       return callback(null, true);
+  //   //     }
+  //   //     console.log('ORIGIN------4444:');
+  //   //     return callback(new Error('Not allowed by CORS'), false);
+  //   //   } catch {
+  //   //     // 🔥 fallback biar tidak mati total
+  //   //     return callback(null, true);
+  //   //   }
+  //   // },
+  //   origin: (origin, callback) => {
+  //     console.log('ORIGIN------111111111:', origin);
+  //     try {
+  //       console.log('ORIGIN------222222:', origin);
+  //       if (!origin) return callback(null, true);
+
+  //       const normalizedOrigin = origin.replace(/^https?:\/\//, '');
+
+  //       if (corsService.isAllowed(normalizedOrigin)) {
+  //         console.log('ORIGIN------3333:');
+  //         return callback(null, true);
+  //       }
+
+  //       return callback(new Error('Not allowed by CORS'), false);
+  //     } catch {
+  //       return callback(null, true);
+  //     }
+  //   },
+  //   credentials: true,
+  // });
 
   // const prisma = app.get(PrismaService);
 
