@@ -14,6 +14,10 @@ export class CorsService {
     try {
       const sites = await this.prisma.site.findMany();
 
+      console.log('SERVICE------11111:');
+      console.log(sites);
+      console.log('SERVICE------11111:');
+
       //   const origins = sites
       //     .flatMap((s) => [s.url, s.ssl])
       //     .filter(Boolean)
