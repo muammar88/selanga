@@ -1,0 +1,289 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { plainToInstance } from 'class-transformer';
+import fs from 'fs';
+import moment from 'moment';
+import 'moment/locale/id';
+import path from 'path';
+import sharp from 'sharp';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateSiswaDto } from './dto/create.dto';
+import { UpdateSiswaDto } from './dto/update.dto';
+import { SiswaEntity } from './entities/siswa.entity';
+
+import 'moment/locale/id';
+
+moment.locale('id');
+
+@Injectable()
+export class SiswaService {
+  private readonly uploadBasePath = './uploads/sekolah';
+
+  constructor(private prisma: PrismaService) {}
+
+  private getSekolahSiswaPath(sekolah_id: number): string {
+    const dirPath = path.join(
+      this.uploadBasePath,
+      sekolah_id.toString(),
+      'siswa',
+    );
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+    }
+    return dirPath;
+  }
+
+  private async processAndSaveImage(
+    file: Express.Multer.File,
+    sekolah_id: number,
+  ): Promise<{ filename: string }> {
+    const dirPath = this.getSekolahSiswaPath(sekolah_id);
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const filename = `siswa-${uniqueSuffix}.webp`;
+    const filePath = path.join(dirPath, filename);
+
+    await sharp(file.buffer)
+      .resize({ width: 500, height: 500, fit: 'cover' })
+      .webp({ quality: 80 })
+      .toFile(filePath);
+
+    return { filename };
+  }
+
+  private async deleteFile(filename: string, sekolah_id: number) {
+    try {
+      const dirPath = this.getSekolahSiswaPath(sekolah_id);
+      const filePath = path.join(dirPath, filename);
+      if (fs.existsSync(filePath)) {
+        await fs.promises.unlink(filePath);
+      }
+    } catch (error) {
+      console.error('Gagal menghapus file:', error);
+    }
+  }
+
+  async findAll(
+    sekolah_id: number,
+    search?: string,
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<{ data: { list: any[]; total: number } }> {
+    try {
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.SiswaWhereInput = {
+        sekolah_id,
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: 'insensitive' as const } },
+                { nis: { contains: search, mode: 'insensitive' as const } },
+              ],
+            }
+          : {}),
+      };
+
+      const [siswas, total] = await Promise.all([
+        this.prisma.siswa.findMany({
+          where,
+          include: {
+            kelas: true,
+            parent: true,
+          },
+          orderBy: {
+            created_at: 'desc',
+          },
+          skip,
+          take: Number(limit),
+        }),
+        this.prisma.siswa.count({ where }),
+      ]);
+
+      return {
+        data: {
+          list: siswas.map((siswa) => ({
+            id: siswa.id,
+            name: siswa.name,
+            nis: siswa.nis,
+            photo: siswa.photo,
+            gender: siswa.gender,
+            level: siswa.level,
+            status: siswa.status,
+            kelas: siswa.kelas?.name,
+            parent: siswa.parent?.name,
+            updated_at: siswa.updated_at
+              ? moment(siswa.updated_at).format('DD MMMM YYYY')
+              : null,
+          })),
+          total,
+        },
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil data siswa');
+    }
+  }
+
+  async findOne(id: number, sekolah_id?: number): Promise<SiswaEntity> {
+    try {
+      const siswa = await this.prisma.siswa.findFirst({
+        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+      });
+
+      if (!siswa) {
+        throw new NotFoundException(`Siswa dengan ID ${id} tidak ditemukan`);
+      }
+
+      return plainToInstance(SiswaEntity, siswa);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal mengambil detail siswa');
+    }
+  }
+
+  async create(
+    sekolah_id: number,
+    createSiswaDto: CreateSiswaDto,
+    photoFile?: Express.Multer.File,
+  ): Promise<SiswaEntity> {
+    try {
+      const { birth_date, photo, status_siswa, ...rest } = createSiswaDto;
+
+      let photoPath: string | null = null;
+      if (photoFile) {
+        const { filename } = await this.processAndSaveImage(
+          photoFile,
+          sekolah_id,
+        );
+        photoPath = `/public/sekolah/${sekolah_id}/siswa/${filename}`;
+      }
+
+      const siswa = await this.prisma.siswa.create({
+        data: {
+          ...rest,
+          sekolah_id,
+          photo: photoPath || null,
+          birth_date: birth_date ? new Date(birth_date) : null,
+          status: status_siswa,
+        },
+      });
+
+      return plainToInstance(SiswaEntity, siswa);
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal membuat data siswa');
+    }
+  }
+
+  async update(
+    sekolah_id: number,
+    siswa: SiswaEntity,
+    updateSiswaDto: UpdateSiswaDto,
+    photoFile?: Express.Multer.File,
+  ): Promise<SiswaEntity> {
+    try {
+      const { birth_date, photo, status_siswa, ...rest } = updateSiswaDto;
+      const data: any = { ...rest };
+
+      if (birth_date) {
+        data.birth_date = new Date(birth_date);
+      }
+
+      if (status_siswa) {
+        data.status = status_siswa;
+      }
+
+      if (photoFile) {
+        // Delete old photo if exists
+        if (siswa.photo) {
+          const oldFilename = path.basename(siswa.photo);
+          await this.deleteFile(oldFilename, sekolah_id);
+        }
+
+        const { filename } = await this.processAndSaveImage(
+          photoFile,
+          sekolah_id,
+        );
+        data.photo = `/public/sekolah/${sekolah_id}/siswa/${filename}`;
+      } else if (photo === null) {
+        if (siswa.photo) {
+          const oldFilename = path.basename(siswa.photo);
+          await this.deleteFile(oldFilename, sekolah_id);
+        }
+        data.photo = null;
+      }
+
+      const updated = await this.prisma.siswa.update({
+        where: { id: siswa.id },
+        data,
+      });
+
+      return plainToInstance(SiswaEntity, updated);
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal memperbarui data siswa');
+    }
+  }
+
+  async remove(sekolah_id: number, siswa: SiswaEntity): Promise<void> {
+    try {
+      const hasSpp = await this.prisma.sppSiswa.findFirst({
+        where: { siswa_id: siswa.id },
+      });
+
+      if (hasSpp) {
+        throw new ConflictException(
+          'Siswa tidak dapat dihapus karena memiliki riwayat pembayaran SPP. Silakan ubah status siswa menjadi "Keluar" atau "Lulus" sebagai gantinya.',
+        );
+      }
+
+      if (siswa.photo) {
+        const filename = path.basename(siswa.photo);
+        await this.deleteFile(filename, sekolah_id);
+      }
+
+      await this.prisma.siswa.delete({
+        where: { id: siswa.id },
+      });
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
+      throw new InternalServerErrorException('Gagal menghapus data siswa');
+    }
+  }
+
+  async getOptions(sekolah_id: number) {
+    try {
+      return this.prisma.siswa.findMany({
+        where: { sekolah_id, status: 'aktif' },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal mengambil opsi siswa');
+    }
+  }
+
+  async promote(
+    id: number,
+    sekolah_id: number,
+    data: { level: number; kelas_id?: number },
+  ) {
+    if (data.level > 12) {
+      throw new BadRequestException('Tingkat maksimal adalah 12');
+    }
+    try {
+      return await this.prisma.siswa.update({
+        where: { id, sekolah_id },
+        data: {
+          level: data.level,
+          kelas_id: data.kelas_id,
+        },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException('Gagal memproses kenaikan kelas');
+    }
+  }
+}

@@ -134,6 +134,7 @@ const handleSubmit = async () => {
     level: Number(form.value.level),
   };
 
+  isLoading.value = true;
   try {
     if (props.mode === 'add') {
       await daftarKelasService.create(payload);
@@ -149,6 +150,8 @@ const handleSubmit = async () => {
     const errMessage = error.response?.data?.message || 'Gagal menyimpan data kelas';
 
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
+  } finally {
+    isLoading.value = false;
   }
 };
 </script>

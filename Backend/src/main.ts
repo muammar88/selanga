@@ -9,7 +9,6 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { useContainer } from 'class-validator';
 import { PrismaService } from './prisma/prisma.service';
-import { CorsService } from './common/service/cors.service';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -25,6 +24,7 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      transform: true,
     }),
   );
 
@@ -34,38 +34,44 @@ async function bootstrap() {
   // SET UP SWAGGER
   setupSwagger(app);
 
-  const corsService = app.get(CorsService);
+  const prisma = app.get(PrismaService);
 
-  // 🔥 load awal (WAJIB)
-  await corsService.loadOrigins();
+  const origins = [
+    'http://selanga.local:5173',
+    'https://selanga.local:5173',
 
-  // 🔁 auto refresh tiap 30 detik
-  setInterval(() => {
-    corsService.loadOrigins();
-  }, 30000);
+    'http://selanga.local:3000',
+    'https://selanga.local:3000',
 
-  // 🚀 CORS tanpa query DB
+    'http://selanga.com',
+    'https://selanga.com',
+
+    'http://api.selanga.com',
+    'https://api.selanga.com',
+
+    'http://demo.selanga.com',
+    'https://demo.selanga.com',
+
+    'http://sman9abdya.local:5173',
+    'https://sman9abdya.local:5173',
+
+    'http://sman2bandaaceh.local:5173',
+    'https://sman2bandaaceh.local:5173',
+
+    'http://sman3bandaaceh.local:5173',
+    'https://sman3bandaaceh.local:5173',
+
+    'http://smalabschoolunsyiah.local:5173',
+    'https://smalabschoolunsyiah.local:5173',
+
+    'http://sma10fajarharapan.local',
+    'https://sma10fajarharapan.local',
+  ];
+
   app.enableCors({
-    origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
-      try {
-        console.log('ORIGIN------222222:', origin);
-        if (corsService.isAllowed(origin)) {
-          console.log('ORIGIN------3333:');
-          return callback(null, true);
-        }
-        console.log('ORIGIN------4444:');
-        return callback(new Error('Not allowed by CORS'), false);
-      } catch {
-        // 🔥 fallback biar tidak mati total
-        return callback(null, true);
-      }
-    },
+    origin: origins,
     credentials: true,
   });
-
-  // const prisma = app.get(PrismaService);
-
   // app.enableCors({
   //   origin: (origin, callback) => {
   //     console.log('ORIGIN------111111111:', origin);

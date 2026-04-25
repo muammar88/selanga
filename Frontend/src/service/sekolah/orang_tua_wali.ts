@@ -61,4 +61,15 @@ export const orangTuaWaliService = {
       throw error;
     }
   },
+
+  // OPTIONS
+  getOptions: async () => {
+    try {
+      const response = await api.get(`/orang-tua-wali/options`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 };

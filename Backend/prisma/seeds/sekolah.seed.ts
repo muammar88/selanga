@@ -6,7 +6,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
 
   const data = [
     {
-      site_id: 5,
+      site_id: 6,
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
@@ -137,7 +137,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       },
     },
     {
-      site_id: 6,
+      site_id: 5,
       uuid: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
       name: 'SMAN 2 Banda Aceh',

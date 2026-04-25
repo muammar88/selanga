@@ -95,6 +95,7 @@ export class GaleriController {
   @Put(':id')
   @UseInterceptors(FilesInterceptor('photos'))
   async update(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindGaleriPipe) rec: GaleriEntity,
     @Body() updateGaleriDto: UpdateGaleriDto,
     @UploadedFiles(
@@ -122,6 +123,7 @@ export class GaleriController {
     files: Express.Multer.File[],
   ): Promise<{ data: GaleriEntity }> {
     const result = await this.galeriService.update(
+      sekolah_id,
       rec,
       updateGaleriDto,
       files || [],
@@ -131,7 +133,10 @@ export class GaleriController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id', FindGaleriPipe) rec: GaleriEntity): Promise<void> {
-    return this.galeriService.remove(rec);
+  async remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindGaleriPipe) rec: GaleriEntity,
+  ): Promise<void> {
+    return this.galeriService.remove(sekolah_id, rec);
   }
 }

@@ -88,9 +88,9 @@ router.beforeEach(async (to, from, next) => {
     try {
       const res = await fetch(`${API_BASE_URL}/site/check-domain?domain=${host}`, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        // headers: {
+        //   'Content-Type': 'application/json',
+        // },
       });
 
       if (!res.ok) {

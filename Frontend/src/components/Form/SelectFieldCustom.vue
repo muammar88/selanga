@@ -17,7 +17,6 @@
       ]"
       style="overflow-x: hidden"
     >
-      <!-- ini biar teks wrap ke bawah -->
       <span class="text-gray-700 break-words whitespace-normal">
         {{ selectedOption?.name || placeholder }}
       </span>
@@ -39,15 +38,50 @@
       <div
         v-if="isOpen"
         :style="dropdownStyle"
-        class="dropdown-menu-teleport bg-white border border-gray-200 rounded-lg shadow-2xl max-h-48 overflow-y-auto overflow-x-hidden max-w-full"
+        class="dropdown-menu-teleport bg-white border border-gray-200 rounded-lg shadow-2xl overflow-hidden max-w-full flex flex-col"
       >
-        <div
-          v-for="option in options"
-          :key="option.id"
-          @click="selectOption(option)"
-          class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer whitespace-normal break-words transition-colors"
-        >
-          {{ option.name }}
+        <!-- Search Input -->
+        <div class="p-2 border-b border-gray-100 bg-gray-50/50">
+          <div class="relative">
+            <input
+              type="text"
+              v-model="searchQuery"
+              placeholder="Cari..."
+              class="w-full pl-8 pr-4 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              @click.stop
+              ref="searchInputRef"
+            />
+            <svg
+              class="absolute left-2.5 top-2 w-4 h-4 text-gray-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          </div>
+        </div>
+
+        <div class="max-h-48 overflow-y-auto overflow-x-hidden">
+          <div
+            v-for="option in filteredOptions"
+            :key="option.id"
+            @click="selectOption(option)"
+            class="px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer whitespace-normal break-words transition-colors"
+          >
+            {{ option.name }}
+          </div>
+          <div
+            v-if="filteredOptions.length === 0"
+            class="px-4 py-8 text-center text-gray-400 text-xs"
+          >
+            Tidak ada hasil ditemukan
+          </div>
         </div>
       </div>
     </Teleport>
@@ -75,7 +109,15 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue']);
 const isOpen = ref(false);
 const dropdownRef = ref(null);
+const searchInputRef = ref(null);
 const dropdownStyle = ref({});
+const searchQuery = ref('');
+
+const filteredOptions = computed(() => {
+  if (!searchQuery.value) return props.options;
+  const query = searchQuery.value.toLowerCase();
+  return props.options.filter((opt) => opt.name.toLowerCase().includes(query));
+});
 
 const selectedOption = computed(() =>
   props.options.find((opt) => String(opt.id) === String(props.modelValue)),
@@ -97,8 +139,12 @@ const updatePosition = () => {
 const toggleDropdown = async () => {
   isOpen.value = !isOpen.value;
   if (isOpen.value) {
+    searchQuery.value = '';
     await nextTick();
     updatePosition();
+    if (searchInputRef.value) {
+      searchInputRef.value.focus();
+    }
   }
 };
 
