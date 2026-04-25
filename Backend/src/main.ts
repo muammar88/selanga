@@ -37,46 +37,33 @@ async function bootstrap() {
   const prisma = app.get(PrismaService);
 
   app.enableCors({
-    origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
-      void (async () => {
-        console.log('ORIGIN------:', origin);
-        try {
-          if (!origin) return callback(null, true);
+    origin: async (origin, callback) => {
+      try {
+        if (!origin) return callback(null, true);
 
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
+        console.log('[CORS] Checking origin:', origin);
 
-          const site = await prisma.site.findFirst({
-            where: {
-              OR: [
-                {
-                  url: origin,
-                },
-                {
-                  ssl: origin,
-                },
-              ],
-            },
-          });
-          console.log('1');
-          console.log(site);
-          console.log('1');
-          if (site) {
-            return callback(null, true);
-          }
+        const site = await prisma.site.findFirst({
+          where: {
+            OR: [{ url: origin }, { ssl: origin }],
+          },
+        });
 
-          return callback(new Error('Not allowed by CORS'), false);
-        } catch (err) {
-          console.log('2');
-          console.log(err);
-          console.log('2');
-          return callback(new Error('CORS error'), false);
+        if (site) {
+          console.log('[CORS] ✓ Origin allowed:', origin);
+          return callback(null, true);
         }
-      })();
+
+        console.log('[CORS] ✗ Origin NOT allowed:', origin);
+        return callback(new Error('Not allowed by CORS'), false);
+      } catch (err) {
+        console.error('[CORS] Error:', err);
+        return callback(new Error('CORS error'), false);
+      }
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   await app.listen(process.env.PORT ?? 3000);
