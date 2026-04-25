@@ -38,6 +38,9 @@ export class CorsService {
 
   // 🔥 check origin
   isAllowed(origin?: string): boolean {
+    console.log('--------');
+    console.log(origin);
+    console.log('--------');
     if (!origin) return true;
 
     const normalized = this.normalize(origin);
