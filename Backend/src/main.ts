@@ -28,6 +28,12 @@ async function bootstrap() {
     }),
   );
 
+  // Tambah sebelum app.enableCors(...)
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Private-Network', 'true');
+    next();
+  });
+
   // RESPONSE FORMAT ERROR
   app.useGlobalFilters(new HttpExceptionFilter());
 
@@ -70,19 +76,36 @@ async function bootstrap() {
 
   const allowed = origins.map(o => o.replace(/\/$/, ''));
 
+  // app.enableCors({
+  //   origin: (origin, callback) => {
+  //     if (!origin) return callback(null, true);
+
+  //     const normalized = origin.replace(/\/$/, '');
+
+  //     if (allowed.includes(normalized)) {
+  //       return callback(null, true);
+  //     }
+
+  //     return callback(new Error('Not allowed by CORS'), false);
+  //   },
+  //   credentials: true,
+  // });
+
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-
       const normalized = origin.replace(/\/$/, '');
-
       if (allowed.includes(normalized)) {
         return callback(null, true);
       }
-
       return callback(new Error('Not allowed by CORS'), false);
     },
     credentials: true,
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Access-Control-Allow-Private-Network', // ← TAMBAH INI
+    ],
   });
 
   // app.enableCors({
