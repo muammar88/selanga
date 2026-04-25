@@ -20,6 +20,12 @@ import { UpdateOrangTuaDto } from './dto/update-orang_tua.dto';
 export class OrangTuaWaliController {
   constructor(private readonly orangTuaWaliService: OrangTuaWaliService) {}
 
+  @Get('options')
+  async getOptions(@Param('uuid') uuid: string) {
+    const result = await this.orangTuaWaliService.getOptions(uuid);
+    return { data: result };
+  }
+
   @Post()
   async create(
     @Param('uuid') uuid: string,

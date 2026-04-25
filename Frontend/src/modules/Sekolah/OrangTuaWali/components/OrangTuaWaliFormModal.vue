@@ -108,6 +108,7 @@ const handleSubmit = async () => {
     gender: form.value.gender,
   };
 
+  isLoadingData.value = true;
   try {
     if (props.mode === 'add') {
       await orangTuaWaliService.create(payload);
@@ -117,8 +118,6 @@ const handleSubmit = async () => {
       displayNotification('Data orang tua / wali berhasil diperbarui', 'success');
     }
     
-    // Tunggu sebentar agar user bisa melihat notifikasi atau langsung tutup?
-    // Biasanya di aplikasi ini langsung tutup dan refresh data di parent component
     setTimeout(() => {
       emit('close');
       resetForm();
@@ -127,6 +126,8 @@ const handleSubmit = async () => {
   } catch (error) {
     console.error('Submit error:', error);
     displayNotification('Gagal menyimpan data orang tua / wali', 'error');
+  } finally {
+    isLoadingData.value = false;
   }
 };
 </script>

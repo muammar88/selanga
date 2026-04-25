@@ -149,6 +149,7 @@ const handleSubmit = async () => {
     });
   }
 
+  isLoading.value = true;
   try {
     if (props.mode === 'add') {
       await galeriService.create(formData);
@@ -162,6 +163,8 @@ const handleSubmit = async () => {
   } catch (error: any) {
     const errMessage = error.response?.data?.message || 'Gagal menyimpan galeri';
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
+  } finally {
+    isLoading.value = false;
   }
 };
 </script>
