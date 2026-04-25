@@ -36,48 +36,84 @@ async function bootstrap() {
 
   const prisma = app.get(PrismaService);
 
+  const origins = [
+    'http://selanga.local:5173',
+    'https://selanga.local:5173',
+
+    'http://selanga.local:3000',
+    'https://selanga.local:3000',
+
+    'http://selanga.com',
+    'https://selanga.com',
+
+    'http://api.selanga.com',
+    'https://api.selanga.com',
+
+    'http://demo.selanga.com',
+    'https://demo.selanga.com',
+
+    'http://sman9abdya.local:5173',
+    'https://sman9abdya.local:5173',
+
+    'http://sman2bandaaceh.local:5173',
+    'https://sman2bandaaceh.local:5173',
+
+    'http://sman3bandaaceh.local:5173',
+    'https://sman3bandaaceh.local:5173',
+
+    'http://smalabschoolunsyiah.local:5173',
+    'https://smalabschoolunsyiah.local:5173',
+
+    'http://sma10fajarharapan.local',
+    'https://sma10fajarharapan.local',
+  ];
+
   app.enableCors({
-    origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
-      void (async () => {
-        console.log('ORIGIN------:', origin);
-        try {
-          if (!origin) return callback(null, true);
-
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
-          console.log('CORS check origin:', origin);
-
-          const site = await prisma.site.findFirst({
-            where: {
-              OR: [
-                {
-                  url: origin,
-                },
-                {
-                  ssl: origin,
-                },
-              ],
-            },
-          });
-          console.log('1');
-          console.log(site);
-          console.log('1');
-          if (site) {
-            return callback(null, true);
-          }
-
-          return callback(new Error('Not allowed by CORS'), false);
-        } catch (err) {
-          console.log('2');
-          console.log(err);
-          console.log('2');
-          return callback(new Error('CORS error'), false);
-        }
-      })();
-    },
+    origin,
     credentials: true,
   });
+  // app.enableCors({
+  //   origin: (origin, callback) => {
+  //     console.log('ORIGIN------111111111:', origin);
+  //     void (async () => {
+  //       console.log('ORIGIN------:', origin);
+  //       try {
+  //         if (!origin) return callback(null, true);
+
+  //         console.log('CORS check origin:', origin);
+  //         console.log('CORS check origin:', origin);
+  //         console.log('CORS check origin:', origin);
+
+  //         const site = await prisma.site.findFirst({
+  //           where: {
+  //             OR: [
+  //               {
+  //                 url: origin,
+  //               },
+  //               {
+  //                 ssl: origin,
+  //               },
+  //             ],
+  //           },
+  //         });
+  //         console.log('1');
+  //         console.log(site);
+  //         console.log('1');
+  //         if (site) {
+  //           return callback(null, true);
+  //         }
+
+  //         return callback(new Error('Not allowed by CORS'), false);
+  //       } catch (err) {
+  //         console.log('2');
+  //         console.log(err);
+  //         console.log('2');
+  //         return callback(new Error('CORS error'), false);
+  //       }
+  //     })();
+  //   },
+  //   credentials: true,
+  // });
 
   await app.listen(process.env.PORT ?? 3000);
 }
