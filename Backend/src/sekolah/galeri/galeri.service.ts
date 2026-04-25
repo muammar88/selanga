@@ -197,6 +197,7 @@ export class GaleriService {
   }
 
   async update(
+    sekolah_id: number,
     rec: GaleriEntity,
     updateGaleriDto: UpdateGaleriDto,
     files: Express.Multer.File[],
@@ -233,7 +234,7 @@ export class GaleriService {
         });
 
         for (const photo of photosToDelete) {
-          await this.deleteFile(photo.file_name, rec.sekolah_id);
+          await this.deleteFile(photo.file_name, sekolah_id);
         }
 
         await this.prisma.imagePhoto.deleteMany({
@@ -261,13 +262,13 @@ export class GaleriService {
           const file = files[i];
           const { filename, size } = await this.processAndSaveImage(
             file,
-            rec.sekolah_id,
+            sekolah_id,
           );
 
           imagePhotosData.push({
             gallery_id: rec.id,
             file_name: filename,
-            file_path: `/public/sekolah/${rec.sekolah_id}/gallery/${filename}`,
+            file_path: `/public/sekolah/${sekolah_id}/gallery/${filename}`,
             mime_type: 'image/webp',
             size: size,
             name: namesArray[i] || `Foto Tambahan ${i + 1}`,
@@ -289,14 +290,14 @@ export class GaleriService {
     }
   }
 
-  async remove(rec: GaleriEntity): Promise<void> {
+  async remove(sekolah_id: number, rec: GaleriEntity): Promise<void> {
     try {
       const photos = await this.prisma.imagePhoto.findMany({
         where: { gallery_id: rec.id },
       });
 
       for (const photo of photos) {
-        await this.deleteFile(photo.file_name, rec.sekolah_id);
+        await this.deleteFile(photo.file_name, sekolah_id);
       }
 
       // Hapus photos (cascade seharusnya bisa, tapi kita hapus manual untuk aman)
