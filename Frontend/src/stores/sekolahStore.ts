@@ -93,6 +93,9 @@ export const useSekolahStore = defineStore('sekolah', {
     setUuid(uuid: string) {
       this.uuid = uuid;
     },
+    setDomainChecked(val: boolean) { // ← TAMBAH INI
+      this.domainChecked = val;
+    },
     setPageMeta(payload: Partial<typeof this.pageMeta>) {
       this.pageMeta = {
         ...this.pageMeta,

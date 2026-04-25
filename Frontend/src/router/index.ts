@@ -99,11 +99,15 @@ router.beforeEach(async (to, from, next) => {
 
       const data = await res.json();
 
+      // Tandai sudah dicek, apapun hasilnya
+      sekolahStore.setDomainChecked(true); // ← TAMBAH INI
+
       if (data?.data?.type === 'sekolah' && data?.data?.uuid) {
         sekolahStore.setUuid(data.data.uuid);
       }
     } catch (error) {
       console.error('Domain check error:', error);
+      sekolahStore.setDomainChecked(true); // ← Tandai juga saat error, biar tidak loop
 
       if (to.name !== 'not-found') {
         return next({ name: 'not-found' });
