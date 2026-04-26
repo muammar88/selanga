@@ -25,6 +25,9 @@ CREATE TYPE "PermitType" AS ENUM ('dinas_luar', 'izin', 'cuti_hamil', 'sakit');
 -- CreateEnum
 CREATE TYPE "TypeSite" AS ENUM ('sekolah', 'selanga');
 
+-- CreateEnum
+CREATE TYPE "StatusPresensiSiswa" AS ENUM ('HADIR', 'IZIN', 'SAKIT', 'ALPHA');
+
 -- CreateTable
 CREATE TABLE "Admin" (
     "id" SERIAL NOT NULL,
@@ -421,16 +424,49 @@ CREATE TABLE "SppSiswa" (
     "id" SERIAL NOT NULL,
     "siswa_id" INTEGER NOT NULL,
     "spp_id" INTEGER NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "installment_info_id" INTEGER,
     "amount_billed" INTEGER,
     "billing_month" TEXT,
     "billing_year" TEXT,
-    "amount_paid" INTEGER NOT NULL,
+    "amount_paid" INTEGER NOT NULL DEFAULT 0,
     "paid_at" TIMESTAMP(3),
-    "installment_number" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "SppSiswa_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SppIntallmentInfo" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "installment_number" TEXT NOT NULL,
+    "description" TEXT,
+    "due_date" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "SppIntallmentInfo_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "SppPayment" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "spp_siswa_id" INTEGER NOT NULL,
+    "installment_info_id" INTEGER,
+    "payer_name" TEXT NOT NULL,
+    "amount_paid" INTEGER NOT NULL,
+    "change_amount" INTEGER NOT NULL,
+    "received_by_id" INTEGER NOT NULL,
+    "paid_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "note" TEXT,
+    "payment_method" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "SppPayment_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -549,14 +585,29 @@ CREATE TABLE "Agenda" (
     "sekolah_id" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT,
-    "location" TEXT,
     "start_date" TIMESTAMP NOT NULL,
     "end_date" TIMESTAMP,
     "is_all_day" BOOLEAN NOT NULL DEFAULT false,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Agenda_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PresensiSiswa" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "siswa_id" INTEGER NOT NULL,
+    "subject_schedule_id" INTEGER NOT NULL,
+    "presensi_date" DATE NOT NULL,
+    "status" "StatusPresensiSiswa" NOT NULL,
+    "note" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PresensiSiswa_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -584,6 +635,36 @@ CREATE UNIQUE INDEX "Presensi_pegawai_id_presensi_date_key" ON "Presensi"("pegaw
 CREATE UNIQUE INDEX "WorkTime_sekolah_id_work_day_id_key" ON "WorkTime"("sekolah_id", "work_day_id");
 
 -- CreateIndex
+CREATE INDEX "SppSiswa_siswa_id_idx" ON "SppSiswa"("siswa_id");
+
+-- CreateIndex
+CREATE INDEX "SppSiswa_spp_id_idx" ON "SppSiswa"("spp_id");
+
+-- CreateIndex
+CREATE INDEX "SppSiswa_sekolah_id_idx" ON "SppSiswa"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "SppSiswa_installment_info_id_idx" ON "SppSiswa"("installment_info_id");
+
+-- CreateIndex
+CREATE INDEX "SppIntallmentInfo_sekolah_id_idx" ON "SppIntallmentInfo"("sekolah_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "SppIntallmentInfo_sekolah_id_installment_number_key" ON "SppIntallmentInfo"("sekolah_id", "installment_number");
+
+-- CreateIndex
+CREATE INDEX "SppPayment_spp_siswa_id_idx" ON "SppPayment"("spp_siswa_id");
+
+-- CreateIndex
+CREATE INDEX "SppPayment_installment_info_id_idx" ON "SppPayment"("installment_info_id");
+
+-- CreateIndex
+CREATE INDEX "SppPayment_received_by_id_idx" ON "SppPayment"("received_by_id");
+
+-- CreateIndex
+CREATE INDEX "SppPayment_sekolah_id_idx" ON "SppPayment"("sekolah_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "PendaftarPpdb_siswa_id_key" ON "PendaftarPpdb"("siswa_id");
 
 -- CreateIndex
@@ -600,6 +681,15 @@ CREATE INDEX "Agenda_sekolah_id_idx" ON "Agenda"("sekolah_id");
 
 -- CreateIndex
 CREATE INDEX "Agenda_start_date_idx" ON "Agenda"("start_date");
+
+-- CreateIndex
+CREATE INDEX "PresensiSiswa_sekolah_id_idx" ON "PresensiSiswa"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "PresensiSiswa_subject_schedule_id_idx" ON "PresensiSiswa"("subject_schedule_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PresensiSiswa_siswa_id_subject_schedule_id_presensi_date_key" ON "PresensiSiswa"("siswa_id", "subject_schedule_id", "presensi_date");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -710,6 +800,21 @@ ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_siswa_id_fkey" FOREIGN KEY ("sis
 ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_spp_id_fkey" FOREIGN KEY ("spp_id") REFERENCES "Spp"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_installment_info_id_fkey" FOREIGN KEY ("installment_info_id") REFERENCES "SppIntallmentInfo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_spp_siswa_id_fkey" FOREIGN KEY ("spp_siswa_id") REFERENCES "SppSiswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_installment_info_id_fkey" FOREIGN KEY ("installment_info_id") REFERENCES "SppIntallmentInfo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_received_by_id_fkey" FOREIGN KEY ("received_by_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "TahunAjaran" ADD CONSTRAINT "TahunAjaran_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -747,3 +852,12 @@ ALTER TABLE "Tag" ADD CONSTRAINT "Tag_sekolah_id_fkey" FOREIGN KEY ("sekolah_id"
 
 -- AddForeignKey
 ALTER TABLE "Agenda" ADD CONSTRAINT "Agenda_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fkey" FOREIGN KEY ("subject_schedule_id") REFERENCES "SubjectSchedule"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

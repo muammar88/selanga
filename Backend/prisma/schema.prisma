@@ -213,6 +213,8 @@ model Sekolah {
   berita                Berita[] 
   tag                   Tag[] 
   agenda                Agenda[] 
+  presensiSiswa         PresensiSiswa[]
+  sppSiswa         SppSiswa[]
 
   @@unique([site_id, username])
 }
@@ -415,6 +417,9 @@ model SubjectSchedule {
   room    Room    @relation(fields: [room_id], references: [id]) // belongsTo Room
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   subject Subject @relation(fields: [subject_id], references: [id]) // belongsTo Subject
+
+  // Have many
+  presensiSiswa PresensiSiswa[]
 }
 
 model Parent {
@@ -454,6 +459,7 @@ model Siswa {
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
   sppSiswa    SppSiswa[] 
   pendaftarPpdb    PendaftarPpdb? 
+  presensiSiswa PresensiSiswa[]
 }
 
 model Spp {
@@ -492,6 +498,7 @@ model SppSiswa {
   siswa                 Siswa     @relation(fields: [siswa_id], references: [id])
   spp                   Spp       @relation(fields: [spp_id], references: [id])
   installment_info      SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
+  sekolah               Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   sppPayment            SppPayment[]
 
   @@index([siswa_id])
@@ -704,4 +711,36 @@ model Agenda {
 
   @@index([sekolah_id])
   @@index([start_date])
+}
+
+enum StatusPresensiSiswa {
+  HADIR
+  IZIN
+  SAKIT
+  ALPHA
+}
+
+model PresensiSiswa {
+  id                    Int       @id @default(autoincrement())
+
+  sekolah_id            Int
+  siswa_id              Int
+  subject_schedule_id   Int
+
+  presensi_date         DateTime  @db.Date
+  status                StatusPresensiSiswa
+
+  note                  String?
+
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @default(now()) @updatedAt
+
+  // relasi
+  siswa                 Siswa            @relation(fields: [siswa_id], references: [id])
+  sekolah               Sekolah          @relation(fields: [sekolah_id], references: [id])
+  subjectSchedule       SubjectSchedule  @relation(fields: [subject_schedule_id], references: [id])
+
+  @@unique([siswa_id, subject_schedule_id, presensi_date])
+  @@index([sekolah_id])
+  @@index([subject_schedule_id])
 }
