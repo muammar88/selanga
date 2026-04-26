@@ -492,7 +492,7 @@ model SppSiswa {
   siswa                 Siswa     @relation(fields: [siswa_id], references: [id])
   spp                   Spp       @relation(fields: [spp_id], references: [id])
   installment_info      SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
-  sppPayment              SppPayment[]
+  sppPayment            SppPayment[]
 
   @@index([siswa_id])
   @@index([spp_id])
