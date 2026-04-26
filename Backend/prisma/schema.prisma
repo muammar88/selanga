@@ -248,6 +248,7 @@ model Pegawai {
   presensi        Presensi[] 
   subjectSchedule SubjectSchedule[] 
   userSekolah     UserSekolah[] 
+  sppPayment      SppPayment[]
 }
 
 model GroupSekolah {
@@ -469,20 +470,86 @@ model Spp {
 }
 
 model SppSiswa {
+  id                    Int       @id @default(autoincrement())
+
+  siswa_id              Int
+  spp_id                Int
+  sekolah_id            Int
+
+  installment_info_id   Int?
+
+  amount_billed         Int?
+  billing_month         String?
+  billing_year          String?
+
+  amount_paid           Int       @default(0)
+  paid_at               DateTime?
+
+  created_at            DateTime  @default(now())
+  updated_at            DateTime  @default(now()) @updatedAt
+
+  // belongs to
+  siswa                 Siswa     @relation(fields: [siswa_id], references: [id])
+  spp                   Spp       @relation(fields: [spp_id], references: [id])
+  installment_info      SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
+  sppPayment              SppPayment[]
+
+  @@index([siswa_id])
+  @@index([spp_id])
+  @@index([sekolah_id])
+  @@index([installment_info_id])
+}
+
+model SppIntallmentInfo {
   id                 Int       @id @default(autoincrement())
-  siswa_id           Int
-  spp_id             Int
-  amount_billed      Int?
-  billing_month      String?
-  billing_year       String?
-  amount_paid        Int
-  paid_at            DateTime?
-  installment_number String?
+
+  sekolah_id         Int
+  installment_number String
+  description        String?
+
+  due_date           DateTime?
+
   created_at         DateTime  @default(now())
   updated_at         DateTime  @default(now()) @updatedAt
 
-  siswa Siswa @relation(fields: [siswa_id], references: [id]) // belongsTo Siswa
-  spp   Spp   @relation(fields: [spp_id], references: [id]) // belongsTo Spp
+  // have many
+  spp_siswa          SppSiswa[]
+  sppPayment         SppPayment[]
+
+  @@unique([sekolah_id, installment_number])
+  @@index([sekolah_id])
+}
+
+model SppPayment {
+  id                     Int       @id @default(autoincrement())
+
+  sekolah_id             Int
+
+  spp_siswa_id           Int
+  installment_info_id    Int?
+
+  payer_name             String
+  amount_paid            Int
+  change_amount          Int
+
+  received_by_id         Int
+  paid_at                DateTime  @default(now())
+
+  note                   String?
+  payment_method         String?   // cash, transfer, dll
+
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
+
+  // relasi
+  spp_siswa              SppSiswa  @relation(fields: [spp_siswa_id], references: [id])
+  installment_info       SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
+  receiver               Pegawai   @relation(fields: [received_by_id], references: [id])
+
+  @@index([spp_siswa_id])
+  @@index([installment_info_id])
+  @@index([received_by_id])
+  @@index([sekolah_id])
 }
 
 model TahunAjaran {
