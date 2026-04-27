@@ -28,6 +28,7 @@ import { GaleriModule } from './galeri/galeri.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { SiswaModule } from './siswa/siswa.module';
+import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { SiswaModule } from './siswa/siswa.module';
     AgendaSekolahModule,
     DaftarBeritaModule,
     SiswaModule,
+    AbsensiSiswaModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
