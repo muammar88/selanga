@@ -51,11 +51,15 @@ export const tabComponents: Record<string, any> = {
   agenda_kegiatan_sekolah: defineAsyncComponent(
     () => import('@modules/Sekolah/AgendaSekolah/AgendaSekolah.vue'),
   ),
-  daftar_berita: defineAsyncComponent(() => import('@modules/Sekolah/DaftarBerita/DaftarBerita.vue')),
-  riwayat_absensi_siswa: defineAsyncComponent(() => import('@modules/Sekolah/AbsensiSiswa/AbsensiSiswa.vue')),
+  daftar_berita: defineAsyncComponent(
+    () => import('@modules/Sekolah/DaftarBerita/DaftarBerita.vue'),
+  ),
+  riwayat_absensi_siswa: defineAsyncComponent(
+    () => import('@modules/Sekolah/AbsensiSiswa/AbsensiSiswa.vue'),
+  ),
   laporan_ppdb: defineAsyncComponent(() => import('@modules/Sekolah/LaporanPpdb/LaporanPpdb.vue')),
   riwayat_pembayaran_spp: defineAsyncComponent(
-    () => import('@modules/Sekolah/RiwayatPembayaranSpp/RiwayatPembayaranSpp.vue'),
+    () => import('@modules/Sekolah/RiwayatPembayaranSPP/RiwayatPembayaranSPP.vue'),
   ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
