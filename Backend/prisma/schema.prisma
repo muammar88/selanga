@@ -215,6 +215,7 @@ model Sekolah {
   agenda                Agenda[]
   presensiSiswa         PresensiSiswa[]
   sppSiswa              SppSiswa[]
+  logs                  Logs[]
 
   @@unique([site_id, username])
 }
@@ -745,4 +746,29 @@ model PresensiSiswa {
   @@unique([siswa_id, subject_schedule_id, presensi_date])
   @@index([sekolah_id])
   @@index([subject_schedule_id])
+}
+
+
+model Logs {
+  id          Int      @id @default(autoincrement())
+
+  sekolah_id  Int?
+  user_id     Int?     // bisa refer ke pegawai / admin (opsional, fleksibel)
+  
+  action      String   // contoh: CREATE, UPDATE, DELETE, LOGIN, dll
+  module      String?  // contoh: PPDB, SISWA, PEGAWAI
+  description String?  @db.Text
+
+  ip_address  String?
+
+  meta        Json?    // untuk menyimpan data tambahan (request body, response, dll)
+
+  created_at  DateTime @default(now())
+
+  // relasi opsional (kalau mau di-link ke sekolah)
+  sekolah     Sekolah? @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
+  @@index([user_id])
+  @@index([action])
 }
