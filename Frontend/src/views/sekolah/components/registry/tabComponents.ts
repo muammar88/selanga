@@ -8,9 +8,7 @@ export const tabComponents: Record<string, any> = {
   daftar_pegawai: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarPegawai/DaftarPegawai.vue'),
   ),
-  daftar_siswa: defineAsyncComponent(
-    () => import('@modules/Sekolah/DaftarSiswa/DaftarSiswa.vue'),
-  ),
+  daftar_siswa: defineAsyncComponent(() => import('@modules/Sekolah/DaftarSiswa/DaftarSiswa.vue')),
   daftar_jurusan: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarJurusan/DaftarJurusan.vue'),
   ),
@@ -48,15 +46,16 @@ export const tabComponents: Record<string, any> = {
   pendaftar_ppdb_lulus: defineAsyncComponent(
     () => import('@modules/Sekolah/PendaftarPpdbLulus/PendaftarPpdbLulus.vue'),
   ),
-  tahun_ajaran: defineAsyncComponent(
-    () => import('@modules/Sekolah/TahunAjaran/TahunAjaran.vue')
-  ),
+  tahun_ajaran: defineAsyncComponent(() => import('@modules/Sekolah/TahunAjaran/TahunAjaran.vue')),
   gallery: defineAsyncComponent(() => import('@modules/Sekolah/Galeri/Galeri.vue')),
-    agenda_kegiatan_sekolah: defineAsyncComponent(
+  agenda_kegiatan_sekolah: defineAsyncComponent(
     () => import('@modules/Sekolah/AgendaSekolah/AgendaSekolah.vue'),
   ),
   daftar_berita: defineAsyncComponent(() => import('@modules/Sekolah/DaftarBerita/DaftarBerita.vue')),
   riwayat_absensi_siswa: defineAsyncComponent(() => import('@modules/Sekolah/AbsensiSiswa/AbsensiSiswa.vue')),
   laporan_ppdb: defineAsyncComponent(() => import('@modules/Sekolah/LaporanPpdb/LaporanPpdb.vue')),
+  riwayat_pembayaran_spp: defineAsyncComponent(
+    () => import('@modules/Sekolah/RiwayatPembayaranSpp/RiwayatPembayaranSpp.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
