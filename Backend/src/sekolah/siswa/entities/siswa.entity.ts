@@ -26,6 +26,9 @@ export class SiswaEntity implements PrismaSiswa {
   tahun_ajaran_id: number;
 
   @Exclude()
+  spp_id: number | null;
+
+  @Exclude()
   created_at: Date;
 
   @Exclude()

@@ -83,7 +83,7 @@ model MenuAdmin {
   tab           String?
   created_at    DateTime       @default(now())
   updated_at    DateTime       @default(now()) @updatedAt
-  subMenusAdmin SubMenuAdmin[] 
+  subMenusAdmin SubMenuAdmin[]
 }
 
 model SubMenuAdmin {
@@ -116,7 +116,7 @@ model Menu {
   tab        String?
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
-  submenus   Submenu[] 
+  submenus   Submenu[]
 }
 
 model Submenu {
@@ -153,7 +153,7 @@ model WorkDay {
   name       String?
   created_at DateTime   @default(now())
   updated_at DateTime   @default(now()) @updatedAt
-  workTime   WorkTime[] 
+  workTime   WorkTime[]
 }
 
 model Site {
@@ -164,7 +164,7 @@ model Site {
   type       TypeSite
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
-  sekolah    Sekolah[] 
+  sekolah    Sekolah[]
 }
 
 model Sekolah {
@@ -188,33 +188,33 @@ model Sekolah {
   password              String
   created_at            DateTime          @default(now())
   updated_at            DateTime          @default(now()) @updatedAt
-  annualHolliday        AnnualHolliday[] 
-  groupSekolah          GroupSekolah[] 
-  jabatanSekolah        JabatanSekolah[] 
-  kelas                 Kelas[] 
-  oneTimeHolliday       OneTimeHolliday[] 
-  parent                Parent[] 
-  pegawai               Pegawai[] 
-  pendaftarPpdb         PendaftarPpdb[] 
-  permit                Permit[] 
-  ppdb                  Ppdb[] 
-  presensi              Presensi[] 
-  room                  Room[] 
+  annualHolliday        AnnualHolliday[]
+  groupSekolah          GroupSekolah[]
+  jabatanSekolah        JabatanSekolah[]
+  kelas                 Kelas[]
+  oneTimeHolliday       OneTimeHolliday[]
+  parent                Parent[]
+  pegawai               Pegawai[]
+  pendaftarPpdb         PendaftarPpdb[]
+  permit                Permit[]
+  ppdb                  Ppdb[]
+  presensi              Presensi[]
+  room                  Room[]
   site                  Site              @relation(fields: [site_id], references: [id]) // belongsTo Site
-  siswa                 Siswa[] 
-  spp                   Spp[] 
-  stream                Stream[] 
-  subject               Subject[] 
-  subjectSchedule       SubjectSchedule[] 
-  tahunAjaran           TahunAjaran[] 
-  userSekolah           UserSekolah[] 
-  workTime              WorkTime[] 
-  gallery               Gallery[] 
-  berita                Berita[] 
-  tag                   Tag[] 
-  agenda                Agenda[] 
+  siswa                 Siswa[]
+  spp                   Spp[]
+  stream                Stream[]
+  subject               Subject[]
+  subjectSchedule       SubjectSchedule[]
+  tahunAjaran           TahunAjaran[]
+  userSekolah           UserSekolah[]
+  workTime              WorkTime[]
+  gallery               Gallery[]
+  berita                Berita[]
+  tag                   Tag[]
+  agenda                Agenda[]
   presensiSiswa         PresensiSiswa[]
-  sppSiswa         SppSiswa[]
+  sppSiswa              SppSiswa[]
 
   @@unique([site_id, username])
 }
@@ -226,7 +226,7 @@ model JabatanSekolah {
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now()) @updatedAt
   sekolah    Sekolah   @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  pegawai    Pegawai[] 
+  pegawai    Pegawai[]
 }
 
 model Pegawai {
@@ -246,10 +246,10 @@ model Pegawai {
   updated_at      DateTime          @default(now()) @updatedAt
   jabatanSekolah  JabatanSekolah    @relation(fields: [jabatan_id], references: [id]) // belongsTo JabatanSekolah
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  permit          Permit[] 
-  presensi        Presensi[] 
-  subjectSchedule SubjectSchedule[] 
-  userSekolah     UserSekolah[] 
+  permit          Permit[]
+  presensi        Presensi[]
+  subjectSchedule SubjectSchedule[]
+  userSekolah     UserSekolah[]
   sppPayment      SppPayment[]
 }
 
@@ -261,7 +261,7 @@ model GroupSekolah {
   created_at  DateTime      @default(now())
   updated_at  DateTime      @default(now()) @updatedAt
   sekolah     Sekolah       @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  userSekolah UserSekolah[] 
+  userSekolah UserSekolah[]
 }
 
 model UserSekolah {
@@ -359,7 +359,7 @@ model Subject {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  subjectSchedule SubjectSchedule[] 
+  subjectSchedule SubjectSchedule[]
 }
 
 model Room {
@@ -370,7 +370,7 @@ model Room {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  subjectSchedule SubjectSchedule[] 
+  subjectSchedule SubjectSchedule[]
 }
 
 model Stream {
@@ -380,7 +380,7 @@ model Stream {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  kelas   Kelas[] 
+  kelas   Kelas[]
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 }
 
@@ -395,8 +395,8 @@ model Kelas {
 
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   stream          Stream            @relation(fields: [stream_id], references: [id]) // belongsTo Stream
-  siswa           Siswa[] 
-  subjectSchedule SubjectSchedule[] 
+  siswa           Siswa[]
+  subjectSchedule SubjectSchedule[]
 }
 
 model SubjectSchedule {
@@ -432,7 +432,7 @@ model Parent {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  siswa   Siswa[] 
+  siswa   Siswa[]
 }
 
 model Siswa {
@@ -452,13 +452,15 @@ model Siswa {
   created_at      DateTime    @default(now())
   updated_at      DateTime    @default(now()) @updatedAt
   tahun_ajaran_id Int
+  spp_id          Int?
 
-  kelas       Kelas?      @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
-  parent      Parent      @relation(fields: [parent_id], references: [id]) // belongsTo Parent
-  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
-  sppSiswa    SppSiswa[] 
-  pendaftarPpdb    PendaftarPpdb? 
+  kelas         Kelas?          @relation(fields: [kelas_id], references: [id]) // belongsTo Kelas
+  parent        Parent          @relation(fields: [parent_id], references: [id]) // belongsTo Parent
+  sekolah       Sekolah         @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  tahunAjaran   TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
+  spp           Spp?            @relation(fields: [spp_id], references: [id]) // Master SPP (Grandfather clause)
+  sppSiswa      SppSiswa[]
+  pendaftarPpdb PendaftarPpdb?
   presensiSiswa PresensiSiswa[]
 }
 
@@ -472,34 +474,35 @@ model Spp {
   updated_at DateTime @default(now()) @updatedAt
 
   sekolah  Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  sppSiswa SppSiswa[] 
+  sppSiswa SppSiswa[]
+  siswa    Siswa[]
 }
 
 model SppSiswa {
-  id                    Int       @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  siswa_id              Int
-  spp_id                Int
-  sekolah_id            Int
+  siswa_id   Int
+  spp_id     Int
+  sekolah_id Int
 
-  installment_info_id   Int?
+  installment_info_id Int?
 
-  amount_billed         Int?
-  billing_month         String?
-  billing_year          String?
+  amount_billed Int?
+  billing_month String?
+  billing_year  String?
 
-  amount_paid           Int       @default(0)
-  paid_at               DateTime?
+  amount_paid Int       @default(0)
+  paid_at     DateTime?
 
-  created_at            DateTime  @default(now())
-  updated_at            DateTime  @default(now()) @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   // belongs to
-  siswa                 Siswa     @relation(fields: [siswa_id], references: [id])
-  spp                   Spp       @relation(fields: [spp_id], references: [id])
-  installment_info      SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
-  sekolah               Sekolah    @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
-  sppPayment            SppPayment[]
+  siswa            Siswa              @relation(fields: [siswa_id], references: [id])
+  spp              Spp                @relation(fields: [spp_id], references: [id])
+  installment_info SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
+  sekolah          Sekolah            @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
+  sppPayment       SppPayment[]
 
   @@index([siswa_id])
   @@index([spp_id])
@@ -508,50 +511,50 @@ model SppSiswa {
 }
 
 model SppIntallmentInfo {
-  id                 Int       @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
   sekolah_id         Int
   installment_number String
   description        String?
 
-  due_date           DateTime?
+  due_date DateTime?
 
-  created_at         DateTime  @default(now())
-  updated_at         DateTime  @default(now()) @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   // have many
-  spp_siswa          SppSiswa[]
-  sppPayment         SppPayment[]
+  spp_siswa  SppSiswa[]
+  sppPayment SppPayment[]
 
   @@unique([sekolah_id, installment_number])
   @@index([sekolah_id])
 }
 
 model SppPayment {
-  id                     Int       @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  sekolah_id             Int
+  sekolah_id Int
 
-  spp_siswa_id           Int
-  installment_info_id    Int?
+  spp_siswa_id        Int
+  installment_info_id Int?
 
-  payer_name             String
-  amount_paid            Int
-  change_amount          Int
+  payer_name    String
+  amount_paid   Int
+  change_amount Int
 
-  received_by_id         Int
-  paid_at                DateTime  @default(now())
+  received_by_id Int
+  paid_at        DateTime @default(now())
 
-  note                   String?
-  payment_method         String?   // cash, transfer, dll
+  note           String?
+  payment_method String? // cash, transfer, dll
 
-  created_at             DateTime  @default(now())
-  updated_at             DateTime  @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   // relasi
-  spp_siswa              SppSiswa  @relation(fields: [spp_siswa_id], references: [id])
-  installment_info       SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
-  receiver               Pegawai   @relation(fields: [received_by_id], references: [id])
+  spp_siswa        SppSiswa           @relation(fields: [spp_siswa_id], references: [id])
+  installment_info SppIntallmentInfo? @relation(fields: [installment_info_id], references: [id])
+  receiver         Pegawai            @relation(fields: [received_by_id], references: [id])
 
   @@index([spp_siswa_id])
   @@index([installment_info_id])
@@ -570,8 +573,8 @@ model TahunAjaran {
 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
 
-  ppdb  Ppdb[] 
-  siswa Siswa[] 
+  ppdb  Ppdb[]
+  siswa Siswa[]
 }
 
 model Ppdb {
@@ -589,7 +592,7 @@ model Ppdb {
   sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
 
-  pendaftarPpdb PendaftarPpdb[] 
+  pendaftarPpdb PendaftarPpdb[]
 }
 
 model PendaftarPpdb {
@@ -599,12 +602,12 @@ model PendaftarPpdb {
   name         String?
   status_lulus StatusLulus
 
-  siswa_id     Int?        @unique
-  siswa        Siswa?      @relation(fields: [siswa_id], references: [id])
+  siswa_id Int?   @unique
+  siswa    Siswa? @relation(fields: [siswa_id], references: [id])
 
-  created_at   DateTime    @default(now())
-  updated_at   DateTime    @default(now()) @updatedAt
-  nem          String?
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  nem        String?
 
   ppdb    Ppdb    @relation(fields: [ppdb_id], references: [id]) // belongsTo Ppdb
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id]) // belongsTo Sekolah
@@ -619,7 +622,7 @@ model Gallery {
   updated_at  DateTime @default(now()) @updatedAt
 
   sekolah    Sekolah      @relation(fields: [sekolah_id], references: [id])
-  imagePhoto ImagePhoto[] 
+  imagePhoto ImagePhoto[]
 }
 
 model ImagePhoto {
@@ -684,30 +687,29 @@ model Tag {
   created_at DateTime @default(now())
 
   berita  BeritaTag[]
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+  sekolah Sekolah     @relation(fields: [sekolah_id], references: [id])
 
   @@unique([sekolah_id, name])
   @@unique([sekolah_id, slug])
 }
 
 model Agenda {
-  id           Int       @id @default(autoincrement())
-  sekolah_id   Int
+  id         Int @id @default(autoincrement())
+  sekolah_id Int
 
-  title        String
-  description  String?   @db.Text
+  title       String
+  description String? @db.Text
 
-  start_date   DateTime  @db.Timestamp
-  end_date     DateTime? @db.Timestamp
+  start_date DateTime  @db.Timestamp
+  end_date   DateTime? @db.Timestamp
 
+  is_all_day Boolean @default(false)
+  is_active  Boolean @default(true)
 
-  is_all_day   Boolean   @default(false)
-  is_active    Boolean   @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
-
-  sekolah      Sekolah   @relation(fields: [sekolah_id], references: [id])
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
   @@index([start_date])
@@ -721,24 +723,24 @@ enum StatusPresensiSiswa {
 }
 
 model PresensiSiswa {
-  id                    Int       @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  sekolah_id            Int
-  siswa_id              Int
-  subject_schedule_id   Int
+  sekolah_id          Int
+  siswa_id            Int
+  subject_schedule_id Int
 
-  presensi_date         DateTime  @db.Date
-  status                StatusPresensiSiswa
+  presensi_date DateTime            @db.Date
+  status        StatusPresensiSiswa
 
-  note                  String?
+  note String?
 
-  created_at            DateTime  @default(now())
-  updated_at            DateTime  @default(now()) @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
 
   // relasi
-  siswa                 Siswa            @relation(fields: [siswa_id], references: [id])
-  sekolah               Sekolah          @relation(fields: [sekolah_id], references: [id])
-  subjectSchedule       SubjectSchedule  @relation(fields: [subject_schedule_id], references: [id])
+  siswa           Siswa           @relation(fields: [siswa_id], references: [id])
+  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id])
+  subjectSchedule SubjectSchedule @relation(fields: [subject_schedule_id], references: [id])
 
   @@unique([siswa_id, subject_schedule_id, presensi_date])
   @@index([sekolah_id])
