@@ -29,6 +29,8 @@ import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { SiswaModule } from './siswa/siswa.module';
 import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
+import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
+
 
 @Module({
   imports: [
@@ -60,6 +62,8 @@ import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
     DaftarBeritaModule,
     SiswaModule,
     AbsensiSiswaModule,
+    LaporanPpdbModule,
+
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
