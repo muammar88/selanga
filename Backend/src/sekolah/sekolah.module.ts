@@ -31,6 +31,7 @@ import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
+import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
     AbsensiSiswaModule,
     LaporanPpdbModule,
     RiwayatPembayaranSppModule,
+    SistemLogsModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
