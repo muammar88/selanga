@@ -37,6 +37,7 @@
     <Teleport to="body">
       <div
         v-if="isOpen"
+        ref="teleportMenuRef"
         :style="dropdownStyle"
         class="dropdown-menu-teleport bg-white border border-gray-200 rounded-lg shadow-2xl overflow-hidden max-w-full flex flex-col"
       >
@@ -110,6 +111,7 @@ const emit = defineEmits(['update:modelValue']);
 const isOpen = ref(false);
 const dropdownRef = ref(null);
 const searchInputRef = ref(null);
+const teleportMenuRef = ref(null);
 const dropdownStyle = ref({});
 const searchQuery = ref('');
 
@@ -159,18 +161,18 @@ const handleClickOutside = (e) => {
 
   if (dropdownRef.value && dropdownRef.value.contains(e.target)) return;
 
-  const teleportMenu = document.querySelector('.dropdown-menu-teleport');
-  if (teleportMenu && teleportMenu.contains(e.target)) return;
+  if (teleportMenuRef.value && teleportMenuRef.value.contains(e.target)) return;
 
   isOpen.value = false;
 };
 
 // Tutup dropdown kalau di scroll agar tidak "ngambang" karena position fixed
 const handleScroll = (e) => {
-  if (isOpen.value) {
-    if (e.target.classList && e.target.classList.contains('dropdown-menu-teleport')) return;
-    isOpen.value = false;
-  }
+  if (!isOpen.value) return;
+  if (teleportMenuRef.value && teleportMenuRef.value.contains(e.target)) return;
+
+  // Jika yang discroll adalah elemen lain di luar dropdown (seperti modal), baru ditutup
+  isOpen.value = false;
 };
 
 onMounted(() => {

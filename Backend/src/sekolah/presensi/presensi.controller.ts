@@ -13,11 +13,11 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FindAllPagesDto } from '../common/dto/find-all-pages.dto';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreatePresensiDto } from './dto/create-presensi.dto';
-import { PresensiService } from './presensi.service';
 import { FindPresensiPipe } from './pipes/presensi-find.pipe';
+import { PresensiService } from './presensi.service';
 
 @Controller('sekolah/:uuid/presensi')
 @UseGuards(JwtSekolahAuthGuard)
@@ -27,7 +27,7 @@ export class PresensiController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Query() query: FindAllPagesDto,
   ): Promise<{ data: { list: any[]; total: number } }> {
     const { date_start, date_end, page, limit } = query;
@@ -44,13 +44,13 @@ export class PresensiController {
   }
 
   @Get('get_data_pegawai')
-  async findDataPegawai(@CurrentSekolah('id') sekolah_id: number) {
+  async findDataPegawai(@CurrentSekolah('sekolah_id') sekolah_id: number) {
     return this.presensiService.findDataPegawai(sekolah_id);
   }
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createPresensiDto: CreatePresensiDto,
   ): Promise<{ data: any }> {
     const result = await this.presensiService.create(
