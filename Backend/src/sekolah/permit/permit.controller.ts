@@ -13,8 +13,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FindAllPagesDto } from '../common/dto/find-all-pages.dto';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreatePermitDto } from './dto/create-permit.dto';
 import { PermitService } from './permit.service';
 import { FindPermitPipe } from './pipes/permit-find.pipe';
@@ -27,7 +27,7 @@ export class PermitController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Query() query: FindAllPagesDto,
   ): Promise<{ data: { list: any[]; total: number } }> {
     const { search, page, limit } = query;
@@ -43,13 +43,15 @@ export class PermitController {
   }
 
   @Get('get_data_pegawai')
-  async findDataPegawaiPermit(@CurrentSekolah('id') sekolah_id: number) {
+  async findDataPegawaiPermit(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+  ) {
     return this.permitService.findDataPegawaiPermit(sekolah_id);
   }
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createPermitDto: CreatePermitDto,
   ): Promise<{ data: any }> {
     const result = await this.permitService.create(sekolah_id, createPermitDto);
