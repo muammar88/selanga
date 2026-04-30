@@ -62,5 +62,8 @@ export const tabComponents: Record<string, any> = {
     () => import('@modules/Sekolah/RiwayatPembayaranSPP/RiwayatPembayaranSPP.vue'),
   ),
   sistem_log: defineAsyncComponent(() => import('@modules/Sekolah/SistemLogs/SistemLogs.vue')),
+  siswa_belum_bayar_spp: defineAsyncComponent(
+    () => import('@modules/Sekolah/BelumBayarSPP/BelumBayarSPP.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

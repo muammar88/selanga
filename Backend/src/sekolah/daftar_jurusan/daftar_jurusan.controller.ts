@@ -29,7 +29,7 @@ export class DaftarJurusanController {
 
   @Get('dropdown')
   async findAllForDropdown(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
   ): Promise<{ data: DaftarJurusanEntity[] }> {
     return this.daftarJurusanService.findAllForDropdown(sekolah_id);
   }

@@ -3,6 +3,7 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { AuthModule } from './auth/auth.module';
+import { BelumBayarSppModule } from './belum_bayar_spp/belum-bayar-spp.module';
 import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
 import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
@@ -13,6 +14,7 @@ import { HariLiburModule } from './hari_libur/hari-libur.module';
 import { HariLiburTahunanModule } from './hari_libur_tahunan/hari-libur-tahunan.module';
 import { JabatanModule } from './jabatan/jabatan.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal-mata-pelajaran.module';
+import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
 import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
 import { PegawaiModule } from './pegawai/pegawai.module';
@@ -29,7 +31,6 @@ import { SekolahService } from './sekolah.service';
 import { SiswaModule } from './siswa/siswa.module';
 import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
-import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
 
@@ -66,6 +67,7 @@ import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
     LaporanPpdbModule,
     RiwayatPembayaranSppModule,
     SistemLogsModule,
+    BelumBayarSppModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

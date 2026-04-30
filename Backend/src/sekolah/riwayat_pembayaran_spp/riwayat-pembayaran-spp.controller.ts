@@ -10,7 +10,7 @@ export class RiwayatPembayaranSppController {
 
   @Get()
   async findAll(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Query('search') search?: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,

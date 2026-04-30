@@ -61,7 +61,7 @@ export class DaftarKelasController {
 
   @Post()
   async create(
-    @CurrentSekolah('id') sekolah_id: number,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createDaftarKelasDto: CreateDaftarKelasDto,
   ): Promise<{ data: DaftarKelasEntity }> {
     const result = await this.daftarKelasService.create(
