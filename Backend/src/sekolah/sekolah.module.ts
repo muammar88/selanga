@@ -4,6 +4,7 @@ import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { AuthModule } from './auth/auth.module';
 import { BelumBayarSppModule } from './belum_bayar_spp/belum-bayar-spp.module';
+import { PembayaranSppModule } from './pembayaran_spp/pembayaran-spp.module';
 import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
 import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
@@ -69,6 +70,7 @@ import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkas
     RiwayatPembayaranSppModule,
     SistemLogsModule,
     BelumBayarSppModule,
+    PembayaranSppModule,
     RingkasanPembayaranSppModule,
   ],
   controllers: [SekolahController],

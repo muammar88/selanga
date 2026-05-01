@@ -1,0 +1,71 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+  UsePipes,
+} from '@nestjs/common';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CreatePaymentSppDto } from './dto/create.dto';
+import { PembayaranSppService } from './pembayaran-spp.service';
+import { ValidatePaymentSppPipe } from './pipes/validate-payment-spp.pipe';
+
+@Controller('sekolah/:sekolah_uuid/pembayaran-spp')
+@UseGuards(JwtSekolahAuthGuard)
+export class PembayaranSppController {
+  constructor(private readonly pembayaranSppService: PembayaranSppService) {}
+
+  @Get('tagihan-siswa/:siswa_id')
+  async getTagihanSiswa(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('siswa_id', ParseIntPipe) siswa_id: number,
+  ) {
+    return await this.pembayaranSppService.getTagihanSiswa(
+      sekolah_id,
+      siswa_id,
+    );
+  }
+
+  @Get('hari-ini')
+  async findTodayTransactions(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Query('search') search?: string,
+  ) {
+    return await this.pembayaranSppService.findTodayTransactions(
+      sekolah_id,
+      search,
+    );
+  }
+
+  @Get('detail/:id')
+  async getDetailTransaction(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return await this.pembayaranSppService.findOneTransaction(sekolah_id, id);
+  }
+
+  @Post('payment')
+  @UsePipes(ValidatePaymentSppPipe)
+  async payment(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @CurrentSekolah('uuid') sekolah_uuid: string,
+    @Req() req: any,
+    @Body() createPaymentSpp: CreatePaymentSppDto,
+  ) {
+    const pegawai_id = req.user.pegawai_id;
+
+    return await this.pembayaranSppService.payment(
+      sekolah_id,
+      pegawai_id,
+      createPaymentSpp,
+      sekolah_uuid,
+    );
+  }
+}
