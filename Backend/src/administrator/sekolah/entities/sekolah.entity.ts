@@ -13,7 +13,8 @@ export class Sekolah implements PrismaSekolah {
   alamat!: string | null;
   description!: string | null;
   meta!: Record<string, any> | null;
-  refresh_token!: string | null;
+  access_token!: string;
+  refresh_token!: string;
   latitude!: number | null;
   longitude!: number | null;
   attendance_radius!: number | null;

@@ -167,12 +167,13 @@ CREATE TABLE "Sekolah" (
     "subscription_start_at" TIMESTAMP(3),
     "subscription_end_at" TIMESTAMP(3),
     "meta" JSONB,
-    "refresh_token" TEXT,
     "latitude" DOUBLE PRECISION,
     "longitude" DOUBLE PRECISION,
     "attendance_radius" DOUBLE PRECISION,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
+    "access_token" TEXT NOT NULL,
+    "refresh_token" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -611,6 +612,21 @@ CREATE TABLE "PresensiSiswa" (
     CONSTRAINT "PresensiSiswa_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Logs" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER,
+    "user_id" INTEGER,
+    "action" TEXT NOT NULL,
+    "module" TEXT,
+    "description" TEXT,
+    "ip_address" TEXT,
+    "meta" JSONB,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Logs_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
 
@@ -691,6 +707,15 @@ CREATE INDEX "PresensiSiswa_subject_schedule_id_idx" ON "PresensiSiswa"("subject
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PresensiSiswa_siswa_id_subject_schedule_id_presensi_date_key" ON "PresensiSiswa"("siswa_id", "subject_schedule_id", "presensi_date");
+
+-- CreateIndex
+CREATE INDEX "Logs_sekolah_id_idx" ON "Logs"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "Logs_user_id_idx" ON "Logs"("user_id");
+
+-- CreateIndex
+CREATE INDEX "Logs_action_idx" ON "Logs"("action");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -865,3 +890,6 @@ ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_sekolah_id_fkey" FOREI
 
 -- AddForeignKey
 ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fkey" FOREIGN KEY ("subject_schedule_id") REFERENCES "SubjectSchedule"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Logs" ADD CONSTRAINT "Logs_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE SET NULL ON UPDATE CASCADE;

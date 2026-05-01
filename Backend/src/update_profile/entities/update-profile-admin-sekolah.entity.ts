@@ -42,6 +42,9 @@ export class SekolahProfile implements PrismaSekolah {
   meta!: string;
 
   @Exclude()
+  access_token!: string;
+
+  @Exclude()
   refresh_token!: string;
 
   @Exclude()

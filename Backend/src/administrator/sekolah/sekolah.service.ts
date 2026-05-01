@@ -15,6 +15,7 @@ import * as bcrypt from 'bcrypt';
 import * as fs from 'fs';
 import moment from 'moment';
 import * as path from 'path';
+import crypto from 'crypto';
 
 @Injectable()
 export class SekolahService {
@@ -127,6 +128,8 @@ export class SekolahService {
     file?: Express.Multer.File,
   ): Promise<Sekolah> {
     try {
+      const generateToken = () => crypto.randomBytes(32).toString('hex');
+
       const existing = await this.prisma.sekolah.findFirst({
         where: { username: createSekolahDto.username },
       });
@@ -156,6 +159,8 @@ export class SekolahService {
           logo: filename,
           username: createSekolahDto.username,
           theme_path: 'default',
+          access_token: generateToken(),
+          refresh_token: generateToken(),
           subscription_start_at: startDate.toDate(),
           subscription_end_at: endDate.toDate(),
           password: hashedPassword,
