@@ -14,6 +14,7 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+// Refreshing module registration
 @Module({
   imports: [
     AdministratorModule,

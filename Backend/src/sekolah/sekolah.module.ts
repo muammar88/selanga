@@ -33,6 +33,7 @@ import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
+import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkasan-pembayaran-spp.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
     RiwayatPembayaranSppModule,
     SistemLogsModule,
     BelumBayarSppModule,
+    RingkasanPembayaranSppModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],
