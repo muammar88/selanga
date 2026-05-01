@@ -1,4 +1,5 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
@@ -12,14 +13,19 @@ export class BelumBayarSppService {
     limit: number = 10,
   ) {
     try {
-      const args: any = {
+      const args: Prisma.SiswaFindManyArgs = {
         where: {
           sekolah_id,
           sppSiswa: {
             some: { paid_at: null },
           },
           ...(search
-            ? { name: { contains: search, mode: 'insensitive' } }
+            ? {
+                OR: [
+                  { name: { contains: search, mode: 'insensitive' } },
+                  { nis: { contains: search, mode: 'insensitive' } },
+                ],
+              }
             : {}),
         },
         select: {

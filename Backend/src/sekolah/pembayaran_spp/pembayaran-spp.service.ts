@@ -4,6 +4,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import moment from 'moment';
 import 'moment/locale/id';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -59,7 +60,7 @@ export class PembayaranSppService {
       const today = moment().startOf('day').toDate();
       const tomorrow = moment(today).add(1, 'day').toDate();
 
-      const invoices = await this.prisma.sppIntallmentInfo.findMany({
+      const args: Prisma.SppIntallmentInfoFindManyArgs = {
         where: {
           sekolah_id,
           created_at: {
@@ -68,14 +69,40 @@ export class PembayaranSppService {
           },
           ...(search
             ? {
-                sppPayment: {
-                  some: {
-                    payer_name: { contains: search, mode: 'insensitive' },
+                OR: [
+                  {
+                    installment_number: {
+                      contains: search,
+                      mode: 'insensitive',
+                    },
                   },
-                },
+                  {
+                    sppPayment: {
+                      some: {
+                        payer_name: { contains: search, mode: 'insensitive' },
+                      },
+                    },
+                  },
+                  {
+                    spp_siswa: {
+                      some: {
+                        siswa: {
+                          OR: [
+                            { name: { contains: search, mode: 'insensitive' } },
+                            { nis: { contains: search, mode: 'insensitive' } },
+                          ],
+                        },
+                      },
+                    },
+                  },
+                ],
               }
             : {}),
         },
+      };
+
+      const invoices = await this.prisma.sppIntallmentInfo.findMany({
+        ...args,
         include: {
           sppPayment: {
             include: {
