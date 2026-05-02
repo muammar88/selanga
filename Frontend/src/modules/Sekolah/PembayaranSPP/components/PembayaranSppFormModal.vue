@@ -5,7 +5,7 @@ import SelectField from '@/components/Form/SelectField.vue';
 import SelectFieldCustom from '@/components/Form/SelectFieldCustom.vue';
 import Modal from '@/components/Modal/Form.vue';
 import { useNotification } from '@/composables/useNotification';
-import { belumBayarSppService } from '@/service/sekolah/belum_bayar_spp';
+import { pembayaranSppService } from '@/service/sekolah/pembayaran_spp';
 import { siswaService } from '@/service/sekolah/siswa';
 import { computed, ref, watch } from 'vue';
 
@@ -83,7 +83,7 @@ watch(selectedSiswaId, async (newVal) => {
 
   isLoadingTagihan.value = true;
   try {
-    const response = await belumBayarSppService.getAll('', null, 100, Number(newVal));
+    const response = await pembayaranSppService.getTagihanSiswa(Number(newVal));
     tagihanList.value = response.data.list;
     selectedTagihanIds.value = [];
   } catch (error) {
@@ -178,7 +178,7 @@ const handleSubmit = async () => {
 
   isProcessingPayment.value = true;
   try {
-    await belumBayarSppService.processPayment({
+    await pembayaranSppService.processPayment({
       siswa_id: Number(selectedSiswaId.value),
       spp_siswa_ids: selectedTagihanIds.value,
       amount_paid: paymentForm.value.amount_paid,

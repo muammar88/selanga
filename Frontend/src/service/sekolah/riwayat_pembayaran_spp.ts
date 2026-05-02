@@ -13,4 +13,13 @@ export const riwayatPembayaranSppService = {
     }
   },
 
+  getDetailTransaction: async (id: number) => {
+    try {
+      const response = await api.get(`/riwayat-pembayaran-spp/detail/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching transaction detail:', error);
+      throw error;
+    }
+  },
 };

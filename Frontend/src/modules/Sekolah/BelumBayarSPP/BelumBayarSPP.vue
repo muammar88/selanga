@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { useNotification } from '@/composables/useNotification';
 import { belumBayarSppService } from '@/service/sekolah/belum_bayar_spp';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 // Table
 import Notification from '@/components/Modal/Notification.vue';
 import BaseTable from '@/components/Table/BaseTable.vue';
-import BelumBayarSppFormModal from './components/BelumBayarSppFormModal.vue';
 
 const {
   showNotification,
@@ -16,25 +15,24 @@ const {
   hideNotification,
 } = useNotification();
 
-// Definisi Kolom Tabel
 const tableColumns = [
   {
     key: 'siswa',
-    label: 'Nama Siswa',
-    headerClass: 'text-left pl-6',
-    cellClass: 'text-left pl-6',
+    label: 'Nama Siswa & Detail',
+    headerClass: 'text-left pl-6 w-5/12',
+    cellClass: 'text-left pl-6 align-top',
   },
   {
-    key: 'billing',
-    label: 'Bulan & Tahun Tagihan',
-    headerClass: 'text-left',
-    cellClass: 'text-left',
+    key: 'tunggakan',
+    label: 'Rincian Tunggakan',
+    headerClass: 'text-left w-4/12',
+    cellClass: 'text-left align-top',
   },
   {
     key: 'amount',
-    label: 'Nominal Tagihan',
-    headerClass: 'text-left',
-    cellClass: 'text-left',
+    label: 'Total Tagihan',
+    headerClass: 'text-right pr-6 w-3/12',
+    cellClass: 'text-right pr-6 align-top font-bold text-red-600',
   },
 ];
 
@@ -43,7 +41,13 @@ const isLoading = ref(false);
 const searchQuery = ref('');
 const nextCursor = ref<number | null>(null);
 
-const isPaymentModalOpen = ref(false);
+const totalStudentsWithArrears = computed(() => {
+  return dataRiwayat.value.length;
+});
+
+const totalOutstandingAmount = computed(() => {
+  return dataRiwayat.value.reduce((sum, item) => sum + (item.total_nominal || 0), 0);
+});
 
 const fetchData = async (keyword?: string | Event, isLoadMore = false) => {
   if (typeof keyword === 'string') {
@@ -73,10 +77,6 @@ const fetchData = async (keyword?: string | Event, isLoadMore = false) => {
   }
 };
 
-const handleAddPayment = () => {
-  isPaymentModalOpen.value = true;
-};
-
 const handleLoadMore = () => {
   if (nextCursor.value) {
     fetchData(searchQuery.value, true);
@@ -91,27 +91,6 @@ const formatRupiah = (angka: number) => {
   }).format(angka || 0);
 };
 
-const getBulanNama = (bulanStr: string | null) => {
-  if (!bulanStr) return '-';
-  const bulanArr = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-  const num = parseInt(bulanStr);
-  if (!isNaN(num) && num >= 1 && num <= 12) return bulanArr[num - 1];
-  return bulanStr;
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -121,10 +100,55 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-6 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Penerimaan Pembayaran SPP</h1>
+        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Siswa Belum Bayar SPP</h1>
         <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Daftar tunggakan SPP siswa yang belum lunas
+          Kelola tunggakan SPP siswa yang belum bayar spp
         </p>
+      </div>
+    </div>
+
+    <!-- Summary Widgets / Cards for more info -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+      <div
+        class="bg-gradient-to-tr from-rose-50 via-white to-white p-5 rounded-2xl border border-rose-100/80 shadow-sm flex items-center justify-between"
+      >
+        <div>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-rose-500"
+            >Total Siswa Menunggak</span
+          >
+          <h3 class="text-2xl font-black text-slate-800 mt-1">
+            {{ totalStudentsWithArrears }} Siswa
+          </h3>
+          <p class="text-xs text-slate-400 font-medium mt-0.5">
+            Memiliki tagihan SPP belum terbayar
+          </p>
+        </div>
+        <div
+          class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center border border-rose-100 shadow-sm"
+        >
+          <font-awesome-icon icon="fa-solid fa-users" class="text-lg" />
+        </div>
+      </div>
+
+      <div
+        class="bg-gradient-to-tr from-indigo-50 via-white to-white p-5 rounded-2xl border border-indigo-100/80 shadow-sm flex items-center justify-between"
+      >
+        <div>
+          <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-500"
+            >Total Nominal Tunggakan</span
+          >
+          <h3 class="text-2xl font-black text-indigo-900 mt-1">
+            {{ formatRupiah(totalOutstandingAmount) }}
+          </h3>
+          <p class="text-xs text-slate-400 font-medium mt-0.5">
+            Akumulasi tagihan dari semua siswa
+          </p>
+        </div>
+        <div
+          class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center border border-indigo-100 shadow-sm"
+        >
+          <font-awesome-icon icon="fa-solid fa-wallet" class="text-lg" />
+        </div>
       </div>
     </div>
 
@@ -132,54 +156,82 @@ onMounted(() => {
       :columns="tableColumns"
       :data="dataRiwayat"
       :loading="isLoading && !dataRiwayat.length"
-      :show-add="true"
-      add-label="Buat Transaksi SPP"
       :show-search="true"
       :show-numbering="false"
       :show-actions="false"
-      :handle-add="isPaymentModalOpen ? false : true"
+      :show-add="false"
       search-placeholder="Cari nama siswa..."
       @search="fetchData($event, false)"
-      @add="handleAddPayment"
     >
       <!-- Kolom Siswa -->
       <template #cell-siswa="{ row }">
-        <div class="flex items-center gap-3 py-2">
+        <div class="flex items-center gap-3 py-4">
           <div class="flex flex-col">
-            <span class="text-sm font-bold text-gray-900">{{ row.siswa?.name || '-' }}</span>
-            <span class="text-xs text-gray-500 mt-0.5">NIS: {{ row.siswa?.nis || '-' }}</span>
-          </div>
-        </div>
-      </template>
-
-      <!-- Kolom Bulan & Tahun -->
-      <template #cell-billing="{ row }">
-        <div class="flex flex-col py-2">
-          <span class="text-sm font-semibold text-gray-800">
-            {{ getBulanNama(row.billing_month) }} {{ row.billing_year }}
-          </span>
-          <div
-            v-if="row.installment_info"
-            class="flex flex-col mt-1 bg-gray-50 p-1.5 rounded border border-gray-100"
-          >
-            <span class="text-xs text-gray-700 font-medium">
-              INV: {{ row.installment_info.installment_number }}
-            </span>
-            <span
-              v-if="row.installment_info.description"
-              class="text-[10px] text-gray-500 mt-0.5 leading-tight"
+            <span class="text-sm font-bold text-gray-900 leading-snug">{{
+              row.siswa?.name || '-'
+            }}</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-gray-500">
+              <span
+                class="flex items-center gap-1 font-medium bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded"
+              >
+                NIS: {{ row.siswa?.nis || '-' }}
+              </span>
+              <span
+                class="flex items-center gap-1 font-medium bg-indigo-50/60 text-indigo-700 px-1.5 py-0.5 rounded"
+              >
+                Kelas: {{ row.siswa?.kelas_name || '-' }}
+              </span>
+            </div>
+            <!-- Orang Tua Info -->
+            <div
+              class="flex items-center gap-2 mt-2 bg-slate-50 border border-slate-100/80 p-2 rounded-xl text-xs"
             >
-              {{ row.installment_info.description }}
+              <div class="flex flex-col flex-1">
+                <span class="text-[10px] text-gray-400 uppercase tracking-wider font-bold"
+                  >Wali/Orang Tua</span
+                >
+                <span class="text-gray-700 font-semibold mt-0.5">{{
+                  row.siswa?.parent_name || '-'
+                }}</span>
+              </div>
+              <div v-if="row.siswa?.parent_telegram" class="text-right flex flex-col items-end">
+                <span class="text-[10px] text-gray-400 uppercase tracking-wider font-bold"
+                  >Telegram</span
+                >
+                <span class="text-indigo-600 font-semibold mt-0.5">{{
+                  row.siswa?.parent_telegram
+                }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Kolom Tunggakan -->
+      <template #cell-tunggakan="{ row }">
+        <div class="flex flex-col py-4">
+          <span class="text-sm font-semibold text-gray-800 mb-1 leading-snug">
+            Menunggak {{ row.total_tunggakan }} Bulan
+          </span>
+          <div class="flex flex-wrap gap-1 mt-1">
+            <span
+              v-for="t in row.tagihan"
+              :key="t.id"
+              class="inline-block px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-medium rounded border border-red-100"
+            >
+              {{ t.billing_month }} {{ t.billing_year }}
             </span>
           </div>
         </div>
       </template>
 
-      <!-- Kolom Nominal -->
+      <!-- Kolom Amount -->
       <template #cell-amount="{ row }">
-        <div class="flex flex-col py-2">
-          <span class="text-sm font-bold text-rose-600">{{ formatRupiah(row.amount_billed) }}</span>
-          <span class="text-xs text-gray-500 mt-0.5">Belum Lunas</span>
+        <div class="flex flex-col py-4">
+          <span class="text-sm font-bold text-red-600 leading-snug">{{
+            formatRupiah(row.total_nominal)
+          }}</span>
+          <span class="text-[10px] text-gray-400 mt-1">Total Tagihan</span>
         </div>
       </template>
     </BaseTable>
@@ -242,13 +294,6 @@ onMounted(() => {
       :notification-type="notificationType"
       :notification-message-html="notificationMessage"
       @close="hideNotification"
-    />
-
-    <!-- Payment Modal (Refactored Component) -->
-    <BelumBayarSppFormModal
-      :show="isPaymentModalOpen"
-      @close="isPaymentModalOpen = false"
-      @success="fetchData()"
     />
   </div>
 </template>

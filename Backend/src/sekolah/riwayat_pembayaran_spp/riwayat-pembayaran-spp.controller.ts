@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RiwayatPembayaranSppService } from './riwayat-pembayaran-spp.service';
@@ -21,5 +28,13 @@ export class RiwayatPembayaranSppController {
       cursor ? parseInt(cursor, 10) : undefined,
       limit ? parseInt(limit, 10) : 10,
     );
+  }
+
+  @Get('detail/:id')
+  async getDetailTransaction(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return await this.sppService.findOneTransaction(sekolah_id, id);
   }
 }

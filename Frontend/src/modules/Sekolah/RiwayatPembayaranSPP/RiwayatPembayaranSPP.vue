@@ -3,10 +3,18 @@ import { riwayatPembayaranSppService } from '@/service/sekolah/riwayat_pembayara
 import { onMounted, ref } from 'vue';
 
 // Table
+import LightButton from '@/components/Button/LightButton.vue';
 import BaseTable from '@/components/Table/BaseTable.vue';
+import DetailTransaksiFormModal from './components/DetailTransaksiFormModal.vue';
 
 // Definisi Kolom Tabel
 const tableColumns = [
+  {
+    key: 'invoice',
+    label: 'No. Transaksi',
+    headerClass: 'text-left pl-6',
+    cellClass: 'text-left pl-6',
+  },
   {
     key: 'siswa',
     label: 'Nama Siswa',
@@ -14,28 +22,28 @@ const tableColumns = [
     cellClass: 'text-left pl-6',
   },
   {
-    key: 'billing',
-    label: 'Bulan & Tahun Tagihan',
-    headerClass: 'text-left',
-    cellClass: 'text-left',
+    key: 'pembayar',
+    label: 'Penyetor',
+    headerClass: 'text-left pl-6',
+    cellClass: 'text-left pl-6',
   },
   {
-    key: 'amount',
-    label: 'Nominal Tagihan',
-    headerClass: 'text-left',
-    cellClass: 'text-left',
+    key: 'amount_paid',
+    label: 'Uang Fisik',
+    headerClass: 'text-right pr-6',
+    cellClass: 'text-right pr-6 font-bold text-indigo-700',
   },
   {
-    key: 'status',
-    label: 'Status Pembayaran',
+    key: 'waktu',
+    label: 'Waktu Pembayaran',
     headerClass: 'text-center',
-    cellClass: 'text-center',
+    cellClass: 'text-center text-sm',
   },
   {
-    key: 'paid_at',
-    label: 'Tanggal Dibayar',
-    headerClass: 'text-left',
-    cellClass: 'text-left',
+    key: 'penerima',
+    label: 'Penerima',
+    headerClass: 'text-center',
+    cellClass: 'text-center text-sm',
   },
 ];
 
@@ -43,6 +51,14 @@ const dataRiwayat = ref<any[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
 const nextCursor = ref<number | null>(null);
+
+const isDetailModalOpen = ref(false);
+const selectedRowId = ref<number | null>(null);
+
+const openDetailModal = (row: any) => {
+  selectedRowId.value = row.id;
+  isDetailModalOpen.value = true;
+};
 
 const fetchData = async (keyword?: string | Event, isLoadMore = false) => {
   if (typeof keyword === 'string') {
@@ -89,27 +105,6 @@ const formatRupiah = (angka: number) => {
   }).format(angka || 0);
 };
 
-const getBulanNama = (bulanStr: string | null) => {
-  if (!bulanStr) return '-';
-  const bulanArr = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-  const num = parseInt(bulanStr);
-  if (!isNaN(num) && num >= 1 && num <= 12) return bulanArr[num - 1];
-  return bulanStr;
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -133,10 +128,28 @@ onMounted(() => {
       :show-add="false"
       :show-search="true"
       :show-numbering="false"
-      :show-actions="false"
       search-placeholder="Cari nama siswa..."
       @search="fetchData($event, false)"
     >
+      <!-- Kolom Transaksi -->
+      <template #cell-invoice="{ row }">
+        <div class="flex flex-col py-2">
+          <span class="text-sm font-bold text-gray-900">{{ row.invoice_number || '-' }}</span>
+          <span class="text-xs text-gray-500 mt-0.5 mb-1" :title="row.description">{{
+            row.description || '-'
+          }}</span>
+          <div class="flex flex-wrap gap-1 mt-1">
+            <span
+              v-for="(m, idx) in row.months"
+              :key="idx"
+              class="inline-block px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[10px] font-medium rounded border border-indigo-100"
+            >
+              {{ m.billing_month }} {{ m.billing_year }}
+            </span>
+          </div>
+        </div>
+      </template>
+
       <!-- Kolom Siswa -->
       <template #cell-siswa="{ row }">
         <div class="flex items-center gap-3 py-2">
@@ -147,71 +160,41 @@ onMounted(() => {
         </div>
       </template>
 
-      <!-- Kolom Bulan & Tahun -->
-      <template #cell-billing="{ row }">
+      <!-- Kolom Penyetor -->
+      <template #cell-pembayar="{ row }">
+        <span class="text-sm font-medium text-gray-700">{{ row.payer_name || '-' }}</span>
+      </template>
+
+      <!-- Kolom Amount -->
+      <template #cell-amount_paid="{ row }">
         <div class="flex flex-col py-2">
-          <span class="text-sm font-semibold text-gray-800">
-            {{ getBulanNama(row.billing_month) }} {{ row.billing_year }}
-          </span>
-          <div
-            v-if="row.installment_info"
-            class="flex flex-col mt-1 bg-gray-50 p-1.5 rounded border border-gray-100"
+          <span class="text-sm font-bold text-indigo-700">{{ formatRupiah(row.amount_paid) }}</span>
+          <span class="text-xs text-gray-500 mt-0.5"
+            >Total Tagihan: {{ formatRupiah(row.total_billed) }}</span
           >
-            <span class="text-xs text-gray-700 font-medium">
-              INV: {{ row.installment_info.installment_number }}
-            </span>
-            <span
-              v-if="row.installment_info.description"
-              class="text-[10px] text-gray-500 mt-0.5 leading-tight"
-            >
-              {{ row.installment_info.description }}
-            </span>
-          </div>
+          <span v-if="row.change_amount > 0" class="text-xs text-green-600 font-bold mt-0.5"
+            >Kembalian: {{ formatRupiah(row.change_amount) }}</span
+          >
         </div>
       </template>
 
-      <!-- Kolom Nominal -->
-      <template #cell-amount="{ row }">
+      <!-- Kolom Waktu -->
+      <template #cell-waktu="{ row }">
         <div class="flex flex-col py-2">
-          <span class="text-sm font-bold text-gray-900">{{ formatRupiah(row.amount_billed) }}</span>
-          <span v-if="row.is_paid" class="text-xs text-green-600 mt-0.5">
-            Dibayar: {{ formatRupiah(row.amount_paid) }}
-          </span>
+          <span class="text-sm font-medium text-gray-700">{{ row.paid_at }}</span>
         </div>
       </template>
 
-      <!-- Kolom Status -->
-      <template #cell-status="{ row }">
-        <div class="flex justify-center py-2">
-          <span
-            v-if="row.is_paid"
-            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800 uppercase tracking-wider"
-          >
-            Lunas
-          </span>
-          <span
-            v-else
-            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 uppercase tracking-wider"
-          >
-            Belum Lunas
-          </span>
-        </div>
+      <!-- Kolom penerima -->
+      <template #cell-penerima="{ row }">
+        <span class="text-sm font-medium text-gray-700">{{ row.received_by?.name || '-' }}</span>
       </template>
 
-      <!-- Kolom Waktu Bayar -->
-      <template #cell-paid_at="{ row }">
-        <div class="py-2">
-          <span v-if="row.is_paid && row.paid_at" class="text-sm text-gray-600">
-            {{
-              new Date(row.paid_at).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })
-            }}
-          </span>
-          <span v-else class="text-sm text-gray-400 italic">-</span>
-        </div>
+      <!-- Kolom Aksi -->
+      <template #row-actions="{ row }">
+        <LightButton @click="openDetailModal(row)" title="Detail Transaksi">
+          <font-awesome-icon icon="fa-solid fa-eye" class="text-xs" />
+        </LightButton>
       </template>
     </BaseTable>
 
@@ -266,11 +249,12 @@ onMounted(() => {
         </button>
       </div>
     </div>
+
+    <!-- Detail Transaksi Modal -->
+    <DetailTransaksiFormModal
+      :show="isDetailModalOpen"
+      :id="selectedRowId"
+      @close="isDetailModalOpen = false"
+    />
   </div>
 </template>
-
-<style scoped>
-.font-display {
-  font-family: 'Playfair Display', serif;
-}
-</style>
