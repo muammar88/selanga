@@ -44,6 +44,13 @@ export class GrupController {
     return feed;
   }
 
+  @Get('menus')
+  async getMenus(
+    @CurrentSekolah() user: any,
+  ) {
+    return this.grupService.getMenus(user);
+  }
+
   @Get(':id')
   async findOne(@Param('id', FindGrupPipe) group: GrupEntity) {
     return { data: group };
@@ -51,19 +58,21 @@ export class GrupController {
 
   @Post()
   async create(
-    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @CurrentSekolah() user: any,
     @Body() createGrupDto: CreateGrupDto,
   ): Promise<GrupEntity> {
-    return this.grupService.create(sekolah_id, createGrupDto);
+    return this.grupService.create(user.sekolah_id, createGrupDto, user);
   }
 
   @Put(':id')
   async update(
+    @CurrentSekolah() user: any,
     @Param('id', FindGrupPipe) group: GrupEntity,
     @Body() updateGrupDto: UpdateGrupDto,
   ): Promise<GrupEntity> {
-    return this.grupService.update(group, updateGrupDto);
+    return this.grupService.update(group, updateGrupDto, user);
   }
+
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
