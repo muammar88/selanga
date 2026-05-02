@@ -71,4 +71,15 @@ export const grupService = {
       throw error;
     }
   },
+
+  // GET MENUS FOR ACCESS
+  getMenus: async () => {
+    try {
+      const response = await api.get(`/grup/menus`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 };

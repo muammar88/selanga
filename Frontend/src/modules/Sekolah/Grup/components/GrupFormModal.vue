@@ -57,9 +57,9 @@ const resetForm = () => {
 const loadFormData = async () => {
   isLoading.value = true;
   try {
-    // Ambil daftar menu sistem (menggunakan service main dashboard)
-    const mainResponse = await get_main_data();
-    availableMenus.value = mainResponse.data.menus || [];
+    // Ambil daftar menu sistem (menggunakan service grup menus yang baru)
+    const menuResponse = await grupService.getMenus();
+    availableMenus.value = menuResponse.data || [];
 
     if (props.mode === 'edit' && props.initialData) {
       const response = await grupService.getById(props.initialData.id);
