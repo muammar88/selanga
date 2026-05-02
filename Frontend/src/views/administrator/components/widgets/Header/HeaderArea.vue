@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import DropdownUser from './DropdownUser.vue';
+import { useSidebarStore } from '@/stores/sidebarStore';
+const sidebarStore = useSidebarStore();
 
 const emit = defineEmits<{
   (e: 'open-profile'): void;
@@ -9,7 +11,7 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class="h-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-8 flex items-center justify-between sticky top-0 z-40"
+    class="h-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-40"
   >
     <div class="absolute inset-0 dot-pattern opacity-10 pointer-events-none"></div>
     <div
@@ -22,12 +24,22 @@ const emit = defineEmits<{
       class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-blue-700/10 rounded-full blur-[150px] pointer-events-none"
     ></div>
 
-    <!-- Left: Welcome Title -->
-    <div class="hidden sm:block">
-      <h2 class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-1">
-        Selanga Management Portal
-      </h2>
-      <p class="text-sm font-bold text-gray-800 dark:text-white">Admin Area Dashboard</p>
+    <div class="flex items-center gap-4">
+      <!-- Sidebar Toggle Button -->
+      <button
+        @click="sidebarStore.toggleSidebar"
+        class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all z-50"
+      >
+        <font-awesome-icon :icon="['fas', sidebarStore.isSidebarOpen ? 'xmark' : 'bars']" />
+      </button>
+
+      <!-- Left: Welcome Title -->
+      <div class="hidden sm:block">
+        <h2 class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-1">
+          Selanga Management Portal
+        </h2>
+        <p class="text-sm font-bold text-gray-800 dark:text-white">Admin Area Dashboard</p>
+      </div>
     </div>
 
     <!-- Right: Widgets -->
