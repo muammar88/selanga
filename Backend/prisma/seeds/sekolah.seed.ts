@@ -39,11 +39,12 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       site_id: 5,
       uuid: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
-      name: 'SMAN 2 Banda Aceh',
-      username: 'sman2bna',
-      alamat: 'Jl. Teuku Umar No.477, Banda Aceh',
+      name: 'SMAN 9 Aceh Barat Daya',
+      username: 'sman9abdya',
+      alamat:
+        'Jl. Nasional Blangpidie - Tapaktuan, Kec. Susoh, Kab. Aceh Barat Daya, Aceh',
       description:
-        'Sekolah negeri dengan lingkungan belajar modern dan fasilitas lengkap.',
+        'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
     },
     {
       site_id: 7,
