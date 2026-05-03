@@ -71,5 +71,8 @@ export const tabComponents: Record<string, any> = {
   ringkasan_pembayaran_spp: defineAsyncComponent(
     () => import('@modules/Sekolah/RingkasanPembayaranSPP/RingkasanPembayaranSPP.vue'),
   ),
+  laporan_absensi: defineAsyncComponent(
+    () => import('@modules/Sekolah/LaporanPresensi/LaporanPresensi.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };
