@@ -15,6 +15,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMAN 9 ABDYA',
       username: 'admin',
       alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Banda Aceh',
+      latitude: 3.6042084,
+      longitude: 96.9552866,
+      attendance_radius: 100,
       description:
         'Sekolah unggulan di Banda Aceh dengan fokus pada prestasi akademik dan karakter siswa.',
       meta: {
@@ -43,6 +46,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       username: 'sman9abdya',
       alamat:
         'Jl. Nasional Blangpidie - Tapaktuan, Kec. Susoh, Kab. Aceh Barat Daya, Aceh',
+      latitude: 3.6042084,
+      longitude: 96.9552866,
+      attendance_radius: 100,
       description:
         'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
     },
@@ -53,6 +59,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMAN 3 Banda Aceh',
       username: 'sman3bna',
       alamat: 'Jl. Syiah Kuala No.1, Banda Aceh',
+      latitude: 5.5612,
+      longitude: 95.3344,
+      attendance_radius: 100,
       description:
         'Menyediakan pendidikan berkualitas dengan pendekatan inovatif.',
     },
@@ -63,6 +72,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMA Lab School Unsyiah',
       username: 'labschool',
       alamat: 'Jl. Syamsuddin Mahmud No.2, Banda Aceh',
+      latitude: 5.5702,
+      longitude: 95.3694,
+      attendance_radius: 100,
       description:
         'Sekolah laboratorium yang mengintegrasikan teknologi dan riset dalam pembelajaran.',
     },
@@ -73,6 +85,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMAN 10 Fajar Harapan',
       username: 'sman10fh',
       alamat: 'Jl. Fajar Harapan, Banda Aceh',
+      latitude: 5.5262,
+      longitude: 95.3214,
+      attendance_radius: 100,
       description:
         'Sekolah berbasis nilai islami dengan fokus pada pembentukan karakter siswa.',
     },
@@ -86,6 +101,9 @@ export default async function sekolahSeed(prisma: PrismaClient) {
 
       update: {
         ...(item.meta ? { meta: item.meta } : {}),
+        latitude: item.latitude,
+        longitude: item.longitude,
+        attendance_radius: item.attendance_radius,
       },
 
       create: {
