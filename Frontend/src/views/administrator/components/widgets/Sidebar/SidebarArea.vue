@@ -2,12 +2,14 @@
 import { watch, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
+import { useSidebarStore } from '@/stores/sidebarStore';
 
 const props = defineProps<{
   navigation: Navigation;
 }>();
 
 const tabStore = useTabStore();
+const sidebarStore = useSidebarStore();
 const expandedMenus = ref<Record<number, boolean>>({});
 const activeMenu = ref('');
 const activeSubMenu = ref('');
@@ -34,6 +36,10 @@ const handleMenuClick = (menu: any) => {
     openTab(menu);
     activeMenu.value = menu.name;
     activeSubMenu.value = '';
+    // On mobile, close sidebar after clicking a menu item
+    if (window.innerWidth < 1024) {
+      sidebarStore.closeSidebar();
+    }
   }
 };
 
@@ -41,6 +47,10 @@ const handleSubMenuClick = (item: any, menu: any) => {
   openTab(item);
   activeMenu.value = menu.name;
   activeSubMenu.value = item.name;
+  // On mobile, close sidebar after clicking a submenu item
+  if (window.innerWidth < 1024) {
+    sidebarStore.closeSidebar();
+  }
 };
 
 const openTab = (item: any) => {
@@ -67,7 +77,8 @@ watch(
 
 <template>
   <aside
-    class="sidebar-container bg-seulanga-navy w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5"
+    class="sidebar-container bg-seulanga-navy w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out"
+    :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
   >
     <!-- Sidebar Header -->
     <div class="p-6 border-b bg-white border-white/5">

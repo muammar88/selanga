@@ -214,6 +214,7 @@ import {
   faVenus,
   faWallet,
   faXmark,
+  faBars,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -431,6 +432,7 @@ library.add(
   faMars,
   faVenus,
   faCheckDouble,
+  faBars,
 );
 
 // Buat App Vue

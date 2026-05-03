@@ -4,10 +4,10 @@ import HeaderArea from './widgets/Header/HeaderArea.vue';
 import ContentViews from './widgets/Content/ContentViews.vue';
 import ModalEditProfile from './widgets/Header/ModalEditProfile.vue';
 import ModalLogout from './widgets/Header/ModalLogout.vue';
-import type { Navigation } from '@/types/navigation';
-import type { Sekolah } from '@/types/sekolah';
-import { ref } from 'vue';
+import { useSidebarStore } from '@/stores/sidebarStore';
+const sidebarStore = useSidebarStore();
 
+import { ref } from 'vue';
 defineProps<{
   navigation: Navigation[];
   sekolah: Sekolah;
@@ -21,8 +21,18 @@ const showLogoutModal = ref(false);
     <!-- Sidebar -->
     <SidebarArea :navigation="navigation" :sekolah="sekolah" />
 
+    <!-- Overlay for mobile -->
+    <div 
+      v-if="sidebarStore.isSidebarOpen" 
+      @click="sidebarStore.closeSidebar"
+      class="fixed inset-0 bg-black/50 z-40 lg:hidden transition-opacity duration-300"
+    ></div>
+
     <!-- Right Content -->
-    <div class="flex-1 flex flex-col min-w-0 ml-[260px]">
+    <div 
+      class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out"
+      :class="[sidebarStore.isSidebarOpen ? 'lg:ml-[260px]' : 'ml-0']"
+    >
       <HeaderArea @open-profile="showEditProfile = true" @open-logout="showLogoutModal = true" />
       <ContentViews :navigation="navigation" />
     </div>
