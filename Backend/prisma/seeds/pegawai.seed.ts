@@ -45,6 +45,21 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
   // const schools = await prisma.sekolah.findMany();
 
   const passwordHalim = await bcrypt.hash('halim123', 10);
+  const passwordBudi = await bcrypt.hash('budi123', 10);
+  const passwordAndi = await bcrypt.hash('andi123', 10);
+  const passwordAhmad = await bcrypt.hash('ahmad123', 10);
+  const passwordRizky = await bcrypt.hash('rizky123', 10);
+  const passwordEko = await bcrypt.hash('eko123', 10);
+  const passwordRudi = await bcrypt.hash('rudi123', 10);
+  const passwordFaisal = await bcrypt.hash('faisal123', 10);
+  const passwordSiti = await bcrypt.hash('siti123', 10);
+  const passwordAni = await bcrypt.hash('ani123', 10);
+  const passwordDewi = await bcrypt.hash('dewi123', 10);
+  const passwordNur = await bcrypt.hash('nur123', 10);
+  const passwordFadilah = await bcrypt.hash('fadilah123', 10);
+  const passwordSari = await bcrypt.hash('sari123', 10);
+  const passwordFitriani = await bcrypt.hash('fitriani123', 10);
+  const passwordRahma = await bcrypt.hash('rahma123', 10);
 
   await prisma.pegawai.createMany({
     data: [
@@ -61,99 +76,202 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        sekolah_id: 1,
+        name: 'Budi Santoso',
+        nip: '198501011234567',
+        jabatan_id: 2,
+        gender: 'laki_laki',
+        status_pegawai: 'pns',
+        status_aktif: 'aktif',
+        username: 'budi1',
+        password: passwordBudi,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Andi Pratama',
+        nip: '198602022345678',
+        jabatan_id: 2,
+        gender: 'laki_laki',
+        status_pegawai: 'pppk',
+        status_aktif: 'aktif',
+        username: 'andi1',
+        password: passwordAndi,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Ahmad Hidayat',
+        nip: '198703033456789',
+        jabatan_id: 2,
+        gender: 'laki_laki',
+        status_pegawai: 'pns',
+        status_aktif: 'aktif',
+        username: 'ahmad1',
+        password: passwordAhmad,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Rizky Kurniawan',
+        nip: null,
+        jabatan_id: 3,
+        gender: 'laki_laki',
+        status_pegawai: 'honorer',
+        status_aktif: 'aktif',
+        username: 'rizky1',
+        password: passwordRizky,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Eko Sari',
+        nip: '198804045678901',
+        jabatan_id: 2,
+        gender: 'laki_laki',
+        status_pegawai: 'kontrak',
+        status_aktif: 'aktif',
+        username: 'eko1',
+        password: passwordEko,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Rudi Lestari',
+        nip: '198905056789012',
+        jabatan_id: 2,
+        gender: 'laki_laki',
+        status_pegawai: 'pns',
+        status_aktif: 'nonaktif',
+        username: 'rudi1',
+        password: passwordRudi,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Faisal Saputra',
+        nip: null,
+        jabatan_id: 3,
+        gender: 'laki_laki',
+        status_pegawai: 'honorer',
+        status_aktif: 'aktif',
+        username: 'faisal1',
+        password: passwordFaisal,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Siti Maulana',
+        nip: '199006067890123',
+        jabatan_id: 2,
+        gender: 'perempuan',
+        status_pegawai: 'pppk',
+        status_aktif: 'aktif',
+        username: 'siti1',
+        password: passwordSiti,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Ani Santoso',
+        nip: null,
+        jabatan_id: 3,
+        gender: 'perempuan',
+        status_pegawai: 'kontrak',
+        status_aktif: 'aktif',
+        username: 'ani1',
+        password: passwordAni,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Dewi Pratama',
+        nip: '199107088901234',
+        jabatan_id: 3,
+        gender: 'perempuan',
+        status_pegawai: 'pns',
+        status_aktif: 'aktif',
+        username: 'dewi1',
+        password: passwordDewi,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Nur Hidayat',
+        nip: '199208099012345',
+        jabatan_id: 2,
+        gender: 'perempuan',
+        status_pegawai: 'pns',
+        status_aktif: 'aktif',
+        username: 'nur1',
+        password: passwordNur,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Fadilah Kurniawan',
+        nip: null,
+        jabatan_id: 3,
+        gender: 'perempuan',
+        status_pegawai: 'honorer',
+        status_aktif: 'pensiun',
+        username: 'fadilah1',
+        password: passwordFadilah,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Sari Lestari',
+        nip: '199309101123456',
+        jabatan_id: 2,
+        gender: 'perempuan',
+        status_pegawai: 'pppk',
+        status_aktif: 'aktif',
+        username: 'sari1',
+        password: passwordSari,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Fitriani Saputra',
+        nip: null,
+        jabatan_id: 2,
+        gender: 'perempuan',
+        status_pegawai: 'kontrak',
+        status_aktif: 'aktif',
+        username: 'fitriani1',
+        password: passwordFitriani,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Rahma Maulana',
+        nip: '199410112234567',
+        jabatan_id: 3,
+        gender: 'perempuan',
+        status_pegawai: 'pns',
+        status_aktif: 'aktif',
+        username: 'rahma1',
+        password: passwordRahma,
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });
-
-  // for (const school of schools) {
-  //   let jabatanGuru = await prisma.jabatanSekolah.findFirst({
-  //     where: { sekolah_id: school.id, name: 'Guru' },
-  //   });
-
-  //   if (!jabatanGuru) {
-  //     jabatanGuru = await prisma.jabatanSekolah.create({
-  //       data: { sekolah_id: school.id, name: 'Guru' },
-  //     });
-  //     await prisma.jabatanSekolah.create({
-  //       data: { sekolah_id: school.id, name: 'Tata Usaha' },
-  //     });
-  //   }
-
-  //   // const count = Math.floor(Math.random() * 3) + 4;
-
-  //   const passwordHalim = await bcrypt.hash('halim123', 10);
-
-  //   await prisma.pegawai.createMany({
-  //     data: [
-  //       {
-  //         sekolah_id: school.id,
-  //         name: 'Halim Sutrisno',
-  //         nip: '123456789',
-  //         jabatan_id: 1,
-  //         gender: 'laki_laki',
-  //         status_pegawai: 'pns',
-  //         status_aktif: 'aktif',
-  //         username: 'halim',
-  //         password: passwordHalim,
-  //         created_at: new Date(),
-  //         updated_at: new Date(),
-  //       },
-  //     ],
-  //     skipDuplicates: true,
-  //   });
-
-  //   // for (let i = 0; i < count; i++) {
-  //   //   const isLaki = Math.random() > 0.5;
-  //   //   const gender = isLaki ? $Enums.Gender.laki_laki : $Enums.Gender.perempuan;
-  //   //   const fnames = isLaki ? firstNamesLaki : firstNamesPr;
-
-  //   //   const fname = fnames[Math.floor(Math.random() * fnames.length)];
-  //   //   const lname = lastNames[Math.floor(Math.random() * lastNames.length)];
-  //   //   const name = `${fname} ${lname}`;
-
-  //   //   // const statusPegawai =
-  //   //   //   statusPegawais[Math.floor(Math.random() * statusPegawais.length)];
-  //   //   // const username = `${fname.toLowerCase()}${Math.floor(Math.random() * 1000)}`;
-
-  //   //   // await prisma.pegawai.create({
-  //   //   //   data: {
-  //   //   //     sekolah_id: school.id,
-  //   //   //     name: name,
-  //   //   //     nip:
-  //   //   //       statusPegawai === $Enums.StatusPegawai.pns
-  //   //   //         ? `198${Math.floor(Math.random() * 90000000000000)
-  //   //   //             .toString()
-  //   //   //             .padStart(15, '0')}`
-  //   //   //         : null,
-  //   //   //     jabatan_id: jabatanGuru.id, // Kita assign random guru
-  //   //   //     gender: gender,
-  //   //   //     status_pegawai: statusPegawai,
-  //   //   //     status_aktif: $Enums.StatusAktif.aktif,
-  //   //   //     username: username,
-  //   //   //     password: password,
-  //   //   //   },
-  //   //   // });
-
-  //   //   const passwordHalim = await bcrypt.hash('halim123', 10);
-
-  //   //   await prisma.pegawai.createMany({
-  //   //     data: [
-  //   //       {
-  //   //         sekolah_id: 1,
-  //   //         name: 'Halim Sutrisno',
-  //   //         nip: '123456789',
-  //   //         jabatan_id: 1,
-  //   //         gender: 'laki_laki',
-  //   //         status_pegawai: 'pns',
-  //   //         status_aktif: 'aktif',
-  //   //         username: 'halim',
-  //   //         password: passwordHalim,
-  //   //         created_at: new Date(),
-  //   //         updated_at: new Date(),
-  //   //       },
-  //   //     ],
-  //   //     skipDuplicates: true,
-  //   //   });
-  //   // }
-  // }
 }
