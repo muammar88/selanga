@@ -36,6 +36,8 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
 import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkasan-pembayaran-spp.module';
 import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
+import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
+
 
 @Module({
   imports: [
@@ -74,6 +76,7 @@ import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.modul
     PembayaranSppModule,
     RingkasanPembayaranSppModule,
     forwardRef(() => LaporanPresensiModule),
+    PengaturanUmumModule,
   ],
   controllers: [SekolahController],
   providers: [SekolahService],

@@ -1,0 +1,42 @@
+import { Transform, Type } from 'class-transformer';
+import { IsNumber, IsOptional, IsString } from 'class-validator';
+
+export class UpdatePengaturanUmumDto {
+  @IsString({ message: 'Nama harus berupa teks' })
+  @IsOptional()
+  name?: string;
+
+  @IsString({ message: 'Alamat harus berupa teks' })
+  @IsOptional()
+  alamat?: string;
+
+  @IsString({ message: 'Address harus berupa teks' })
+  @IsOptional()
+  address?: string;
+
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Latitude harus berupa angka' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  latitude?: number;
+
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Longitude harus berupa angka' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  longitude?: number;
+
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Attendance radius harus berupa angka' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  attendance_radius?: number;
+
+  @IsString({ message: 'Access token harus berupa teks' })
+  @IsOptional()
+  access_token?: string;
+
+  @IsString({ message: 'Refresh token harus berupa teks' })
+  @IsOptional()
+  refresh_token?: string;
+}
