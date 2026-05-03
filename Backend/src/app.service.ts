@@ -16,7 +16,6 @@ export class AppService {
       throw new NotFoundException('Domain tidak ditemukan');
     }
 
-    // 🔥 bersihkan domain
     let cleanDomain = domain;
 
     if (
@@ -57,7 +56,6 @@ export class AppService {
       type: 'selanga',
     };
 
-    // 🔥 cek kalau type sekolah
     if (site.type === 'sekolah' && site.sekolah.length > 0) {
       data.uuid = site.sekolah[0].uuid;
       data.type = 'sekolah';

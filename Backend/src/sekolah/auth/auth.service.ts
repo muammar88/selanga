@@ -37,15 +37,15 @@ export class AuthService {
       where: { username, sekolah: { uuid } },
       include: {
         sekolah: true,
+        userSekolah: {
+          include: {
+            groupSekolah: true,
+          },
+        },
       },
     });
   }
   async login(uuid: string, dto: AuthDto) {
-    
-    console.log("----0");
-    console.log("----0");
-    console.log("----0");
-
     if (dto.role == 'pegawai') {
       const r = await this.findOnePegawai(uuid, dto.username);
 
@@ -53,6 +53,10 @@ export class AuthService {
         throw new NotFoundException(
           `Pegawai dengan Username ${dto.username} tidak ditemukan`,
         );
+      }
+
+      if (r.userSekolah.length === 0) {
+        throw new UnauthorizedException('Pegawai belum memiliki akses group');
       }
 
       if (r && (await bcrypt.compare(dto.password, r.password))) {
@@ -99,10 +103,6 @@ export class AuthService {
     } else if (dto.role == 'admin') {
       const q = await this.findOneSekolah(uuid, dto.username);
 
-      console.log("----1");
-      console.log(q);
-      console.log("----1");
-
       if (!q) {
         throw new NotFoundException(
           `Sekolah dengan Username ${dto.username} tidak ditemukan`,
@@ -119,10 +119,6 @@ export class AuthService {
           username: q.username,
           name: q.name,
         };
-
-        console.log("----2 Payload");
-        console.log(payload);
-        console.log("----2 Payload");
 
         return {
           data: {
@@ -167,7 +163,6 @@ export class AuthService {
             ),
           }),
           refresh_token: await this.jwtService.signAsync(payload, {
-            // secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
             expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
           }),
         },

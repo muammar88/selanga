@@ -69,7 +69,10 @@ const handleLogin = async () => {
       }, 1200);
     }
   } catch (error) {
-    displayNotification('Proses login gagal dilakukan.', 'error');
+    console.log('Error');
+    console.log(error.response.data.message);
+    console.log('Error');
+    displayNotification(error.response.data.message, 'error');
   }
 };
 </script>

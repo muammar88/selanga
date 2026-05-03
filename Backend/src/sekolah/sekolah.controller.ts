@@ -42,7 +42,8 @@ export class SekolahController {
 
   @Get(':uuid/dashboard')
   @UseGuards(JwtSekolahAuthGuard)
-  async index(@Param('uuid') uuid: string) {
-    return await this.sekolahService.index(uuid);
+  async index(@Param('uuid') uuid: string, @Req() req: Request) {
+    const { id, role } = (req as any).user;
+    return await this.sekolahService.index(uuid, id, role);
   }
 }

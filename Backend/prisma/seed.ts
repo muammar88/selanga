@@ -30,6 +30,7 @@ import tahunAjaranSeed from './seeds/tahunAjaran.seed';
 import ppdbSeed from './seeds/ppdb.seed';
 import pendaftarPpdbSeed from './seeds/pendaftarPpdb';
 import logsSeed from './seeds/logs.seed';
+import userSekolahSeed from './seeds/user.seed';
 
 const prisma = new PrismaClient();
 
@@ -123,6 +124,9 @@ async function main() {
 
   console.log('Seeding Logs...');
   await logsSeed(prisma);
+
+  console.log('Seeding UserSekolah...');
+  await userSekolahSeed(prisma);
 }
 
 main()

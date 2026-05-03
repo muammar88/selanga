@@ -90,19 +90,40 @@ watch(
       <div
         class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
       ></div>
+
       <div class="flex items-center gap-3">
-        <img
-          :src="
-            sekolahStore.pageMeta?.logo != 'default.webp'
-              ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
-              : `/logo-blue.png`
-          "
-          :alt="`${sekolahStore.pageMeta?.title}`"
-          class="w-8 h-8 object-contain brightness-200"
-        />
-        <span class="text-seulanga-navy font-black text-lg tracking-tight">{{
-          sekolah?.name || ''
-        }}</span>
+        <div
+          class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center overflow-hidden"
+        >
+          <img
+            :src="
+              sekolahStore.pageMeta?.logo != 'default.webp'
+                ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
+                : `/logo-blue.png`
+            "
+            :alt="`${sekolahStore.pageMeta?.title}`"
+            class="w-8 h-8 object-contain brightness-200"
+          />
+        </div>
+
+        <div class="flex flex-col min-w-0">
+          <span
+            class="text-seulanga-navy dark:text-white font-extrabold text-[15px] leading-tight tracking-tight truncate"
+          >
+            {{ sekolah?.name || '' }}
+          </span>
+
+          <div class="flex items-center gap-1 mt-0.5">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
+
+            <span
+              class="text-[11px] text-gray-500 dark:text-gray-400 font-semibold uppercase tracking-[0.15em] truncate"
+            >
+              Aceh Barat Daya
+              <!-- {{ sekolah?.kabupaten_kota || '' }} -->
+            </span>
+          </div>
+        </div>
       </div>
     </div>
 

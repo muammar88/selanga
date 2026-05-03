@@ -5,7 +5,7 @@ export default async function presensiSeed(prisma: PrismaClient) {
     data: [
       {
         sekolah_id: 1,
-        pegawai_id: 3,
+        pegawai_id: 1,
         check_in_time: new Date(),
         check_in_latitude: -6.2,
         check_in_longitude: 106.816666,

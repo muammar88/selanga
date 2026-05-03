@@ -13,10 +13,37 @@ moment.locale('id');
 export class SekolahService {
   constructor(private prisma: PrismaService) {}
 
-  async index(uuid: string) {
+  async index(uuid: string, idPegawai: number, role: string) {
     try {
-      const userInfo = {};
+      let allowedMenus: number[] = [];
+      let allowedTabs: number[] = [];
+      let allowedSubmenus: number[] = [];
+
+      if (role !== 'admin') {
+        const userInfo = await this.prisma.pegawai.findFirst({
+          where: {
+            id: idPegawai,
+            sekolah: { uuid },
+          },
+          include: {
+            sekolah: true,
+            userSekolah: {
+              include: {
+                groupSekolah: true,
+              },
+            },
+          },
+        });
+
+        const access = userInfo?.userSekolah?.[0]?.groupSekolah?.access as any;
+
+        allowedMenus = access?.menus ?? [];
+        allowedTabs = access?.tabs ?? [];
+        allowedSubmenus = access?.submenus ?? [];
+      }
+
       const tabs = await this.prisma.tab.findMany();
+
       const tabMap = new Map(tabs.map((t) => [t.id, t]));
 
       const menus = await this.prisma.menu.findMany({
@@ -25,11 +52,20 @@ export class SekolahService {
         },
       });
 
-      const result = menus.map((menu) => {
+      const filteredMenus =
+        role === 'admin'
+          ? menus
+          : menus.filter((m) => allowedMenus.includes(m.id));
+
+      const result = filteredMenus.map((menu) => {
+        // FILTER TAB MENU
         const menuTabs = menu.tab
           ? JSON.parse(menu.tab)
               .map((t: { id: number }) => tabMap.get(t.id))
               .filter(Boolean)
+              .filter((t: any) =>
+                role === 'admin' ? true : allowedTabs.includes(t.id),
+              )
               .map((t: any) => ({
                 id: t.id,
                 name: t.name,
@@ -38,24 +74,33 @@ export class SekolahService {
               }))
           : [];
 
-        const mappedSubMenus = menu.submenus.map((sub) => {
-          const subTabs = sub.tab
-            ? JSON.parse(sub.tab)
-                .map((t: any) => tabMap.get(t.id))
-                .filter(Boolean)
-                .map((t: any) => ({
-                  id: t.id,
-                  name: t.name,
-                  path: t.path,
-                  icon: t.icon,
-                }))
-            : [];
+        // FILTER SUBMENU
+        const mappedSubMenus = menu.submenus
+          .filter((sub) =>
+            role === 'admin' ? true : allowedSubmenus.includes(sub.id),
+          )
+          .map((sub) => {
+            // FILTER TAB SUBMENU
+            const subTabs = sub.tab
+              ? JSON.parse(sub.tab)
+                  .map((t: any) => tabMap.get(t.id))
+                  .filter(Boolean)
+                  .filter((t: any) =>
+                    role === 'admin' ? true : allowedTabs.includes(t.id),
+                  )
+                  .map((t: any) => ({
+                    id: t.id,
+                    name: t.name,
+                    path: t.path,
+                    icon: t.icon,
+                  }))
+              : [];
 
-          return {
-            ...sub,
-            tabs: subTabs,
-          };
-        });
+            return {
+              ...sub,
+              tabs: subTabs,
+            };
+          });
 
         const { tab, submenus, ...menuRest } = menu;
 
@@ -93,7 +138,10 @@ export class SekolahService {
 
       return {
         message: 'Success',
-        data: { menus: result, sekolah: resultSekolahTo, userInfo },
+        data: {
+          menus: result,
+          sekolah: resultSekolahTo,
+        },
       };
     } catch (error) {
       throw new NotFoundException('Data tidak ditemukan');

@@ -8,7 +8,6 @@ import { winstonConfig } from './common/config/winston.config';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { useContainer } from 'class-validator';
-// import { PrismaService } from './prisma/prisma.service';
 import { CorsService } from './common/service/cors.service';
 
 async function bootstrap() {
@@ -41,8 +40,6 @@ async function bootstrap() {
   // SET UP SWAGGER
   setupSwagger(app);
 
-  // const prisma = app.get(PrismaService);
-
   const corsService = app.get(CorsService);
 
   // 🔥 load awal (WAJIB)
@@ -56,15 +53,10 @@ async function bootstrap() {
   // 🚀 CORS tanpa query DB
   app.enableCors({
     origin: (origin, callback) => {
-      console.log('ORIGIN------111111111:', origin);
       try {
-        console.log('ORIGIN------222222:', origin);
         if (!origin) return callback(null, true);
-
         const normalizedOrigin = origin.replace(/^https?:\/\//, '');
-
         if (corsService.isAllowed(normalizedOrigin)) {
-          console.log('ORIGIN------3333:');
           return callback(null, true);
         }
 
