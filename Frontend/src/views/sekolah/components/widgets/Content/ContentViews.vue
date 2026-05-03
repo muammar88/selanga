@@ -102,7 +102,7 @@ watch(
         "
       >
         <font-awesome-icon v-if="tab.icon" :icon="['fas', tab.icon]" class="text-[10px]" />
-        <span class="whitespace-nowrap">{{ tab.name }}</span>
+        <span class="hidden sm:inline whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div
           v-if="tabStore.activeTabPath === tab.path"
