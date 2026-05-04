@@ -54,6 +54,9 @@ export class SekolahProfile implements PrismaSekolah {
   longitude!: number | null;
 
   @Exclude()
+  kabupaten_kota!: string | null;
+
+  @Exclude()
   attendance_radius!: number | null;
 
   @Exclude()

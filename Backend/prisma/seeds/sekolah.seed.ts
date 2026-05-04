@@ -14,12 +14,13 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
       username: 'admin',
-      alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Banda Aceh',
+      alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Blang Pidie',
+      kabupaten_kota: 'Aceh Barat Daya',
       latitude: 3.6042084,
       longitude: 96.9552866,
       attendance_radius: 100,
       description:
-        'Sekolah unggulan di Banda Aceh dengan fokus pada prestasi akademik dan karakter siswa.',
+        'Sekolah unggulan di Aceh Barat Daya dengan fokus pada prestasi akademik dan karakter siswa.',
       meta: {
         hero: {
           badge: 'Penerimaan Peserta Didik Baru 2025–2026 Dibuka',
@@ -46,6 +47,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       username: 'sman9abdya',
       alamat:
         'Jl. Nasional Blangpidie - Tapaktuan, Kec. Susoh, Kab. Aceh Barat Daya, Aceh',
+      kabupaten_kota: 'Aceh Barat Daya',
       latitude: 3.6042084,
       longitude: 96.9552866,
       attendance_radius: 100,
@@ -59,6 +61,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMAN 3 Banda Aceh',
       username: 'sman3bna',
       alamat: 'Jl. Syiah Kuala No.1, Banda Aceh',
+      kabupaten_kota: 'Banda Aceh',
       latitude: 5.5612,
       longitude: 95.3344,
       attendance_radius: 100,
@@ -72,6 +75,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMA Lab School Unsyiah',
       username: 'labschool',
       alamat: 'Jl. Syamsuddin Mahmud No.2, Banda Aceh',
+      kabupaten_kota: 'Banda Aceh',
       latitude: 5.5702,
       longitude: 95.3694,
       attendance_radius: 100,
@@ -85,6 +89,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       name: 'SMAN 10 Fajar Harapan',
       username: 'sman10fh',
       alamat: 'Jl. Fajar Harapan, Banda Aceh',
+      kabupaten_kota: 'Banda Aceh',
       latitude: 5.5262,
       longitude: 95.3214,
       attendance_radius: 100,
@@ -104,6 +109,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         latitude: item.latitude,
         longitude: item.longitude,
         attendance_radius: item.attendance_radius,
+        kabupaten_kota: item.kabupaten_kota,
       },
 
       create: {

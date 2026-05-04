@@ -73,7 +73,7 @@ export const siswaService = {
   // PROMOTE
   promote: async (id: string | number, data: { level: number; kelas_id?: number }) => {
     try {
-      const response = await api.post(`/siswa/${id}/promote`, data);
+      const response = await api.put(`/siswa/${id}/promote`, data);
       return response.data;
     } catch (error) {
       console.error(error);

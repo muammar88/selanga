@@ -116,9 +116,25 @@ export class PengaturanUmumService {
       if (dto.longitude !== undefined) data.longitude = dto.longitude;
       if (dto.attendance_radius !== undefined)
         data.attendance_radius = dto.attendance_radius;
+      if (dto.kabupaten_kota !== undefined)
+        data.kabupaten_kota = dto.kabupaten_kota;
       if (dto.access_token !== undefined) data.access_token = dto.access_token;
       if (dto.refresh_token !== undefined)
         data.refresh_token = dto.refresh_token;
+
+      if (dto.primary_color !== undefined || dto.secondary_color !== undefined) {
+        const currentMeta = (sekolah.meta as Record<string, any>) || {};
+        const currentColors = currentMeta.colors || {};
+        
+        data.meta = {
+          ...currentMeta,
+          colors: {
+            ...currentColors,
+            ...(dto.primary_color !== undefined && { primary: dto.primary_color }),
+            ...(dto.secondary_color !== undefined && { secondary: dto.secondary_color }),
+          }
+        };
+      }
 
       if (logoFile) {
         if (sekolah.logo) {

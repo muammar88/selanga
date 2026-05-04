@@ -163,6 +163,7 @@ CREATE TABLE "Sekolah" (
     "icon" TEXT,
     "theme_path" TEXT DEFAULT 'default',
     "alamat" TEXT,
+    "kabupaten_kota" TEXT,
     "description" TEXT,
     "subscription_start_at" TIMESTAMP(3),
     "subscription_end_at" TIMESTAMP(3),

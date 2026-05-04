@@ -1,8 +1,8 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from 'src/prisma/prisma.service';
 import moment from 'moment';
 import 'moment/locale/id';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 moment.locale('id');
 
@@ -27,7 +27,10 @@ export class SistemLogsService {
                 { action: { contains: search, mode: 'insensitive' as const } },
                 { module: { contains: search, mode: 'insensitive' as const } },
                 {
-                  description: { contains: search, mode: 'insensitive' as const },
+                  description: {
+                    contains: search,
+                    mode: 'insensitive' as const,
+                  },
                 },
               ],
             }

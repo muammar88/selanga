@@ -20,6 +20,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSiswaDto } from './dto/create.dto';
 import { UpdateSiswaDto } from './dto/update.dto';
@@ -148,7 +149,16 @@ export class SiswaController {
     return this.siswaService.remove(sekolah_id, siswa);
   }
 
-  @Post(':id/promote')
+  @Put(':id/promote')
+  @LogActivity({
+    description: (req, res) => {
+      const name = res?.data?.name ?? `ID: ${req.params?.id}`;
+      const level = req.body?.level ?? '-';
+      return `Siswa "${name}" dipromosikan ke kelas ${level}`;
+    },
+    module: 'siswa',
+    action: 'promote',
+  })
   async promote(
     @Param('id', FindSiswaPipe) siswa: SiswaEntity,
     @CurrentSekolah('sekolah_id') sekolah_id: number,

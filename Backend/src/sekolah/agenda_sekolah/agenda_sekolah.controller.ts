@@ -1,19 +1,20 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
   Query,
   UseGuards,
-  ParseIntPipe,
 } from '@nestjs/common';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AgendaSekolahService } from './agenda_sekolah.service';
 import { CreateAgendaDto } from './dto/create-agenda.dto';
 import { UpdateAgendaDto } from './dto/update-agenda.dto';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 
 @Controller('sekolah/:uuid/agenda')
 @UseGuards(JwtSekolahAuthGuard)
@@ -48,34 +49,49 @@ export class AgendaSekolahController {
   }
 
   @Delete(':id')
-  remove(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  remove(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.agendaSekolahService.remove(id);
   }
 
   @Patch(':id/disable')
-  disable(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  @LogActivity({
+    description: (req, res) => {
+      const name =
+        res?.data?.title ?? res?.data?.name ?? `ID: ${req.params?.id}`;
+      return `Agenda "${name}" dinonaktifkan`;
+    },
+    module: 'agenda_sekolah',
+    action: 'disable',
+  })
+  disable(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.agendaSekolahService.disable(id);
   }
 
   @Patch(':id/activate')
-  activate(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  @LogActivity({
+    description: (req, res) => {
+      const name =
+        res?.data?.title ?? res?.data?.name ?? `ID: ${req.params?.id}`;
+      return `Agenda "${name}" diaktifkan kembali`;
+    },
+    module: 'agenda_sekolah',
+    action: 'activate',
+  })
+  activate(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.agendaSekolahService.activate(id);
   }
 
   @Patch(':id/end')
-  end(
-    @Param('uuid') uuid: string,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  @LogActivity({
+    description: (req, res) => {
+      const name =
+        res?.data?.title ?? res?.data?.name ?? `ID: ${req.params?.id}`;
+      return `Agenda "${name}" ditandai selesai/berakhir`;
+    },
+    module: 'agenda_sekolah',
+    action: 'end',
+  })
+  end(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.agendaSekolahService.end(id);
   }
 }

@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
@@ -37,7 +38,7 @@ import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
 import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkasan-pembayaran-spp.module';
 import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
 import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
-
+import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger.interceptor';
 
 @Module({
   imports: [
@@ -79,7 +80,13 @@ import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
     PengaturanUmumModule,
   ],
   controllers: [SekolahController],
-  providers: [SekolahService],
+  providers: [
+    SekolahService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ActivityLoggerInterceptor,
+    },
+  ],
   exports: [SekolahService],
 })
 export class SekolahModule {}

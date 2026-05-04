@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { watch, ref } from 'vue';
-import { useTabStore } from '../../../../../stores/useTabStore';
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { useSidebarStore } from '@/stores/sidebarStore';
 import type { Navigation } from '@/types/navigation';
 import type { Sekolah } from '@/types/sekolah';
-import { useSekolahStore } from '@/stores/sekolahStore';
-import { API_URL } from '@/config/config';
-import { useSidebarStore } from '@/stores/sidebarStore';
+import { ref, watch } from 'vue';
+import { useTabStore } from '../../../../../stores/useTabStore';
 
 const props = defineProps<{
   navigation: Navigation[];
@@ -119,8 +119,7 @@ watch(
             <span
               class="text-[11px] text-gray-500 dark:text-gray-400 font-semibold uppercase tracking-[0.15em] truncate"
             >
-              Aceh Barat Daya
-              <!-- {{ sekolah?.kabupaten_kota || '' }} -->
+              {{ sekolah?.kabupaten_kota || '' }}
             </span>
           </div>
         </div>

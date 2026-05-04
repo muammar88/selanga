@@ -22,6 +22,9 @@ const {
 const form = ref({
   name: '',
   alamat: '',
+  kabupaten_kota: '',
+  primary_color: '#ffffff',
+  secondary_color: '#0f2155',
   latitude: '',
   longitude: '',
   attendance_radius: '',
@@ -43,6 +46,8 @@ const isSubmitting = ref(false);
 const showAccessToken = ref(false);
 const showRefreshToken = ref(false);
 
+const initialCoordinates = ref({ latitude: '', longitude: '' });
+
 // Crop Modal State
 const showCropModal = ref(false);
 const cropTarget = ref<'logo' | 'icon' | null>(null);
@@ -59,8 +64,16 @@ const fetchData = async () => {
       const data = response.data;
       form.value.name = data.name || '';
       form.value.alamat = data.alamat || '';
+      form.value.kabupaten_kota = data.kabupaten_kota || '';
+      if (data.meta && data.meta.colors) {
+        form.value.primary_color = data.meta.colors.primary || '#0f2155';
+        form.value.secondary_color = data.meta.colors.secondary || '#4f46e5';
+      }
       form.value.latitude = data.latitude !== null ? String(data.latitude) : '';
       form.value.longitude = data.longitude !== null ? String(data.longitude) : '';
+      initialCoordinates.value.latitude = form.value.latitude;
+      initialCoordinates.value.longitude = form.value.longitude;
+
       form.value.attendance_radius =
         data.attendance_radius !== null ? String(data.attendance_radius) : '100';
       form.value.access_token = data.access_token || '';
@@ -138,6 +151,9 @@ const handleSubmit = async () => {
     const formData = new FormData();
     formData.append('name', form.value.name);
     formData.append('alamat', form.value.alamat);
+    formData.append('kabupaten_kota', form.value.kabupaten_kota);
+    formData.append('primary_color', form.value.primary_color);
+    formData.append('secondary_color', form.value.secondary_color);
     formData.append('latitude', form.value.latitude);
     formData.append('longitude', form.value.longitude);
     formData.append('attendance_radius', form.value.attendance_radius);
@@ -314,6 +330,25 @@ const selectSuggestion = (item: any) => {
   form.value.longitude = String(parsedLng.toFixed(6));
 };
 
+const handleResetLocation = () => {
+  form.value.latitude = initialCoordinates.value.latitude;
+  form.value.longitude = initialCoordinates.value.longitude;
+  if (isMapLoaded.value && map.value && form.value.latitude && form.value.longitude) {
+    const lat = parseFloat(form.value.latitude);
+    const lng = parseFloat(form.value.longitude);
+    map.value.setView([lat, lng], 15);
+    marker.value.setLatLng([lat, lng]);
+    circle.value.setLatLng([lat, lng]);
+  }
+};
+
+const handlePanToPin = () => {
+  if (isMapLoaded.value && map.value && marker.value) {
+    const pos = marker.value.getLatLng();
+    map.value.panTo(pos);
+  }
+};
+
 const handleSearchLocation = async () => {
   if (!searchLocation.value.trim()) return;
   try {
@@ -437,6 +472,15 @@ onMounted(async () => {
                 class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none resize-none"
               ></textarea>
             </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Kabupaten / Kota</label>
+              <input
+                v-model="form.kabupaten_kota"
+                type="text"
+                placeholder="Contoh: Kota Banda Aceh"
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none"
+              />
+            </div>
           </div>
         </div>
 
@@ -444,13 +488,36 @@ onMounted(async () => {
         <div
           class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
         >
-          <div class="flex items-center gap-3 mb-5">
-            <div
-              class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold"
-            >
-              2
+          <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+              <div
+                class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold"
+              >
+                2
+              </div>
+              <h2 class="text-lg font-bold text-gray-800">Lokasi & Jangkauan</h2>
             </div>
-            <h2 class="text-lg font-bold text-gray-800">Lokasi & Jangkauan</h2>
+
+            <div class="flex gap-2">
+              <button
+                type="button"
+                @click="handlePanToPin"
+                class="px-3 py-1.5 bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-800 font-bold text-[11px] rounded-lg transition select-none flex items-center justify-center gap-1.5 border border-gray-200"
+                title="Arahkan kembali ke titik peta saat ini"
+              >
+                <font-awesome-icon :icon="['fas', 'map']" />
+                <span>Pan to Pin</span>
+              </button>
+              <button
+                type="button"
+                @click="handleResetLocation"
+                class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700 font-bold text-[11px] rounded-lg transition select-none flex items-center justify-center gap-1.5 border border-rose-100"
+                title="Kembalikan posisi pin ke awal (sesuai data tersimpan)"
+              >
+                <font-awesome-icon :icon="['fas', 'undo-alt']" />
+                <span>Reset</span>
+              </button>
+            </div>
           </div>
 
           <!-- Location Search Field -->
@@ -541,7 +608,66 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Section 3: Keamanan & Token -->
+        <!-- Section 3: Pengaturan Tema & Warna -->
+        <div
+          class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
+        >
+          <div class="flex items-center gap-3 mb-5">
+            <div
+              class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center font-bold"
+            >
+              3
+            </div>
+            <h2 class="text-lg font-bold text-gray-800">Pengaturan Tema & Warna</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Primary Color -->
+            <div class="space-y-2">
+              <label class="block text-sm font-bold text-gray-700">Warna Utama (Primary)</label>
+              <div class="flex items-center gap-3">
+                <div
+                  class="relative w-12 h-12 rounded-xl overflow-hidden shadow-sm border border-gray-200 shrink-0"
+                >
+                  <input
+                    v-model="form.primary_color"
+                    type="color"
+                    class="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                  />
+                </div>
+                <input
+                  v-model="form.primary_color"
+                  type="text"
+                  class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition outline-none font-mono uppercase"
+                />
+              </div>
+            </div>
+
+            <!-- Secondary Color -->
+            <div class="space-y-2">
+              <label class="block text-sm font-bold text-gray-700"
+                >Warna Sekunder (Secondary)</label
+              >
+              <div class="flex items-center gap-3">
+                <div
+                  class="relative w-12 h-12 rounded-xl overflow-hidden shadow-sm border border-gray-200 shrink-0"
+                >
+                  <input
+                    v-model="form.secondary_color"
+                    type="color"
+                    class="absolute -top-2 -left-2 w-16 h-16 cursor-pointer"
+                  />
+                </div>
+                <input
+                  v-model="form.secondary_color"
+                  type="text"
+                  class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition outline-none font-mono uppercase"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Keamanan & Token -->
         <div
           class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
         >
@@ -549,7 +675,7 @@ onMounted(async () => {
             <div
               class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold"
             >
-              3
+              4
             </div>
             <h2 class="text-lg font-bold text-gray-800">Token Akses Sistem</h2>
           </div>
@@ -632,7 +758,7 @@ onMounted(async () => {
             <div
               class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold"
             >
-              4
+              5
             </div>
             <h2 class="text-lg font-bold text-gray-800">Media Sekolah</h2>
           </div>

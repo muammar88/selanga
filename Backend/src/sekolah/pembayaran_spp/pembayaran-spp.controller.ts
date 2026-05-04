@@ -11,6 +11,7 @@ import {
   UsePipes,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreatePaymentSppDto } from './dto/create.dto';
 import { PembayaranSppService } from './pembayaran-spp.service';
@@ -53,6 +54,18 @@ export class PembayaranSppController {
 
   @Post('payment')
   @UsePipes(ValidatePaymentSppPipe)
+  @LogActivity({
+    description: (req, res) => {
+      const invoice = res?.data?.invoice_number ?? '-';
+      const amount = res?.data?.amount_paid
+        ? `Rp ${Number(res.data.amount_paid).toLocaleString('id-ID')}`
+        : '-';
+      const payer = req.body?.payer_name ?? 'tidak diketahui';
+      return `Pembayaran SPP invoice "${invoice}" sebesar ${amount} diterima dari "${payer}"`;
+    },
+    module: 'pembayaran_spp',
+    action: 'payment',
+  })
   async payment(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @CurrentSekolah('uuid') sekolah_uuid: string,
@@ -60,7 +73,6 @@ export class PembayaranSppController {
     @Body() createPaymentSpp: CreatePaymentSppDto,
   ) {
     const pegawai_id = req.user.pegawai_id;
-
     return await this.pembayaranSppService.payment(
       sekolah_id,
       pegawai_id,

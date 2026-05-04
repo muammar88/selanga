@@ -1,23 +1,24 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
+  Get,
+  Param,
   ParseIntPipe,
-  Query,
-  Put,
   Patch,
+  Post,
+  Put,
+  Query,
+  UseGuards,
 } from '@nestjs/common';
-import { PpdbService } from './ppdb.service';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateDto } from './dto/create.dto';
-import { CreatePipe } from './pipes/create.pipe';
 import { UpdateDto } from './dto/update.dto';
-import { UpdatePipe } from './pipes/update.pipe';
+import { CreatePipe } from './pipes/create.pipe';
 import { FindIdPipe } from './pipes/find-id.pipe';
+import { UpdatePipe } from './pipes/update.pipe';
+import { PpdbService } from './ppdb.service';
 
 @Controller('sekolah/:uuid/ppdb')
 @UseGuards(JwtSekolahAuthGuard)
@@ -62,6 +63,14 @@ export class PpdbController {
   }
 
   @Patch(':id/activate')
+  @LogActivity({
+    description: (req, res) => {
+      const name = res?.data?.name ?? res?.name ?? `ID: ${req.params?.id}`;
+      return `Periode PPDB "${name}" diaktifkan`;
+    },
+    module: 'ppdb',
+    action: 'activate',
+  })
   async activate(
     @Param('uuid') uuid: string,
     @Param('id', FindIdPipe) id: number,

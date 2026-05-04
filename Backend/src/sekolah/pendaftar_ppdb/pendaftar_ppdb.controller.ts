@@ -1,24 +1,23 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UseGuards,
+  Get,
+  Param,
+  Patch,
+  Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { PendaftarPpdbService } from './pendaftar_ppdb.service';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateDto } from './dto/create.dto';
 import { UpdatePendaftarPpdbDto } from './dto/update.dto';
+import { PendaftarPpdbService } from './pendaftar_ppdb.service';
 import { CreatePipe } from './pipes/create.pipe';
-import { UpdatePipe } from './pipes/update.pipe';
 import { FindIdPipe } from './pipes/find-id.pipe';
+import { UpdatePipe } from './pipes/update.pipe';
 
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
-
-// @Controller('pendaftar-ppdb')
 @Controller('sekolah/:uuid/pendaftar-ppdb')
 @UseGuards(JwtSekolahAuthGuard)
 export class PendaftarPpdbController {
@@ -61,6 +60,14 @@ export class PendaftarPpdbController {
   }
 
   @Patch(':id/accept')
+  @LogActivity({
+    description: (req, res) => {
+      const name = res?.name ?? res?.data?.name ?? `ID: ${req.params?.id}`;
+      return `Pendaftar PPDB "${name}" diterima/diluluskan`;
+    },
+    module: 'pendaftar_ppdb',
+    action: 'accept',
+  })
   accept(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
     return this.pendaftarPpdbService.accept(id);
   }
@@ -69,5 +76,4 @@ export class PendaftarPpdbController {
   remove(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
     return this.pendaftarPpdbService.remove(id);
   }
-
 }

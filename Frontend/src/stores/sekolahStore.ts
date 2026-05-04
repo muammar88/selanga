@@ -87,13 +87,14 @@ export const useSekolahStore = defineStore('sekolah', {
       subscription_start_at: '',
       meta: {} as SekolahMeta,
     },
+    domainChecked: false,
   }),
 
   actions: {
     setUuid(uuid: string) {
       this.uuid = uuid;
     },
-    setDomainChecked(val: boolean) { // ← TAMBAH INI
+    setDomainChecked(val: boolean) {
       this.domainChecked = val;
     },
     setPageMeta(payload: Partial<typeof this.pageMeta>) {
