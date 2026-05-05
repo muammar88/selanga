@@ -1,20 +1,23 @@
 import {
   Controller,
   Get,
-  Post,
-  Patch,
   Param,
-  UseGuards,
+  Patch,
+  Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { PendaftarPpdbLulusService } from './pendaftar_ppdb_lulus.service';
+import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { FindIdPipe } from '../pendaftar_ppdb/pipes/find-id.pipe';
+import { PendaftarPpdbLulusService } from './pendaftar_ppdb_lulus.service';
 
 @Controller('sekolah/:uuid/pendaftar-ppdb-lulus')
 @UseGuards(JwtSekolahAuthGuard)
 export class PendaftarPpdbLulusController {
-  constructor(private readonly pendaftarPpdbLulusService: PendaftarPpdbLulusService) {}
+  constructor(
+    private readonly pendaftarPpdbLulusService: PendaftarPpdbLulusService,
+  ) {}
 
   @Get()
   findAll(
@@ -34,11 +37,27 @@ export class PendaftarPpdbLulusController {
   }
 
   @Patch(':id/unpass')
+  @LogActivity({
+    description: (req, res) => {
+      const name = res?.name ?? `ID: ${req.params?.id}`;
+      return `Status kelulusan pendaftar "${name}" dibatalkan (dikembalikan ke pending)`;
+    },
+    module: 'pendaftar_ppdb_lulus',
+    action: 'mutate',
+  })
   unpass(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
     return this.pendaftarPpdbLulusService.unpass(id);
   }
 
   @Post(':id/migrate')
+  @LogActivity({
+    description: (req, res) => {
+      const siswaName = res?.data?.name ?? `ID: ${req.params?.id}`;
+      return `Pendaftar PPDB berhasil dimigrasi menjadi Siswa aktif: "${siswaName}"`;
+    },
+    module: 'pendaftar_ppdb_lulus',
+    action: 'migrate',
+  })
   migrate(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
     return this.pendaftarPpdbLulusService.migrate(id);
   }

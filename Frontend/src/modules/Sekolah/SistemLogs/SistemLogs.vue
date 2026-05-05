@@ -146,7 +146,7 @@ onMounted(() => {
 
       <!-- Kolom Deskripsi -->
       <template #cell-description="{ row }">
-        <p class="text-sm text-gray-600 line-clamp-2" :title="row.description">
+        <p class="text-sm text-gray-600 line-clamp-3" :title="row.description">
           {{ row.description || '-' }}
         </p>
       </template>

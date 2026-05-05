@@ -14,22 +14,32 @@ export class UpdatePengaturanUmumDto {
   @IsOptional()
   address?: string;
 
+  @IsString({ message: 'Kabupaten kota harus berupa teks' })
+  @IsOptional()
+  kabupaten_kota?: string;
+
   @Type(() => Number)
   @IsNumber({}, { message: 'Latitude harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  @Transform(({ value }) =>
+    value === '' ? null : value === undefined ? undefined : parseFloat(value),
+  )
   latitude?: number;
 
   @Type(() => Number)
   @IsNumber({}, { message: 'Longitude harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  @Transform(({ value }) =>
+    value === '' ? null : value === undefined ? undefined : parseFloat(value),
+  )
   longitude?: number;
 
   @Type(() => Number)
   @IsNumber({}, { message: 'Attendance radius harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) => (value === '' ? null : value === undefined ? undefined : parseFloat(value)))
+  @Transform(({ value }) =>
+    value === '' ? null : value === undefined ? undefined : parseFloat(value),
+  )
   attendance_radius?: number;
 
   @IsString({ message: 'Access token harus berupa teks' })
@@ -39,4 +49,12 @@ export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Refresh token harus berupa teks' })
   @IsOptional()
   refresh_token?: string;
+
+  @IsString({ message: 'Primary color harus berupa teks' })
+  @IsOptional()
+  primary_color?: string;
+
+  @IsString({ message: 'Secondary color harus berupa teks' })
+  @IsOptional()
+  secondary_color?: string;
 }

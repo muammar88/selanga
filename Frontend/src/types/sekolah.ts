@@ -5,6 +5,7 @@ export interface Sekolah {
   icon: string | null;
   theme_path: string | null;
   alamat: string;
+  kabupaten_kota: string | null;
   description: string;
   subscription_start_at: string; // ISO Date
   subscription_end_at: string; // ISO Date
