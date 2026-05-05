@@ -46,6 +46,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       icon: 'icons.ico',
       name: 'SMAN 9 Aceh Barat Daya',
       username: 'sman9abdya',
+      theme_path: 'sma9abdya',
       alamat:
         'Jl. Nasional Blangpidie - Tapaktuan, Kec. Susoh, Kab. Aceh Barat Daya, Aceh',
       kabupaten_kota: 'Aceh Barat Daya',
