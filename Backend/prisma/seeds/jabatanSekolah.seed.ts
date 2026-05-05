@@ -12,6 +12,18 @@ export default async function jabatanSekolahSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        sekolah_id: 1,
+        name: 'Guru',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        sekolah_id: 1,
+        name: 'Teknisi',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

@@ -14,6 +14,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
       username: 'admin',
+      theme_path: 'sma9abdya',
       alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Blang Pidie',
       kabupaten_kota: 'Aceh Barat Daya',
       latitude: 3.6042084,
