@@ -39,6 +39,7 @@ import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkas
 import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
 import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
 import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger.interceptor';
+import { LaporanUmumModule } from './laporan_umum/laporan_umum.module';
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger
     RingkasanPembayaranSppModule,
     forwardRef(() => LaporanPresensiModule),
     PengaturanUmumModule,
+    LaporanUmumModule,
   ],
   controllers: [SekolahController],
   providers: [

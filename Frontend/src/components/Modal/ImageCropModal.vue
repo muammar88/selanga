@@ -256,8 +256,8 @@ const onMouseMove = (e: MouseEvent | TouchEvent) => {
   const canvas = canvasRef.value!;
 
   if (dragMode.value === 'create') {
-    let w = x - dragStart.value.x;
-    let h = activatedRatio.value ? w / activatedRatio.value : y - dragStart.value.y;
+    const w = x - dragStart.value.x;
+    const h = activatedRatio.value ? w / activatedRatio.value : y - dragStart.value.y;
     cropRect.value = {
       x: w >= 0 ? dragStart.value.x : x,
       y: h >= 0 ? dragStart.value.y : dragStart.value.y + h,
