@@ -130,7 +130,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
           new Date().setFullYear(new Date().getFullYear() + 1),
         ),
 
-        theme_path: 'default',
+        theme_path: item.theme_path ?? 'default',
 
         created_at: new Date(),
         updated_at: new Date(),
