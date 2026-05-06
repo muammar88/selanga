@@ -1,191 +1,40 @@
 <template>
-  <!-- PRESTASI -->
-  <section id="prestasi">
-    <div class="container">
-      <div class="section-header">
+  <section id="prestasi" class="bg-white py-11 md:py-[72px]">
+    <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
+      <div class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10">
         <div>
-          <span class="section-label">🏅 Kebanggaan Kami</span>
-          <h2 class="section-title">Prestasi <span>Unggulan</span></h2>
+          <span class="section-label inline-block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">🏅 Kebanggaan Kami</span>
+          <h2 class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight">Prestasi <span class="text-sma-biru">Unggulan</span></h2>
         </div>
-        <a href="#" class="lihat-semua">Lihat Semua →</a>
+        <a href="#" class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white">Lihat Semua →</a>
       </div>
-      <div class="prestasi-grid">
-        <div class="prestasi-card" v-for="prestasi in prestasiList" :key="prestasi.id">
-          <div class="prestasi-ikon">{{ prestasi.icon }}</div>
-          <h4>{{ prestasi.judul }}</h4>
-          <p>{{ prestasi.deskripsi }}</p>
-          <div class="tahun">🗓 {{ prestasi.tahun }}</div>
+      
+      <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
+        <div v-for="(prestasi, index) in prestasiItems" :key="index" class="prestasi-card bg-sma-abu-terang rounded-2xl p-5 md:p-[28px_20px] text-center transition-all duration-300 border-b-3 border-transparent hover:-translate-y-1.5 hover:border-b-sma-aksen hover:shadow-sma-shadow">
+          <div class="prestasi-ikon text-[32px] md:text-[40px] mb-3">{{ prestasi.icon }}</div>
+          <h4 class="font-poppins text-sm md:text-base mb-2 text-sma-biru-tua font-bold">{{ prestasi.title }}</h4>
+          <p class="text-[11.5px] md:text-[12.5px] text-sma-teks-abu leading-relaxed">{{ prestasi.desc }}</p>
+          <div class="tahun text-[11px] text-sma-aksen font-bold mt-2.5">🗓 {{ prestasi.year }}</div>
         </div>
       </div>
     </div>
   </section>
 </template>
 
-<script>
-export default {
-  name: "PrestasiSection",
-  data() {
-    return {
-      prestasiList: [
-        {
-          id: 1,
-          icon: "🥇",
-          judul: "Juara 1 OSN Matematika Tingkat Provinsi",
-          deskripsi:
-            "Siswa kami meraih medali emas pada Olimpiade Sains Nasional bidang Matematika tingkat Provinsi Aceh.",
-          tahun: "2024",
-        },
-        {
-          id: 2,
-          icon: "🏆",
-          judul: "Juara Umum Paskibra Se-Provinsi Aceh",
-          deskripsi:
-            "Tim Paskibra SMAN 1 Selanga berhasil meraih juara umum di kejuaraan tingkat provinsi.",
-          tahun: "2024",
-        },
-        {
-          id: 3,
-          icon: "📝",
-          judul: "Sekolah Akreditasi A — Unggul",
-          deskripsi:
-            "SMAN 1 Selanga berhasil mempertahankan Akreditasi A (Unggul) oleh BAN-SM selama tiga periode berturut-turut.",
-          tahun: "2023",
-        },
-        {
-          id: 4,
-          icon: "🎨",
-          judul: "Juara Karya Ilmiah Remaja Tingkat Nasional",
-          deskripsi:
-            "Tiga siswa kami lolos ke babak nasional dan meraih penghargaan di ajang KIR tingkat nasional.",
-          tahun: "2024",
-        },
-      ],
-    };
-  },
-};
+<script setup>
+const prestasiItems = [
+  { icon: '🥇', title: 'Juara 1 OSN Matematika Tingkat Provinsi', desc: 'Siswa kami meraih medali emas pada Olimpiade Sains Nasional bidang Matematika tingkat Provinsi Aceh.', year: '2024' },
+  { icon: '🏆', title: 'Juara Umum Paskibra Se-Provinsi Aceh', desc: 'Tim Paskibra SMAN 1 Selanga berhasil meraih juara umum di kejuaraan tingkat provinsi.', year: '2024' },
+  { icon: '📝', title: 'Sekolah Akreditasi A — Unggul', desc: 'SMAN 1 Selanga berhasil mempertahankan Akreditasi A (Unggul) oleh BAN-SM selama tiga periode berturut-turut.', year: '2023' },
+  { icon: '🎨', title: 'Juara Karya Ilmiah Remaja Tingkat Nasional', desc: 'Tiga siswa kami lolos ke babak nasional dan meraih penghargaan di ajang KIR tingkat nasional.', year: '2024' }
+];
 </script>
 
 <style scoped>
-#prestasi {
-  background: white;
+.border-b-3 {
+  border-bottom-width: 3px;
 }
-.section-label {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--biru-muda);
-  margin-bottom: 8px;
-}
-.section-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 40px;
-}
-.section-title {
-  font-family: "Poppins", sans-serif;
-  font-size: 32px;
-  color: var(--teks);
-  line-height: 1.2;
-}
-.section-title span {
-  color: var(--biru);
-}
-.lihat-semua {
-  font-size: 13px;
-  color: var(--biru);
-  text-decoration: none;
-  font-weight: 600;
-  border: 1.5px solid var(--biru);
-  padding: 8px 18px;
-  border-radius: 20px;
-  transition: all 0.2s;
-  white-space: nowrap;
-  display: inline-block;
-}
-.lihat-semua:hover {
-  background: var(--biru);
-  color: white;
-}
-
-.prestasi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
-.prestasi-card {
-  background: var(--abu-terang);
-  border-radius: 14px;
-  padding: 28px 20px;
-  text-align: center;
-  transition: all 0.3s;
-  border-bottom: 3px solid transparent;
-}
-.prestasi-card:hover {
-  transform: translateY(-6px);
-  border-bottom-color: var(--aksen);
-  box-shadow: var(--shadow);
-}
-.prestasi-ikon {
-  font-size: 40px;
-  margin-bottom: 12px;
-}
-.prestasi-card h4 {
-  font-family: "Poppins", sans-serif;
-  font-size: 16px;
-  margin-bottom: 8px;
-  color: var(--biru-tua);
-}
-.prestasi-card p {
-  font-size: 12.5px;
-  color: var(--teks-abu);
-  line-height: 1.6;
-}
-.prestasi-card .tahun {
-  font-size: 11px;
-  color: var(--aksen);
-  font-weight: 700;
-  margin-top: 10px;
-}
-
-@media (max-width: 1024px) {
-  .prestasi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .section-header {
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .section-title {
-    font-size: 24px;
-  }
-  .prestasi-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-  .prestasi-card {
-    padding: 20px 14px;
-  }
-  .prestasi-ikon {
-    font-size: 32px;
-  }
-  .prestasi-card h4 {
-    font-size: 14px;
-  }
-  .prestasi-card p {
-    font-size: 11.5px;
-  }
-}
-
-@media (max-width: 480px) {
-  .prestasi-grid {
-    grid-template-columns: 1fr;
-  }
+.shadow-sma-shadow {
+  box-shadow: 0 4px 24px rgba(26,122,191,0.12);
 }
 </style>

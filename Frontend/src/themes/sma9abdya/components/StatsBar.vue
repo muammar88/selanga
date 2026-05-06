@@ -1,118 +1,39 @@
 <template>
-  <!-- STATS BAR -->
-  <div class="stats-bar">
-    <div class="stats-inner">
-      <div class="stat-item" v-for="stat in stats" :key="stat.id">
-        <span class="stat-ikon-mobile">{{ stat.icon }}</span>
-        <div class="stat-angka">{{ stat.number }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
+  <div class="stats-bar bg-sma-biru-tua p-0">
+    <div class="stats-inner max-w-[1200px] mx-auto grid grid-cols-2 md:grid-cols-4 p-0 md:p-0">
+      <div class="stat-item p-5 md:p-[22px_0] text-center border-r border-white/12 border-b md:border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden">
+        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">🎒</span>
+        <div class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal">1.240</div>
+        <div class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]">Total Siswa</div>
+      </div>
+      <div class="stat-item p-5 md:p-[22px_0] text-center border-r-0 md:border-r border-white/12 border-b md:border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden">
+        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">👨‍🏫</span>
+        <div class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal">87</div>
+        <div class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]">Tenaga Pendidik</div>
+      </div>
+      <div class="stat-item p-5 md:p-[22px_0] text-center border-r border-white/12 border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden">
+        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">🏅</span>
+        <div class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal">48</div>
+        <div class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]">Prestasi Tahun Ini</div>
+      </div>
+      <div class="stat-item p-5 md:p-[22px_0] text-center border-r-0 border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden">
+        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">⭐</span>
+        <div class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal">24</div>
+        <div class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]">Ekstrakurikuler</div>
       </div>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">
-const stats = [
-  { id: 1, icon: "🎒", number: "1.240", label: "Total Siswa" },
-  { id: 2, icon: "👨‍🏫", number: "87", label: "Tenaga Pendidik" },
-  { id: 3, icon: "🏅", number: "48", label: "Prestasi Tahun Ini" },
-  { id: 4, icon: "⭐", number: "24", label: "Ekstrakurikuler" },
-];
+<script setup>
 </script>
 
 <style scoped>
-.stats-bar {
-  background: var(--biru-tua);
-  padding: 0;
-}
-.stats-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.stat-item {
-  padding: 22px 0;
-  text-align: center;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-  position: relative;
-  overflow: hidden;
-}
 .stat-item::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background: linear-gradient(90deg, var(--aksen), var(--aksen-muda));
-  opacity: 0;
-  transition: opacity 0.3s;
+  content: '';
+  @apply absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-sma-aksen to-sma-aksen-muda opacity-0 transition-opacity duration-300;
 }
-.stat-item:nth-child(2) {
-  border-right: none;
-}
-.stat-item:nth-child(3) {
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
-}
-.stat-item:nth-child(4) {
-  border-right: none;
-}
-.stat-angka {
-  font-family: "Poppins", sans-serif;
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--aksen-muda);
-  line-height: 1;
-}
-.stat-label {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
-  margin-top: 4px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.stat-ikon-mobile {
-  display: none;
-  font-size: 22px;
-  line-height: 1;
-}
-
-@media (max-width: 768px) {
-  .stats-inner {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0;
-  }
-  .stat-item {
-    padding: 20px 12px;
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .stat-item:nth-child(2) {
-    border-right: none;
-  }
-  .stat-item:nth-child(3) {
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
-    border-bottom: none;
-  }
-  .stat-item:nth-child(4) {
-    border-right: none;
-    border-bottom: none;
-  }
-  .stat-ikon-mobile {
-    display: block;
-  }
-  .stat-angka {
-    font-size: 26px;
-  }
-  .stat-label {
-    font-size: 10px;
-    letter-spacing: 0.3px;
-  }
+.stat-item:hover::before {
+  @apply opacity-100;
 }
 </style>

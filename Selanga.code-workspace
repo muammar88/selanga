@@ -1,13 +1,8 @@
 {
-  "folders": [
-    {
-      "path": ".",
-    },
-  ],
-  "settings": {
-    "chat.tools.terminal.autoApprove": {
-      "npm run build": true,
-      "npx tsc": true,
-    },
-  },
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {}
 }
