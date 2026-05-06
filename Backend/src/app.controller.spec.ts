@@ -1,50 +1,46 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { SiteController } from './app.controller';
-import { PrismaService } from './prisma/prisma.service';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
-describe('SiteController', () => {
-  let siteController: SiteController;
-  let prisma: PrismaService;
+describe('AppController', () => {
+  let appController: AppController;
 
-  const mockPrismaService = {
-    site: {
-      findFirst: jest.fn(),
-    },
+  const mockAppService = {
+    checkDomain: jest.fn(),
   };
 
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
-      controllers: [SiteController],
+      controllers: [AppController],
       providers: [
         {
-          provide: PrismaService,
-          useValue: mockPrismaService,
+          provide: AppService,
+          useValue: mockAppService,
         },
       ],
     }).compile();
 
-    siteController = app.get<SiteController>(SiteController);
-    prisma = app.get<PrismaService>(PrismaService);
+    appController = app.get<AppController>(AppController);
+    jest.clearAllMocks();
   });
 
   describe('checkDomain', () => {
     it('should return site data when domain exists', async () => {
-      const mockSite = { id: 1, name: 'Test Site', url: 'test.com' };
-      jest.spyOn(prisma.site, 'findFirst').mockResolvedValue(mockSite);
+      const mockResult = { id: 1, type: 'admin', sekolah: [] };
+      mockAppService.checkDomain.mockResolvedValue(mockResult);
 
-      const result = await siteController.checkDomain('test.com');
+      const result = await appController.checkDomain('test.com');
 
-      expect(result).toEqual(mockSite);
-      expect(prisma.site.findFirst).toHaveBeenCalledWith({
-        where: { url: 'test.com' },
-      });
+      expect(result).toEqual(mockResult);
+      expect(mockAppService.checkDomain).toHaveBeenCalledWith('test.com');
     });
 
     it('should throw NotFoundException when domain not found', async () => {
-      jest.spyOn(prisma.site, 'findFirst').mockResolvedValue(null);
+      mockAppService.checkDomain.mockRejectedValue(new NotFoundException('Domain tidak ditemukan'));
 
       await expect(
-        siteController.checkDomain('nonexistent.com'),
+        appController.checkDomain('nonexistent.com'),
       ).rejects.toThrow(NotFoundException);
     });
   });

@@ -86,7 +86,7 @@ describe('TahunAjaranController', () => {
       mockTahunAjaranService.create.mockResolvedValue(mockResult);
 
       const result = await controller.create(1, dto);
-      expect(result).toEqual(mockResult);
+      expect(result).toEqual({ data: mockResult });
       expect(mockTahunAjaranService.create).toHaveBeenCalledWith(1, dto);
     });
   });
@@ -94,12 +94,15 @@ describe('TahunAjaranController', () => {
   describe('update', () => {
     it('should call service update with mapped parameter', async () => {
       const rec = { id: 1 } as TahunAjaranEntity;
-      const dto: UpdateTahunAjaranDto = { name: 'New Name' };
+      const dto: UpdateTahunAjaranDto = {
+        name: 'New Name',
+      };
       const mockResult = { id: 1, name: 'New Name' };
+
       mockTahunAjaranService.update.mockResolvedValue(mockResult);
 
       const result = await controller.update(rec, dto);
-      expect(result).toEqual(mockResult);
+      expect(result).toEqual({ data: mockResult });
       expect(mockTahunAjaranService.update).toHaveBeenCalledWith(rec, dto);
     });
   });

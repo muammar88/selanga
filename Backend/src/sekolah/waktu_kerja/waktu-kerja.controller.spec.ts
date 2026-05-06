@@ -28,7 +28,7 @@ describe('WaktuKerjaController', () => {
       ],
     }).compile();
 
-    controller = module.get<WaktuKerjaController>(WaktuKerjaController);
+    controller = await module.resolve<WaktuKerjaController>(WaktuKerjaController);
     service = module.get<WaktuKerjaService>(WaktuKerjaService);
   });
 
@@ -45,10 +45,10 @@ describe('WaktuKerjaController', () => {
       const expectedResult = { data: { list: [], total: 0 } };
       mockWaktuKerjaService.findAll.mockResolvedValue(expectedResult);
 
-      const result = await controller.findAll(1, '1', '10');
+      const result = await controller.findAll(1);
 
       expect(result).toBe(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(1, 1, 10);
+      expect(service.findAll).toHaveBeenCalledWith(1);
     });
 
     it('should return a list of waktu-kerja with default pagination', async () => {
@@ -58,14 +58,14 @@ describe('WaktuKerjaController', () => {
       const result = await controller.findAll(1);
 
       expect(result).toBe(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(1, 1, 10);
+      expect(service.findAll).toHaveBeenCalledWith(1);
     });
   });
 
   describe('findOne', () => {
-    it('should return a single waktu-kerja', () => {
+    it('should return a single waktu-kerja', async () => {
       const waktuKerja = { id: 1 } as WaktuKerjaEntity;
-      const result = controller.findOne(waktuKerja);
+      const result = await controller.findOne(waktuKerja);
 
       expect(result).toEqual({ data: waktuKerja });
     });
