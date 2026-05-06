@@ -86,6 +86,18 @@ export default {
           secondary: '#2563eb',
           'secondary-foreground': '#bfdbfe',
         },
+        sma: {
+          biru: '#1a7abf',
+          'biru-tua': '#0d4f82',
+          'biru-muda': '#3aaee0',
+          aksen: '#f07b1a',
+          'aksen-muda': '#f5a94a',
+          putih: '#ffffff',
+          'abu-terang': '#f2f6fb',
+          abu: '#ddeaf5',
+          teks: '#111e2b',
+          'teks-abu': '#4a6078',
+        },
       },
       fontSize: {
         'title-xxl': ['44px', '55px'],
