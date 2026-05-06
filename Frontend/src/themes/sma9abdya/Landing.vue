@@ -17,7 +17,7 @@
 
 <script setup>
 import { onMounted } from 'vue';
-import Topbar from './components/Topbar.vue';
+import Topbar from './components/TopBar.vue';
 import HeaderNav from './components/HeaderNav.vue';
 import HeroSlider from './components/HeroSlider.vue';
 import StatsBar from './components/StatsBar.vue';
