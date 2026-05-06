@@ -53,7 +53,8 @@ describe('UpdateProfileController', () => {
       const result = await controller.getMeAdmin(mockReq);
 
       expect(service.getMeAdmin).toHaveBeenCalledWith(1);
-      expect(result).toHaveProperty('data');
+      expect(result).toBeDefined();
+      expect(result).toHaveProperty('id');
     });
   });
 

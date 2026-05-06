@@ -82,9 +82,9 @@ describe('GaleriController', () => {
       const mockResult = { id: 1, ...dto };
       service.update.mockResolvedValue(mockResult);
 
-      const result = await controller.update(mockEntity, dto, files);
+      const result = await controller.update(1 as any, mockEntity, dto, files);
       expect(result).toEqual({ data: mockResult });
-      expect(service.update).toHaveBeenCalledWith(mockEntity, dto, files);
+      expect(service.update).toHaveBeenCalledWith(1, mockEntity, dto, files);
     });
   });
 
@@ -93,9 +93,9 @@ describe('GaleriController', () => {
       service.remove.mockResolvedValue(undefined);
       const mockEntity = { id: 1 } as GaleriEntity;
 
-      const result = await controller.remove(mockEntity);
+      const result = await controller.remove(1 as any, mockEntity);
       expect(result).toBeUndefined();
-      expect(service.remove).toHaveBeenCalledWith(mockEntity);
+      expect(service.remove).toHaveBeenCalledWith(1, mockEntity);
     });
   });
 });

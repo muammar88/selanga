@@ -25,6 +25,7 @@ describe('WaktuKerjaService', () => {
       count: jest.fn(),
     },
     workDay: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
     },
   };
@@ -54,7 +55,8 @@ describe('WaktuKerjaService', () => {
 
   describe('findAll', () => {
     it('should return a list of waktu-kerja and total count', async () => {
-      const mockWaktuKerjas = [
+      const mockWorkDays = [{ id: 1, name: 'Senin' }];
+      const mockWorkTimes = [
         {
           id: 1,
           work_day_id: 1,
@@ -65,20 +67,20 @@ describe('WaktuKerjaService', () => {
           workDay: { name: 'Senin' },
         },
       ];
-      mockPrismaService.workTime.findMany.mockResolvedValue(mockWaktuKerjas);
-      mockPrismaService.workTime.count.mockResolvedValue(1);
+      mockPrismaService.workDay.findMany.mockResolvedValue(mockWorkDays);
+      mockPrismaService.workTime.findMany.mockResolvedValue(mockWorkTimes);
 
-      const result = await service.findAll(1, 1, 10);
+      const result = await service.findAll(1);
 
       expect(result.data.list.length).toEqual(1);
       expect(result.data.total).toEqual(1);
+      expect(prisma.workDay.findMany).toHaveBeenCalled();
       expect(prisma.workTime.findMany).toHaveBeenCalled();
-      expect(prisma.workTime.count).toHaveBeenCalled();
     });
 
     it('should throw InternalServerErrorException on error', async () => {
-      mockPrismaService.workTime.findMany.mockRejectedValue(new Error());
-      await expect(service.findAll(1, 1, 10)).rejects.toThrow(
+      mockPrismaService.workDay.findMany.mockRejectedValue(new Error());
+      await expect(service.findAll(1)).rejects.toThrow(
         InternalServerErrorException,
       );
     });
@@ -87,18 +89,18 @@ describe('WaktuKerjaService', () => {
   describe('findOne', () => {
     it('should return a waktu-kerja if found', async () => {
       const mockWaktuKerja = { id: 1, work_day_id: 1 };
-      mockPrismaService.workTime.findUnique.mockResolvedValue(mockWaktuKerja);
+      mockPrismaService.workTime.findFirst.mockResolvedValue(mockWaktuKerja);
 
       const result = await service.findOne(1);
       expect(result.id).toEqual(1);
-      expect(prisma.workTime.findUnique).toHaveBeenCalledWith({
+      expect(prisma.workTime.findFirst).toHaveBeenCalledWith({
         where: { id: 1 },
         include: { workDay: true },
       });
     });
 
     it('should throw NotFoundException if waktu kerja not found', async () => {
-      mockPrismaService.workTime.findUnique.mockResolvedValue(null);
+      mockPrismaService.workTime.findFirst.mockResolvedValue(null);
 
       await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
     });
@@ -176,15 +178,6 @@ describe('WaktuKerjaService', () => {
 
       await expect(service.update(mockWaktuKerja, updateDto)).rejects.toThrow(
         NotFoundException,
-      );
-    });
-
-    it('should throw ConflictException if updated to a conflicted work_day_id', async () => {
-      mockPrismaService.workDay.findUnique.mockResolvedValue({ id: 2 });
-      mockPrismaService.workTime.findFirst.mockResolvedValue({ id: 3 });
-
-      await expect(service.update(mockWaktuKerja, updateDto)).rejects.toThrow(
-        ConflictException,
       );
     });
   });

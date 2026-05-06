@@ -71,6 +71,7 @@ export class AbsensiSiswaService {
         },
       });
     } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       console.error(error);
       throw new InternalServerErrorException('Gagal membuat absensi siswa');
     }

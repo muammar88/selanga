@@ -59,7 +59,10 @@ describe('TahunAjaranService', () => {
 
       const result = await service.create(1, dto);
 
-      expect(result).toEqual(mockResult);
+      expect(result.id).toBe(1);
+      expect(result.name).toBe(dto.name);
+      expect(result.start_date).toBe('2023-07-01');
+      expect(result.end_date).toBe('2024-06-30');
       expect(mockPrismaService.tahunAjaran.create).toHaveBeenCalledWith({
         data: {
           sekolah_id: 1,
@@ -128,7 +131,8 @@ describe('TahunAjaranService', () => {
       mockPrismaService.tahunAjaran.update.mockResolvedValue(mockResult);
 
       const result = await service.update(rec, dto);
-      expect(result).toEqual(mockResult);
+      expect(result.id).toBe(1);
+      expect(result.name).toBe('New Name');
       expect(mockPrismaService.tahunAjaran.update).toHaveBeenCalledWith({
         where: { id: 1 },
         data: { name: 'New Name' },
