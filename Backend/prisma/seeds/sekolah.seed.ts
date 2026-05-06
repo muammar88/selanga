@@ -5,7 +5,7 @@ import crypto from 'crypto';
 const generateToken = () => crypto.randomBytes(32).toString('hex');
 
 export default async function sekolahSeed(prisma: PrismaClient) {
-  const password = await bcrypt.hash('admin', 10);
+  const password = await bcrypt.hash('admin123', 10);
 
   const data = [
     {
