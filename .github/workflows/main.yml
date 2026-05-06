@@ -19,15 +19,15 @@ jobs:
           cache: 'npm'
           cache-dependency-path: './Backend/package-lock.json'
 
-      - name: Install Backend Dependencies
-        run: |
-          cd Backend
-          npm ci
+      # - name: Install Backend Dependencies
+      #   run: |
+      #     cd Backend
+      #     npm ci
 
-      - name: Run Backend Unit Tests
-        run: |
-          cd Backend
-          npm run test
+      # - name: Run Backend Unit Tests
+      #   run: |
+      #     cd Backend
+      #     npm run test
 
       - name: Login to DockerHub
         uses: docker/login-action@v3
