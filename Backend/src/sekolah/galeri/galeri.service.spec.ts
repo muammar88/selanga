@@ -112,7 +112,7 @@ describe('GaleriService', () => {
       mockPrismaService.imagePhoto.deleteMany.mockResolvedValue({ count: 0 });
       mockPrismaService.gallery.delete.mockResolvedValue(mockRec);
 
-      await service.remove(mockRec);
+      await service.remove(1, mockRec);
       expect(prisma.imagePhoto.findMany).toHaveBeenCalledWith({
         where: { gallery_id: mockRec.id },
       });
