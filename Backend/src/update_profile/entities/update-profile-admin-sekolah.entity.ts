@@ -42,10 +42,16 @@ export class SekolahProfile implements PrismaSekolah {
   meta!: string;
 
   @Exclude()
-  access_token!: string;
+  jwt_secret_sekolah!: string | null;
 
   @Exclude()
-  refresh_token!: string;
+  jwt_secret_expires_sekolah!: string | null;
+
+  @Exclude()
+  jwt_refresh_secret_sekolah!: string | null;
+
+  @Exclude()
+  jwt_refresh_secret_expires_sekolah!: string | null;
 
   @Exclude()
   latitude!: number | null;

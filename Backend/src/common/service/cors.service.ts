@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-// import { PrismaService } from '../prisma/prisma.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -9,31 +8,29 @@ export class CorsService {
 
   constructor(private prisma: PrismaService) {}
 
-  // 🔥 load dari database
   async loadOrigins() {
     try {
       const sites = await this.prisma.site.findMany();
 
-      //   console.log('SERVICE------11111:');
-      //   console.log(sites);
-      //   console.log('SERVICE------11111:');
-
-      //   const origins = sites
-      //     .flatMap((s) => [s.url, s.ssl])
-      //     .filter(Boolean)
-      //     .map((o) => this.normalize(o));
+      const isDev = process.env.NODE_ENV === 'development';
 
       const origins = sites
-        .flatMap((s) => [s.url, s.ssl])
-        .filter((o): o is string => !!o)
-        .map((o) => this.normalize(o));
+        .flatMap((s) => {
+          const urls = [s.url, s.ssl].filter(
+            (o): o is string => !!o,
+          );
+
+          return urls.flatMap((url) => {
+            const normalized = this.normalize(url);
+
+            return [
+              normalized.port ? `${normalized.origin}:${normalized.port}` : normalized.origin,
+              `api.${normalized.origin}:${process.env.PORT}`,
+            ];
+          });
+        });
 
       this.allowedOrigins = new Set(origins);
-
-      console.log('SERVICE------11111:');
-      console.log(this.allowedOrigins);
-      console.log('SERVICE------11111:');
-
       this.logger.log(`CORS loaded: ${this.allowedOrigins.size} origins`);
     } catch (err) {
       this.logger.error('Failed to load CORS origins', err);
@@ -42,21 +39,29 @@ export class CorsService {
 
   // 🔥 check origin
   isAllowed(origin?: string): boolean {
-    console.log('--------');
-    console.log(origin);
-    console.log('--------');
     if (!origin) return true;
-
     const normalized = this.normalize(origin);
-
-    return this.allowedOrigins.has(normalized);
+    return this.allowedOrigins.has(normalized.cleaned);
   }
 
-  // 🔥 normalize biar konsisten
-  private normalize(origin: string): string {
-    return origin
-      .replace(/^https?:\/\//, '')
-      .replace(/\/$/, '')
-      .toLowerCase();
-  }
+  private normalize(origin: string): {
+    cleaned: string;
+  origin: string;
+  port: number | null;
+} {
+  // hapus protocol & slash belakang
+  const cleaned = origin
+    .replace(/^https?:\/\//, '')
+    .replace(/\/$/, '')
+    .toLowerCase();
+
+  // regex ambil host dan port
+  const match = cleaned.match(/^([^:]+)(?::(\d+))?$/);
+
+  return {
+    cleaned,
+    origin: match?.[1] || cleaned,
+    port: match?.[2] ? Number(match[2]) : null,
+  };
+}
 }

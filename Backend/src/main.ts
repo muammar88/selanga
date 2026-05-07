@@ -9,11 +9,15 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { useContainer } from 'class-validator';
 import { CorsService } from './common/service/cors.service';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: WinstonModule.createLogger(winstonConfig),
   });
+
+  app.use(cookieParser());
+
 
   // ✅ TAMBAH INI (WAJIB)
   useContainer(app.select(AppModule), { fallbackOnErrors: true });

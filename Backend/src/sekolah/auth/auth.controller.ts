@@ -4,8 +4,9 @@ import {
   Controller,
   Post,
   Req,
+  Res,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { AuthDto } from './dto/auth.dto';
 
@@ -14,16 +15,79 @@ export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('login')
-  async login(@Req() req: Request, @Body() dto: AuthDto) {
+  async login(
+    @Req() req: Request,
+    @Body() dto: AuthDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const uuid = req.params['uuid'] as string;
     if (!uuid) {
       throw new BadRequestException('UUID sekolah tidak valid');
     }
-    return this.authService.login(uuid, dto);
+    const result = await this.authService.login(uuid, dto);
+
+    const uri =  result.url ? `.${result.url}` : undefined
+
+    res.cookie('token-sekolah', result.access_token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      domain: uri,
+      path: '/',
+    });
+
+    res.cookie('token-sekolah-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      domain: uri,
+      path: '/',
+    });
+
+
+    return { 
+      url: result.url,
+      data: result.data 
+    };
+
   }
 
   @Post('refresh')
-  async refresh(@Body('refresh_token') refreshToken: string) {
-    return this.authService.refreshToken(refreshToken);
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = req.cookies['token-sekolah-refresh'];
+    if (!refreshToken) {
+      throw new BadRequestException('Refresh token tidak ditemukan');
+    }
+
+    const result = await this.authService.refreshToken(refreshToken);
+
+    res.cookie('token-sekolah', result.access_token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      domain: result.url ? `.${result.url}` : undefined,
+      path: '/',
+    });
+
+    res.cookie('token-sekolah-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      domain: result.url ? `.${result.url}` : undefined,
+      path: '/',
+    });
+
+
+    return { data: result.data };
+  }
+
+  @Post('logout')
+  async logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie('token-sekolah', { path: '/' });
+    res.clearCookie('token-sekolah-refresh', { path: '/' });
+    return { message: 'Logout berhasil' };
   }
 }

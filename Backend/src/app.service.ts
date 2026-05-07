@@ -25,7 +25,6 @@ export class AppService {
       cleanDomain = `http://${cleanDomain}`;
     }
 
-    console.log('Mengecek domain:', cleanDomain);
 
     const site = await this.prisma.site.findFirst({
       where: {

@@ -58,9 +58,8 @@ async function fetchData() {
       ],
     });
   } catch (error) {
-    localStorage.removeItem('token-sekolah');
-    localStorage.removeItem('token-sekolah-refresh');
-    window.location.href = `/sekolah/${sekolahStore.uuid}/login`;
+    // window.location.href = `/sekolah/${sekolahStore.uuid}/login`;
+
   }
 }
 

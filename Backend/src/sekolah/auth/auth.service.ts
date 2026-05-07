@@ -26,9 +26,35 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
+  private cleanUrl(url: string | null): string {
+    if (!url) return '';
+    try {
+      // 1. Menghapus protokol (http://, https://) dan trailing slash
+      let clean = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      
+      // 2. Menghapus PORT jika ada (karena cookie domain tidak boleh mengandung port)
+      clean = clean.split(':')[0];
+
+      // 3. Mengambil 2 bagian terakhir (misal: sman9abdya.selanga.com -> selanga.com)
+      const parts = clean.split('.');
+      if (parts.length > 2) {
+        return parts.slice(-2).join('.');
+      }
+      return clean;
+    } catch (e) {
+      return (url || '').split(':')[0];
+    }
+  }
+
+
+
+
   async findOneSekolah(uuid: string, username: string) {
     return await this.prisma.sekolah.findUnique({
       where: { username, uuid },
+      include:{ 
+        site: true
+      }
     });
   }
 
@@ -36,7 +62,11 @@ export class AuthService {
     return await this.prisma.pegawai.findFirst({
       where: { username, sekolah: { uuid } },
       include: {
-        sekolah: true,
+        sekolah: {
+          include: {
+            site: true
+          }
+        },
         userSekolah: {
           include: {
             groupSekolah: true,
@@ -45,6 +75,7 @@ export class AuthService {
       },
     });
   }
+  
   async login(uuid: string, dto: AuthDto) {
     if (dto.role == 'pegawai') {
       const r = await this.findOnePegawai(uuid, dto.username);
@@ -86,19 +117,25 @@ export class AuthService {
           name: r.name,
         };
 
+        const access_token = await this.jwtService.signAsync(payload, {
+          secret: r.sekolah.jwt_secret_sekolah as string,
+          expiresIn: r.sekolah.jwt_secret_expires_sekolah as any,
+        });
+        const refresh_token = await this.jwtService.signAsync(payload, {
+          secret: r.sekolah.jwt_refresh_secret_sekolah as string,
+          expiresIn: r.sekolah.jwt_refresh_secret_expires_sekolah as any,
+        });
+
         return {
+          access_token,
+          refresh_token,
+          url: this.cleanUrl(r.sekolah.site?.url || null),
           data: {
             ...result,
             sekolah,
-            access_token: await this.jwtService.signAsync(payload, {
-              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
-            }),
-            refresh_token: await this.jwtService.signAsync(payload, {
-              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
-              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
-            }),
           },
         };
+
       }
     } else if (dto.role == 'admin') {
       const q = await this.findOneSekolah(uuid, dto.username);
@@ -120,18 +157,24 @@ export class AuthService {
           name: q.name,
         };
 
+        const access_token = await this.jwtService.signAsync(payload, {
+          secret: q.jwt_secret_sekolah as string,
+          expiresIn: q.jwt_secret_expires_sekolah as any,
+        });
+        const refresh_token = await this.jwtService.signAsync(payload, {
+          secret: q.jwt_refresh_secret_sekolah as string,
+          expiresIn: q.jwt_refresh_secret_expires_sekolah as any,
+        });
+
         return {
+          access_token,
+          refresh_token,
+          url: this.cleanUrl(q.site?.url || null),
           data: {
             ...result,
-            access_token: await this.jwtService.signAsync(payload, {
-              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
-            }),
-            refresh_token: await this.jwtService.signAsync(payload, {
-              secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
-              expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
-            }),
           },
         };
+
       }
     }
 
@@ -140,10 +183,24 @@ export class AuthService {
 
   async refreshToken(token: string) {
     try {
+      const decoded = this.jwtService.decode(token) as JwtPayload;
+      if (!decoded || !decoded.uuid) {
+        throw new UnauthorizedException('Invalid token payload');
+      }
+
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { uuid: decoded.uuid },
+        include: { site: true },
+      });
+
+      if (!sekolah) {
+        throw new UnauthorizedException('Sekolah not found');
+      }
+
       const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
         token,
         {
-          secret: this.configService.get<string>('JWT_REFRESH_SECRET_SEKOLAH'),
+          secret: sekolah.jwt_refresh_secret_sekolah!,
         },
       );
 
@@ -155,18 +212,22 @@ export class AuthService {
         name: payloadVerify.name,
       };
 
+      const access_token = await this.jwtService.signAsync(payload, {
+        secret: sekolah.jwt_secret_sekolah as string,
+        expiresIn: sekolah.jwt_secret_expires_sekolah as any,
+      });
+      const refresh_token = await this.jwtService.signAsync(payload, {
+        secret: sekolah.jwt_refresh_secret_sekolah as string,
+        expiresIn: sekolah.jwt_refresh_secret_expires_sekolah as any,
+      });
+
       return {
-        data: {
-          access_token: await this.jwtService.signAsync(payload, {
-            expiresIn: Number(
-              this.configService.get<string>('JWT_EXPIRES_SEKOLAH') ?? 60,
-            ),
-          }),
-          refresh_token: await this.jwtService.signAsync(payload, {
-            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
-          }),
-        },
+        access_token,
+        refresh_token,
+        url: this.cleanUrl(sekolah.site?.url || null),
+        data: {},
       };
+
     } catch (error: any) {
       throw new UnauthorizedException('Invalid refresh token');
     }

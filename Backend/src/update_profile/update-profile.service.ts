@@ -86,10 +86,10 @@ export class UpdateProfileService {
 
     return {
       message: 'Profil berhasil diperbarui',
+      access_token,
+      refresh_token,
       data: {
         ...serializedData,
-        access_token,
-        refresh_token,
       },
     };
   }
@@ -150,20 +150,16 @@ export class UpdateProfileService {
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_SECRET_SEKOLAH'),
-      expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+      secret: updated.jwt_secret_sekolah as string,
+      expiresIn: updated.jwt_secret_expires_sekolah as any,
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
-      expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+      secret: updated.jwt_refresh_secret_sekolah as string,
+      expiresIn: updated.jwt_refresh_secret_expires_sekolah as any,
     });
 
-    // Simpan refresh_token ke database
-    await this.prisma.sekolah.update({
-      where: { id: updated.id },
-      data: { refresh_token },
-    });
+
 
     const serializedData = instanceToPlain(
       plainToInstance(SekolahProfile, updated),
@@ -171,10 +167,10 @@ export class UpdateProfileService {
 
     return {
       message: 'Profil berhasil diperbarui',
+      access_token,
+      refresh_token,
       data: {
         ...serializedData,
-        access_token,
-        refresh_token,
       },
     };
   }
@@ -226,6 +222,7 @@ export class UpdateProfileService {
     const updated = await this.prisma.pegawai.update({
       where: { id: id, sekolah_id: sekolahId },
       data,
+      include: { sekolah: true },
     });
 
     // Generate new token
@@ -238,13 +235,13 @@ export class UpdateProfileService {
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_SECRET_SEKOLAH'),
-      expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+      secret: updated.sekolah.jwt_secret_sekolah as string,
+      expiresIn: updated.sekolah.jwt_secret_expires_sekolah as any,
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_REFRESH_SECRET_SEKOLAH'),
-      expiresIn: this.configService.get('JWT_REFRESH_EXPIRES_SEKOLAH'),
+      secret: updated.sekolah.jwt_refresh_secret_sekolah as string,
+      expiresIn: updated.sekolah.jwt_refresh_secret_expires_sekolah as any,
     });
 
     // Simpan refresh_token ke database
@@ -259,10 +256,10 @@ export class UpdateProfileService {
 
     return {
       message: 'Profil berhasil diperbarui',
+      access_token,
+      refresh_token,
       data: {
         ...serializedData,
-        access_token,
-        refresh_token,
       },
     };
   }

@@ -7,27 +7,11 @@ const API_BASE_URL = API_URL;
 // Base URL API
 const api = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true, // WAJIB untuk mengirim HTTP-Only Cookie
   headers: {
     'Content-Type': 'application/json',
   },
 });
-
-// Fungsi untuk mengambil token dari localStorage
-const getAccessToken = () => localStorage.getItem('access_token');
-const getRefreshToken = () => localStorage.getItem('refresh_token');
-
-
-// Tambahkan interceptor untuk menyisipkan token di setiap request
-api.interceptors.request.use(
-  (config) => {
-    const token = getAccessToken();
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
 
 // Interceptor untuk response: refresh token jika expired
 let isRefreshing = false;
@@ -46,7 +30,6 @@ api.interceptors.response.use(
         return new Promise((resolve, reject) => {
           failedRequestsQueue.push((token) => {
             if (token) {
-              originalRequest.headers.Authorization = `Bearer ${token}`;
               resolve(api(originalRequest));
             } else {
               reject(error);
@@ -59,32 +42,24 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const refreshToken = getRefreshToken();
-        if (!refreshToken) throw new Error('No refresh token available');
+        // Mendapatkan UUID dari localStorage jika diperlukan (opsional tergantung endpoint)
+        const uuid = localStorage.getItem('uuid');
+        const refreshUrl = uuid 
+          ? `${API_BASE_URL}/sekolah/${uuid}/auth/refresh` 
+          : `${API_BASE_URL}/auth/refresh`;
 
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
-
-        const newAccessToken = response.data.access_token;
-        const newRefreshToken = response.data.access_token;
-        const uuid = response.data.uuid;
-        localStorage.setItem('uuid', uuid);
-        localStorage.setItem('access_token', newAccessToken);
-        localStorage.setItem('refresh_token', newRefreshToken);
+        // Refresh token kini dikirim otomatis via cookie oleh browser
+        await axios.post(refreshUrl, {}, { withCredentials: true });
 
         // Jalankan semua request yang tertunda
-        failedRequestsQueue.forEach((cb) => cb(newAccessToken));
+        failedRequestsQueue.forEach((cb) => cb(true));
         failedRequestsQueue = [];
 
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
         console.error('Refresh token gagal, harap login ulang');
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
         localStorage.removeItem('uuid');
-        window.location.href = '/login';
+        // window.location.href = '/login';
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

@@ -61,11 +61,14 @@ const handleLogin = async () => {
       role: role.value,
       username: username.value,
       password: password.value,
+    },{
+    withCredentials: true,
     });
 
     if (response.status === 201) {
-      localStorage.setItem('token-sekolah', response.data.data.access_token);
-      localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
+      localStorage.setItem('uuid', sekolahStore.uuid);
+      localStorage.setItem('user-role', role.value);
+
       
       displayNotification('Proses login berhasil dilakukan.', 'success');
       
@@ -238,7 +241,7 @@ const handleLogin = async () => {
             </button>
           </div>
 
-          <div class="divider flex items-center gap-2.5 my-4.5">
+          <!-- <div class="divider flex items-center gap-2.5 my-4.5">
             <hr class="flex-1 border-[#ddeaf5]">
             <span class="text-[11px] text-[#9ab0c4] font-medium uppercase">Atau</span>
             <hr class="flex-1 border-[#ddeaf5]">
@@ -247,7 +250,7 @@ const handleLogin = async () => {
           <button type="button" class="w-full p-2.5 rounded-xl border-[1.5px] border-[#ddeaf5] bg-white text-[13px] font-semibold text-[#111e2b] flex items-center justify-center gap-2 transition-all hover:border-[#1a7abf] hover:text-[#1a7abf] hover:bg-[#f2f6fb]">
             <span>🏛️</span>
             Masuk dengan SSO Dinas Pendidikan
-          </button>
+          </button> -->
 
           <router-link to="/" class="flex items-center justify-center gap-1.5 mt-4.5 text-xs text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
             <span>←</span> Kembali ke Website Sekolah

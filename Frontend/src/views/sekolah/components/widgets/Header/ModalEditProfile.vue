@@ -40,11 +40,10 @@ const loadInitialData = async () => {
   try {
     isLoading.value = true;
 
-    const token = localStorage.getItem('token-sekolah');
-    if (!token) return;
+    const role = localStorage.getItem('user-role');
+    if (!role) return;
 
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    userRole.value = payload.role;
+    userRole.value = role;
 
     let respData = await getMe();
     respData = respData.data;
@@ -122,12 +121,8 @@ const handleSave = async () => {
     const type = userRole.value === 'admin' ? 'sekolah' : 'pegawai';
     const res = await update(payload, type);
 
-    if (res.data && res.data.access_token) {
-      localStorage.setItem('token-sekolah', res.data.access_token);
-      if (res.data.refresh_token) {
-        localStorage.setItem('token-sekolah-refresh', res.data.refresh_token);
-      }
-    }
+    // Token sekarang dikelola via cookie oleh backend
+
 
     displayNotification('Profil berhasil diperbarui', 'success');
 

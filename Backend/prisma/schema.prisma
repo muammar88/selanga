@@ -168,56 +168,58 @@ model Site {
 }
 
 model Sekolah {
-  id                    Int               @id @default(autoincrement())
-  site_id               Int
-  uuid                  String            @unique @default(uuid()) @db.Uuid
-  name                  String?
-  logo                  String?
-  icon                  String?
-  theme_path            String?           @default("default")
-  alamat                String?
-  kabupaten_kota        String?
-  description           String?
-  subscription_start_at DateTime?
-  subscription_end_at   DateTime?
-  meta                  Json?
-  latitude              Float?
-  longitude             Float?
-  attendance_radius     Float?
-  username              String            @unique
-  password              String
-  access_token          String            @db.Text
-  refresh_token         String            @db.Text
-  created_at            DateTime          @default(now())
-  updated_at            DateTime          @default(now()) @updatedAt
-  annualHolliday        AnnualHolliday[]
-  groupSekolah          GroupSekolah[]
-  jabatanSekolah        JabatanSekolah[]
-  kelas                 Kelas[]
-  oneTimeHolliday       OneTimeHolliday[]
-  parent                Parent[]
-  pegawai               Pegawai[]
-  pendaftarPpdb         PendaftarPpdb[]
-  permit                Permit[]
-  ppdb                  Ppdb[]
-  presensi              Presensi[]
-  room                  Room[]
-  site                  Site              @relation(fields: [site_id], references: [id]) // belongsTo Site
-  siswa                 Siswa[]
-  spp                   Spp[]
-  stream                Stream[]
-  subject               Subject[]
-  subjectSchedule       SubjectSchedule[]
-  tahunAjaran           TahunAjaran[]
-  userSekolah           UserSekolah[]
-  workTime              WorkTime[]
-  gallery               Gallery[]
-  berita                Berita[]
-  tag                   Tag[]
-  agenda                Agenda[]
-  presensiSiswa         PresensiSiswa[]
-  sppSiswa              SppSiswa[]
-  logs                  Logs[]
+  id                                 Int               @id @default(autoincrement())
+  site_id                            Int
+  uuid                               String            @unique @default(uuid()) @db.Uuid
+  name                               String?
+  logo                               String?
+  icon                               String?
+  theme_path                         String?           @default("default")
+  alamat                             String?
+  kabupaten_kota                     String?
+  description                        String?
+  subscription_start_at              DateTime?
+  subscription_end_at                DateTime?
+  meta                               Json?
+  latitude                           Float?
+  longitude                          Float?
+  attendance_radius                  Float?
+  username                           String            @unique
+  password                           String
+  jwt_secret_sekolah                 String?
+  jwt_secret_expires_sekolah         String?
+  jwt_refresh_secret_sekolah         String?
+  jwt_refresh_secret_expires_sekolah String?
+  created_at                         DateTime          @default(now())
+  updated_at                         DateTime          @default(now()) @updatedAt
+  annualHolliday                     AnnualHolliday[]
+  groupSekolah                       GroupSekolah[]
+  jabatanSekolah                     JabatanSekolah[]
+  kelas                              Kelas[]
+  oneTimeHolliday                    OneTimeHolliday[]
+  parent                             Parent[]
+  pegawai                            Pegawai[]
+  pendaftarPpdb                      PendaftarPpdb[]
+  permit                             Permit[]
+  ppdb                               Ppdb[]
+  presensi                           Presensi[]
+  room                               Room[]
+  site                               Site              @relation(fields: [site_id], references: [id]) // belongsTo Site
+  siswa                              Siswa[]
+  spp                                Spp[]
+  stream                             Stream[]
+  subject                            Subject[]
+  subjectSchedule                    SubjectSchedule[]
+  tahunAjaran                        TahunAjaran[]
+  userSekolah                        UserSekolah[]
+  workTime                           WorkTime[]
+  gallery                            Gallery[]
+  berita                             Berita[]
+  tag                                Tag[]
+  agenda                             Agenda[]
+  presensiSiswa                      PresensiSiswa[]
+  sppSiswa                           SppSiswa[]
+  logs                               Logs[]
 
   @@unique([site_id, username])
 }

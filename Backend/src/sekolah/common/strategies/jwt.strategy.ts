@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AuthService } from 'src/sekolah/auth/auth.service';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 interface JwtPayload {
   id: number;
@@ -20,11 +22,42 @@ export class JwtSekolahStrategy extends PassportStrategy(
   constructor(
     private configService: ConfigService,
     private authService: AuthService,
+    private prisma: PrismaService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: (req: any) => {
+        let token = null;
+        if (req && req.cookies) {
+          token = req.cookies['token-sekolah'];
+        }
+        return token;
+      },
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET_SEKOLAH'),
+      secretOrKeyProvider: async (request, rawJwtToken, done) => {
+        try {
+          const jwtService = new JwtService();
+          const payload: any = jwtService.decode(rawJwtToken);
+
+          if (!payload || !payload.uuid) {
+            return done(new UnauthorizedException('Invalid token payload'), null);
+          }
+
+          const sekolah = await this.prisma.sekolah.findUnique({
+            where: { uuid: payload.uuid },
+          });
+
+          if (!sekolah || !sekolah.jwt_secret_sekolah) {
+            return done(
+              new UnauthorizedException('Sekolah not found or secret is missing'),
+              null,
+            );
+          }
+
+          done(null, sekolah.jwt_secret_sekolah);
+        } catch (err) {
+          done(err, null);
+        }
+      },
     });
   }
 

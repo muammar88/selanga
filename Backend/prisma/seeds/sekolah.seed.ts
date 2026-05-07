@@ -112,26 +112,25 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         longitude: item.longitude,
         attendance_radius: item.attendance_radius,
         kabupaten_kota: item.kabupaten_kota,
+        jwt_secret_sekolah: generateToken(),
+        jwt_secret_expires_sekolah: '1d',
+        jwt_refresh_secret_sekolah: generateToken(),
+        jwt_refresh_secret_expires_sekolah: '7d',
       },
 
       create: {
         ...item,
-
         password,
-
-        access_token: generateToken(),
-        refresh_token: generateToken(),
-
         logo: 'default.webp',
-
         subscription_start_at: new Date(),
-
         subscription_end_at: new Date(
           new Date().setFullYear(new Date().getFullYear() + 1),
         ),
-
+        jwt_secret_sekolah: generateToken(),
+        jwt_secret_expires_sekolah: '1d',
+        jwt_refresh_secret_sekolah: generateToken(),
+        jwt_refresh_secret_expires_sekolah: '7d',
         theme_path: item.theme_path ?? 'default',
-
         created_at: new Date(),
         updated_at: new Date(),
       },

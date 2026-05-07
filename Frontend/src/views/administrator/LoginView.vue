@@ -72,8 +72,8 @@ const handleLogin = async () => {
       password: form.value.password,
     });
 
-    localStorage.setItem('token-administrator', response.data.data.access_token);
-    localStorage.setItem('token-administrator-refresh', response.data.data.refresh_token);
+    localStorage.setItem('user-role', 'superadmin');
+
     displayNotification('Proses login berhasil dilakukan.', 'success');
     setTimeout(() => {
       window.location.href = '/dashboard';

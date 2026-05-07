@@ -8,10 +8,18 @@ const props = defineProps<{
 const emit = defineEmits(['close']);
 const router = useRouter();
 
-const handleLogout = () => {
-  localStorage.removeItem('token-sekolah');
-  localStorage.removeItem('token-sekolah-refresh');
-  window.location.href = '/login';
+import api from '@/service/api_sekolah';
+
+const handleLogout = async () => {
+  try {
+    await api.post('/auth/logout');
+  } catch (error) {
+    console.error('Logout error:', error);
+  } finally {
+    localStorage.removeItem('uuid');
+    localStorage.removeItem('user-role');
+    window.location.href = '/login';
+  }
 };
 </script>
 

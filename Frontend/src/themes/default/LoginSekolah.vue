@@ -60,8 +60,9 @@ const handleLogin = async () => {
     });
 
     if (response.status === 201) {
-      localStorage.setItem('token-sekolah', response.data.data.access_token);
-      localStorage.setItem('token-sekolah-refresh', response.data.data.refresh_token);
+      localStorage.setItem('uuid', sekolahStore.uuid);
+      localStorage.setItem('user-role', role.value);
+
       displayNotification('Proses login berhasil dilakukan.', 'success');
       setTimeout(() => {
         const param = `/dashboard`;

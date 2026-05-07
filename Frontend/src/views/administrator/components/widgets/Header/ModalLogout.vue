@@ -6,10 +6,17 @@ defineProps<{
 }>();
 const emit = defineEmits(['close']);
 
-const handleLogout = () => {
-  localStorage.removeItem('token-administrator');
-  localStorage.removeItem('token-administrator-refresh');
-  window.location.href = '/login';
+import api from '@/service/api_administrator';
+
+const handleLogout = async () => {
+  try {
+    await api.post('/auth/logout');
+  } catch (error) {
+    console.error('Logout error:', error);
+  } finally {
+    localStorage.removeItem('user-role');
+    window.location.href = '/login';
+  }
 };
 </script>
 

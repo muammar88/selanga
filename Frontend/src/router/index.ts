@@ -121,35 +121,8 @@ router.beforeEach(async (to, from, next) => {
     return next();
   }
 
-  let tokenKey = '';
-  let redirectPath = '/';
-
-  switch (to.meta.authType) {
-    case 'administrator':
-      tokenKey = 'token-administrator';
-      redirectPath = '/';
-      break;
-
-    case 'dashboard-page':
-      tokenKey = 'token-sekolah';
-      redirectPath = '/login';
-      break;
-
-    case 'absensi-page':
-      tokenKey = 'token-absensi';
-      redirectPath = '/login-absensi';
-      break;
-
-    default:
-      return next('/');
-  }
-
-  const token = localStorage.getItem(tokenKey);
-
-  if (!token) {
-    return next(redirectPath);
-  }
-
+  // Autentikasi kini ditangani via HTTP-Only Cookies. Pengecekan dilakukan 
+  // di level API interceptor atau di dalam komponen (catch error 401).
   next();
 });
 

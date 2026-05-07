@@ -31,8 +31,14 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   username: string;
   @Exclude()
   password: string;
-  access_token: string;
-  refresh_token: string;
+  @Exclude()
+  jwt_secret_sekolah: string | null;
+  @Exclude()
+  jwt_secret_expires_sekolah: string | null;
+  @Exclude()
+  jwt_refresh_secret_sekolah: string | null;
+  @Exclude()
+  jwt_refresh_secret_expires_sekolah: string | null;
   @Exclude()
   created_at: Date;
   @Exclude()

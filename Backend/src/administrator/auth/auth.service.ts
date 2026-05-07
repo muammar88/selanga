@@ -28,14 +28,17 @@ export class AuthService {
         fullname: user.fullname,
       };
 
+      const access_token = await this.jwtService.signAsync(payload);
+      const refresh_token = await this.jwtService.signAsync(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
+      });
+
       return {
+        access_token,
+        refresh_token,
         data: {
           ...result,
-          access_token: await this.jwtService.signAsync(payload),
-          refresh_token: await this.jwtService.signAsync(payload, {
-            secret: this.configService.get('JWT_REFRESH_SECRET'),
-            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-          }),
         },
       };
     }
@@ -58,21 +61,20 @@ export class AuthService {
         fullname: payloadVerify.fullname,
       };
 
+      const access_token = await this.jwtService.signAsync(payload, {
+        expiresIn: Number(this.configService.get<string>('JWT_EXPIRES') ?? 60),
+      });
+      const refresh_token = await this.jwtService.signAsync(payload, {
+        secret: this.configService.get('JWT_REFRESH_SECRET'),
+        expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
+      });
+
       return {
-        data: {
-          access_token: await this.jwtService.signAsync(payload, {
-            expiresIn: Number(
-              this.configService.get<string>('JWT_EXPIRES') ?? 60,
-            ),
-          }),
-          refresh_token: await this.jwtService.signAsync(payload, {
-            secret: this.configService.get('JWT_REFRESH_SECRET'),
-            expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-          }),
-        },
+        access_token,
+        refresh_token,
+        data: {},
       };
 
-      throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
     } catch (error: any) {
       throw new UnauthorizedException('Invalid refresh token');
     }

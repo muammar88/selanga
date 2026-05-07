@@ -30,35 +30,12 @@ export const useAuthStore = defineStore('auth', {
 
         let userData = response.data.data || response.data;
 
-        // --- INJEKSI ROLE DARI JWT TOKEN ---
-        const tokenKey = isAdministrator ? 'token-administrator' : 'token-sekolah';
-        const token = localStorage.getItem(tokenKey);
-
-        if (token) {
-          try {
-            const base64Url = token.split('.')[1];
-            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-            const jsonPayload = decodeURIComponent(
-              window
-                .atob(base64)
-                .split('')
-                .map(function (c) {
-                  return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                })
-                .join(''),
-            );
-
-            const decodedToken = JSON.parse(jsonPayload);
-
-            if (decodedToken.role) {
-              userData = { ...userData, role: decodedToken.role };
-            } else if (isAdministrator) {
-              userData = { ...userData, role: 'Super Admin' };
-            }
-          } catch (e) {
-            console.error('Gagal decode JWT token untuk membaca Role', e);
-          }
+        // Ambil role dari localStorage (set saat login) karena token di cookie tidak bisa dibaca JS
+        const role = localStorage.getItem('user-role');
+        if (role) {
+          userData = { ...userData, role };
         }
+
 
         this.user = userData;
       } catch (error) {

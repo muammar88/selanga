@@ -24,12 +24,7 @@ async function fetchData() {
     const response = await get_main_data();
     navigation.value = response.data;
   } catch (error) {
-    console.log('xxxx');
-    console.log(error);
-    console.log('xxxx');
-    // localStorage.removeItem('token-administrator');
-    // localStorage.removeItem('token-administrator-refresh');
-    // window.location.href = '/login';
+    window.location.href = '/login';
   }
 }
 

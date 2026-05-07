@@ -3,7 +3,6 @@ import { useSekolahStore } from '@/stores/sekolahStore';
 
 export async function get_laporan_umum(start_date?: string, end_date?: string) {
   const sekolahStore = useSekolahStore();
-  const token = localStorage.getItem('token-sekolah');
   
   const queryParams = new URLSearchParams();
   if (start_date) queryParams.append('start_date', start_date);
@@ -15,9 +14,9 @@ export async function get_laporan_umum(start_date?: string, end_date?: string) {
     `${API_URL}/sekolah/${sekolahStore.uuid}/laporan-umum${queryString}`,
     {
       method: 'GET',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
       },
     },
   );

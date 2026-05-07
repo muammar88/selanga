@@ -5,10 +5,11 @@ import {
   Get,
   Put,
   Req,
+  Res,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import { Request, Response } from 'express';
 import { JwtAdminAuthGuard } from 'src/administrator/common/guards/jwt-auth.guard';
 import { JwtSekolahAuthGuard } from 'src/sekolah/common/guards/jwt-auth.guard';
 import { CurrentSekolah } from './common/decorators/current-sekolah-update-profile.decorator';
@@ -35,9 +36,29 @@ export class UpdateProfileController {
 
   @UseGuards(JwtAdminAuthGuard)
   @Put('update-profile/admin')
-  async updateAdmin(@Req() req: Request, @Body() dto: UpdateProfileAdminDto) {
+  async updateAdmin(
+    @Req() req: Request,
+    @Body() dto: UpdateProfileAdminDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const { id } = (req as any).user;
-    return this.updateProfileService.updateAdmin(id, dto);
+    const result = await this.updateProfileService.updateAdmin(id, dto);
+
+    res.cookie('token-admin', result.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    res.cookie('token-admin-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    return { message: result.message, data: result.data };
   }
 
   // ─────────────────────────────────────────
@@ -61,13 +82,35 @@ export class UpdateProfileController {
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Req() req: Request,
     @Body() dto: UpdateProfileSekolahDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     const { id, uuid, role, name } = (req as any).user;
-    return this.updateProfileService.updateSekolah(sekolah_id, id, dto, {
-      uuid,
-      role,
-      name,
+    const result = await this.updateProfileService.updateSekolah(
+      sekolah_id,
+      id,
+      dto,
+      {
+        uuid,
+        role,
+        name,
+      },
+    );
+
+    res.cookie('token-sekolah', result.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
     });
+
+    res.cookie('token-sekolah-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    return { message: result.message, data: result.data };
   }
 
   @UseGuards(JwtSekolahAuthGuard)
@@ -76,11 +119,33 @@ export class UpdateProfileController {
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Req() req: Request,
     @Body() dto: UpdateProfilePegawaiDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     const { id, uuid, role } = (req as any).user;
-    return this.updateProfileService.updatePegawai(sekolah_id, id, dto, {
-      uuid,
-      role,
+    const result = await this.updateProfileService.updatePegawai(
+      sekolah_id,
+      id,
+      dto,
+      {
+        uuid,
+        role,
+      },
+    );
+
+    res.cookie('token-sekolah', result.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
     });
+
+    res.cookie('token-sekolah-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+
+    return { message: result.message, data: result.data };
   }
 }

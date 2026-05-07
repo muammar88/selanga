@@ -91,13 +91,8 @@ const handleSave = async () => {
     isLoading.value = true;
     const res = await update(payload);
 
-    // Simpan token baru jika ada (sekarang ada di dalam res.data)
-    if (res.data && res.data.access_token) {
-      localStorage.setItem('token-administrator', res.data.access_token);
-      if (res.data.refresh_token) {
-        localStorage.setItem('token-administrator-refresh', res.data.refresh_token);
-      }
-    }
+    // Token baru kini dikelola via cookie oleh backend
+
 
     displayNotification('Profil berhasil diperbarui', 'success');
 
