@@ -81,14 +81,11 @@ watch(
 </script>
 
 <template>
-  <!-- <aside
-    class="sidebar-container bg-seulanga-navy w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out"
-    :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
-  > -->
+  <!-- bg-seulanga-navy -->
   <aside
-  class="sidebar-container bg-gradient-to-b from-[#0f172a] via-[#132238] to-[#1e3a5f] w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out overflow-hidden"
-  :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
->
+    class="sidebar-container bg-gradient-to-b from-seulanga-navy via-[#132238] to-[#1f4bab]   w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out"
+    :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
+  >
     <!-- Sidebar Header -->
     <div class="p-6 border-b bg-white border-white/5">
       <div
