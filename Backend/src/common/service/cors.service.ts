@@ -25,7 +25,7 @@ export class CorsService {
 
             return [
               normalized.port ? `${normalized.origin}:${normalized.port}` : normalized.origin,
-              `api.${normalized.origin}:${process.env.PORT}`,
+              normalized.port ? `api.${normalized.origin}:${process.env.PORT}` : `api.${normalized.origin}` ,
             ];
           });
         });
