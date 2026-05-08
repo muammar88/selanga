@@ -1,0 +1,33 @@
+<template>
+  <section class="py-16 md:py-[72px] relative overflow-hidden"
+           style="background:linear-gradient(135deg,#0d4f82,#1a7abf)">
+
+    <div class="absolute inset-0 opacity-[0.04]"
+         style="background-image:radial-gradient(#fff 1px,transparent 1px);background-size:28px 28px" />
+    <div class="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-white opacity-[0.06]" />
+    <div class="absolute -bottom-16 -left-10 w-64 h-64 rounded-full bg-white opacity-[0.06]" />
+
+    <div class="max-w-[640px] mx-auto px-5 text-center relative z-10">
+      <div class="text-4xl mb-5">🎓</div>
+      <h2 class="font-bold text-white mb-4" style="font-size:clamp(22px,3vw,34px)">
+        Siap Bergabung Bersama Kami?
+      </h2>
+      <p class="text-white/72 text-sm md:text-base leading-relaxed mb-8 max-w-md mx-auto">
+        Jangan lewatkan kesempatan belajar di sekolah terbaik di Selanga.
+        Daftarkan diri Anda sekarang sebelum kuota penuh!
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="#daftar"
+           class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:-translate-y-0.5"
+           style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
+          <i class="ti ti-pencil" /> Daftar Sekarang
+        </a>
+        <a href="tel:06511234567"
+           class="inline-flex items-center justify-center gap-2 font-semibold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:bg-white/15"
+           style="border:2px solid rgba(255,255,255,0.5)">
+          <i class="ti ti-phone" /> Hubungi Kami
+        </a>
+      </div>
+    </div>
+  </section>
+</template>

@@ -1,4 +1,5 @@
 <template>
+  <FullScreenLoader :show="isPageLoading" />
   <div class="landing-page font-poppins text-sma-teks bg-white overflow-x-hidden">
     <Topbar />
     <HeaderNav />
@@ -16,19 +17,27 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue';
-import Topbar from './components/TopBar.vue';
-import HeaderNav from './components/HeaderNav.vue';
-import HeroSlider from './components/HeroSlider.vue';
-import StatsBar from './components/StatsBar.vue';
-import BeritaSection from './components/BeritaSection.vue';
-import AgendaSection from './components/AgendaSection.vue';
-import GallerySection from './components/GallerySection.vue';
-import PengumumanSection from './components/PengumumanSection.vue';
-import PrestasiSection from './components/PrestasiSection.vue';
-import FooterSection from './components/FooterSection.vue';
+import { onMounted, ref } from 'vue';
+import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
+import Topbar from './components/Landing/TopBar.vue';
+import HeaderNav from './components/Landing/HeaderNav.vue';
+import HeroSlider from './components/Landing/HeroSlider.vue';
+import StatsBar from './components/Landing/StatsBar.vue';
+import BeritaSection from './components/Landing/BeritaSection.vue';
+import AgendaSection from './components/Landing/AgendaSection.vue';
+import GallerySection from './components/Landing/GallerySection.vue';
+import PengumumanSection from './components/Landing/PengumumanSection.vue';
+import PrestasiSection from './components/Landing/PrestasiSection.vue';
+import FooterSection from './components/Landing/FooterSection.vue';
+
+
+const isPageLoading = ref(true);
 
 onMounted(() => {
+  setTimeout(() => {
+    isPageLoading.value = false;
+  }, 1000);
+
   // FADE UP ON SCROLL logic
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(e => {

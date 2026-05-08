@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
 import axios from 'axios';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
@@ -18,6 +19,13 @@ const isPasswordVisible = ref(false);
 const isSubmitting = ref(false);
 const chked = ref(false);
 const errors = ref<Record<string, string>>({});
+const isPageLoading = ref(true);
+
+onMounted(() => {
+  setTimeout(() => {
+    isPageLoading.value = false;
+  }, 800);
+});
 
 // Computed Info
 const roleInfoText = computed(() => {
@@ -87,6 +95,7 @@ const handleLogin = async () => {
 </script>
 
 <template>
+  <FullScreenLoader :show="isPageLoading" />
   <div class="login-page-root min-h-screen bg-[#f2f6fb] flex items-center justify-center p-4 font-poppins text-[#111e2b]">
     <div class="login-wrap flex w-full max-w-[860px] min-h-[580px] rounded-[20px] overflow-hidden shadow-[0_12px_48px_rgba(13,79,130,0.18)] flex-col md:flex-row bg-white">
       
