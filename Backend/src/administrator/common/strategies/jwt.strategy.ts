@@ -18,6 +18,10 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
   ) {
     super({
       jwtFromRequest: (req: any) => {
+
+        console.log("::::::::::::::");
+        console.log(req.cookies);
+        console.log("::::::::::::::");
         let token = null;
         if (req && req.cookies) {
           token = req.cookies['token-admin'];

@@ -24,7 +24,7 @@ async function fetchData() {
     const response = await get_main_data();
     navigation.value = response.data;
   } catch (error) {
-    window.location.href = '/login';
+    // window.location.href = '/login';
   }
 }
 

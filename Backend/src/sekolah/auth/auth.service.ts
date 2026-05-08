@@ -46,9 +46,6 @@ export class AuthService {
     }
   }
 
-
-
-
   async findOneSekolah(uuid: string, username: string) {
     return await this.prisma.sekolah.findUnique({
       where: { username, uuid },

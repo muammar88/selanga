@@ -15,6 +15,7 @@ export class AuthController {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
+      domain: process.env.NODE_ENV === 'production' ? '.selanga.com' : '.selanga.local',
       path: '/',
     });
 
@@ -22,6 +23,7 @@ export class AuthController {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
+      domain: process.env.NODE_ENV === 'production' ? '.selanga.com' : '.selanga.local',
       path: '/',
     });
 
@@ -38,14 +40,14 @@ export class AuthController {
 
     res.cookie('token-admin', result.access_token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      domain: process.env.NODE_ENV === 'production' ? '.selanga.com' : '.selanga.local',
       sameSite: 'lax',
       path: '/',
     });
 
     res.cookie('token-admin-refresh', result.refresh_token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      domain: process.env.NODE_ENV === 'production' ? '.selanga.com' : '.selanga.local',
       sameSite: 'lax',
       path: '/',
     });

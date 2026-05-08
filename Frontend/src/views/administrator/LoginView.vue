@@ -67,10 +67,16 @@ const handleLogin = async () => {
   const baseUrl = API_URL;
 
   try {
-    const response = await axios.post(baseUrl + '/auth/login', {
-      username: form.value.username,
-      password: form.value.password,
-    });
+    const response = await axios.post(
+      baseUrl + '/auth/login',
+      {
+        username: form.value.username,
+        password: form.value.password,
+      },
+      {
+        withCredentials: true,
+      },
+    );
 
     localStorage.setItem('user-role', 'superadmin');
 

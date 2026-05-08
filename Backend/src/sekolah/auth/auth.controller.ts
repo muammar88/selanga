@@ -66,20 +66,19 @@ export class AuthController {
 
     res.cookie('token-sekolah', result.access_token, {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
+      secure: false,
+      sameSite: 'lax',
       domain: result.url ? `.${result.url}` : undefined,
       path: '/',
     });
 
     res.cookie('token-sekolah-refresh', result.refresh_token, {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
+      secure: false,
+      sameSite: 'lax',
       domain: result.url ? `.${result.url}` : undefined,
       path: '/',
     });
-
 
     return { data: result.data };
   }
