@@ -5,6 +5,9 @@ export default async function sppSeed(prisma: PrismaClient) {
   const data: any[] = [];
 
   for (const sekolah_id of sekolahIds) {
+    console.log("-----Sekolah ID");
+    console.log(sekolah_id);
+    console.log("-----Sekolah ID");
     data.push(
       {
         sekolah_id,

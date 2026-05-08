@@ -57,6 +57,22 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
     },
     {
+      site_id: 5,
+      uuid: 'd3f1c7aa-5b4e-4d91-8f72-2a9e6c4b7f13',
+      icon: 'icons.ico',
+      name: 'SMAN 9 Aceh Barat Daya',
+      username: 'sman9abdyato',
+      theme_path: 'sma9abdya',
+      alamat:
+        'Jl. Nasional Blangpidie - Tapaktuan, Kec. Susoh, Kab. Aceh Barat Daya, Aceh',
+      kabupaten_kota: 'Aceh Barat Daya',
+      latitude: 3.6042084,
+      longitude: 96.9552866,
+      attendance_radius: 100,
+      description:
+        'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
+    },
+    {
       site_id: 7,
       uuid: '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
