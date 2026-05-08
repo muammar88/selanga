@@ -40,6 +40,7 @@ import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.modul
 import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
 import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger.interceptor';
 import { LaporanUmumModule } from './laporan_umum/laporan_umum.module';
+import { SettingTelegramModule } from './setting_telegram/setting-telegram.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { LaporanUmumModule } from './laporan_umum/laporan_umum.module';
     forwardRef(() => LaporanPresensiModule),
     PengaturanUmumModule,
     LaporanUmumModule,
+    SettingTelegramModule,
   ],
   controllers: [SekolahController],
   providers: [

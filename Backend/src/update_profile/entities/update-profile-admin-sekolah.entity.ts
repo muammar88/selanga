@@ -30,6 +30,12 @@ export class SekolahProfile implements PrismaSekolah {
   description!: string | null;
 
   @Exclude()
+  telegram_bot_token!: string | null;
+
+  @Exclude()
+  telegram_chat_id!: string | null;
+
+  @Exclude()
   subscription_start_at!: Date | null;
 
   @Exclude()

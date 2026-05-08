@@ -19,6 +19,10 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   @Exclude()
   description: string | null;
   @Exclude()
+  telegram_bot_token: string | null;
+  @Exclude()
+  telegram_chat_id: string | null;
+  @Exclude()
   subscription_start_at: Date | null;
   @Exclude()
   subscription_end_at: Date | null;

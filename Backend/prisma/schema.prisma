@@ -178,6 +178,8 @@ model Sekolah {
   alamat                             String?
   kabupaten_kota                     String?
   description                        String?
+  telegram_bot_token                 String?
+  telegram_chat_id                   String?
   subscription_start_at              DateTime?
   subscription_end_at                DateTime?
   meta                               Json?
