@@ -1,67 +1,144 @@
 <template>
   <div>
     <!-- NAV OVERLAY -->
-    <div 
+    <div
       class="nav-overlay fixed inset-0 bg-black/40 z-[98] backdrop-blur-[2px] transition-opacity duration-300"
       :class="isNavOpen ? 'block opacity-100' : 'hidden opacity-0'"
       @click="closeNav"
     ></div>
 
-    <header class="bg-white border-b-[3px] border-sma-abu sticky top-0 z-[100] shadow-[0_2px_16px_rgba(0,0,0,0.07)]">
-      <div class="header-inner max-w-[1200px] mx-auto px-6 flex items-center justify-between gap-4 h-20">
-        <a class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" href="#">
-          <div class="logo-icon w-[52px] h-[52px] min-w-[52px] bg-gradient-to-br from-sma-biru to-sma-biru-tua rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shadow-[0_2px_12px_rgba(26,122,191,0.25)] shrink-0">
-            S
+    <header
+      class="bg-white border-b-[3px] border-sma-abu sticky top-0 z-[100] shadow-[0_2px_16px_rgba(0,0,0,0.07)]"
+    >
+      <div
+        class="header-inner max-w-[1200px] mx-auto px-6 flex items-center justify-between gap-4 h-20"
+      >
+        <a class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" href="/">
+          <div
+            class="logo-icon w-[52px] h-[52px] min-w-[52px] bg-gradient-to-br from-sma-biru to-sma-biru-tua rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shadow-[0_2px_12px_rgba(26,122,191,0.25)] shrink-0 overflow-hidden"
+          >
+            <img
+              v-if="sekolah?.logo && !logoError"
+              :src="`${apiUrl}/public/sekolah/logo/${sekolah.logo}`"
+              :alt="sekolah.name"
+              class="w-full h-full object-contain"
+              @error="logoError = true"
+            />
+            <span v-else>{{ sekolah?.name?.charAt(0) || 'S' }}</span>
           </div>
           <div class="logo-text min-w-0">
-            <div class="nama font-poppins text-[17px] font-bold text-sma-biru-tua leading-[1.1] whitespace-nowrap">SMAN 1 Selanga</div>
-            <div class="tagline text-[11px] text-sma-teks-abu font-normal tracking-[.3px] whitespace-nowrap">Unggul · Berkarakter · Berprestasi</div>
+            <div
+              class="nama font-poppins text-[17px] font-bold text-sma-biru-tua leading-[1.1] whitespace-nowrap"
+            >
+              {{ sekolah?.name || 'SMAN Selanga' }}
+            </div>
+            <div
+              class="tagline text-[11px] text-sma-teks-abu font-normal tracking-[.3px] whitespace-nowrap"
+            >
+              {{ sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+            </div>
           </div>
         </a>
 
         <!-- DESKTOP NAV -->
-        <nav id="mainNav" 
+        <nav
+          id="mainNav"
           class="fixed top-0 z-[99] h-screen bg-sma-biru-tua w-[min(300px,82vw)] shadow-[-8px_0_40px_rgba(0,0,0,0.3)] transition-all duration-[380ms] ease-[cubic-bezier(0.77,0,0.18,1)] overflow-y-auto flex flex-col md:static md:w-auto md:h-auto md:bg-transparent md:shadow-none md:overflow-visible md:flex md:flex-row md:shrink-0"
           :class="isNavOpen ? 'right-0' : '-right-full'"
         >
           <!-- MOBILE HEADER -->
-          <div class="nav-header-mobile flex md:hidden items-center justify-between p-[24px_20px_20px] bg-black/20 shrink-0">
+          <div
+            class="nav-header-mobile flex md:hidden items-center justify-between p-[24px_20px_20px] bg-black/20 shrink-0"
+          >
             <div class="nav-logo flex items-center gap-[10px]">
-              <div class="nav-logo-icon w-[38px] h-[38px] bg-sma-aksen rounded-full flex items-center justify-center font-poppins font-bold text-base text-sma-biru-tua">S</div>
+              <div
+                class="nav-logo-icon w-[38px] h-[38px] bg-sma-aksen rounded-full flex items-center justify-center font-poppins font-bold text-base text-sma-biru-tua"
+              >
+                {{ sekolah?.name?.charAt(0) || 'S' }}
+              </div>
               <div>
-                <div class="nav-logo-text text-[13px] font-bold text-white leading-[1.2]">SMAN 1 Selanga</div>
-                <div class="nav-logo-sub text-[10px] text-white/55 font-normal">Unggul · Berkarakter · Berprestasi</div>
+                <div class="nav-logo-text text-[13px] font-bold text-white leading-[1.2]">
+                  {{ sekolah?.name || 'SMAN Selanga' }}
+                </div>
+                <div class="nav-logo-sub text-[10px] text-white/55 font-normal">
+                  {{ sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+                </div>
               </div>
             </div>
-            <button class="nav-tutup-btn w-[34px] h-[34px] bg-white/12 border border-white/20 rounded-full text-white text-base flex items-center justify-center hover:bg-white/25 transition-colors" @click="closeNav">✕</button>
+            <button
+              class="nav-tutup-btn w-[34px] h-[34px] bg-white/12 border border-white/20 rounded-full text-white text-base flex items-center justify-center hover:bg-white/25 transition-colors"
+              @click="closeNav"
+            >
+              ✕
+            </button>
           </div>
 
-          <div class="nav-sekolah-info-mobile flex md:hidden p-[14px_20px] bg-white/5 border-b border-white/10 gap-2 text-[11.5px] text-white/60 items-center">
+          <div
+            v-if="sekolah?.meta?.contact?.address || sekolah?.alamat"
+            class="nav-sekolah-info-mobile flex md:hidden p-[14px_20px] bg-white/5 border-b border-white/10 gap-2 text-[11.5px] text-white/60 items-center"
+          >
             <span>📍</span>
-            <span>Jl. Pendidikan No. 1, Selanga, Aceh</span>
+            <span>{{ sekolah?.meta?.contact?.address || sekolah?.alamat }}</span>
           </div>
 
-          <ul class="flex flex-col md:flex-row items-stretch md:items-center gap-0 md:gap-[2px] p-[12px_16px] md:p-0 flex-1 md:flex-none">
-            <li><a href="#" class="nav-link aktif" @click="closeNav">Beranda</a></li>
+          <ul
+            class="flex flex-col md:flex-row items-stretch md:items-center gap-0 md:gap-[2px] p-[12px_16px] md:p-0 flex-1 md:flex-none"
+          >
+            <li><a href="/" class="nav-link aktif" @click="closeNav">Beranda</a></li>
             <li><a href="#berita" class="nav-link" @click="closeNav">Berita</a></li>
             <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
             <li><a href="#gallery" class="nav-link" @click="closeNav">Galeri</a></li>
+
+            <!-- Menu Ekskul Dinamis -->
+            <li class="relative group" v-if="sekolah?.meta?.ekstrakurikuler?.length > 0">
+              <a href="#" class="nav-link flex items-center gap-1">
+                Ekskul <span class="hidden md:inline text-[10px] opacity-50">▼</span>
+              </a>
+              <!-- Dropdown (Desktop) -->
+              <div
+                class="hidden group-hover:block md:absolute top-full left-0 bg-white shadow-xl rounded-xl p-3 min-w-[200px] border border-sma-abu z-10"
+              >
+                <div
+                  v-for="(ekskul, idx) in sekolah.meta.ekstrakurikuler"
+                  :key="idx"
+                  class="p-2 hover:bg-sma-abu-terang rounded-lg text-xs font-semibold text-sma-teks flex items-center gap-2"
+                >
+                  <span>{{ ekskul.icon || '🏀' }}</span> {{ ekskul.name }}
+                </div>
+              </div>
+            </li>
+
             <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
-            <li><a href="#" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a></li>
+            <li>
+              <a href="/login" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a>
+            </li>
           </ul>
 
-          <div class="nav-footer-mobile md:hidden p-[16px_20px] text-[11px] text-white/35 text-center border-t border-white/10 shrink-0">© 2025 SMAN 1 Selanga</div>
+          <div
+            class="nav-footer-mobile md:hidden p-[16px_20px] text-[11px] text-white/35 text-center border-t border-white/10 shrink-0"
+          >
+            © {{ new Date().getFullYear() }} {{ sekolah?.name }}
+          </div>
         </nav>
 
-        <button 
+        <button
           class="hamburger flex md:hidden flex-col justify-center gap-[5px] w-10 h-10 bg-transparent border-none cursor-pointer p-1 rounded-lg hover:bg-sma-abu transition-colors"
-          :class="{ 'buka': isNavOpen }"
+          :class="{ buka: isNavOpen }"
           @click="toggleNav"
           aria-label="Buka menu"
         >
-          <span class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center" :class="{ 'translate-y-[7.5px] rotate-45': isNavOpen }"></span>
-          <span class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center" :class="{ 'opacity-0 scale-x-0': isNavOpen }"></span>
-          <span class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center" :class="{ 'translate-y-[-7.5px] rotate-[-45deg]': isNavOpen }"></span>
+          <span
+            class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center"
+            :class="{ 'translate-y-[7.5px] rotate-45': isNavOpen }"
+          ></span>
+          <span
+            class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center"
+            :class="{ 'opacity-0 scale-x-0': isNavOpen }"
+          ></span>
+          <span
+            class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center"
+            :class="{ 'translate-y-[-7.5px] rotate-[-45deg]': isNavOpen }"
+          ></span>
         </button>
       </div>
     </header>
@@ -69,7 +146,17 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+
+const apiUrl = import.meta.env.VITE_API_URL;
+const logoError = ref(false);
+
+defineProps({
+  sekolah: {
+    type: Object,
+    default: () => ({}),
+  },
+});
 
 const isNavOpen = ref(false);
 

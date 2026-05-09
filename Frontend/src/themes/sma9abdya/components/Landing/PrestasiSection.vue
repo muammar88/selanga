@@ -1,33 +1,62 @@
 <template>
   <section id="prestasi" class="bg-white py-11 md:py-[72px]">
     <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
-      <div class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10">
+      <div
+        class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10"
+      >
         <div>
-          <span class="section-label inline-block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">🏅 Kebanggaan Kami</span>
-          <h2 class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight">Prestasi <span class="text-sma-biru">Unggulan</span></h2>
+          <span
+            class="section-label inline-block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2"
+            >🏅 Kebanggaan Kami</span
+          >
+          <h2
+            class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
+          >
+            Prestasi <span class="text-sma-biru">Unggulan</span>
+          </h2>
         </div>
-        <a href="#" class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white">Lihat Semua →</a>
+        <a
+          href="#"
+          class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
+          >Lihat Semua →</a
+        >
       </div>
-      
-      <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
-        <div v-for="(prestasi, index) in prestasiItems" :key="index" class="prestasi-card bg-sma-abu-terang rounded-2xl p-5 md:p-[28px_20px] text-center transition-all duration-300 border-b-3 border-transparent hover:-translate-y-1.5 hover:border-b-sma-aksen hover:shadow-sma-shadow">
-          <div class="prestasi-ikon text-[32px] md:text-[40px] mb-3">{{ prestasi.icon }}</div>
-          <h4 class="font-poppins text-sm md:text-base mb-2 text-sma-biru-tua font-bold">{{ prestasi.title }}</h4>
-          <p class="text-[11.5px] md:text-[12.5px] text-sma-teks-abu leading-relaxed">{{ prestasi.desc }}</p>
-          <div class="tahun text-[11px] text-sma-aksen font-bold mt-2.5">🗓 {{ prestasi.year }}</div>
+
+      <div
+        class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5"
+        v-if="data && data.length > 0"
+      >
+        <div
+          v-for="(prestasi, index) in data"
+          :key="index"
+          class="prestasi-card bg-sma-abu-terang rounded-2xl p-5 md:p-[28px_20px] text-center transition-all duration-300 border-b-3 border-transparent hover:-translate-y-1.5 hover:border-b-sma-aksen hover:shadow-sma-shadow"
+        >
+          <div class="prestasi-ikon text-[32px] md:text-[40px] mb-3">
+            {{ prestasi.icon || '🏅' }}
+          </div>
+          <h4 class="font-poppins text-sm md:text-base mb-2 text-sma-biru-tua font-bold">
+            {{ prestasi.title }}
+          </h4>
+          <p class="text-[11.5px] md:text-[12.5px] text-sma-teks-abu leading-relaxed">
+            {{ prestasi.desc }}
+          </p>
+          <div class="tahun text-[11px] text-sma-aksen font-bold mt-2.5">
+            🗓 {{ prestasi.year || 'Terbaru' }}
+          </div>
         </div>
       </div>
+      <div v-else class="text-center py-10 text-gray-500 text-sm">Belum ada prestasi.</div>
     </div>
   </section>
 </template>
 
 <script setup>
-const prestasiItems = [
-  { icon: '🥇', title: 'Juara 1 OSN Matematika Tingkat Provinsi', desc: 'Siswa kami meraih medali emas pada Olimpiade Sains Nasional bidang Matematika tingkat Provinsi Aceh.', year: '2024' },
-  { icon: '🏆', title: 'Juara Umum Paskibra Se-Provinsi Aceh', desc: 'Tim Paskibra SMAN 1 Selanga berhasil meraih juara umum di kejuaraan tingkat provinsi.', year: '2024' },
-  { icon: '📝', title: 'Sekolah Akreditasi A — Unggul', desc: 'SMAN 1 Selanga berhasil mempertahankan Akreditasi A (Unggul) oleh BAN-SM selama tiga periode berturut-turut.', year: '2023' },
-  { icon: '🎨', title: 'Juara Karya Ilmiah Remaja Tingkat Nasional', desc: 'Tiga siswa kami lolos ke babak nasional dan meraih penghargaan di ajang KIR tingkat nasional.', year: '2024' }
-];
+defineProps({
+  data: {
+    type: Array,
+    default: () => [],
+  },
+});
 </script>
 
 <style scoped>
@@ -35,6 +64,6 @@ const prestasiItems = [
   border-bottom-width: 3px;
 }
 .shadow-sma-shadow {
-  box-shadow: 0 4px 24px rgba(26,122,191,0.12);
+  box-shadow: 0 4px 24px rgba(26, 122, 191, 0.12);
 }
 </style>
