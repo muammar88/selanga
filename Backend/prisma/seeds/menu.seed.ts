@@ -28,7 +28,7 @@ export default async function menuSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pegawai',
-        icon: 'people-group',
+        icon: 'users-group',
         path: 'pegawai',
         tab: '',
         created_at: new Date(),
@@ -36,7 +36,7 @@ export default async function menuSeed(prisma: PrismaClient) {
       },
       {
         name: 'Siswa',
-        icon: 'graduation-cap',
+        icon: 'school',
         path: 'siswa',
         tab: '',
         created_at: new Date(),
@@ -44,7 +44,7 @@ export default async function menuSeed(prisma: PrismaClient) {
       },
       {
         name: 'Publik',
-        icon: 'bullhorn',
+        icon: 'speakerphone',
         path: 'publik',
         tab: '',
         created_at: new Date(),
@@ -60,7 +60,7 @@ export default async function menuSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pengaturan',
-        icon: 'cogs',
+        icon: 'settings',
         path: 'pengaturan',
         tab: '',
         created_at: new Date(),

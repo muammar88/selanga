@@ -2,35 +2,50 @@
 import BaseTable from '@/components/Table/BaseTable.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { ringkasanService } from '@/service/sekolah/ringkasan';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, markRaw } from 'vue';
+import {
+  IconUsers,
+  IconUserCheck,
+  IconMail,
+  IconSchool,
+  IconCash,
+  IconPencil,
+  IconMars,
+  IconVenus,
+  IconPrinter,
+  IconBriefcase,
+  IconHeart,
+  IconMedicalCross,
+  IconInfoCircle,
+} from '@tabler/icons-vue';
 
 // --- Dashboard Statistics ---
 const stats = ref([
-  { label: 'Total Pegawai', value: 0, key: 'total_pegawai', icon: 'fa-solid fa-users' },
+  { label: 'Total Pegawai', value: 0, key: 'total_pegawai', icon: markRaw(IconUsers) },
   {
     label: 'Total Pegawai Belum Absensi',
     value: 0,
     key: 'total_pegawai_belum_absensi',
-    icon: 'fa-solid fa-user-clock',
+    icon: markRaw(IconUserCheck),
   },
   {
     label: 'Total Pegawai Izin',
     value: 0,
     key: 'total_pegawai_izin',
-    icon: 'fa-solid fa-envelope',
+    icon: markRaw(IconMail),
   },
-  { label: 'Total Siswa', value: 0, key: 'total_siswa', icon: 'fa-solid fa-graduation-cap' },
+  { label: 'Total Siswa', value: 0, key: 'total_siswa', icon: markRaw(IconSchool) },
   {
     label: 'Total Siswa Tunggak Spp',
     value: 0,
     key: 'total_siswa_nunggak_spp',
-    icon: 'fa-solid fa-money-bills',
+    icon: markRaw(IconCash),
   },
   {
     label: 'Total Pendaftar PPDB',
     value: 0,
     key: 'total_pendaftar_ppdb',
-    icon: 'fa-solid fa-file-signature',
+    icon: markRaw(IconPencil),
   },
 ]);
 
@@ -192,15 +207,15 @@ const getPermitLabel = (type: string) => {
 const getPermitIcon = (type: string) => {
   switch (type?.toLowerCase()) {
     case 'dinas_luar':
-      return 'fa-solid fa-briefcase';
+      return IconBriefcase;
     case 'izin':
-      return 'fa-solid fa-envelope';
+      return IconMail;
     case 'cuti_hamil':
-      return 'fa-solid fa-heart';
+      return IconHeart;
     case 'sakit':
-      return 'fa-solid fa-hand-holding-medical';
+      return IconMedicalCross;
     default:
-      return 'fa-solid fa-circle-info';
+      return IconInfoCircle;
   }
 };
 
@@ -277,9 +292,8 @@ onMounted(() => {
                         : 'bg-rose-500 text-white'
                     "
                   >
-                    <font-awesome-icon
-                      :icon="row.gender === 'laki_laki' ? 'fa-solid fa-mars' : 'fa-solid fa-venus'"
-                    />
+                    <IconMars v-if="row.gender === 'laki_laki'" size="10" />
+                    <IconVenus v-else size="10" />
                   </div>
                 </div>
 
@@ -326,9 +340,10 @@ onMounted(() => {
                   v-if="row.status_izin"
                   class="flex items-center gap-1.5 px-2 py-0.5 bg-yellow-50 border border-yellow-100 rounded-md"
                 >
-                  <font-awesome-icon
-                    :icon="getPermitIcon(row.status_izin)"
-                    class="text-[9px] text-yellow-600"
+                  <component
+                    :is="getPermitIcon(row.status_izin)"
+                    size="10"
+                    class="text-yellow-600"
                   />
                   <span
                     class="text-[9px] text-yellow-700 font-semibold uppercase tracking-tight italic"
@@ -425,8 +440,8 @@ onMounted(() => {
               <div
                 class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-300 group-hover:bg-white group-hover:shadow-sm transition-all"
               >
-                <font-awesome-icon
-                  :icon="stat.icon"
+                <component
+                  :is="stat.icon"
                   class="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:text-seulanga-navy transition-all"
                 />
               </div>
@@ -442,10 +457,7 @@ onMounted(() => {
             <span class="font-black text-sm uppercase tracking-wider font-medium">Rekap Absensi</span>
             <div class="flex items-center gap-2">
               <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
-              <font-awesome-icon
-                icon="fa-solid fa-print"
-                class="w-4 h-4 text-white group-hover:animate-bounce"
-              />
+              <IconPrinter size="20" class="group-hover:animate-bounce" />
             </div>
           </button>
 
@@ -455,10 +467,7 @@ onMounted(() => {
             <span class="font-black text-sm uppercase tracking-wider font-medium">Riwayat Absensi</span>
             <div class="flex items-center gap-2">
               <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
-              <font-awesome-icon
-                icon="fa-solid fa-print"
-                class="w-4 h-4 text-white group-hover:animate-bounce"
-              />
+              <IconPrinter size="20" class="group-hover:animate-bounce" />
             </div>
           </button>
         </div>

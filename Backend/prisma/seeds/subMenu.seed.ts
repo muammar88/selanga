@@ -12,7 +12,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 2,
         name: 'Absensi Pegawai',
-        icon: 'user-clock',
+        icon: 'user-heart',
         path: 'absensi_pegawai',
         tab: JSON.stringify([
           { id: tabs[1].id },
@@ -27,7 +27,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 2,
         name: 'Absensi Siswa',
-        icon: 'hourglass-end',
+        icon: 'hourglass',
         path: 'absensi_siswa',
         tab: JSON.stringify([{ id: tabs[2].id }]),
         created_at: new Date(),
@@ -36,7 +36,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 3,
         name: 'Daftar Pegawai',
-        icon: 'address-card',
+        icon: 'address-book',
         path: 'daftar_pegawai',
         tab: JSON.stringify([{ id: tabs[3].id }]),
         created_at: new Date(),
@@ -45,7 +45,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 4,
         name: 'Daftar Siswa',
-        icon: 'id-card',
+        icon: 'id',
         path: 'daftar_siswa',
         tab: JSON.stringify([
           { id: tabs[4].id },
@@ -60,7 +60,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 4,
         name: 'Ruangan & Jurusan',
-        icon: 'fa-chalkboard-user',
+        icon: 'chalkboard',
         path: 'daftar_ruangan_jurusan',
         tab: JSON.stringify([{ id: tabs[12].id }, { id: tabs[23].id }]),
         created_at: new Date(),
@@ -69,7 +69,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 4,
         name: 'Mata Pelajaran',
-        icon: 'fa-chalkboard-user',
+        icon: 'chalkboard',
         path: 'daftar_mata_pelajaran',
         tab: JSON.stringify([{ id: tabs[13].id }]),
         created_at: new Date(),
@@ -78,7 +78,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 4,
         name: 'SPP',
-        icon: 'fa-chalkboard-user',
+        icon: 'chalkboard',
         path: 'spp',
         tab: JSON.stringify([
           { id: tabs[26].id },
@@ -92,7 +92,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 5,
         name: 'Publish',
-        icon: 'newspaper',
+        icon: 'news',
         path: 'publish',
         tab: JSON.stringify([
           { id: tabs[39].id },
@@ -148,7 +148,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       {
         menu_id: 7,
         name: 'Daftar Grup',
-        icon: 'fa-users',
+        icon: 'users',
         path: 'pengaturan_umum',
         tab: JSON.stringify([{ id: tabs[15].id }]),
         created_at: new Date(),

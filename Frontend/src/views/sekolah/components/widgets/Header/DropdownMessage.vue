@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue';
 import { onClickOutside } from '@vueuse/core';
+import { IconMail } from '@tabler/icons-vue';
 
 const isOpen = ref(false);
 const dropdownRef = useTemplateRef<HTMLElement>('dropdownRef');
@@ -21,7 +22,7 @@ const messages = [
       @click="isOpen = !isOpen"
       class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-400 hover:text-blue-600 transition-all relative"
     >
-      <font-awesome-icon :icon="['fas', 'envelope']" />
+      <IconMail size="20" />
       <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-gray-800"></span>
     </button>
 

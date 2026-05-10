@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as Icons from '@tabler/icons-vue';
 import type { Navigation } from '@/types/navigation';
 import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
@@ -9,6 +10,20 @@ const props = defineProps<{
 }>();
 
 const tabStore = useTabStore();
+
+const getIcon = (iconName: string) => {
+  if (!iconName) return null;
+
+  // Convert kebab-case 'chart-pie' to PascalCase 'IconChartPie'
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
 
 const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
@@ -101,7 +116,7 @@ watch(
             : 'bg-white dark:bg-gray-800 border-transparent text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
         "
       >
-        <font-awesome-icon v-if="tab.icon" :icon="['fas', tab.icon]" class="text-[10px]" />
+        <component :is="getIcon(tab.icon)" v-if="tab.icon" size="14" />
         <span class="hidden sm:inline whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div

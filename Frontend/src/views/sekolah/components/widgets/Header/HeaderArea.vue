@@ -2,6 +2,7 @@
 import DropdownUser from './DropdownUser.vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
+import { IconMenu2, IconX, IconLogout } from '@tabler/icons-vue';
 const sidebarStore = useSidebarStore();
 const sekolahStore = useSekolahStore();
 const emit = defineEmits<{
@@ -32,7 +33,8 @@ const emit = defineEmits<{
         @click="sidebarStore.toggleSidebar"
         class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all z-50"
       >
-        <font-awesome-icon :icon="['fas', sidebarStore.isSidebarOpen ? 'xmark' : 'bars']" />
+        <IconX v-if="sidebarStore.isSidebarOpen" size="20" />
+        <IconMenu2 v-else size="20" />
       </button>
 
       <!-- Left: Welcome Title -->
@@ -59,7 +61,7 @@ const emit = defineEmits<{
         class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all font-bold"
         title="Logout"
       >
-        <font-awesome-icon :icon="['fas', 'right-from-bracket']" />
+        <IconLogout size="20" />
       </button>
     </div>
   </header>
