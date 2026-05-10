@@ -4,6 +4,7 @@ import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { siswaService } from '@/service/sekolah/siswa';
 import { onMounted, ref } from 'vue';
+import { IconChevronsUp } from '@tabler/icons-vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -271,7 +272,7 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <LightButton v-if="row.level < 12" @click="handlePromote(row)" title="Naik Kelas">
-            <font-awesome-icon icon="fa-solid fa-angles-up" class="text-green-600" />
+            <IconChevronsUp size="16" class="text-green-600" />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Siswa">
             <EditIcon />

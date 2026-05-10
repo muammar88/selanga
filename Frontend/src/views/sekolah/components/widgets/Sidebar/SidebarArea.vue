@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as Icons from '@tabler/icons-vue';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
@@ -18,6 +19,20 @@ const expandedMenus = ref<Record<number, boolean>>({});
 const activeMenu = ref('');
 const activeSubMenu = ref('');
 const sekolahStore = useSekolahStore();
+
+const getIcon = (iconName: string) => {
+  if (!iconName) return Icons.IconQuestionMark;
+
+  // Convert kebab-case 'chart-pie' to PascalCase 'IconChartPie'
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -108,21 +123,12 @@ watch(
         </div>
 
         <div class="flex flex-col min-w-0">
-          <span
-            class="text-white dark:text-white font-semibold text-[15px] leading-tight tracking-tight truncate"
-          >
-            {{ sekolah?.name || '' }}
-          </span>
-
-          <div class="flex items-center gap-1 mt-0.5">
-            <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-
-            <span
-              class="text-[11px] text-gray-500 dark:text-gray-400 font-medium uppercase tracking-[0.15em] truncate"
-            >
-              {{ sekolah?.kabupaten_kota || '' }}
-            </span>
-          </div>
+          <h1 class="text-white font-semibold text-sm tracking-tight truncate">
+            {{ sekolah?.name ?? '-' }}
+          </h1>
+          <p class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate">
+            Sistem Sekolah
+          </p>
         </div>
       </div>
     </div>
@@ -142,13 +148,13 @@ watch(
           :class="activeMenu === menu.name ? 'active' : 'inactive'"
         >
           <div class="flex items-center gap-3">
-            <font-awesome-icon :icon="['fas', menu.icon]" class="text-sm w-5" />
+            <component :is="getIcon(menu.icon)" class="text-sm w-5" size="18" />
             <span class="text-[13px] font-medium">{{ menu.name }}</span>
           </div>
-          <font-awesome-icon
+          <Icons.IconChevronRight
             v-if="menu.submenus && menu.submenus.length > 0"
-            :icon="['fas', 'angle-right']"
-            class="text-[10px] transition-transform duration-200"
+            size="14"
+            class="transition-transform duration-200"
             :class="expandedMenus[menu.id] ? 'rotate-90' : ''"
           />
         </button>
@@ -161,15 +167,15 @@ watch(
             v-for="sub in menu.submenus"
             :key="sub.id"
             @click="handleSubMenuClick(sub, menu)"
-            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors"
+            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors flex items-center gap-2"
             :class="
               activeSubMenu === sub.name
                 ? 'text-white bg-white/10'
                 : 'text-blue-200/50 hover:text-white hover:bg-white/5'
             "
           >
-            <font-awesome-icon icon="fa-regular fa-circle" />
-            <span class="pl-3">{{ sub.name }}</span>
+            <Icons.IconCircle size="8" stroke-width="3" />
+            <span>{{ sub.name }}</span>
           </button>
         </div>
       </div>

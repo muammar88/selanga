@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { onClickOutside } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
 
+import { IconChevronDown, IconUserCog } from '@tabler/icons-vue';
 const authStore = useAuthStore();
 const isOpen = ref(false);
 const dropdownRef = useTemplateRef<HTMLElement>('dropdownRef');
@@ -43,7 +44,7 @@ const userInitials = computed(() => {
           {{ authStore.user?.role || 'Main Server' }}
         </p>
       </div>
-      <font-awesome-icon :icon="['fas', 'angle-down']" class="text-[10px] text-gray-400 pr-1" />
+      <IconChevronDown size="14" class="text-gray-400 pr-1" />
     </button>
 
     <div
@@ -64,7 +65,7 @@ const userInitials = computed(() => {
           "
           class="w-full flex items-center gap-3 p-2.5 rounded-xl text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
         >
-          <font-awesome-icon :icon="['fas', 'user-gear']" class="w-4" />
+          <IconUserCog size="16" />
           Edit Profile
         </button>
       </div>

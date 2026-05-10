@@ -2,6 +2,8 @@
 import { useRouter } from 'vue-router';
 import BaseFormModal from '@/components/Modal/Form.vue';
 
+import { IconLogout } from '@tabler/icons-vue';
+
 const props = defineProps<{
   isOpen: boolean;
 }>();
@@ -34,7 +36,7 @@ const handleLogout = async () => {
     @submit="handleLogout"
   >
     <template #submit-icon>
-      <font-awesome-icon :icon="['fas', 'right-from-bracket']" />
+      <IconLogout size="16" />
     </template>
 
     <div class="text-center py-4">
@@ -42,7 +44,7 @@ const handleLogout = async () => {
       <div
         class="w-20 h-20 bg-red-50 dark:bg-red-900/20 rounded-full flex items-center justify-center text-red-500 mx-auto mb-6 shadow-lg shadow-red-100/50 dark:shadow-none"
       >
-        <font-awesome-icon :icon="['fas', 'right-from-bracket']" class="text-3xl" />
+        <IconLogout size="40" stroke-width="2.5" />
       </div>
 
       <div class="mb-2">
