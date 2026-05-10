@@ -3,11 +3,11 @@ defineProps<{ subTab?: string | number }>();
 </script>
 <template>
   <div class="p-8">
-    <div class="mb-8">
-      <h1 class="text-3xl font-display font-black text-[#0f2155] dark:text-white">
+    <div class="mb-10">
+      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
         Dashboard Overview
       </h1>
-      <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
         Main statistics and activity
       </p>
     </div>

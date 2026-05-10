@@ -421,12 +421,14 @@ onMounted(async () => {
 <template>
   <div class="px-8 py-6">
     <!-- Header -->
-    <div class="mb-8 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] tracking-tight">Pengaturan Umum</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Kustomisasi Identitas, Akses Token, & Media Sekolah
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Pengaturan Umum
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Kustomisasi Identitas, Akses Token, & Media Sekolah
+      </p>
       </div>
     </div>
 

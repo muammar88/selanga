@@ -184,9 +184,13 @@ onMounted(() => {
 <template>
   <div class="px-8 py-6">
     <!-- Header -->
-    <div class="mb-6">
-      <h1 class="text-3xl font-bold text-[#0f2155]">Riwayat Absensi Pegawai</h1>
-      <p class="text-xs text-gray-400 uppercase mt-1">Manajemen Data Riwayat Absensi Pegawai</p>
+    <div class="mb-10">
+      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Riwayat Absensi Pegawai
+      </h1>
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Data Riwayat Absensi Pegawai
+      </p>
     </div>
 
     <!-- Table -->

@@ -87,6 +87,13 @@ export default async function sekolahSeed(prisma: PrismaClient) {
               'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
             date: '15 Des 2024',
           },
+          {
+            icon: '🏆',
+            title: 'Pengumuman Hasil Seleksi Olimpiade Sains',
+            content:
+              'Selamat kepada siswa yang lolos ke tingkat provinsi. Jadwal pembinaan dapat dilihat di papan pengumuman.',
+            date: '10 Mei 2025',
+          },
         ],
         prestasi: [
           {
@@ -99,6 +106,18 @@ export default async function sekolahSeed(prisma: PrismaClient) {
             icon: '🥈',
             title: 'Juara 2 Lomba Debat Bahasa Inggris Provinsi',
             desc: 'Tim debat SMAN 9 Abdya berhasil meraih posisi runner up.',
+            year: '2023',
+          },
+          {
+            icon: '🥉',
+            title: 'Juara 3 Futsal Cup Pelajar Se-Aceh',
+            desc: 'Tim Futsal SMAN 9 Abdya berhasil membawa pulang piala perunggu.',
+            year: '2024',
+          },
+          {
+            icon: '🎖️',
+            title: 'Penghargaan Sekolah Adiwiyata Tingkat Nasional',
+            desc: 'SMAN 9 Abdya dinobatkan sebagai sekolah berbudaya lingkungan.',
             year: '2023',
           },
         ],

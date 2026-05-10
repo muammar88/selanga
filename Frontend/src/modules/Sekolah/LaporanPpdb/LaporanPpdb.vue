@@ -48,10 +48,14 @@ watch(selectedPeriod, () => {
 <template>
   <div class="p-6 space-y-6 animate-fade-in">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Laporan PPDB</h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Ringkasan data pendaftar siswa baru</p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Laporan PPDB
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Ringkasan data pendaftar siswa baru
+      </p>
       </div>
 
       <div class="flex items-center gap-3">

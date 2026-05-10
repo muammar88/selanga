@@ -87,14 +87,14 @@ watch(
     :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
   >
     <!-- Sidebar Header -->
-    <div class="p-6 border-b bg-white border-white/5">
+    <div class="px-6 pt-3 pb-3 border-b border-white/5">
       <div
         class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
       ></div>
 
       <div class="flex items-center gap-3">
         <div
-          class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center overflow-hidden"
+          class="w-11 h-11 rounded-2xl  flex items-center justify-center overflow-hidden"
         >
           <img
             :src="
@@ -109,7 +109,7 @@ watch(
 
         <div class="flex flex-col min-w-0">
           <span
-            class="text-seulanga-navy dark:text-white font-extrabold text-[15px] leading-tight tracking-tight truncate"
+            class="text-white dark:text-white font-semibold text-[15px] leading-tight tracking-tight truncate"
           >
             {{ sekolah?.name || '' }}
           </span>
@@ -118,7 +118,7 @@ watch(
             <div class="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
 
             <span
-              class="text-[11px] text-gray-500 dark:text-gray-400 font-semibold uppercase tracking-[0.15em] truncate"
+              class="text-[11px] text-gray-500 dark:text-gray-400 font-medium uppercase tracking-[0.15em] truncate"
             >
               {{ sekolah?.kabupaten_kota || '' }}
             </span>
@@ -129,16 +129,21 @@ watch(
 
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto py-4 px-4 space-y-2 no-scrollbar">
+      <div class="px-3 mb-2 mt-2">
+        <h3 class="text-[10px] font-semibold font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]">
+          Menu Utama
+        </h3>
+      </div>
       <div v-for="menu in navigation" :key="menu.id" class="space-y-1">
         <!-- Main Menu Item -->
         <button
           @click="handleMenuClick(menu)"
-          class="sidebar-link w-full text-left flex items-center justify-between px-3 py-2.5 rounded-md transition-all duration-200"
+          class="sidebar-link w-full text-left flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-200"
           :class="activeMenu === menu.name ? 'active' : 'inactive'"
         >
           <div class="flex items-center gap-3">
             <font-awesome-icon :icon="['fas', menu.icon]" class="text-sm w-5" />
-            <span class="text-[13px] font-bold">{{ menu.name }}</span>
+            <span class="text-[13px] font-medium">{{ menu.name }}</span>
           </div>
           <font-awesome-icon
             v-if="menu.submenus && menu.submenus.length > 0"
@@ -156,7 +161,7 @@ watch(
             v-for="sub in menu.submenus"
             :key="sub.id"
             @click="handleSubMenuClick(sub, menu)"
-            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-semibold transition-colors"
+            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors"
             :class="
               activeSubMenu === sub.name
                 ? 'text-white bg-white/10'
@@ -179,8 +184,8 @@ watch(
           AD
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] font-bold text-white truncate">Administrator</p>
-          <p class="text-[9px] text-blue-200/40 truncate uppercase tracking-widest font-black">
+          <p class="text-[11px] font-medium text-white truncate">Administrator</p>
+          <p class="text-[9px] text-blue-200/40 truncate uppercase tracking-widest font-medium font-black">
             Main Server
           </p>
         </div>

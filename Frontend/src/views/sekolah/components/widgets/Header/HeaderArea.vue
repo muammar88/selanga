@@ -12,7 +12,8 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class="h-20 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-40"
+    class=" bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-40"
+    style="height: 4.30rem"
   >
     <div class="absolute inset-0 dot-pattern opacity-10 pointer-events-none"></div>
     <div
@@ -36,13 +37,13 @@ const emit = defineEmits<{
 
       <!-- Left: Welcome Title -->
       <div class="hidden sm:block">
-        <h2 class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-1">
+        <h2 class="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.3em] mb-0">
           Selanga Management Portal
         </h2>
 
         <div class="flex items-center gap-2">
-          <p class="text-sm font-bold text-gray-800 dark:text-white">Berlangganan Sampai:</p>
-          <p class="text-sm font-bold text-green-600 dark:text-white">
+          <p class="text-sm font-medium text-gray-800 dark:text-white">Berlangganan Sampai:</p>
+          <p class="text-sm font-medium text-green-600 dark:text-white">
             {{ sekolahStore.pageMeta.subscription_end_at }}
           </p>
         </div>

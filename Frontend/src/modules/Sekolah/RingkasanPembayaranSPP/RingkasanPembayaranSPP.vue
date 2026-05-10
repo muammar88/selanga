@@ -145,16 +145,13 @@ onMounted(() => {
 <template>
   <div class="px-8 py-6 space-y-8">
     <!-- Header Section -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-black text-[#0f2155]">Ringkasan Pembayaran SPP</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Rekapitulasi keuangan dan status pembayaran SPP siswa
-        </p>
-      </div>
-      <div class="flex gap-3">
-        <!-- Optional: Export Button or Income Report Link -->
-      </div>
+    <div class="mb-10">
+      <h1 class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Ringkasan Pembayaran SPP
+      </h1>
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Rekapitulasi keuangan dan status pembayaran SPP siswa
+      </p>
     </div>
 
     <!-- Stats Cards -->

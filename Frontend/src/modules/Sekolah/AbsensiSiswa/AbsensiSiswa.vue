@@ -158,13 +158,13 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Absensi Siswa</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Kehadiran Siswa
-        </p>
-      </div>
+    <div class="mb-10">
+      <h1 class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Absensi Siswa
+      </h1>
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Kehadiran Siswa
+      </p>
     </div>
 
     <BaseTable

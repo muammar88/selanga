@@ -31,15 +31,15 @@ const userInitials = computed(() => {
       class="flex items-center gap-3 p-1 rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all border border-transparent hover:border-gray-100 dark:hover:border-gray-600"
     >
       <div
-        class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-xs font-black text-white shadow-lg shadow-blue-200/50"
+        class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-xs font-black font-medium text-white shadow-lg shadow-blue-200/50"
       >
         {{ userInitials }}
       </div>
       <div class="hidden lg:block text-left pr-2">
-        <p class="text-[11px] font-bold text-gray-800 dark:text-white leading-none">
+        <p class="text-[11px] font-medium text-gray-800 dark:text-white leading-none">
           {{ authStore.user?.name || 'Super Admin' }}
         </p>
-        <p class="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-black">
+        <p class="text-[9px] text-gray-400 mt-1 uppercase tracking-widest font-black font-medium">
           {{ authStore.user?.role || 'Main Server' }}
         </p>
       </div>
