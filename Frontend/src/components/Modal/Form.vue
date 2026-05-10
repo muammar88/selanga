@@ -14,7 +14,6 @@
           class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
           @click="handleClose"
         ></div>
-
         <!-- Modal Content -->
         <div
           class="relative bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden"
