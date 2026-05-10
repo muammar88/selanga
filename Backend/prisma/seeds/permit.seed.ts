@@ -10,7 +10,7 @@ export default async function permitSeed(prisma: PrismaClient) {
         end_permit_date: new Date(
           new Date().getTime() + 7 * 24 * 60 * 60 * 1000,
         ),
-        type: 'cuti_hamil',
+        type: 'dinas_luar',
         created_at: new Date(),
         updated_at: new Date(),
       },
