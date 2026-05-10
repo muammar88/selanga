@@ -16,7 +16,6 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
-import SuccessButton from '@/components/Button/SuccessButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -40,12 +39,6 @@ const tableColumns = [
     label: 'Judul Agenda',
     headerClass: 'text-left w-[20%] pl-4',
     cellClass: 'text-left pl-4',
-  },
-  {
-    key: 'location',
-    label: 'Lokasi',
-    headerClass: 'text-center w-[15%]',
-    cellClass: 'text-center',
   },
   {
     key: 'start_date',
@@ -108,7 +101,11 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await agendaSekolahService.getAll(searchQuery.value, perPage.value, currentPage.value);
+    const response = await agendaSekolahService.getAll(
+      searchQuery.value,
+      perPage.value,
+      currentPage.value,
+    );
 
     data.value = response.data.list;
     totalRow.value = response.data.total;
@@ -171,7 +168,10 @@ const handleToggleStatus = (row: Agenda) => {
         } else {
           await agendaSekolahService.activate(row.id);
         }
-        displayNotification(`Agenda berhasil di${row.is_active ? 'nonaktifkan' : 'aktifkan'}`, 'success');
+        displayNotification(
+          `Agenda berhasil di${row.is_active ? 'nonaktifkan' : 'aktifkan'}`,
+          'success',
+        );
         fetchData();
       } catch (error) {
         displayNotification(`Gagal ${action} agenda`, 'error');
@@ -261,10 +261,17 @@ onMounted(() => {
 
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleToggleStatus(row)" :title="row.is_active ? 'Nonaktifkan' : 'Aktifkan'">
+          <LightButton
+            @click="handleToggleStatus(row)"
+            :title="row.is_active ? 'Nonaktifkan' : 'Aktifkan'"
+          >
             <font-awesome-icon :icon="row.is_active ? 'fa-solid fa-ban' : 'fa-solid fa-check'" />
           </LightButton>
-          <LightButton @click="handleEndAgenda(row)" title="Akhiri Agenda" v-if="row.is_active && (!row.end_date || new Date(row.end_date) > new Date())">
+          <LightButton
+            @click="handleEndAgenda(row)"
+            title="Akhiri Agenda"
+            v-if="row.is_active && (!row.end_date || new Date(row.end_date) > new Date())"
+          >
             <font-awesome-icon icon="fa-solid fa-hourglass-end" />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Agenda">
@@ -307,10 +314,14 @@ onMounted(() => {
         }"
         class="rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none"
       >
-        {{ 
-          confirmButtonsType === 'delete' ? 'Hapus' : 
-          confirmButtonsType === 'disable' ? 'Nonaktifkan' : 
-          confirmButtonsType === 'activate' ? 'Aktifkan' : 'Akhiri'
+        {{
+          confirmButtonsType === 'delete'
+            ? 'Hapus'
+            : confirmButtonsType === 'disable'
+              ? 'Nonaktifkan'
+              : confirmButtonsType === 'activate'
+                ? 'Aktifkan'
+                : 'Akhiri'
         }}
       </button>
     </Confirmation>

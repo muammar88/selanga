@@ -10,6 +10,7 @@ import { MobileModule } from './mobile/mobile.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SekolahModule } from './sekolah/sekolah.module';
 import { UpdateProfileModule } from './update_profile/update-profile.module';
+import { PublicLandingModule } from './public-landing/public-landing.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -28,6 +29,7 @@ import { AppService } from './app.service';
     PrismaModule,
     SekolahModule,
     MobileModule,
+    PublicLandingModule,
   ],
   providers: [
     CorsService,

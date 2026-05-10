@@ -1,14 +1,14 @@
 <script setup lang="ts">
+import InputCheckbox from '@/components/Form/InputCheckbox.vue';
+import InputDateTimes from '@/components/Form/InputDateTimes.vue';
 import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';
-import InputDateTimes from '@/components/Form/InputDateTimes.vue';
-import InputCheckbox from '@/components/Form/InputCheckbox.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-import { ref, watch } from 'vue';
 import { agendaSekolahService } from '@/service/sekolah/agenda_sekolah';
+import { ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -34,7 +34,6 @@ const errors = ref<Record<string, string>>({});
 const defaultForm = () => ({
   title: '',
   description: '',
-  location: '',
   start_date: '',
   end_date: '',
   is_all_day: false,
@@ -67,7 +66,6 @@ watch(
         form.value = {
           title: props.initialData.title ?? '',
           description: props.initialData.description ?? '',
-          location: props.initialData.location ?? '',
           start_date: formatToDateTimeLocal(props.initialData.start_date),
           end_date: formatToDateTimeLocal(props.initialData.end_date),
           is_all_day: props.initialData.is_all_day ?? false,
@@ -102,7 +100,6 @@ const handleSubmit = async () => {
   const payload = {
     title: form.value.title,
     description: form.value.description,
-    location: form.value.location,
     start_date: new Date(form.value.start_date).toISOString(),
     end_date: form.value.end_date ? new Date(form.value.end_date).toISOString() : null,
     is_all_day: form.value.is_all_day,
@@ -129,7 +126,7 @@ const handleSubmit = async () => {
   <BaseFormModal
     :show="show"
     :title="mode === 'add' ? 'Tambah Agenda Baru' : 'Edit Agenda'"
-    :size="`max-w-md`"
+    :size="`max-w-xl`"
     :loading="loading || isLoadingData"
     :submit-label="mode === 'add' ? 'Tambah Agenda Baru' : 'Perbaharui Agenda'"
     @close="
@@ -155,13 +152,6 @@ const handleSubmit = async () => {
           required
           :errorMessage="errors?.title"
         />
-        <InputText
-          v-model="form.location"
-          id="agenda-location"
-          label="Lokasi"
-          placeholder="Masukkan lokasi (opsional)"
-          :errorMessage="errors?.location"
-        />
         <TextArea
           v-model="form.description"
           id="agenda-description"
@@ -184,11 +174,7 @@ const handleSubmit = async () => {
             :error="errors?.end_date"
           />
         </div>
-        <InputCheckbox
-          v-model="form.is_all_day"
-          id="agenda-all-day"
-          label="Sepanjang Hari"
-        />
+        <InputCheckbox v-model="form.is_all_day" id="agenda-all-day" label="Sepanjang Hari" />
       </div>
     </div>
   </BaseFormModal>

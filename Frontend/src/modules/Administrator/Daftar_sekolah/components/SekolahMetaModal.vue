@@ -10,8 +10,12 @@ import { useNotification } from '@/composables/useNotification';
 import { sekolahService } from '@/service/administrator/sekolah';
 import type {
   SekolahMeta,
+  SekolahMetaEkskul,
   SekolahMetaFacility,
   SekolahMetaGuru,
+  SekolahMetaPengumuman,
+  SekolahMetaPrestasi,
+  SekolahMetaSosmed,
   SekolahMetaStat,
   SekolahMetaTestimonial,
 } from '@/stores/sekolahStore';
@@ -45,7 +49,10 @@ const tabs: TabItem[] = [
   { id: 'facilities', label: 'Fasilitas', icon: 'fa-solid fa-school' },
   { id: 'testimonials', label: 'Testimoni', icon: 'fa-solid fa-comments' },
   { id: 'contact', label: 'Kontak', icon: 'fa-solid fa-phone' },
-  { id: 'footer', label: 'Footer', icon: 'fa-solid fa-link' },
+  { id: 'footer', label: 'Footer & Sosmed', icon: 'fa-solid fa-link' },
+  { id: 'pengumuman', label: 'Pengumuman', icon: 'fa-solid fa-bullhorn' },
+  { id: 'prestasi', label: 'Prestasi', icon: 'fa-solid fa-trophy' },
+  { id: 'ekskul', label: 'Ekskul', icon: 'fa-solid fa-basketball' },
   { id: 'custom_fields', label: 'Custom Fields', icon: 'fa-solid fa-sliders' },
 ];
 
@@ -76,7 +83,7 @@ const testimonials = ref<{
   section_desc: string;
   data: SekolahMetaTestimonial[];
 }>({ section_title: '', section_desc: '', data: [] });
-const contact = ref({ address: '', phone: '', email: '' });
+const contact = ref({ address: '', phone: '', email: '', hours: '' });
 const footer = ref({
   tagline: '',
   copyright: '',
@@ -86,6 +93,10 @@ const footer = ref({
 });
 
 const customFields = ref<{ key: string; value: string }[]>([]);
+const pengumuman = ref<SekolahMetaPengumuman[]>([]);
+const prestasi = ref<SekolahMetaPrestasi[]>([]);
+const sosmed = ref<SekolahMetaSosmed[]>([]);
+const ekstrakurikuler = ref<SekolahMetaEkskul[]>([]);
 
 // Helpers - about paragraphs manual (karena simple string array)
 const addParagraph = () => about.value.paragraphs.push('');
@@ -109,7 +120,7 @@ const resetForm = () => {
   gurus.value = [];
   facilities.value = [];
   testimonials.value = { section_title: '', section_desc: '', data: [] };
-  contact.value = { address: '', phone: '', email: '' };
+  contact.value = { address: '', phone: '', email: '', hours: '' };
   footer.value = {
     tagline: '',
     copyright: '',
@@ -118,6 +129,10 @@ const resetForm = () => {
     social_youtube: '',
   };
   customFields.value = [];
+  pengumuman.value = [];
+  prestasi.value = [];
+  sosmed.value = [];
+  ekstrakurikuler.value = [];
   activeTab.value = 'hero';
 };
 
@@ -151,6 +166,7 @@ const loadMeta = (meta: SekolahMeta) => {
     address: meta.contact?.address ?? '',
     phone: meta.contact?.phone ?? '',
     email: meta.contact?.email ?? '',
+    hours: meta.contact?.hours ?? '',
   };
   footer.value = {
     tagline: meta.footer?.tagline ?? '',
@@ -161,6 +177,12 @@ const loadMeta = (meta: SekolahMeta) => {
   };
   customFields.value = meta.custom_fields
     ? Object.entries(meta.custom_fields).map(([key, value]) => ({ key, value }))
+    : [];
+  pengumuman.value = meta.pengumuman ? JSON.parse(JSON.stringify(meta.pengumuman)) : [];
+  prestasi.value = meta.prestasi ? JSON.parse(JSON.stringify(meta.prestasi)) : [];
+  sosmed.value = meta.sosmed ? JSON.parse(JSON.stringify(meta.sosmed)) : [];
+  ekstrakurikuler.value = meta.ekstrakurikuler
+    ? JSON.parse(JSON.stringify(meta.ekstrakurikuler))
     : [];
 };
 
@@ -218,6 +240,7 @@ const handleSubmit = async () => {
         address: contact.value.address || undefined,
         phone: contact.value.phone || undefined,
         email: contact.value.email || undefined,
+        hours: contact.value.hours || undefined,
       },
       footer: {
         tagline: footer.value.tagline || undefined,
@@ -234,6 +257,10 @@ const handleSubmit = async () => {
           acc[f.key.trim()] = f.value;
           return acc;
         }, {}),
+      pengumuman: pengumuman.value.filter((p) => p.title),
+      prestasi: prestasi.value.filter((p) => p.title),
+      sosmed: sosmed.value.filter((s) => s.name),
+      ekstrakurikuler: ekstrakurikuler.value.filter((e) => e.name),
     };
 
     await sekolahService.updateMeta(props.sekolah.id.toString(), meta);
@@ -254,7 +281,7 @@ const handleSubmit = async () => {
     :show="show"
     title="Edit Meta Konten"
     :subtitle="sekolah?.name"
-    size="max-w-4xl"
+    size="max-w-5xl"
     submit-label="Simpan Meta"
     :loading="isSaving"
     :loading-overlay="isLoading"
@@ -281,7 +308,7 @@ const handleSubmit = async () => {
             id="hero_badge"
             v-model="hero.badge"
             label="Badge / Pengumuman Kecil"
-            placeholder="Penerimaan Peserta Didik Baru 2025–2026 Dibuka"
+            placeholder="Penerimaan Peserta Didik Baru 2025-2026 Dibuka"
             note="Teks kecil di atas headline utama halaman landing"
           />
         </div>
@@ -585,10 +612,16 @@ const handleSubmit = async () => {
           label="Email Resmi"
           placeholder="sekolah@aceh.sch.id"
         />
+        <InputText
+          id="contact_hours"
+          v-model="contact.hours"
+          label="Jam Operasional"
+          placeholder="Senin-Jumat, 07.30-16.00 WIB"
+        />
       </div>
     </div>
 
-    <!-- FOOTER -->
+    <!-- FOOTER & SOSMED -->
     <div v-else-if="activeTab === 'footer'" class="space-y-5">
       <TextArea
         id="footer_tagline"
@@ -606,7 +639,7 @@ const handleSubmit = async () => {
       <div class="border-t border-gray-100 pt-5">
         <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
           <font-awesome-icon icon="fa-solid fa-share-nodes" class="mr-1.5" />
-          Media Sosial
+          Media Sosial - Link Cepat
         </p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <InputText
@@ -629,6 +662,190 @@ const handleSubmit = async () => {
           />
         </div>
       </div>
+
+      <div class="border-t border-gray-100 pt-5">
+        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
+          <font-awesome-icon icon="fa-solid fa-list" class="mr-1.5" />
+          Daftar Sosial Media (tampil di Landing Page)
+        </p>
+        <DynamicListField
+          v-model:items="sosmed"
+          add-label="Tambah Akun Sosmed"
+          empty-label="Belum ada sosial media. Klik '+ Tambah Akun Sosmed' untuk menambahkan."
+          empty-icon="fa-solid fa-share-nodes"
+          @add="
+            sosmed.push({ name: '', handle: '', url: '', icon: '', bgClass: '', followers: '' })
+          "
+          @remove="sosmed.splice($event, 1)"
+        >
+          <template #default="{ item, index }">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <InputText
+                :id="`sosmed_name_${index}`"
+                v-model="item.name"
+                label="Nama Platform"
+                placeholder="Instagram"
+              />
+              <InputText
+                :id="`sosmed_handle_${index}`"
+                v-model="item.handle"
+                label="Username / Handle"
+                placeholder="@sman1selanga"
+              />
+              <InputText
+                :id="`sosmed_url_${index}`"
+                v-model="item.url"
+                label="URL"
+                placeholder="https://instagram.com/..."
+              />
+              <InputText
+                :id="`sosmed_icon_${index}`"
+                v-model="item.icon"
+                label="Emoji Ikon"
+                placeholder="📷"
+                note="Gunakan emoji sebagai ikon"
+              />
+              <InputText
+                :id="`sosmed_followers_${index}`"
+                v-model="item.followers"
+                label="Jumlah Pengikut"
+                placeholder="⬆ 12.4K Pengikut"
+              />
+              <InputText
+                :id="`sosmed_bgclass_${index}`"
+                v-model="item.bgClass"
+                label="Warna Latar (CSS class)"
+                placeholder="bg-[#E1306C]"
+                note="Opsional, warna latar ikon"
+              />
+            </div>
+          </template>
+        </DynamicListField>
+      </div>
+    </div>
+
+    <!-- PENGUMUMAN -->
+    <div v-else-if="activeTab === 'pengumuman'">
+      <DynamicListField
+        v-model:items="pengumuman"
+        description="Pengumuman penting yang tampil di landing page sekolah."
+        add-label="Tambah Pengumuman"
+        empty-label="Belum ada pengumuman. Klik '+ Tambah Pengumuman' untuk menambahkan."
+        empty-icon="fa-solid fa-bullhorn"
+        @add="pengumuman.push({ icon: '📢', title: '', content: '', date: '' })"
+        @remove="pengumuman.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <InputText
+              :id="`peng_icon_${index}`"
+              v-model="item.icon"
+              label="Emoji Ikon"
+              placeholder="📢"
+            />
+            <InputText
+              :id="`peng_date_${index}`"
+              v-model="item.date"
+              label="Tanggal / Label Waktu"
+              placeholder="2 Mei 2025 - Penting"
+            />
+            <div class="md:col-span-2">
+              <InputText
+                :id="`peng_title_${index}`"
+                v-model="item.title"
+                label="Judul Pengumuman"
+                placeholder="Pengumuman Hasil Seleksi PPDB..."
+              />
+            </div>
+            <div class="md:col-span-2">
+              <TextArea
+                :id="`peng_content_${index}`"
+                v-model="item.content"
+                label="Isi / Deskripsi Singkat"
+                placeholder="Siswa yang lulus seleksi diharapkan..."
+                :rows="2"
+              />
+            </div>
+          </div>
+        </template>
+      </DynamicListField>
+    </div>
+
+    <!-- PRESTASI -->
+    <div v-else-if="activeTab === 'prestasi'">
+      <DynamicListField
+        v-model:items="prestasi"
+        description="Daftar prestasi unggulan sekolah yang ditampilkan di landing page."
+        add-label="Tambah Prestasi"
+        empty-label="Belum ada prestasi. Klik '+ Tambah Prestasi' untuk menambahkan."
+        empty-icon="fa-solid fa-trophy"
+        @add="prestasi.push({ icon: '🏆', title: '', desc: '', year: '' })"
+        @remove="prestasi.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <InputText
+              :id="`pres_icon_${index}`"
+              v-model="item.icon"
+              label="Emoji Ikon"
+              placeholder="🥇"
+            />
+            <InputText
+              :id="`pres_year_${index}`"
+              v-model="item.year"
+              label="Tahun"
+              placeholder="2024"
+            />
+            <div class="md:col-span-2">
+              <InputText
+                :id="`pres_title_${index}`"
+                v-model="item.title"
+                label="Judul Prestasi"
+                placeholder="Juara 1 OSN Matematika Tingkat Provinsi"
+              />
+            </div>
+            <div class="md:col-span-3">
+              <TextArea
+                :id="`pres_desc_${index}`"
+                v-model="item.desc"
+                label="Deskripsi"
+                placeholder="Siswa kami meraih medali emas pada..."
+                :rows="2"
+              />
+            </div>
+          </div>
+        </template>
+      </DynamicListField>
+    </div>
+
+    <!-- EKSKUL -->
+    <div v-else-if="activeTab === 'ekskul'">
+      <DynamicListField
+        v-model:items="ekstrakurikuler"
+        description="Daftar ekstrakurikuler yang aktif di sekolah."
+        add-label="Tambah Ekskul"
+        empty-label="Belum ada ekskul. Klik '+ Tambah Ekskul' untuk menambahkan."
+        empty-icon="fa-solid fa-basketball"
+        @add="ekstrakurikuler.push({ name: '', icon: '🏀' })"
+        @remove="ekstrakurikuler.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <InputText
+              :id="`ekskul_icon_${index}`"
+              v-model="item.icon"
+              label="Emoji Ikon"
+              placeholder="⚽"
+            />
+            <InputText
+              :id="`ekskul_name_${index}`"
+              v-model="item.name"
+              label="Nama Ekstrakurikuler"
+              placeholder="Pramuka / Futsal"
+            />
+          </div>
+        </template>
+      </DynamicListField>
     </div>
 
     <!-- CUSTOM FIELDS -->

@@ -41,7 +41,7 @@ export class GaleriService {
   ): Promise<{ filename: string; size: number }> {
     const dirPath = this.getSekolahGalleryPath(sekolah_id);
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const filename = `galeri-${uniqueSuffix}.webp`;
+    const filename = `${uniqueSuffix}.webp`;
     const filePath = path.join(dirPath, filename);
 
     const outputInfo = await sharp(file.buffer)

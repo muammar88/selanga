@@ -9,7 +9,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
 
   const data = [
     {
-      site_id: 6,
+      site_id: 5,
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
@@ -24,20 +24,91 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         'Sekolah unggulan di Aceh Barat Daya dengan fokus pada prestasi akademik dan karakter siswa.',
       meta: {
         hero: {
-          badge: 'Penerimaan Peserta Didik Baru 2025–2026 Dibuka',
-          headline_prefix: 'Tempat',
-          headline_accent: 'Generasi Unggul',
-          headline_suffix: 'Ditempa.',
+          badge: 'Selamat Datang di Kampus Hijau',
+          headline_prefix: 'Membangun',
+          headline_accent: 'Prestasi & Karakter',
+          headline_suffix: 'Bangsa.',
           subheadline:
-            'SMAN 9 ABDYA hadir untuk mencetak lulusan berkarakter, terampil, dan siap bersaing di era global.',
+            'SMAN 9 Aceh Barat Daya berkomitmen mencetak generasi unggul yang berakhlak mulia dan siap menghadapi tantangan masa depan.',
           hero_image:
-            'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
-          cta_primary: { label: 'Daftar Sekarang', url: '/login' },
-          cta_secondary: {
-            label: 'Pelajari Lebih Lanjut',
-            url: '#tentang',
-          },
+            'https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fblog.pengajartekno.co.id%2Fwp-content%2Fuploads%2F2023%2F08%2Fgambar-sekolah-smp-4.jpg&f=1&nofb=1&ipt=e1344259a09ba27412321b0fe65f0d344563f7dec33b570c717fc379aa29cc1d',
+          cta_primary: { label: 'PPDB 2025', url: '/login' },
+          cta_secondary: { label: 'Profil Kami', url: '#about' },
         },
+        contact: {
+          address: 'Jl. Nasional Blangpidie - Tapaktuan, Susoh, Abdya',
+          phone: '(0659) 123-4567',
+          email: 'info@sman9abdya.sch.id',
+          hours: 'Senin-Jumat, 07.30-16.00 WIB',
+        },
+        footer: {
+          tagline: 'Unggul - Berkarakter - Berprestasi',
+          copyright: 'SMAN 9 Abdya',
+        },
+        sosmed: [
+          {
+            name: 'Instagram',
+            handle: '@sman9.abdya',
+            url: 'https://instagram.com',
+            icon: '📷',
+            bgClass:
+              'bg-[linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)]',
+            followers: '⬆ 2.5K Pengikut',
+          },
+          {
+            name: 'Facebook',
+            handle: 'SMAN 9 Abdya',
+            url: 'https://facebook.com',
+            icon: '👤',
+            bgClass: 'bg-[#1877f2]',
+            followers: '⬆ 1.2K Likes',
+          },
+          {
+            name: 'YouTube',
+            handle: 'SMAN 9 Abdya Official',
+            url: 'https://youtube.com',
+            icon: '▶',
+            bgClass: 'bg-[#ff0000]',
+            followers: '⬆ 1K Subs',
+          },
+        ],
+        pengumuman: [
+          {
+            icon: '📢',
+            title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
+            content:
+              'Pendaftaran gelombang pertama dibuka mulai 1 Maret 2025 melalui portal resmi sekolah.',
+            date: '28 Feb 2025 - Penting',
+          },
+          {
+            icon: '📅',
+            title: 'Jadwal Pengambilan Raport Semester Ganjil',
+            content:
+              'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
+            date: '15 Des 2024',
+          },
+        ],
+        prestasi: [
+          {
+            icon: '🥇',
+            title: 'Juara 1 OSN Matematika Tingkat Kabupaten',
+            desc: 'Diraih oleh ananda Ahmad dari kelas XI MIPA 1.',
+            year: '2024',
+          },
+          {
+            icon: '🥈',
+            title: 'Juara 2 Lomba Debat Bahasa Inggris Provinsi',
+            desc: 'Tim debat SMAN 9 Abdya berhasil meraih posisi runner up.',
+            year: '2023',
+          },
+        ],
+        ekstrakurikuler: [
+          { name: 'Pramuka', icon: '⛺' },
+          { name: 'PMR (Palang Merah Remaja)', icon: '🏥' },
+          { name: 'Paskibra', icon: '🇮🇩' },
+          { name: 'Futsal', icon: '⚽' },
+          { name: 'Seni Tari', icon: '💃' },
+        ],
       },
     },
     {
@@ -55,6 +126,94 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       attendance_radius: 100,
       description:
         'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
+      meta: {
+        hero: {
+          badge: 'Selamat Datang di Kampus Hijau',
+          headline_prefix: 'Membangun',
+          headline_accent: 'Prestasi & Karakter',
+          headline_suffix: 'Bangsa.',
+          subheadline:
+            'SMAN 9 Aceh Barat Daya berkomitmen mencetak generasi unggul yang berakhlak mulia dan siap menghadapi tantangan masa depan.',
+          hero_image:
+            'https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fblog.pengajartekno.co.id%2Fwp-content%2Fuploads%2F2023%2F08%2Fgambar-sekolah-smp-4.jpg&f=1&nofb=1&ipt=e1344259a09ba27412321b0fe65f0d344563f7dec33b570c717fc379aa29cc1d',
+          cta_primary: { label: 'PPDB 2025', url: '/login' },
+          cta_secondary: { label: 'Profil Kami', url: '#about' },
+        },
+        contact: {
+          address: 'Jl. Nasional Blangpidie - Tapaktuan, Susoh, Abdya',
+          phone: '(0659) 123-4567',
+          email: 'info@sman9abdya.sch.id',
+          hours: 'Senin-Jumat, 07.30-16.00 WIB',
+        },
+        footer: {
+          tagline: 'Unggul - Berkarakter - Berprestasi',
+          copyright: 'SMAN 9 Abdya',
+        },
+        sosmed: [
+          {
+            name: 'Instagram',
+            handle: '@sman9.abdya',
+            url: 'https://instagram.com',
+            icon: '📷',
+            bgClass:
+              'bg-[linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)]',
+            followers: '⬆ 2.5K Pengikut',
+          },
+          {
+            name: 'Facebook',
+            handle: 'SMAN 9 Abdya',
+            url: 'https://facebook.com',
+            icon: '👤',
+            bgClass: 'bg-[#1877f2]',
+            followers: '⬆ 1.2K Likes',
+          },
+          {
+            name: 'YouTube',
+            handle: 'SMAN 9 Abdya Official',
+            url: 'https://youtube.com',
+            icon: '▶',
+            bgClass: 'bg-[#ff0000]',
+            followers: '⬆ 1K Subs',
+          },
+        ],
+        pengumuman: [
+          {
+            icon: '📢',
+            title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
+            content:
+              'Pendaftaran gelombang pertama dibuka mulai 1 Maret 2025 melalui portal resmi sekolah.',
+            date: '28 Feb 2025 - Penting',
+          },
+          {
+            icon: '📅',
+            title: 'Jadwal Pengambilan Raport Semester Ganjil',
+            content:
+              'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
+            date: '15 Des 2024',
+          },
+        ],
+        prestasi: [
+          {
+            icon: '🥇',
+            title: 'Juara 1 OSN Matematika Tingkat Kabupaten',
+            desc: 'Diraih oleh ananda Ahmad dari kelas XI MIPA 1.',
+            year: '2024',
+          },
+          {
+            icon: '🥈',
+            title: 'Juara 2 Lomba Debat Bahasa Inggris Provinsi',
+            desc: 'Tim debat SMAN 9 Abdya berhasil meraih posisi runner up.',
+            year: '2023',
+          },
+        ],
+        ekstrakurikuler: [
+          { name: 'Pramuka', icon: '⛺' },
+          { name: 'PMR (Palang Merah Remaja)', icon: '🏥' },
+          { name: 'Paskibra', icon: '🇮🇩' },
+          { name: 'Futsal', icon: '⚽' },
+          { name: 'Seni Tari', icon: '💃' },
+        ],
+      },
     },
     {
       site_id: 5,
