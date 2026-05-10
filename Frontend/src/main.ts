@@ -219,6 +219,7 @@ import {
   faUserXmark,
   faVenus,
   faWallet,
+  faWebAwesome,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -443,6 +444,7 @@ library.add(
   faHospital,
   faUserXmark,
   faCalendarXmark,
+  faWebAwesome
 );
 
 // Buat App Vue

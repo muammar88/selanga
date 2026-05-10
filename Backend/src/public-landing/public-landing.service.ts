@@ -88,17 +88,17 @@ export class PublicLandingService {
         is_active: true,
         created_at: true,
         updated_at: true,
-        agenda_tags: {
-          take: 4,
-          select: {
-            tag: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-        },
+        // agenda_tags: {
+        //   take: 4,
+        //   select: {
+        //     tag: {
+        //       select: {
+        //         id: true,
+        //         name: true,
+        //       },
+        //     },
+        //   },
+        // },
       },
     });
 

@@ -95,9 +95,11 @@ export default async function subMenuSeed(prisma: PrismaClient) {
         icon: 'newspaper',
         path: 'publish',
         tab: JSON.stringify([
+          { id: tabs[39].id },
           { id: tabs[5].id },
           { id: tabs[30].id },
           { id: tabs[31].id },
+          { id: tabs[40].id },
         ]),
         created_at: new Date(),
         updated_at: new Date(),

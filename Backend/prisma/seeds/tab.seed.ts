@@ -44,7 +44,7 @@ export default async function tabSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        name: 'Daftar Berita',
+        name: 'Berita & Artikel',
         icon: 'bullhorn',
         path: 'daftar_berita',
         desc: 'Halaman yang menampilkan daftar berita terkait sekolah.',
@@ -312,6 +312,23 @@ export default async function tabSeed(prisma: PrismaClient) {
         icon: 'fa-calendar',
         path: 'tahun_ajaran',
         desc: 'Halaman yang menampilkan tahun ajaran.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      
+      {
+        name: 'Daftar Pengumuman',
+        icon: 'fa-bullhorn',
+        path: 'daftar_pengumuman',
+        desc: 'Halaman yang menampilkan pengumuman.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Daftar Prestasi',
+        icon: 'fa-trophy',
+        path: 'daftar_prestasi',
+        desc: 'Halaman yang menampilkan daftar prestasi.',
         created_at: new Date(),
         updated_at: new Date(),
       },
