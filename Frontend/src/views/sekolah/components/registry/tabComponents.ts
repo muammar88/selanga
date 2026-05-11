@@ -83,5 +83,8 @@ export const tabComponents: Record<string, any> = {
   settings_telegram: defineAsyncComponent(
     () => import('@modules/Sekolah/SettingTelegram/SettingTelegram.vue'),
   ),
+  daftar_pengumuman: defineAsyncComponent(
+    () => import('@modules/Sekolah/Pengumuman/Pengumuman.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

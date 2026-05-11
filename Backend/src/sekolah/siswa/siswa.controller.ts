@@ -19,6 +19,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -65,7 +66,15 @@ export class SiswaController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('photo'))
+  @UseInterceptors(
+    FileInterceptor('photo'),
+    new ImageProcessorInterceptor({
+      width: 500,
+      height: 500,
+      format: 'jpeg',
+      quality: 90,
+    }),
+  )
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createSiswaDto: CreateSiswaDto,
@@ -73,7 +82,7 @@ export class SiswaController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }),
-          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg)/ }),
+          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg|webp)/ }),
         ],
         fileIsRequired: false,
         exceptionFactory: (error) => {
@@ -102,7 +111,15 @@ export class SiswaController {
   }
 
   @Put(':id')
-  @UseInterceptors(FileInterceptor('photo'))
+  @UseInterceptors(
+    FileInterceptor('photo'),
+    new ImageProcessorInterceptor({
+      width: 500,
+      height: 500,
+      format: 'jpeg',
+      quality: 90,
+    }),
+  )
   async update(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindSiswaPipe) siswa: SiswaEntity,
@@ -111,7 +128,7 @@ export class SiswaController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }),
-          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg)/ }),
+          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg|webp)/ }),
         ],
         fileIsRequired: false,
         exceptionFactory: (error) => {

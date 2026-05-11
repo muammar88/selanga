@@ -6,7 +6,6 @@ import {
 import { plainToInstance } from 'class-transformer';
 import fs from 'fs';
 import path from 'path';
-import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
 import { PengaturanUmumEntity } from './entities/pengaturan-umum.entity';
@@ -31,24 +30,12 @@ export class PengaturanUmumService {
   ): Promise<{ filename: string }> {
     const dirPath = this.getSekolahPath(type);
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    const filename = `${uniqueSuffix}${ext}`;
+    const filePath = path.join(dirPath, filename);
 
-    if (type === 'icon') {
-      const filename = `${uniqueSuffix}.png`;
-      const filePath = path.join(dirPath, filename);
-      await sharp(file.buffer)
-        .resize({ width: 256, height: 256, fit: 'cover' })
-        .png()
-        .toFile(filePath);
-      return { filename };
-    } else {
-      const filename = `${uniqueSuffix}.webp`;
-      const filePath = path.join(dirPath, filename);
-      await sharp(file.buffer)
-        .resize({ width: 500, height: 500, fit: 'cover' })
-        .webp({ quality: 80 })
-        .toFile(filePath);
-      return { filename };
-    }
+    fs.writeFileSync(filePath, file.buffer);
+    return { filename };
   }
 
   private async deleteFile(fileUrl: string, type: 'logo' | 'icon') {
@@ -122,17 +109,24 @@ export class PengaturanUmumService {
       if (dto.refresh_token !== undefined)
         data.refresh_token = dto.refresh_token;
 
-      if (dto.primary_color !== undefined || dto.secondary_color !== undefined) {
+      if (
+        dto.primary_color !== undefined ||
+        dto.secondary_color !== undefined
+      ) {
         const currentMeta = (sekolah.meta as Record<string, any>) || {};
         const currentColors = currentMeta.colors || {};
-        
+
         data.meta = {
           ...currentMeta,
           colors: {
             ...currentColors,
-            ...(dto.primary_color !== undefined && { primary: dto.primary_color }),
-            ...(dto.secondary_color !== undefined && { secondary: dto.secondary_color }),
-          }
+            ...(dto.primary_color !== undefined && {
+              primary: dto.primary_color,
+            }),
+            ...(dto.secondary_color !== undefined && {
+              secondary: dto.secondary_color,
+            }),
+          },
         };
       }
 

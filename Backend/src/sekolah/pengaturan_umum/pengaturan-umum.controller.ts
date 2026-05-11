@@ -10,6 +10,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
@@ -33,6 +34,12 @@ export class PengaturanUmumController {
       { name: 'logo', maxCount: 1 },
       { name: 'icon', maxCount: 1 },
     ]),
+    new ImageProcessorInterceptor({
+      overrides: {
+        logo: { width: 500, height: 500, format: 'webp', quality: 80 },
+        icon: { width: 256, height: 256, format: 'png' },
+      },
+    }),
   )
   async update(
     @CurrentSekolah('sekolah_id') sekolah_id: number,

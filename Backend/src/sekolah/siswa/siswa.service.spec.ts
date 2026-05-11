@@ -1,9 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { $Enums } from '@prisma/client';
-import fs from 'fs';
+import * as fs from 'fs';
 import path from 'path';
-import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSiswaDto } from './dto/create.dto';
 import { UpdateSiswaDto } from './dto/update.dto';
@@ -13,12 +12,11 @@ import { SiswaService } from './siswa.service';
 jest.mock('fs', () => ({
   existsSync: jest.fn(),
   mkdirSync: jest.fn(),
+  writeFileSync: jest.fn(),
   promises: {
     unlink: jest.fn().mockResolvedValue(undefined),
   },
 }));
-jest.mock('sharp');
-jest.mock('path');
 
 describe('SiswaService', () => {
   let service: SiswaService;
@@ -124,14 +122,9 @@ describe('SiswaService', () => {
     });
 
     it('should create a new siswa with photo', async () => {
-      const mockFile = { buffer: Buffer.from('test') } as Express.Multer.File;
-      (path.join as jest.Mock).mockReturnValue('mock/path/photo.webp');
-      (fs.existsSync as jest.Mock).mockReturnValue(false);
-      (sharp as unknown as jest.Mock).mockReturnValue({
-        resize: jest.fn().mockReturnThis(),
-        webp: jest.fn().mockReturnThis(),
-        toFile: jest.fn().mockResolvedValue({}),
-      });
+      const mockFile = { originalname: 'photo.jpg', buffer: Buffer.from('test') } as Express.Multer.File;
+      (fs.existsSync as jest.Mock).mockReturnValue(true);
+      (fs.writeFileSync as jest.Mock).mockReturnValue(undefined);
 
       mockPrismaService.siswa.create.mockResolvedValue({
         id: 1,
@@ -142,7 +135,7 @@ describe('SiswaService', () => {
       const result = await service.create(1, createDto, mockFile);
 
       expect(result).toBeDefined();
-      expect(sharp).toHaveBeenCalled();
+      expect(fs.writeFileSync).toHaveBeenCalled();
       expect(prisma.siswa.create).toHaveBeenCalled();
     });
   });
@@ -171,7 +164,6 @@ describe('SiswaService', () => {
         photo: '/public/photo.webp',
         sekolah_id: 1,
       } as SiswaEntity;
-      (path.basename as jest.Mock).mockReturnValue('photo.webp');
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (mockPrismaService.sppSiswa.findFirst as jest.Mock).mockResolvedValue(
         null,
@@ -189,7 +181,6 @@ describe('SiswaService', () => {
         photo: '/public/photo.webp',
         sekolah_id: 1,
       } as SiswaEntity;
-      (path.basename as jest.Mock).mockReturnValue('photo.webp');
       (fs.existsSync as jest.Mock).mockReturnValue(true);
       (mockPrismaService.sppSiswa.findFirst as jest.Mock).mockResolvedValue({
         id: 1,
