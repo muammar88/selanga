@@ -43,6 +43,7 @@ const MODULE_NAME_MAP: Record<string, string> = {
   daftar_berita: 'Berita',
   tahun_ajaran: 'Tahun Ajaran',
   pengaturan_umum: 'Pengaturan Umum',
+  pengumuman: 'Pengumuman',
 };
 
 // Mapping role user
@@ -143,6 +144,9 @@ export class ActivityLoggerInterceptor implements NestInterceptor {
       response?.data?.title ||
       response?.data?.judul ||
       response?.data?.username ||
+      response?.title ||
+      response?.name ||
+      response?.nama ||
       body?.name ||
       body?.nama ||
       body?.title ||

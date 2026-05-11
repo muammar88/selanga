@@ -4,13 +4,13 @@
     <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
     <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" />
     <main v-if="landingData">
-      <HeroSlider :data="landingData" />
+      <HeroSection :data="landingData" />
       <StatsBar :data="landingData.statistik" />
       <BeritaSection :data="landingData.berita" />
       <AgendaSection :data="landingData.agenda" />
       <GallerySection :data="landingData.gallery" />
       <PengumumanSection
-        :data="landingData.sekolah.meta?.pengumuman"
+        :data="landingData.pengumuman"
         :sosmed="landingData.sekolah.meta?.sosmed"
       />
       <PrestasiSection :data="landingData.sekolah.meta?.prestasi" />
@@ -33,7 +33,7 @@ import BeritaSection from './components/Landing/BeritaSection.vue';
 import FooterSection from './components/Landing/FooterSection.vue';
 import GallerySection from './components/Landing/GallerySection.vue';
 import HeaderNav from './components/Landing/HeaderNav.vue';
-import HeroSlider from './components/Landing/HeroSlider.vue';
+import HeroSection from './components/Landing/HeroSection.vue';
 import PengumumanSection from './components/Landing/PengumumanSection.vue';
 import PrestasiSection from './components/Landing/PrestasiSection.vue';
 import StatsBar from './components/Landing/StatsBar.vue';

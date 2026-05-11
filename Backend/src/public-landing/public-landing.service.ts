@@ -88,17 +88,6 @@ export class PublicLandingService {
         is_active: true,
         created_at: true,
         updated_at: true,
-        // agenda_tags: {
-        //   take: 4,
-        //   select: {
-        //     tag: {
-        //       select: {
-        //         id: true,
-        //         name: true,
-        //       },
-        //     },
-        //   },
-        // },
       },
     });
 
@@ -123,6 +112,26 @@ export class PublicLandingService {
       },
     });
 
+    // 5. Fetch Pengumuman (Published, belum kadaluarsa)
+    const pengumuman = await this.prisma.pengumuman.findMany({
+      where: {
+        sekolah_id: sekolahId,
+        status: 'PUBLISHED',
+        OR: [{ expiry_at: null }, { expiry_at: { gte: now } }],
+      },
+      orderBy: { created_at: 'desc' },
+      take: 5,
+      select: {
+        id: true,
+        icon: true,
+        title: true,
+        content: true,
+        date_label: true,
+        expiry_at: true,
+        created_at: true,
+      },
+    });
+
     return {
       sekolah: {
         name: sekolah.name,
@@ -142,6 +151,7 @@ export class PublicLandingService {
       berita,
       agenda,
       gallery,
+      pengumuman,
     };
   }
 }

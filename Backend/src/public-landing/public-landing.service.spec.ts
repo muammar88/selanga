@@ -1,7 +1,7 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { PublicLandingService } from './public-landing.service';
-import { PrismaService } from 'src/prisma/prisma.service';
 import { NotFoundException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { PublicLandingService } from './public-landing.service';
 
 describe('PublicLandingService', () => {
   let service: PublicLandingService;
@@ -24,6 +24,9 @@ describe('PublicLandingService', () => {
       findMany: jest.fn(),
     },
     gallery: {
+      findMany: jest.fn(),
+    },
+    pengumuman: {
       findMany: jest.fn(),
     },
   };
@@ -79,6 +82,7 @@ describe('PublicLandingService', () => {
       mockPrismaService.berita.findMany.mockResolvedValue([]);
       mockPrismaService.agenda.findMany.mockResolvedValue([]);
       mockPrismaService.gallery.findMany.mockResolvedValue([]);
+      mockPrismaService.pengumuman.findMany.mockResolvedValue([]);
 
       const result = await service.getLandingDataByUuid(uuid);
 
@@ -101,6 +105,7 @@ describe('PublicLandingService', () => {
         berita: [],
         agenda: [],
         gallery: [],
+        pengumuman: [],
       });
 
       expect(prisma.sekolah.findUnique).toHaveBeenCalledWith({
@@ -110,18 +115,19 @@ describe('PublicLandingService', () => {
     });
 
     it('should handle empty meta correctly', async () => {
-        const sekolahNoMeta = { ...mockSekolah, meta: null };
-        mockPrismaService.sekolah.findUnique.mockResolvedValue(sekolahNoMeta);
-        mockPrismaService.siswa.count.mockResolvedValue(0);
-        mockPrismaService.pegawai.count.mockResolvedValue(0);
-        mockPrismaService.berita.findMany.mockResolvedValue([]);
-        mockPrismaService.agenda.findMany.mockResolvedValue([]);
-        mockPrismaService.gallery.findMany.mockResolvedValue([]);
-  
-        const result = await service.getLandingDataByUuid(uuid);
-  
-        expect(result.statistik.total_prestasi).toBe(0);
-        expect(result.statistik.total_ekstrakurikuler).toBe(0);
-      });
+      const sekolahNoMeta = { ...mockSekolah, meta: null };
+      mockPrismaService.sekolah.findUnique.mockResolvedValue(sekolahNoMeta);
+      mockPrismaService.siswa.count.mockResolvedValue(0);
+      mockPrismaService.pegawai.count.mockResolvedValue(0);
+      mockPrismaService.berita.findMany.mockResolvedValue([]);
+      mockPrismaService.agenda.findMany.mockResolvedValue([]);
+      mockPrismaService.gallery.findMany.mockResolvedValue([]);
+      mockPrismaService.pengumuman.findMany.mockResolvedValue([]);
+
+      const result = await service.getLandingDataByUuid(uuid);
+
+      expect(result.statistik.total_prestasi).toBe(0);
+      expect(result.statistik.total_ekstrakurikuler).toBe(0);
+    });
   });
 });

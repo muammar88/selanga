@@ -12,10 +12,10 @@ import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
 
 import * as bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import * as fs from 'fs';
 import moment from 'moment';
 import * as path from 'path';
-import crypto from 'crypto';
 
 @Injectable()
 export class SekolahService {
@@ -31,7 +31,7 @@ export class SekolahService {
   private async saveFile(file: Express.Multer.File): Promise<string> {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
-    const filename = `logo-${uniqueSuffix}${ext}`;
+    const filename = `${uniqueSuffix}${ext}`;
     const filePath = path.join(this.uploadPathLogo, filename);
 
     await fs.promises.writeFile(filePath, file.buffer);

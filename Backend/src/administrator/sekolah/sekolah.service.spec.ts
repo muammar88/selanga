@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SekolahService } from './sekolah.service';
-import { PrismaService } from 'src/prisma/prisma.service';
 import * as fs from 'fs';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { SekolahService } from './sekolah.service';
 
 describe('SekolahService', () => {
   let service: SekolahService;
@@ -84,7 +84,7 @@ describe('SekolahService', () => {
       mockPrismaService.sekolah.create.mockResolvedValue({
         id: 2,
         ...dto,
-        logo: 'logo-uuid.webp',
+        logo: 'uuid.webp',
       });
 
       const result = await service.create(dto, mockFile);
