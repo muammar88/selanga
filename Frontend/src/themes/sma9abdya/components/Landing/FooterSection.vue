@@ -35,7 +35,7 @@
               <div
                 class="tagline text-[11px] text-white/50 font-normal tracking-[.3px] whitespace-nowrap"
               >
-                {{ sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+                {{ sekolah?.tagline || sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
               </div>
             </div>
           </div>

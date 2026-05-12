@@ -39,23 +39,14 @@
 
         <p class="text-white/85 text-[13.5px] md:text-base max-w-[480px] mb-[28px] leading-[1.7]">
           {{
-            data.sekolah?.meta?.hero?.subheadline ||
             data.sekolah?.description ||
             'Mewujudkan generasi berakhlak mulia dan berprestasi tinggi.'
           }}
         </p>
 
         <div class="hero-btns flex flex-wrap gap-2.5 md:gap-3">
-          <a :href="data.sekolah?.meta?.hero?.cta_primary?.url || '/login'" class="btn-hero-utama">
-            {{ data.sekolah?.meta?.hero?.cta_primary?.label || 'Daftar Sekarang' }}
-          </a>
-          <a
-            v-if="data.sekolah?.meta?.hero?.cta_secondary?.label"
-            :href="data.sekolah?.meta?.hero?.cta_secondary?.url || '#about'"
-            class="btn-hero-outline"
-          >
-            {{ data.sekolah.meta.hero.cta_secondary.label }}
-          </a>
+          <a href="/login" class="btn-hero-utama"> Daftar Sekarang </a>
+          <a href="#about" class="btn-hero-outline"> Pelajari Lebih Lanjut </a>
         </div>
       </div>
     </div>

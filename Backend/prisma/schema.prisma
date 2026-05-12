@@ -702,6 +702,7 @@ model Tag {
   created_at DateTime @default(now())
 
   berita  BeritaTag[]
+  agenda  AgendaTag[]
   sekolah Sekolah     @relation(fields: [sekolah_id], references: [id])
 
   @@unique([sekolah_id, name])
@@ -724,10 +725,21 @@ model Agenda {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+  agenda_tags AgendaTag[]
+  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
   @@index([start_date])
+}
+
+model AgendaTag {
+  agenda_id Int
+  tag_id    Int
+
+  agenda Agenda @relation(fields: [agenda_id], references: [id])
+  tag    Tag    @relation(fields: [tag_id], references: [id])
+
+  @@id([agenda_id, tag_id])
 }
 
 model Pengumuman {

@@ -61,4 +61,8 @@ export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Secondary color harus berupa teks' })
   @IsOptional()
   secondary_color?: string;
+
+  @IsString({ message: 'Deskripsi harus berupa teks' })
+  @IsOptional()
+  description?: string;
 }

@@ -21,6 +21,7 @@ const {
 
 const form = ref({
   name: '',
+  tagline: '',
   alamat: '',
   kabupaten_kota: '',
   primary_color: '#ffffff',
@@ -30,6 +31,7 @@ const form = ref({
   attendance_radius: '',
   access_token: '',
   refresh_token: '',
+  description: '',
 });
 
 const currentLogo = ref('');
@@ -63,6 +65,7 @@ const fetchData = async () => {
     if (response && response.data) {
       const data = response.data;
       form.value.name = data.name || '';
+      form.value.tagline = data.tagline || '';
       form.value.alamat = data.alamat || '';
       form.value.kabupaten_kota = data.kabupaten_kota || '';
       if (data.meta && data.meta.colors) {
@@ -78,6 +81,7 @@ const fetchData = async () => {
         data.attendance_radius !== null ? String(data.attendance_radius) : '100';
       form.value.access_token = data.access_token || '';
       form.value.refresh_token = data.refresh_token || '';
+      form.value.description = data.description || '';
 
       currentLogo.value = data.logo ? `${API_URL}/public/sekolah/logo/${data.logo}` : '';
       currentIcon.value = data.icon ? `${API_URL}/public/sekolah/icon/${data.icon}` : '';
@@ -150,6 +154,7 @@ const handleSubmit = async () => {
   try {
     const formData = new FormData();
     formData.append('name', form.value.name);
+    formData.append('tagline', form.value.tagline);
     formData.append('alamat', form.value.alamat);
     formData.append('kabupaten_kota', form.value.kabupaten_kota);
     formData.append('primary_color', form.value.primary_color);
@@ -159,6 +164,7 @@ const handleSubmit = async () => {
     formData.append('attendance_radius', form.value.attendance_radius);
     formData.append('access_token', form.value.access_token);
     formData.append('refresh_token', form.value.refresh_token);
+    formData.append('description', form.value.description);
 
     if (logoFile.value) {
       formData.append('logo', logoFile.value);
@@ -423,12 +429,14 @@ onMounted(async () => {
     <!-- Header -->
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Pengaturan Umum
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Pengaturan Umum
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Kustomisasi Identitas, Akses Token, & Media Sekolah
-      </p>
+          Kustomisasi Identitas, Akses Token, & Media Sekolah
+        </p>
       </div>
     </div>
 
@@ -482,6 +490,30 @@ onMounted(async () => {
                 placeholder="Contoh: Kota Banda Aceh"
                 class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none"
               />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700"> Tagline Sekolah </label>
+              <input
+                v-model="form.tagline"
+                type="text"
+                placeholder="Contoh: Unggul · Berkarakter · Berprestasi"
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none"
+              />
+              <p class="text-xs text-gray-400 mt-1">
+                Ditampilkan di header, footer, dan halaman login.
+              </p>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700"> Deskripsi Umum Sekolah </label>
+              <textarea
+                v-model="form.description"
+                rows="3"
+                placeholder="Masukkan deskripsi singkat sekolah..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none resize-none"
+              ></textarea>
+              <p class="text-xs text-gray-400 mt-1">
+                Deskripsi ini juga akan digunakan sebagai <strong>Subheadline</strong> di area Hero.
+              </p>
             </div>
           </div>
         </div>

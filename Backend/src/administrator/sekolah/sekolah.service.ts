@@ -249,9 +249,20 @@ export class SekolahService {
     meta: Record<string, any>,
   ): Promise<Sekolah> {
     try {
+      // Sync description if hero.subheadline is present
+      const description = meta.hero?.subheadline;
+
+      // REMOVE subheadline from JSON meta to keep it clean (unified with description column)
+      if (meta.hero) {
+        delete meta.hero.subheadline;
+      }
+
       const updated = await this.prisma.sekolah.update({
         where: { id: sekolah.id },
-        data: { meta },
+        data: {
+          meta,
+          ...(description !== undefined && { description }),
+        },
       });
       return plainToInstance(Sekolah, updated);
     } catch (error) {

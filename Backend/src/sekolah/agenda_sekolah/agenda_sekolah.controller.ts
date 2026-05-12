@@ -94,4 +94,9 @@ export class AgendaSekolahController {
   end(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
     return this.agendaSekolahService.end(id);
   }
+
+  @Get('tags')
+  getTags(@Param('uuid') uuid: string) {
+    return this.agendaSekolahService.getTags(uuid);
+  }
 }

@@ -652,6 +652,14 @@ CREATE TABLE "Logs" (
     CONSTRAINT "Logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "AgendaTag" (
+    "agenda_id" INTEGER NOT NULL,
+    "tag_id" INTEGER NOT NULL,
+
+    CONSTRAINT "AgendaTag_pkey" PRIMARY KEY ("agenda_id","tag_id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
 
@@ -927,3 +935,9 @@ ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fk
 
 -- AddForeignKey
 ALTER TABLE "Logs" ADD CONSTRAINT "Logs_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_agenda_id_fkey" FOREIGN KEY ("agenda_id") REFERENCES "Agenda"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

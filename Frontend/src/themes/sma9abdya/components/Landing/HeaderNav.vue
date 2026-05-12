@@ -15,7 +15,7 @@
       >
         <a class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" href="/">
           <div
-            class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px]  rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins  shrink-0 overflow-hidden"
+            class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
           >
             <img
               v-if="sekolah?.logo && !logoError"
@@ -35,7 +35,11 @@
             <div
               class="tagline text-[11px] text-sma-teks-abu font-normal tracking-[.3px] whitespace-nowrap"
             >
-              {{ sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+              {{
+                sekolah?.tagline ||
+                sekolah?.meta?.footer?.tagline ||
+                'Unggul · Berkarakter · Berprestasi'
+              }}
             </div>
           </div>
         </a>
@@ -61,7 +65,11 @@
                   {{ sekolah?.name || 'SMAN Selanga' }}
                 </div>
                 <div class="nav-logo-sub text-[10px] text-white/55 font-normal">
-                  {{ sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+                  {{
+                    sekolah?.tagline ||
+                    sekolah?.meta?.footer?.tagline ||
+                    'Unggul · Berkarakter · Berprestasi'
+                  }}
                 </div>
               </div>
             </div>
@@ -88,25 +96,6 @@
             <li><a href="#berita" class="nav-link" @click="closeNav">Berita</a></li>
             <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
             <li><a href="#gallery" class="nav-link" @click="closeNav">Galeri</a></li>
-
-            <!-- Menu Ekskul Dinamis -->
-            <li class="relative group" v-if="sekolah?.meta?.ekstrakurikuler?.length > 0">
-              <a href="#" class="nav-link flex items-center gap-1">
-                Ekskul <span class="hidden md:inline text-[10px] opacity-50">▼</span>
-              </a>
-              <!-- Dropdown (Desktop) -->
-              <div
-                class="hidden group-hover:block md:absolute top-full left-0 bg-white shadow-xl rounded-xl p-3 min-w-[200px] border border-sma-abu z-10"
-              >
-                <div
-                  v-for="(ekskul, idx) in sekolah.meta.ekstrakurikuler"
-                  :key="idx"
-                  class="p-2 hover:bg-sma-abu-terang rounded-lg text-xs font-semibold text-sma-teks flex items-center gap-2"
-                >
-                  <span>{{ ekskul.icon || '🏀' }}</span> {{ ekskul.name }}
-                </div>
-              </div>
-            </li>
 
             <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
             <li>

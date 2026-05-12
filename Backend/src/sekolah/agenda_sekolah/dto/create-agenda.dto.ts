@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsNotEmpty,
@@ -26,4 +27,8 @@ export class CreateAgendaDto {
   @IsBoolean()
   @IsOptional()
   is_all_day?: boolean;
+
+  @IsArray()
+  @IsOptional()
+  tags?: (number | string)[];
 }

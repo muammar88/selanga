@@ -155,28 +155,34 @@ export class DaftarBeritaService {
         });
 
         if (tags) {
-          // tags might come as string or array depending on frontend
           const tagList = Array.isArray(tags) ? tags : JSON.parse(tags);
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: sekolah.id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: sekolah.id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: sekolah.id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: sekolah.id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -239,26 +245,33 @@ export class DaftarBeritaService {
           });
 
           // Add new tags
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: existing.sekolah_id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: existing.sekolah_id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: existing.sekolah_id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: existing.sekolah_id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -306,13 +319,14 @@ export class DaftarBeritaService {
 
   async getTags(uuid: string) {
     try {
-      return await this.prisma.tag.findMany({
+      const tags = await this.prisma.tag.findMany({
         where: {
           sekolah: {
             uuid,
           },
         },
       });
+      return { data: tags };
     } catch (error) {
       throw new InternalServerErrorException('Gagal mengambil data tag');
     }
