@@ -262,9 +262,9 @@ const handleLogin = async () => {
               <span v-if="!isSubmitting">→</span>
             </button>
           </div>
-          <router-link to="/" class="flex items-center justify-center gap-1.5 mt-4.5 text-xs text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
+          <a href="/" class="flex items-center justify-center gap-1.5 mt-4.5 text-xs text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
             <span>←</span> Kembali ke Website Sekolah
-          </router-link>
+          </a>
           <div class="text-center text-[11px] text-[#4a6078]/40 mt-2.5">SIMAS v2.5 · SMAN 1 Selanga</div>
         </div>
       </div>

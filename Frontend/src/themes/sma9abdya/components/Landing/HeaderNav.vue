@@ -15,7 +15,7 @@
       >
         <a class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" href="/">
           <div
-            class="logo-icon w-[52px] h-[52px] min-w-[52px] bg-gradient-to-br from-sma-biru to-sma-biru-tua rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shadow-[0_2px_12px_rgba(26,122,191,0.25)] shrink-0 overflow-hidden"
+            class="logo-icon w-[52px] h-[52px] min-w-[52px]  rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins  shrink-0 overflow-hidden"
           >
             <img
               v-if="sekolah?.logo && !logoError"
