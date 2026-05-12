@@ -172,33 +172,18 @@ onMounted(() => {
     >
       <!-- Kolom Tanggal -->
       <template #cell-holiday="{ row }">
-        <div class="flex items-center gap-3 py-1">
-          <div class="flex-shrink-0">
+        <div class="flex items-center gap-3 py-1 text-center">
+           <div class="flex-shrink-0">
             <div
-              class="w-10 h-10 rounded-xl bg-indigo-50 flex flex-col justify-center items-center shadow-sm border border-indigo-100"
+              class="agenda-tgl text-center min-w-full md:min-w-[52px] bg-seulanga-navy text-white rounded-lg md:rounded-[10px] p-[8px_12px] md:p-[10px_8px] shrink-0 h-fit flex md:flex-col items-center md:justify-start gap-2 md:gap-0"
             >
-              <span
-                class="text-[8px] font-black text-indigo-600 uppercase tracking-wider leading-none mt-1"
-                >TGL</span
-              >
-              <span class="text-[11px] font-semibold text-indigo-800 leading-none mt-0.5 mb-1">{{
-                row.holiday ? row.holiday.split('-')[2] : '?'
-              }}</span>
-            </div>
-          </div>
-          <!-- <div class="flex-shrink-0">
-            <div
-              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-900 flex items-center justify-center text-white font-semibold text-sm shadow-sm"
-            >
+              <div class="angka font-poppins text-lg md:text-[26px] font-bold leading-none">
               {{ row.holiday ? row.holiday.split('-')[2] : '?' }}
+              </div>
+              <div class="bln text-[11px] uppercase tracking-[.5px] opacity-80">
+                {{ row.holiday ? moment(row.holiday).format('MMM') : '-' }}
+              </div>
             </div>
-          </div> -->
-
-          <div class="flex flex-col">
-            <span class="text-[12px] font-semibold text-gray-800">
-              {{ row.holiday ? moment(row.holiday).format('D MMMM') : '-' }}
-              <!-- {{ row.holiday || '-' }} -->
-            </span>
           </div>
         </div>
       </template>

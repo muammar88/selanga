@@ -125,12 +125,10 @@ watch(
             class="w-8 h-8 object-contain "
           />
         </div>
-
         <div class="flex flex-col min-w-0">
           <h1 class="text-white font-semibold text-sm tracking-tight truncate">
             {{ sekolah?.name ?? '-' }}
           </h1>
-
           <p
             class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate"
           >
