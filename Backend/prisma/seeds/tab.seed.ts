@@ -332,6 +332,14 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Hero Settings',
+        icon: 'calendar-week',
+        path: 'hero_settings',
+        desc: 'Halaman yang menampilkan pengaturan halaman utama.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });
