@@ -232,7 +232,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="px-8 py-10 min-h-screen bg-[#f8fafc] dark:bg-gray-950">
+  <div class="px-8 py-6 min-h-screen bg-[#f8fafc] dark:bg-gray-950">
     <!-- Header -->
     <div class="mb-10">
       <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
@@ -385,7 +385,7 @@ onMounted(() => {
                   {{ row.name?.charAt(0) }}
                 </div>
                 <div class="flex flex-col">
-                  <span class="font-semibold text-gray-800 text-sm">{{ row.name }}</span>
+                  <span class="font-medium text-gray-800 text-sm">{{ row.name }}</span>
                   <span class="text-[11px] text-gray-400 font-medium">{{ row.kelas }}</span>
                 </div>
               </div>
