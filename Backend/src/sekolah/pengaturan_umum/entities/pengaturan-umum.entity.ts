@@ -4,6 +4,7 @@ import { Exclude } from 'class-transformer';
 
 export class PengaturanUmumEntity implements PrismaSekolah {
   name: string | null;
+  tagline: string | null;
   @Exclude()
   id: number;
   @Exclude()

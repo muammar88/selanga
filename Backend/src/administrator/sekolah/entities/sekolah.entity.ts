@@ -7,6 +7,7 @@ export class Sekolah implements PrismaSekolah {
   uuid!: string;
 
   name!: string | null;
+  tagline!: string | null;
   logo!: string | null;
   icon!: string | null;
   theme_path!: string | null;

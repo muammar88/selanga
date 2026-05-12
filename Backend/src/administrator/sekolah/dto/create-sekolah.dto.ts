@@ -11,6 +11,10 @@ export class CreateSekolahDto {
 
   @IsString()
   @IsOptional()
+  tagline: string | null;
+
+  @IsString()
+  @IsOptional()
   logo: string | null;
 
   @IsString()

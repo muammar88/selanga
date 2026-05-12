@@ -12,6 +12,9 @@ export class SekolahProfile implements PrismaSekolah {
   name!: string;
 
   @Expose()
+  tagline!: string | null;
+
+  @Expose()
   username!: string;
 
   @Exclude()
