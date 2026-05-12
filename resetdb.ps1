@@ -8,6 +8,8 @@ try {
     Write-Host "Resetting Prisma database..." -ForegroundColor Yellow
     npx prisma migrate reset --force
 
+
+
     Write-Host "Generating Prisma Client..." -ForegroundColor Yellow
     npx prisma generate
 

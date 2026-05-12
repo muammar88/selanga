@@ -13,6 +13,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
+      tagline: 'Unggul - Berkarakter - Berprestasi',
       username: 'admin',
       theme_path: 'sma9abdya',
       alamat: 'Jl. Prof. A. Majid Ibrahim I No.7, Blang Pidie',
@@ -112,6 +113,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       uuid: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
       name: 'SMAN 9 Aceh Barat Daya',
+      tagline: 'Membangun Prestasi & Karakter Bangsa',
       username: 'sman9abdya',
       theme_path: 'sma9abdya',
       alamat:
@@ -216,6 +218,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       uuid: '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
       icon: 'icons.ico',
       name: 'SMAN 3 Banda Aceh',
+      tagline: 'Pendidikan Berkualitas, Karakter Unggul',
       username: 'sman3bna',
       alamat: 'Jl. Syiah Kuala No.1, Banda Aceh',
       kabupaten_kota: 'Banda Aceh',

@@ -334,7 +334,15 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Hero Settings',
-        icon: 'calendar-week',
+        icon: 'polaroid',
+        path: 'hero_settings',
+        desc: 'Halaman yang menampilkan pengaturan halaman utama.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Ekstrakulikuler',
+        icon: 'ball-baseball',
         path: 'hero_settings',
         desc: 'Halaman yang menampilkan pengaturan halaman utama.',
         created_at: new Date(),

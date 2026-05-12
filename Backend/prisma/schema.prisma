@@ -178,6 +178,7 @@ model Sekolah {
   site_id                            Int
   uuid                               String            @unique @default(uuid()) @db.Uuid
   name                               String?
+  tagline                            String?
   logo                               String?
   icon                               String?
   theme_path                         String?           @default("default")
