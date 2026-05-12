@@ -111,7 +111,7 @@ watch(
         class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
       ></div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
         <div
           class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden"
         >
@@ -122,7 +122,7 @@ watch(
                 : `/logo-blue.png`
             "
             :alt="`${sekolahStore.pageMeta?.title}`"
-            class="w-8 h-8 object-contain brightness-200"
+            class="w-8 h-8 object-contain "
           />
         </div>
 
