@@ -72,29 +72,6 @@ export default async function sekolahSeed(prisma: PrismaClient) {
             followers: '⬆ 1K Subs',
           },
         ],
-        pengumuman: [
-          {
-            icon: '📢',
-            title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
-            content:
-              'Pendaftaran gelombang pertama dibuka mulai 1 Maret 2025 melalui portal resmi sekolah.',
-            date: '28 Feb 2025 - Penting',
-          },
-          {
-            icon: '📅',
-            title: 'Jadwal Pengambilan Raport Semester Ganjil',
-            content:
-              'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
-            date: '15 Des 2024',
-          },
-          {
-            icon: '🏆',
-            title: 'Pengumuman Hasil Seleksi Olimpiade Sains',
-            content:
-              'Selamat kepada siswa yang lolos ke tingkat provinsi. Jadwal pembinaan dapat dilihat di papan pengumuman.',
-            date: '10 Mei 2025',
-          },
-        ],
         prestasi: [
           {
             icon: '🥇',
@@ -193,22 +170,6 @@ export default async function sekolahSeed(prisma: PrismaClient) {
             icon: '▶',
             bgClass: 'bg-[#ff0000]',
             followers: '⬆ 1K Subs',
-          },
-        ],
-        pengumuman: [
-          {
-            icon: '📢',
-            title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
-            content:
-              'Pendaftaran gelombang pertama dibuka mulai 1 Maret 2025 melalui portal resmi sekolah.',
-            date: '28 Feb 2025 - Penting',
-          },
-          {
-            icon: '📅',
-            title: 'Jadwal Pengambilan Raport Semester Ganjil',
-            content:
-              'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
-            date: '15 Des 2024',
           },
         ],
         prestasi: [
@@ -333,5 +294,68 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
     });
+  }
+  // Seeder for Pengumuman table (linked to sman9abdya)
+  const pengumumanSeedData = [
+    {
+      username: 'sman9abdya',
+      items: [
+        {
+          icon: '📢',
+          title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
+          content:
+            'Pendaftaran gelombang pertama dibuka mulai 1 Juni 2025 melalui portal resmi sekolah.',
+          date_label: '1 Juni 2025 - Penting',
+          status: 'PUBLISHED' as const,
+        },
+        {
+          icon: '📅',
+          title: 'Jadwal Pengambilan Raport Semester Ganjil',
+          content:
+            'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
+          date_label: '15 Des 2024',
+          status: 'PUBLISHED' as const,
+        },
+        {
+          icon: '🏆',
+          title: 'Pengumuman Hasil Seleksi Olimpiade Sains',
+          content:
+            'Selamat kepada siswa yang lolos ke tingkat provinsi. Jadwal pembinaan dapat dilihat di papan pengumuman.',
+          date_label: '10 Mei 2025',
+          status: 'PUBLISHED' as const,
+        },
+      ],
+    },
+    {
+      username: 'admin',
+      items: [
+        {
+          icon: '📢',
+          title: 'Penerimaan Peserta Didik Baru Tahun 2025/2026',
+          content: 'Informasi lengkap PPDB tersedia di website resmi.',
+          date_label: 'Juni 2025',
+          status: 'PUBLISHED' as const,
+        },
+      ],
+    },
+  ];
+
+  for (const sekolahPengumuman of pengumumanSeedData) {
+    const sekolah = await prisma.sekolah.findUnique({
+      where: { username: sekolahPengumuman.username },
+    });
+    if (!sekolah) continue;
+
+    for (const item of sekolahPengumuman.items) {
+      // Upsert by title to avoid duplicates
+      const existing = await prisma.pengumuman.findFirst({
+        where: { sekolah_id: sekolah.id, title: item.title },
+      });
+      if (!existing) {
+        await prisma.pengumuman.create({
+          data: { ...item, sekolah_id: sekolah.id },
+        });
+      }
+    }
   }
 }

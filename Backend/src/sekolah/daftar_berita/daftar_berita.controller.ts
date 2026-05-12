@@ -1,28 +1,28 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
-  Delete,
-  Query,
-  UseInterceptors,
-  UploadedFile,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
-  UseGuards,
   ClassSerializerInterceptor,
+  Controller,
+  Delete,
+  FileTypeValidator,
+  Get,
+  MaxFileSizeValidator,
+  Param,
+  ParseFilePipe,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
+import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { DaftarBeritaService } from './daftar_berita.service';
 import { CreateBeritaDto } from './dto/create-berita.dto';
 import { UpdateBeritaDto } from './dto/update-berita.dto';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
-import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { FindBeritaPipe } from './pipes/berita-find.pipe';
 import { BeritaEntity } from './entities/berita.entity';
+import { FindBeritaPipe } from './pipes/berita-find.pipe';
 
 @Controller('sekolah/:sekolah_uuid/berita')
 @UseGuards(JwtSekolahAuthGuard)
@@ -51,7 +51,10 @@ export class DaftarBeritaController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('thumbnail'))
+  @UseInterceptors(
+    FileInterceptor('thumbnail'),
+    new ImageProcessorInterceptor({ width: 1000, quality: 80, format: 'webp' }),
+  )
   async create(
     @Param('sekolah_uuid') uuid: string,
     @Body() createBeritaDto: CreateBeritaDto,
@@ -59,7 +62,7 @@ export class DaftarBeritaController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }), // 2MB
-          new FileTypeValidator({ fileType: '.(png|jpeg|jpg)' }),
+          new FileTypeValidator({ fileType: '.(png|jpeg|jpg|webp)' }),
         ],
         fileIsRequired: false,
       }),
@@ -70,7 +73,10 @@ export class DaftarBeritaController {
   }
 
   @Patch(':id')
-  @UseInterceptors(FileInterceptor('thumbnail'))
+  @UseInterceptors(
+    FileInterceptor('thumbnail'),
+    new ImageProcessorInterceptor({ width: 1000, quality: 80, format: 'webp' }),
+  )
   async update(
     @Param('id') id: string,
     @Body() updateBeritaDto: UpdateBeritaDto,
@@ -78,7 +84,7 @@ export class DaftarBeritaController {
       new ParseFilePipe({
         validators: [
           new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }), // 2MB
-          new FileTypeValidator({ fileType: '.(png|jpeg|jpg)' }),
+          new FileTypeValidator({ fileType: '.(png|jpeg|jpg|webp)' }),
         ],
         fileIsRequired: false,
       }),

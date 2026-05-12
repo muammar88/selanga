@@ -5,7 +5,7 @@ import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { AuthModule } from './auth/auth.module';
 import { BelumBayarSppModule } from './belum_bayar_spp/belum-bayar-spp.module';
-import { PembayaranSppModule } from './pembayaran_spp/pembayaran-spp.module';
+import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger.interceptor';
 import { DaftarBeritaModule } from './daftar_berita/daftar_berita.module';
 import { DaftarJurusanModule } from './daftar_jurusan/daftar_jurusan.module';
 import { DaftarKelasModule } from './daftar_kelas/daftar_kelas.module';
@@ -17,30 +17,31 @@ import { HariLiburTahunanModule } from './hari_libur_tahunan/hari-libur-tahunan.
 import { JabatanModule } from './jabatan/jabatan.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal-mata-pelajaran.module';
 import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
+import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
+import { LaporanUmumModule } from './laporan_umum/laporan_umum.module';
 import { MataPelajaranModule } from './mata_pelajaran/mata_pelajaran.module';
 import { OrangTuaWaliModule } from './orang_tua_wali/orang_tua_wali.module';
 import { PegawaiModule } from './pegawai/pegawai.module';
+import { PembayaranSppModule } from './pembayaran_spp/pembayaran-spp.module';
 import { PendaftarPpdbModule } from './pendaftar_ppdb/pendaftar_ppdb.module';
 import { PendaftarPpdbLulusModule } from './pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.module';
+import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
 import { PenggunaModule } from './pengguna/pengguna.module';
+import { PengumumanModule } from './pengumuman/pengumuman.module';
 import { PermitModule } from './permit/permit.module';
 import { PpdbModule } from './ppdb/ppdb.module';
 import { PresensiModule } from './presensi/presensi.module';
 import { RingkasanModule } from './ringkasan/ringkasan.module';
+import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkasan-pembayaran-spp.module';
 import { RiwayatPembayaranSppModule } from './riwayat_pembayaran_spp/riwayat-pembayaran-spp.module';
 import { SekolahController } from './sekolah.controller';
 import { SekolahService } from './sekolah.service';
+import { SettingTelegramModule } from './setting_telegram/setting-telegram.module';
+import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
 import { SiswaModule } from './siswa/siswa.module';
 import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
-import { SistemLogsModule } from './sistem_logs/sistem-logs.module';
-import { RingkasanPembayaranSppModule } from './ringkasan_pembayaran_spp/ringkasan-pembayaran-spp.module';
-import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
-import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
-import { ActivityLoggerInterceptor } from './common/interceptors/activity-logger.interceptor';
-import { LaporanUmumModule } from './laporan_umum/laporan_umum.module';
-import { SettingTelegramModule } from './setting_telegram/setting-telegram.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { SettingTelegramModule } from './setting_telegram/setting-telegram.modul
     PengaturanUmumModule,
     LaporanUmumModule,
     SettingTelegramModule,
+    PengumumanModule,
   ],
   controllers: [SekolahController],
   providers: [

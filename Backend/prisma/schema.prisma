@@ -66,6 +66,12 @@ enum TypeSite {
   selanga
 }
 
+enum StatusPengumuman {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 model Admin {
   id         Int      @id @default(autoincrement())
   fullname   String
@@ -222,6 +228,7 @@ model Sekolah {
   presensiSiswa                      PresensiSiswa[]
   sppSiswa                           SppSiswa[]
   logs                               Logs[]
+  pengumuman                         Pengumuman[]
 
   @@unique([site_id, username])
 }
@@ -720,6 +727,26 @@ model Agenda {
 
   @@index([sekolah_id])
   @@index([start_date])
+}
+
+model Pengumuman {
+  id         Int               @id @default(autoincrement())
+  sekolah_id Int
+
+  icon       String?
+  title      String
+  content    String?           @db.Text
+  date_label String?
+  status     StatusPengumuman  @default(DRAFT)
+  expiry_at  DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
+  @@index([status])
 }
 
 enum StatusPresensiSiswa {

@@ -28,6 +28,9 @@ CREATE TYPE "TypeSite" AS ENUM ('sekolah', 'selanga');
 -- CreateEnum
 CREATE TYPE "StatusPresensiSiswa" AS ENUM ('HADIR', 'IZIN', 'SAKIT', 'ALPHA');
 
+-- CreateEnum
+CREATE TYPE "StatusPengumuman" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
+
 -- CreateTable
 CREATE TABLE "Admin" (
     "id" SERIAL NOT NULL,
@@ -632,6 +635,22 @@ CREATE TABLE "Logs" (
     CONSTRAINT "Logs_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Pengumuman" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "icon" TEXT,
+    "title" TEXT NOT NULL,
+    "content" TEXT,
+    "date_label" TEXT,
+    "status" "StatusPengumuman" NOT NULL DEFAULT 'DRAFT',
+    "expiry_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Pengumuman_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
 
@@ -721,6 +740,12 @@ CREATE INDEX "Logs_user_id_idx" ON "Logs"("user_id");
 
 -- CreateIndex
 CREATE INDEX "Logs_action_idx" ON "Logs"("action");
+
+-- CreateIndex
+CREATE INDEX "Pengumuman_sekolah_id_idx" ON "Pengumuman"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "Pengumuman_status_idx" ON "Pengumuman"("status");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -898,3 +923,6 @@ ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fk
 
 -- AddForeignKey
 ALTER TABLE "Logs" ADD CONSTRAINT "Logs_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Pengumuman" ADD CONSTRAINT "Pengumuman_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

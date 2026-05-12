@@ -11,7 +11,6 @@ import fs from 'fs';
 import moment from 'moment';
 import 'moment/locale/id';
 import path from 'path';
-import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSiswaDto } from './dto/create.dto';
 import { UpdateSiswaDto } from './dto/update.dto';
@@ -45,13 +44,11 @@ export class SiswaService {
   ): Promise<{ filename: string }> {
     const dirPath = this.getSekolahSiswaPath(sekolah_id);
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const filename = `siswa-${uniqueSuffix}.webp`;
+    const ext = path.extname(file.originalname);
+    const filename = `${uniqueSuffix}${ext}`;
     const filePath = path.join(dirPath, filename);
 
-    await sharp(file.buffer)
-      .resize({ width: 500, height: 500, fit: 'cover' })
-      .webp({ quality: 80 })
-      .toFile(filePath);
+    fs.writeFileSync(filePath, file.buffer);
 
     return { filename };
   }

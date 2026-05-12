@@ -57,6 +57,7 @@ import {
   faBookOpen,
   faBookOpenReader,
   faBox,
+  faBoxArchive,
   faBoxOpen,
   faBriefcase,
   faBuilding,
@@ -114,6 +115,7 @@ import {
   faFileLines,
   faFilePen,
   faFileSignature,
+  faFilter,
   faFloppyDisk,
   faFolderTree,
   faForward,
@@ -246,6 +248,10 @@ library.add(
   faBoxOpen,
   faUsers,
   faGlobe,
+  faFilter,
+  faChevronDown,
+  faBoxArchive,
+  faPaperPlane,
   faDatabase,
   faChartArea,
   faCogs,
@@ -444,7 +450,7 @@ library.add(
   faHospital,
   faUserXmark,
   faCalendarXmark,
-  faWebAwesome
+  faWebAwesome,
 );
 
 // Buat App Vue

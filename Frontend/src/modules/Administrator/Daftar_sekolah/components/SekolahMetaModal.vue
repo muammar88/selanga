@@ -7,19 +7,19 @@ import Notification from '@/components/Modal/Notification.vue';
 import type { TabItem } from '@/components/Modal/TabFormModal.vue';
 import TabFormModal from '@/components/Modal/TabFormModal.vue';
 import { useNotification } from '@/composables/useNotification';
+import { API_URL } from '@/config/config';
 import { sekolahService } from '@/service/administrator/sekolah';
 import type {
   SekolahMeta,
   SekolahMetaEkskul,
   SekolahMetaFacility,
   SekolahMetaGuru,
-  SekolahMetaPengumuman,
   SekolahMetaPrestasi,
   SekolahMetaSosmed,
   SekolahMetaStat,
   SekolahMetaTestimonial,
 } from '@/stores/sekolahStore';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 // Props & emits
 const props = defineProps<{
@@ -50,7 +50,6 @@ const tabs: TabItem[] = [
   { id: 'testimonials', label: 'Testimoni', icon: 'fa-solid fa-comments' },
   { id: 'contact', label: 'Kontak', icon: 'fa-solid fa-phone' },
   { id: 'footer', label: 'Footer & Sosmed', icon: 'fa-solid fa-link' },
-  { id: 'pengumuman', label: 'Pengumuman', icon: 'fa-solid fa-bullhorn' },
   { id: 'prestasi', label: 'Prestasi', icon: 'fa-solid fa-trophy' },
   { id: 'ekskul', label: 'Ekskul', icon: 'fa-solid fa-basketball' },
   { id: 'custom_fields', label: 'Custom Fields', icon: 'fa-solid fa-sliders' },
@@ -59,6 +58,43 @@ const tabs: TabItem[] = [
 const activeTab = ref('hero');
 const isLoading = ref(false);
 const isSaving = ref(false);
+const heroImageFile = ref<File | null>(null); // file pending (belum diupload)
+const heroImageInputRef = ref<HTMLInputElement | null>(null);
+
+// Preview logic:
+// - Jika ada file pending (baru dipilih) → tampilkan blob URL lokal
+// - Jika hero_image adalah path /public/ → prefix API_URL
+// - Jika hero_image adalah URL eksternal → gunakan langsung
+const heroImagePreviewUrl = computed(() => {
+  if (heroImageFile.value) return URL.createObjectURL(heroImageFile.value);
+  if (!hero.value.hero_image) return null;
+  if (hero.value.hero_image.startsWith('/public/')) return `${API_URL}${hero.value.hero_image}`;
+  return hero.value.hero_image;
+});
+
+// URL yang ditampilkan sebagai teks (hanya untuk path storage lokal)
+const heroImageDisplayUrl = computed(() => {
+  if (!hero.value.hero_image || !hero.value.hero_image.startsWith('/public/')) return null;
+  return `${API_URL}${hero.value.hero_image}`;
+});
+
+const triggerHeroImageUpload = () => heroImageInputRef.value?.click();
+
+// Hanya simpan file ke ref, BELUM upload. Upload terjadi saat handleSubmit.
+const onHeroImageFileSelected = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  heroImageFile.value = file;
+  // Reset nilai hero_image string supaya preview beralih ke blob
+  hero.value.hero_image = '';
+  if (heroImageInputRef.value) heroImageInputRef.value.value = '';
+};
+
+const clearHeroImage = () => {
+  heroImageFile.value = null;
+  hero.value.hero_image = '';
+  if (heroImageInputRef.value) heroImageInputRef.value.value = '';
+};
 
 // Form state
 const hero = ref({
@@ -93,7 +129,6 @@ const footer = ref({
 });
 
 const customFields = ref<{ key: string; value: string }[]>([]);
-const pengumuman = ref<SekolahMetaPengumuman[]>([]);
 const prestasi = ref<SekolahMetaPrestasi[]>([]);
 const sosmed = ref<SekolahMetaSosmed[]>([]);
 const ekstrakurikuler = ref<SekolahMetaEkskul[]>([]);
@@ -129,10 +164,10 @@ const resetForm = () => {
     social_youtube: '',
   };
   customFields.value = [];
-  pengumuman.value = [];
   prestasi.value = [];
   sosmed.value = [];
   ekstrakurikuler.value = [];
+  heroImageFile.value = null;
   activeTab.value = 'hero';
 };
 
@@ -178,7 +213,6 @@ const loadMeta = (meta: SekolahMeta) => {
   customFields.value = meta.custom_fields
     ? Object.entries(meta.custom_fields).map(([key, value]) => ({ key, value }))
     : [];
-  pengumuman.value = meta.pengumuman ? JSON.parse(JSON.stringify(meta.pengumuman)) : [];
   prestasi.value = meta.prestasi ? JSON.parse(JSON.stringify(meta.prestasi)) : [];
   sosmed.value = meta.sosmed ? JSON.parse(JSON.stringify(meta.sosmed)) : [];
   ekstrakurikuler.value = meta.ekstrakurikuler
@@ -209,6 +243,17 @@ const handleSubmit = async () => {
   if (!props.sekolah) return;
   isSaving.value = true;
   try {
+    // Jika ada file pending, upload dulu sebelum simpan meta
+    if (heroImageFile.value) {
+      const uploadRes = await sekolahService.uploadMedia(
+        props.sekolah.id,
+        'hero_image',
+        heroImageFile.value,
+      );
+      hero.value.hero_image = uploadRes.data.url;
+      heroImageFile.value = null;
+    }
+
     const meta: SekolahMeta = {
       hero: {
         badge: hero.value.badge || undefined,
@@ -257,7 +302,6 @@ const handleSubmit = async () => {
           acc[f.key.trim()] = f.value;
           return acc;
         }, {}),
-      pengumuman: pengumuman.value.filter((p) => p.title),
       prestasi: prestasi.value.filter((p) => p.title),
       sosmed: sosmed.value.filter((s) => s.name),
       ekstrakurikuler: ekstrakurikuler.value.filter((e) => e.name),
@@ -331,12 +375,94 @@ const handleSubmit = async () => {
           label="Headline - Baris Terakhir"
           placeholder="Ditempa."
         />
-        <InputText
-          id="hero_image"
-          v-model="hero.hero_image"
-          label="URL Gambar Hero"
-          placeholder="https://images.unsplash.com/..."
-        />
+        <div class="md:col-span-2">
+          <!-- Hero Image Uploader -->
+          <label class="block text-sm font-medium text-gray-700 mb-2">Gambar Hero</label>
+
+          <!-- Preview -->
+          <div
+            v-if="heroImagePreviewUrl"
+            class="relative mb-3 rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+            style="height: 160px"
+          >
+            <img
+              :src="heroImagePreviewUrl"
+              alt="Hero Preview"
+              class="w-full h-full object-cover"
+              @error="hero.hero_image = ''"
+            />
+            <button
+              type="button"
+              class="absolute top-2 right-2 bg-white/80 hover:bg-white rounded-full w-7 h-7 flex items-center justify-center text-gray-500 hover:text-red-500 border border-gray-200 shadow-sm transition"
+              title="Hapus gambar"
+              @click="clearHeroImage"
+            >
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Empty state -->
+          <div
+            v-else
+            class="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 mb-3"
+            style="height: 130px"
+          >
+            <i class="fa-solid fa-image text-3xl text-gray-300 mb-2"></i>
+            <span class="text-xs text-gray-400">Belum ada gambar hero</span>
+          </div>
+
+          <!-- Buttons: upload + manual URL -->
+          <div class="flex flex-wrap gap-2 items-center">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition disabled:opacity-60"
+              @click="triggerHeroImageUpload"
+            >
+              <i class="fa-solid fa-upload"></i>
+              Pilih Gambar
+            </button>
+            <span class="text-gray-300 text-xs">atau</span>
+            <input
+              id="hero_image_url"
+              v-model="hero.hero_image"
+              type="text"
+              placeholder="https://... (isi manual URL)"
+              class="flex-1 min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            />
+          </div>
+
+          <!-- Hidden file input -->
+          <input
+            ref="heroImageInputRef"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            class="hidden"
+            @change="onHeroImageFileSelected"
+          />
+          <!-- Badge pending upload -->
+          <div
+            v-if="heroImageFile"
+            class="mt-2 inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg px-2.5 py-1"
+          >
+            <i class="fa-solid fa-clock"></i>
+            File dipilih: <span class="font-medium">{{ heroImageFile.name }}</span> — akan diupload
+            saat menyimpan.
+          </div>
+          <!-- Chip URL storage -->
+          <div
+            v-else-if="heroImageDisplayUrl"
+            class="mt-2 flex items-center gap-1.5 text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 break-all"
+          >
+            <i class="fa-solid fa-link text-blue-400"></i>
+            <a
+              :href="heroImageDisplayUrl"
+              target="_blank"
+              class="hover:text-blue-600 underline underline-offset-2 transition"
+              >{{ heroImageDisplayUrl }}</a
+            >
+          </div>
+          <p class="text-xs text-gray-400 mt-1.5">Max 5MB. Format: JPG, PNG, WebP, GIF.</p>
+        </div>
         <div class="md:col-span-2">
           <TextArea
             id="hero_subheadline"
@@ -722,53 +848,6 @@ const handleSubmit = async () => {
           </template>
         </DynamicListField>
       </div>
-    </div>
-
-    <!-- PENGUMUMAN -->
-    <div v-else-if="activeTab === 'pengumuman'">
-      <DynamicListField
-        v-model:items="pengumuman"
-        description="Pengumuman penting yang tampil di landing page sekolah."
-        add-label="Tambah Pengumuman"
-        empty-label="Belum ada pengumuman. Klik '+ Tambah Pengumuman' untuk menambahkan."
-        empty-icon="fa-solid fa-bullhorn"
-        @add="pengumuman.push({ icon: '📢', title: '', content: '', date: '' })"
-        @remove="pengumuman.splice($event, 1)"
-      >
-        <template #default="{ item, index }">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <InputText
-              :id="`peng_icon_${index}`"
-              v-model="item.icon"
-              label="Emoji Ikon"
-              placeholder="📢"
-            />
-            <InputText
-              :id="`peng_date_${index}`"
-              v-model="item.date"
-              label="Tanggal / Label Waktu"
-              placeholder="2 Mei 2025 - Penting"
-            />
-            <div class="md:col-span-2">
-              <InputText
-                :id="`peng_title_${index}`"
-                v-model="item.title"
-                label="Judul Pengumuman"
-                placeholder="Pengumuman Hasil Seleksi PPDB..."
-              />
-            </div>
-            <div class="md:col-span-2">
-              <TextArea
-                :id="`peng_content_${index}`"
-                v-model="item.content"
-                label="Isi / Deskripsi Singkat"
-                placeholder="Siswa yang lulus seleksi diharapkan..."
-                :rows="2"
-              />
-            </div>
-          </div>
-        </template>
-      </DynamicListField>
     </div>
 
     <!-- PRESTASI -->

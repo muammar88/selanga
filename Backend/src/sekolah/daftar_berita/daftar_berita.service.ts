@@ -3,16 +3,21 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateBeritaDto } from './dto/create-berita.dto';
-import { UpdateBeritaDto } from './dto/update-berita.dto';
 import { Prisma } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateBeritaDto } from './dto/create-berita.dto';
+import { UpdateBeritaDto } from './dto/update-berita.dto';
 
 @Injectable()
 export class DaftarBeritaService {
-  private readonly uploadPath = path.join(process.cwd(), 'uploads', 'sekolah', 'tumbnail');
+  private readonly uploadPath = path.join(
+    process.cwd(),
+    'uploads',
+    'sekolah',
+    'tumbnail',
+  );
 
   constructor(private prisma: PrismaService) {
     this.ensureUploadPathExists();
@@ -77,9 +82,11 @@ export class DaftarBeritaService {
       ]);
 
       // Map thumbnail to include full URL if needed
-      const list = berita.map(b => ({
+      const list = berita.map((b) => ({
         ...b,
-        thumbnail_url: b.thumbnail ? `/public/sekolah/tumbnail/${b.thumbnail}` : null
+        thumbnail_url: b.thumbnail
+          ? `/public/sekolah/tumbnail/${b.thumbnail}`
+          : null,
       }));
 
       return {
@@ -89,7 +96,6 @@ export class DaftarBeritaService {
         },
       };
     } catch (error) {
-      console.error(error);
       throw new InternalServerErrorException('Gagal mengambil data berita');
     }
   }
@@ -107,14 +113,20 @@ export class DaftarBeritaService {
     });
 
     if (!berita) throw new NotFoundException('Berita tidak ditemukan');
-    
+
     return {
       ...berita,
-      thumbnail_url: berita.thumbnail ? `/public/sekolah/tumbnail/${berita.thumbnail}` : null
+      thumbnail_url: berita.thumbnail
+        ? `/public/sekolah/tumbnail/${berita.thumbnail}`
+        : null,
     };
   }
 
-  async create(uuid: string, createBeritaDto: CreateBeritaDto, file?: Express.Multer.File) {
+  async create(
+    uuid: string,
+    createBeritaDto: CreateBeritaDto,
+    file?: Express.Multer.File,
+  ) {
     try {
       const sekolah = await this.prisma.sekolah.findUnique({
         where: { uuid },
@@ -174,12 +186,15 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal membuat berita');
     }
   }
 
-  async update(id: number, updateBeritaDto: UpdateBeritaDto, file?: Express.Multer.File) {
+  async update(
+    id: number,
+    updateBeritaDto: UpdateBeritaDto,
+    file?: Express.Multer.File,
+  ) {
     try {
       const existing = await this.prisma.berita.findUnique({
         where: { id },
@@ -188,7 +203,7 @@ export class DaftarBeritaService {
       if (!existing) throw new NotFoundException('Berita tidak ditemukan');
 
       const { tags, ...beritaData } = updateBeritaDto;
-      
+
       if (beritaData.title) {
         (beritaData as any).slug = this.generateSlug(beritaData.title);
       }
@@ -253,7 +268,6 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal memperbarui berita');
     }
   }
@@ -286,7 +300,6 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal menghapus berita');
     }
   }
@@ -301,7 +314,6 @@ export class DaftarBeritaService {
         },
       });
     } catch (error) {
-      console.error(error);
       throw new InternalServerErrorException('Gagal mengambil data tag');
     }
   }
