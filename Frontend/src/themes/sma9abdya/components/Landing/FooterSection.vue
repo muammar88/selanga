@@ -15,7 +15,7 @@
         <div class="lg:mb-0">
           <div class="logo flex items-center gap-[14px]">
             <div
-              class="logo-icon w-[52px] h-[52px] min-w-[52px] bg-gradient-to-br from-sma-biru-muda to-sma-biru rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
+              class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
             >
               <img
                 v-if="sekolah?.logo && !logoError"
@@ -49,7 +49,32 @@
             :key="index"
             class="flex gap-2.5 items-start mb-[9px] text-[12px] md:text-[12.5px] text-white/55"
           >
-            <span class="ikon shrink-0 mt-px text-[13px]">{{ kontak.icon }}</span>
+            <span class="ikon shrink-0 mt-px text-[13px]">
+              <IconMapPin
+                v-if="kontak.type === 'address'"
+                :stroke="2"
+                class="w-4 h-4"
+              />
+
+              <IconPhone
+                v-else-if="kontak.type === 'phone'"
+                :stroke="2"
+                class="w-4 h-4"
+              />
+
+              <IconMail
+                v-else-if="kontak.type === 'email'"
+                :stroke="2"
+                class="w-4 h-4"
+              />
+
+              <IconClock
+                v-else-if="kontak.type === 'hours'"
+                :stroke="2"
+                class="w-4 h-4"
+              />
+            </span>
+
             <span>{{ kontak.text }}</span>
           </div>
         </div>
@@ -145,6 +170,8 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { IconPhone, IconMapPin, IconMail, IconClock } from '@tabler/icons-vue';
+{/* <IconSpeakerphone stroke="2" class="w-6 h-5" /> */}
 
 const apiUrl = import.meta.env.VITE_API_URL;
 const logoError = ref(false);
@@ -160,41 +187,104 @@ const props = defineProps({
   },
 });
 
+
 const computedKontak = computed(() => {
   const items = [];
+
   if (!props.sekolah) return items;
 
-  // Alamat
-  const metaAddress = props.sekolah?.meta?.contact?.address;
+  // Address
+  const metaAddress =
+    props.sekolah?.meta?.contact?.address;
+
   const dbAddress = props.sekolah?.alamat;
+
   const kabKota = props.sekolah?.kabupaten_kota;
+
   const finalAddress =
-    metaAddress || (dbAddress ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}` : null);
+    metaAddress ||
+    (dbAddress
+      ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}`
+      : null);
 
   if (finalAddress) {
-    items.push({ icon: '📍', text: finalAddress });
+    items.push({
+      type: 'address',
+      text: finalAddress,
+    });
   }
 
   // Phone
-  const phone = props.sekolah?.meta?.contact?.phone;
+  const phone =
+    props.sekolah?.meta?.contact?.phone;
+
   if (phone) {
-    items.push({ icon: '📞', text: phone });
+    items.push({
+      type: 'phone',
+      text: phone,
+    });
   }
 
   // Email
-  const email = props.sekolah?.meta?.contact?.email;
+  const email =
+    props.sekolah?.meta?.contact?.email;
+
   if (email) {
-    items.push({ icon: '✉', text: email });
+    items.push({
+      type: 'email',
+      text: email,
+    });
   }
 
-  // Operational Hours
-  const hours = props.sekolah?.meta?.contact?.hours;
+  // Hours
+  const hours =
+    props.sekolah?.meta?.contact?.hours;
+
   if (hours) {
-    items.push({ icon: '⏰', text: hours });
+    items.push({
+      type: 'hours',
+      text: hours,
+    });
   }
 
   return items;
 });
+
+// const computedKontak = computed(() => {
+//   const items = [];
+//   if (!props.sekolah) return items;
+
+//   // Alamat
+//   const metaAddress = props.sekolah?.meta?.contact?.address;
+//   const dbAddress = props.sekolah?.alamat;
+//   const kabKota = props.sekolah?.kabupaten_kota;
+//   const finalAddress =
+//     metaAddress || (dbAddress ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}` : null);
+
+//   if (finalAddress) {
+//     items.push({ icon: '📍', text: finalAddress });
+//   }
+
+//   // Phone
+//   const phone = props.sekolah?.meta?.contact?.phone;
+//   if (phone) {
+//     items.push({ icon: '📞', text: phone });
+//   }
+
+//   // Email
+//   const email = props.sekolah?.meta?.contact?.email;
+//   if (email) {
+//     items.push({ icon: '✉', text: email });
+//   }
+
+//   // Operational Hours
+//   const hours = props.sekolah?.meta?.contact?.hours;
+//   if (hours) {
+//     items.push({ icon: '⏰', text: hours });
+//   }
+
+//   return items;
+// });
 
 const sekolahName = computed(() => props.sekolah?.name || 'SMAN 1 Selanga');
 const sekolahDesc = computed(

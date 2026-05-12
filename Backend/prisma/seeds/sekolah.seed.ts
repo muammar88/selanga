@@ -13,6 +13,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       uuid: '550e8400-e29b-41d4-a716-446655440000',
       icon: 'sman9.ico',
       name: 'SMAN 9 ABDYA',
+      logo: 'logo-1774686877916-643302403.webp', 
       tagline: 'Unggul - Berkarakter - Berprestasi',
       username: 'admin',
       theme_path: 'sma9abdya',
@@ -112,6 +113,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       site_id: 4,
       uuid: '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
       icon: 'sman9.ico',
+      logo: 'logo-1774686877916-643302403.webp', 
       name: 'SMAN 9 Aceh Barat Daya',
       tagline: 'Membangun Prestasi & Karakter Bangsa',
       username: 'sman9abdya',
@@ -202,6 +204,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       uuid: 'd3f1c7aa-5b4e-4d91-8f72-2a9e6c4b7f13',
       icon: 'icons.ico',
       name: 'SMAN 9 Aceh Barat Daya',
+      logo: 'logo-1774686877916-643302403.webp', 
       username: 'sman9abdyato',
       theme_path: 'sma9abdya',
       alamat:
@@ -281,7 +284,7 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       create: {
         ...item,
         password,
-        logo: 'default.webp',
+        logo: item.logo ??'default.webp',
         subscription_start_at: new Date(),
         subscription_end_at: new Date(
           new Date().setFullYear(new Date().getFullYear() + 1),
