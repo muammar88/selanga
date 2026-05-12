@@ -36,7 +36,11 @@
             class="gambar h-[180px] md:h-[240px] relative overflow-hidden bg-gradient-to-br from-sma-biru to-sma-biru-muda"
           >
             <img
-              :src="getThumbnailUrl(beritaUtama.thumbnail)"
+              :src="
+                beritaUtama.thumbnail_url
+                  ? `${API_URL}${beritaUtama.thumbnail_url}`
+                  : 'https://picsum.photos/seed/placeholder/200/150'
+              "
               :alt="beritaUtama.title"
               class="w-full h-full object-cover block opacity-90"
             />
@@ -72,7 +76,11 @@
               class="thumb w-[72px] md:w-[100px] min-h-[80px] md:min-h-[90px] shrink-0 bg-gradient-to-br from-sma-biru to-sma-biru-muda relative overflow-hidden"
             >
               <img
-                :src="getThumbnailUrl(berita.thumbnail)"
+                :src="
+                  berita.thumbnail_url
+                    ? `${API_URL}${berita.thumbnail_url}`
+                    : 'https://picsum.photos/seed/placeholder/200/150'
+                "
                 :alt="berita.title"
                 class="w-full h-full object-cover"
                 loading="lazy"
@@ -114,11 +122,7 @@ const props = defineProps({
 const beritaUtama = computed(() => props.data[0]);
 const beritaKecil = computed(() => props.data.slice(1));
 
-const getThumbnailUrl = (thumbnail) => {
-  if (!thumbnail) return 'https://picsum.photos/seed/placeholder/200/150';
-  if (thumbnail.startsWith('http')) return thumbnail;
-  return `${import.meta.env.VITE_API_URL}/public/sekolah/tumbnail/${thumbnail}`;
-};
+const API_URL = import.meta.env.VITE_API_URL;
 
 const formatDate = (dateString) => {
   if (!dateString) return '';

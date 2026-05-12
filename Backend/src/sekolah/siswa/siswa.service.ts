@@ -22,7 +22,11 @@ moment.locale('id');
 
 @Injectable()
 export class SiswaService {
-  private readonly uploadBasePath = './uploads/sekolah';
+  private readonly uploadBasePath = path.join(
+    process.cwd(),
+    'uploads',
+    'sekolah',
+  );
 
   constructor(private prisma: PrismaService) {}
 

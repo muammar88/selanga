@@ -65,6 +65,15 @@ export class PublicLandingService {
       },
     });
 
+    const beritaWithUrl = berita.map((b) => {
+      return {
+        ...b,
+        thumbnail_url: b.thumbnail
+          ? `/public/sekolah/${sekolahId}/berita/${b.thumbnail}`
+          : null,
+      };
+    });
+
     // 3. Fetch Agenda (Upcoming/Active) - Ambil 4 agenda terbaru yang belum kadaluwarsa
     const now = new Date();
     const agenda = await this.prisma.agenda.findMany({
@@ -148,7 +157,7 @@ export class PublicLandingService {
         total_prestasi: totalPrestasi,
         total_ekstrakurikuler: totalEkskul,
       },
-      berita,
+      berita: beritaWithUrl,
       agenda,
       gallery,
       pengumuman,

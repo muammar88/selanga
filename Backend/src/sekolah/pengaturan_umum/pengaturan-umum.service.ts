@@ -158,19 +158,27 @@ export class PengaturanUmumService {
       }
 
       if (logoFile) {
-        if (sekolah.logo) {
-          await this.deleteFile('logo', sekolah.logo);
+        if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
+          await this.deleteFile('logo', sekolah.logo, sekolah_id);
         }
-        const { filename } = await this.processAndSaveImage('logo', logoFile);
-        data.logo = `${filename}`;
+        const { filename } = await this.processAndSaveImage(
+          'logo',
+          logoFile,
+          sekolah_id,
+        );
+        data.logo = `/public/sekolah/${sekolah_id}/logo/${filename}`;
       }
 
       if (iconFile) {
-        if (sekolah.icon) {
-          await this.deleteFile('icon', sekolah.icon);
+        if (sekolah.icon && !sekolah.icon.includes('default.webp')) {
+          await this.deleteFile('icon', sekolah.icon, sekolah_id);
         }
-        const { filename } = await this.processAndSaveImage('icon', iconFile);
-        data.icon = `${filename}`;
+        const { filename } = await this.processAndSaveImage(
+          'icon',
+          iconFile,
+          sekolah_id,
+        );
+        data.icon = `/public/sekolah/${sekolah_id}/icon/${filename}`;
       }
 
       const updated = await this.prisma.sekolah.update({
