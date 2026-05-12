@@ -6,7 +6,7 @@ import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useNotification } from '@/composables/useNotification';
 import Notification from '@/components/Modal/Notification.vue';
-
+import { IconPolaroid, IconSpeakerphone, IconCalendarWeek, IconUser, IconChartHistogram, IconLock, IconFileInfo, IconUserKey, IconUserCheck, IconEyeOff, IconEye   } from '@tabler/icons-vue';
 // Composable & Store
 const { showNotification, notificationType, notificationMessage, displayNotification } = useNotification();
 const sekolahStore = useSekolahStore();
@@ -121,23 +121,33 @@ const handleLogin = async () => {
         <div class="relative z-10 hidden md:block mt-8">
           <div class="feat-list flex flex-col gap-3">
             <div class="feat-item flex items-center gap-2.5 text-white/80 text-xs">
-              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">📄</div>
+              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+                <IconSpeakerphone stroke="2" class="w-6 h-5" />
+              </div>
               Kelola Berita & Pengumuman
             </div>
             <div class="feat-item flex items-center gap-2.5 text-white/80 text-xs">
-              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">📅</div>
+              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+                <IconCalendarWeek stroke="2" class="w-6 h-5" />
+              </div>
               Manajemen Agenda & Kalender
             </div>
             <div class="feat-item flex items-center gap-2.5 text-white/80 text-xs">
-              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">🖼</div>
+              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+                <IconPolaroid stroke="2" class="w-6 h-5" />
+              </div>
               Upload & Kelola Galeri Foto
             </div>
             <div class="feat-item flex items-center gap-2.5 text-white/80 text-xs">
-              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">👥</div>
+              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+                <IconUser stroke="2" class="w-6 h-5"/>
+              </div>
               Data Siswa & Tenaga Pendidik
             </div>
             <div class="feat-item flex items-center gap-2.5 text-white/80 text-xs">
-              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">📊</div>
+              <div class="feat-icon w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center text-sm">
+                <IconChartHistogram stroke="2" class="w-6 h-5" />
+              </div>
               Laporan & Statistik Sekolah
             </div>
           </div>
@@ -152,7 +162,7 @@ const handleLogin = async () => {
       <div class="right-panel flex-1 bg-white flex items-center justify-center p-8 md:p-11 relative">
         <div class="form-container w-full max-w-[360px]">
           
-          <h2 class="text-[22px] font-bold mb-1">Selamat datang 👋</h2>
+          <h2 class="text-[22px] font-bold mb-1">Selamat datang</h2>
           <p class="text-[13px] text-[#4a6078] mb-6">Pilih peran Anda dan masuk ke sistem</p>
 
           <!-- Role Selector -->
@@ -164,7 +174,7 @@ const handleLogin = async () => {
               :class="role === 'admin' ? 'border-[#1a7abf] bg-[#e6f1fb]' : 'border-[#ddeaf5] bg-[#f2f6fb] hover:border-[#3aaee0] hover:bg-[#eaf4fb]'"
             >
               <div class="role-icon w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2 transition-all" :class="role === 'admin' ? 'bg-[#1a7abf] text-white' : 'bg-[#ddeaf5] text-[#4a6078]'">
-                🛡️
+                <IconUserKey stroke="2" class="w-6 h-5"/>
               </div>
               <div class="role-name text-[13px] font-semibold transition-all" :class="role === 'admin' ? 'text-[#1a7abf]' : 'text-[#4a6078]'">Administrator</div>
               <div class="role-desc text-[11px] text-[#9ab0c4] mt-0.5">Akses penuh</div>
@@ -177,7 +187,7 @@ const handleLogin = async () => {
               :class="role === 'pegawai' ? 'border-[#1a7abf] bg-[#e6f1fb]' : 'border-[#ddeaf5] bg-[#f2f6fb] hover:border-[#3aaee0] hover:bg-[#eaf4fb]'"
             >
               <div class="role-icon w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2 transition-all" :class="role === 'pegawai' ? 'bg-[#1a7abf] text-white' : 'bg-[#ddeaf5] text-[#4a6078]'">
-                🆔
+                <IconUserCheck stroke="2" class="w-6 h-5"/>
               </div>
               <div class="role-name text-[13px] font-semibold transition-all" :class="role === 'pegawai' ? 'text-[#1a7abf]' : 'text-[#4a6078]'">Pegawai</div>
               <div class="role-desc text-[11px] text-[#9ab0c4] mt-0.5">Akses terbatas</div>
@@ -186,7 +196,7 @@ const handleLogin = async () => {
 
           <!-- Role Info -->
           <div class="role-info flex items-center gap-2 bg-[#e6f1fb] rounded-lg p-2.5 mb-5 text-xs text-[#0c447c]">
-            <span>ℹ️</span>
+            <span><IconFileInfo stroke="2" class="w-6 h-5"/></span>
             <span>{{ roleInfoText }}</span>
           </div>
 
@@ -195,7 +205,9 @@ const handleLogin = async () => {
             <div class="field">
               <label class="block text-xs font-semibold mb-1.5 ml-1">Username / Email</label>
               <div class="input-wrap relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none">👤</span>
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none">
+                  <IconUser stroke="2" class="w-6 h-5"/>
+                </span>
                 <input 
                   type="text" 
                   v-model="username"
@@ -210,7 +222,7 @@ const handleLogin = async () => {
             <div class="field">
               <label class="block text-xs font-semibold mb-1.5 ml-1">Password</label>
               <div class="input-wrap relative">
-                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none">🔒</span>
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none"><IconLock stroke="2" class="w-6 h-5"/></span>
                 <input 
                   :type="isPasswordVisible ? 'text' : 'password'" 
                   v-model="password"
@@ -219,7 +231,8 @@ const handleLogin = async () => {
                   class="w-full pl-10 pr-11 py-2.5 rounded-xl border-[1.5px] border-[#ddeaf5] bg-[#f2f6fb] text-[13px] outline-none transition-all focus:border-[#1a7abf] focus:bg-white focus:ring-4 focus:ring-[#1a7abf]/10"
                 >
                 <button type="button" @click="togglePassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
-                  {{ isPasswordVisible ? '👁️‍🗨️' : '👁️' }}
+                  <IconEyeOff v-if="isPasswordVisible" stroke="2" class="w-6 h-5"/>
+                  <IconEye v-else stroke="2" class="w-6 h-5"/>
                 </button>
               </div>
               <p v-if="errors.password" class="text-[#ef4444] text-[11px] mt-1 ml-1">{{ errors.password }}</p>
@@ -249,22 +262,9 @@ const handleLogin = async () => {
               <span v-if="!isSubmitting">→</span>
             </button>
           </div>
-
-          <!-- <div class="divider flex items-center gap-2.5 my-4.5">
-            <hr class="flex-1 border-[#ddeaf5]">
-            <span class="text-[11px] text-[#9ab0c4] font-medium uppercase">Atau</span>
-            <hr class="flex-1 border-[#ddeaf5]">
-          </div>
-
-          <button type="button" class="w-full p-2.5 rounded-xl border-[1.5px] border-[#ddeaf5] bg-white text-[13px] font-semibold text-[#111e2b] flex items-center justify-center gap-2 transition-all hover:border-[#1a7abf] hover:text-[#1a7abf] hover:bg-[#f2f6fb]">
-            <span>🏛️</span>
-            Masuk dengan SSO Dinas Pendidikan
-          </button> -->
-
           <router-link to="/" class="flex items-center justify-center gap-1.5 mt-4.5 text-xs text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
             <span>←</span> Kembali ke Website Sekolah
           </router-link>
-
           <div class="text-center text-[11px] text-[#4a6078]/40 mt-2.5">SIMAS v2.5 · SMAN 1 Selanga</div>
         </div>
       </div>
