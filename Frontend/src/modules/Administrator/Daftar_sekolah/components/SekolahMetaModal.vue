@@ -104,10 +104,6 @@ const hero = ref({
   headline_suffix: '',
   subheadline: '',
   hero_image: '',
-  cta_primary_label: '',
-  cta_primary_url: '',
-  cta_secondary_label: '',
-  cta_secondary_url: '',
 });
 
 const stats = ref<SekolahMetaStat[]>([]);
@@ -145,10 +141,6 @@ const resetForm = () => {
     headline_suffix: '',
     subheadline: '',
     hero_image: '',
-    cta_primary_label: '',
-    cta_primary_url: '',
-    cta_secondary_label: '',
-    cta_secondary_url: '',
   };
   stats.value = [];
   about.value = { headline: '', paragraphs: [''] };
@@ -178,12 +170,8 @@ const loadMeta = (meta: SekolahMeta) => {
     headline_prefix: meta.hero?.headline_prefix ?? '',
     headline_accent: meta.hero?.headline_accent ?? '',
     headline_suffix: meta.hero?.headline_suffix ?? '',
-    subheadline: meta.hero?.subheadline ?? '',
+    subheadline: props.sekolah?.description ?? '',
     hero_image: meta.hero?.hero_image ?? '',
-    cta_primary_label: meta.hero?.cta_primary?.label ?? '',
-    cta_primary_url: meta.hero?.cta_primary?.url ?? '',
-    cta_secondary_label: meta.hero?.cta_secondary?.label ?? '',
-    cta_secondary_url: meta.hero?.cta_secondary?.url ?? '',
   };
   stats.value = meta.stats ? JSON.parse(JSON.stringify(meta.stats)) : [];
   about.value = {
@@ -262,12 +250,6 @@ const handleSubmit = async () => {
         headline_suffix: hero.value.headline_suffix || undefined,
         subheadline: hero.value.subheadline || undefined,
         hero_image: hero.value.hero_image || undefined,
-        cta_primary: hero.value.cta_primary_label
-          ? { label: hero.value.cta_primary_label, url: hero.value.cta_primary_url }
-          : undefined,
-        cta_secondary: hero.value.cta_secondary_label
-          ? { label: hero.value.cta_secondary_label, url: hero.value.cta_secondary_url }
-          : undefined,
       },
       stats: stats.value.filter((s) => s.value || s.label),
       about: {
@@ -467,39 +449,9 @@ const handleSubmit = async () => {
           <TextArea
             id="hero_subheadline"
             v-model="hero.subheadline"
-            label="Sub-headline / Deskripsi Singkat"
-            placeholder="Deskripsi singkat yang muncul di bawah headline..."
+            label="Deskripsi Umum Sekolah (Hero Sub-headline)"
+            placeholder="Tuliskan deskripsi umum sekolah yang akan muncul di bagian hero..."
             :rows="2"
-          />
-        </div>
-      </div>
-
-      <div class="border-t border-gray-100 pt-5">
-        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Tombol CTA</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <InputText
-            id="cta_primary_label"
-            v-model="hero.cta_primary_label"
-            label="CTA Primer - Label"
-            placeholder="Daftar Sekarang"
-          />
-          <InputText
-            id="cta_primary_url"
-            v-model="hero.cta_primary_url"
-            label="CTA Primer - URL"
-            placeholder="/login"
-          />
-          <InputText
-            id="cta_secondary_label"
-            v-model="hero.cta_secondary_label"
-            label="CTA Sekunder - Label"
-            placeholder="Pelajari Lebih Lanjut"
-          />
-          <InputText
-            id="cta_secondary_url"
-            v-model="hero.cta_secondary_url"
-            label="CTA Sekunder - URL"
-            placeholder="#tentang"
           />
         </div>
       </div>

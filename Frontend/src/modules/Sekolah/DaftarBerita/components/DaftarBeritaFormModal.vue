@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import InputCKEditor from '@/components/Form/InputCKEditor.vue';
+import InputFile from '@/components/Form/InputFile.vue';
+import InputText from '@/components/Form/InputText.vue';
+import SelectField from '@/components/Form/SelectField.vue';
+import SelectFieldTags from '@/components/Form/SelectFieldTags.vue';
+import TextArea from '@/components/Form/TextArea.vue';
+import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
+import BaseFormModal from '@/components/Modal/Form.vue';
+import Notification from '@/components/Modal/Notification.vue';
+import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
 import { daftarBeritaService } from '@/service/sekolah/daftar_berita';
-import BaseFormModal from '@/components/Modal/Form.vue';
-import InputText from '@/components/Form/InputText.vue';
-import TextArea from '@/components/Form/TextArea.vue';
-import InputCKEditor from '@/components/Form/InputCKEditor.vue';
-import SelectField from '@/components/Form/SelectField.vue';
-import InputFile from '@/components/Form/InputFile.vue';
-import LightButton from '@/components/Button/LightButton.vue';
-import Notification from '@/components/Modal/Notification.vue';
-import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import IconPlus from '@/components/Icons/IconPlus.vue';
-import { useNotification } from '@/composables/useNotification';
+import { onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
   show: boolean;
@@ -34,6 +33,29 @@ const {
 const errors = ref<Record<string, string>>({});
 const tagInput = ref('');
 const isLoadingData = ref(false);
+const availableTags = ref<any[]>([]);
+
+const fetchAvailableTags = async () => {
+  isLoadingData.value = true;
+  try {
+    const response = await daftarBeritaService.getTags();
+    // Jika backend return { data: [...] }
+    const tags = Array.isArray(response) ? response : response.data || [];
+
+    availableTags.value = tags.map((tag: any) => ({
+      name: tag.name,
+      value: tag.id,
+    }));
+  } catch (error) {
+    console.error('Gagal mengambil tags:', error);
+  } finally {
+    isLoadingData.value = false;
+  }
+};
+
+onMounted(() => {
+  fetchAvailableTags();
+});
 
 const defaultForm = () => ({
   title: '',
@@ -42,7 +64,7 @@ const defaultForm = () => ({
   thumbnail: null as File | string | null,
   author: '',
   status: 'DRAFT',
-  tags: [] as string[],
+  tags: [] as (string | number)[],
 });
 
 const form = ref(defaultForm());
@@ -63,6 +85,7 @@ watch(
   () => props.show,
   (newVal) => {
     if (newVal) {
+      fetchAvailableTags();
       if (props.mode === 'edit' && props.initialData) {
         form.value = {
           title: props.initialData.title || '',
@@ -71,7 +94,7 @@ watch(
           thumbnail: props.initialData.thumbnail || null, // existing filename
           author: props.initialData.author || '',
           status: props.initialData.status || 'DRAFT',
-          tags: props.initialData.berita_tags?.map((bt: any) => bt.tag.name) || [],
+          tags: props.initialData.berita_tags?.map((bt: any) => bt.tag_id) || [],
         };
       } else {
         resetForm();
@@ -181,8 +204,14 @@ const handleSubmit = async () => {
           id="berita-thumbnail"
           accept=".jpg,.jpeg,.png"
           :maxSize="2048"
-          :initialFileName="mode === 'edit' && typeof form.thumbnail === 'string' ? form.thumbnail : ''"
-          :initialPreview="mode === 'edit' && props.initialData?.thumbnail_url ? `${API_URL}${props.initialData.thumbnail_url}` : ''"
+          :initialFileName="
+            mode === 'edit' && typeof form.thumbnail === 'string' ? form.thumbnail : ''
+          "
+          :initialPreview="
+            mode === 'edit' && props.initialData?.thumbnail_url
+              ? `${API_URL}${props.initialData.thumbnail_url}`
+              : ''
+          "
           @file-selected="handleFileSelected"
         />
       </div>
@@ -205,34 +234,15 @@ const handleSubmit = async () => {
         :error="errors?.content"
       />
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">Tags</label>
-        <div class="flex gap-2">
-          <input
-            type="text"
-            v-model="tagInput"
-            @keydown.enter.prevent="addTag"
-            placeholder="Tambah tag..."
-            class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-seulanga-primary focus:ring-seulanga-primary sm:text-sm p-2 border"
-          />
-          <LightButton type="button" @click="addTag"><IconPlus/></LightButton>
-        </div>
-        <div class="flex flex-wrap gap-2 mt-3">
-          <span
-            v-for="(tag, index) in form.tags"
-            :key="index"
-            class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-seulanga-primary/10 text-seulanga-primary border border-seulanga-primary/20"
-          >
-            {{ tag }}
-            <button
-              type="button"
-              @click="removeTag(index)"
-              class="ml-2 hover:text-red-500 transition-colors"
-            >
-              <font-awesome-icon icon="fa-solid fa-xmark" />
-            </button>
-          </span>
-        </div>
+      <div class="border-t border-gray-100 pt-5">
+        <SelectFieldTags
+          v-model="form.tags"
+          id="berita-tags"
+          label="Pilih atau Tambah Tag Berita"
+          label_status
+          :options="availableTags"
+          placeholder="Cari tag atau ketik tag baru lalu tekan Enter..."
+        />
       </div>
     </div>
   </BaseFormModal>

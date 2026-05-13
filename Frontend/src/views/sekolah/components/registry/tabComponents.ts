@@ -77,14 +77,16 @@ export const tabComponents: Record<string, any> = {
   pengaturan: defineAsyncComponent(
     () => import('@modules/Sekolah/PengaturanUmum/PengaturanUmum.vue'),
   ),
-  laporan_umum: defineAsyncComponent(
-    () => import('@modules/Sekolah/LaporanUmum/LaporanUmum.vue'),
-  ),
+  laporan_umum: defineAsyncComponent(() => import('@modules/Sekolah/LaporanUmum/LaporanUmum.vue')),
   settings_telegram: defineAsyncComponent(
     () => import('@modules/Sekolah/SettingTelegram/SettingTelegram.vue'),
   ),
   daftar_pengumuman: defineAsyncComponent(
     () => import('@modules/Sekolah/Pengumuman/Pengumuman.vue'),
   ),
+  hero_settings: defineAsyncComponent(
+    () => import('@modules/Sekolah/HeroSettings/HeroSettings.vue'),
+  ),
+  daftar_prestasi: defineAsyncComponent(() => import('@modules/Sekolah/Prestasi/Prestasi.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

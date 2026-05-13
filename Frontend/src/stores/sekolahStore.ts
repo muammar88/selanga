@@ -11,10 +11,7 @@ export interface SekolahMetaHero {
   headline_prefix?: string;
   headline_accent?: string;
   headline_suffix?: string;
-  subheadline?: string;
   hero_image?: string;
-  cta_primary?: { label: string; url: string };
-  cta_secondary?: { label: string; url: string };
 }
 
 export interface SekolahMetaAbout {

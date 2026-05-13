@@ -1,5 +1,5 @@
 <template>
-  <section id="prestasi" class="bg-white py-11 md:py-[72px]">
+  <section id="prestasi" class="bg-white py-11 md:py-[72px]" v-if="data && data.length > 0">
     <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
       <div
         class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10"
@@ -22,10 +22,7 @@
         >
       </div>
 
-      <div
-        class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5"
-        v-if="data && data.length > 0"
-      >
+      <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
         <div
           v-for="(prestasi, index) in data"
           :key="index"
@@ -45,7 +42,6 @@
           </div>
         </div>
       </div>
-      <div v-else class="text-center py-10 text-gray-500 text-sm">Belum ada prestasi.</div>
     </div>
   </section>
 </template>

@@ -59,6 +59,12 @@ const tableColumns = [
     cellClass: 'text-center',
   },
   {
+    key: 'tags',
+    label: 'Tag',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+  {
     key: 'action',
     label: 'Aksi',
     headerClass: 'text-center w-[25%]',
@@ -257,6 +263,19 @@ onMounted(() => {
         >
           {{ row.is_active ? 'Aktif' : 'Nonaktif' }}
         </span>
+      </template>
+
+      <template #cell-tags="{ row }">
+        <div class="flex flex-wrap justify-center gap-1">
+          <span
+            v-for="at in row.agenda_tags"
+            :key="at.tag_id"
+            class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[10px] font-bold whitespace-nowrap"
+          >
+            #{{ at.tag?.name }}
+          </span>
+          <span v-if="!row.agenda_tags?.length" class="text-gray-300 text-[10px] italic">-</span>
+        </div>
       </template>
 
       <template #cell-action="{ row }">

@@ -17,7 +17,6 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   theme_path: string | null;
   alamat: string | null;
   kabupaten_kota: string | null;
-  @Exclude()
   description: string | null;
   @Exclude()
   telegram_bot_token: string | null;
@@ -27,7 +26,6 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   subscription_start_at: Date | null;
   @Exclude()
   subscription_end_at: Date | null;
-  @Exclude()
   meta: JsonValue;
   latitude: number | null;
   longitude: number | null;

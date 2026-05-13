@@ -12,21 +12,20 @@ import { UpdateBeritaDto } from './dto/update-berita.dto';
 
 @Injectable()
 export class DaftarBeritaService {
-  private readonly uploadPath = path.join(
-    process.cwd(),
-    'uploads',
-    'sekolah',
-    'tumbnail',
-  );
+  constructor(private prisma: PrismaService) {}
 
-  constructor(private prisma: PrismaService) {
-    this.ensureUploadPathExists();
-  }
-
-  private ensureUploadPathExists() {
-    if (!fs.existsSync(this.uploadPath)) {
-      fs.mkdirSync(this.uploadPath, { recursive: true });
+  private getUploadPath(sekolahId: number): string {
+    const uploadPath = path.join(
+      process.cwd(),
+      'uploads',
+      'sekolah',
+      sekolahId.toString(),
+      'berita',
+    );
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
     }
+    return uploadPath;
   }
 
   async findAll(
@@ -81,11 +80,11 @@ export class DaftarBeritaService {
         }),
       ]);
 
-      // Map thumbnail to include full URL if needed
+      // Map thumbnail to include full URL with sekolah_id
       const list = berita.map((b) => ({
         ...b,
         thumbnail_url: b.thumbnail
-          ? `/public/sekolah/tumbnail/${b.thumbnail}`
+          ? `/public/sekolah/${b.sekolah_id}/berita/${b.thumbnail}`
           : null,
       }));
 
@@ -117,7 +116,7 @@ export class DaftarBeritaService {
     return {
       ...berita,
       thumbnail_url: berita.thumbnail
-        ? `/public/sekolah/tumbnail/${berita.thumbnail}`
+        ? `/public/sekolah/${berita.sekolah_id}/berita/${berita.thumbnail}`
         : null,
     };
   }
@@ -139,9 +138,10 @@ export class DaftarBeritaService {
 
       let thumbnailName: string | null = null;
       if (file) {
+        const uploadPath = this.getUploadPath(sekolah.id);
         const fileName = `${Date.now()}-${file.originalname}`;
         thumbnailName = fileName;
-        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+        fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
 
       return await this.prisma.$transaction(async (tx) => {
@@ -155,28 +155,34 @@ export class DaftarBeritaService {
         });
 
         if (tags) {
-          // tags might come as string or array depending on frontend
           const tagList = Array.isArray(tags) ? tags : JSON.parse(tags);
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: sekolah.id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: sekolah.id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: sekolah.id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: sekolah.id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -210,16 +216,17 @@ export class DaftarBeritaService {
 
       let thumbnailName = existing.thumbnail;
       if (file) {
+        const uploadPath = this.getUploadPath(existing.sekolah_id);
         // Delete old thumbnail if exists
         if (existing.thumbnail) {
-          const oldPath = path.join(this.uploadPath, existing.thumbnail);
+          const oldPath = path.join(uploadPath, existing.thumbnail);
           if (fs.existsSync(oldPath)) {
             fs.unlinkSync(oldPath);
           }
         }
         const fileName = `${Date.now()}-${file.originalname}`;
         thumbnailName = fileName;
-        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+        fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
 
       return await this.prisma.$transaction(async (tx) => {
@@ -239,26 +246,33 @@ export class DaftarBeritaService {
           });
 
           // Add new tags
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: existing.sekolah_id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: existing.sekolah_id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: existing.sekolah_id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: existing.sekolah_id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -282,7 +296,8 @@ export class DaftarBeritaService {
 
       // Delete thumbnail file
       if (existing.thumbnail) {
-        const filePath = path.join(this.uploadPath, existing.thumbnail);
+        const uploadPath = this.getUploadPath(existing.sekolah_id);
+        const filePath = path.join(uploadPath, existing.thumbnail);
         if (fs.existsSync(filePath)) {
           fs.unlinkSync(filePath);
         }
@@ -306,13 +321,14 @@ export class DaftarBeritaService {
 
   async getTags(uuid: string) {
     try {
-      return await this.prisma.tag.findMany({
+      const tags = await this.prisma.tag.findMany({
         where: {
           sekolah: {
             uuid,
           },
         },
       });
+      return { data: tags };
     } catch (error) {
       throw new InternalServerErrorException('Gagal mengambil data tag');
     }

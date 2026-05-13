@@ -60,18 +60,10 @@ const heroData = computed(() => ({
   headline_prefix: meta.value.hero?.headline_prefix ?? sekolahStore.pageMeta.title,
   headline_accent: meta.value.hero?.headline_accent ?? '',
   headline_suffix: meta.value.hero?.headline_suffix ?? '',
-  subheadline: meta.value.hero?.subheadline ?? sekolahStore.pageMeta.description,
+  subheadline: sekolahStore.pageMeta.description,
   hero_image:
     meta.value.hero?.hero_image ??
     'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
-  cta_primary: meta.value.hero?.cta_primary ?? {
-    label: 'Portal Masuk',
-    url: sekolahStore.pageMeta.loginLink,
-  },
-  cta_secondary: meta.value.hero?.cta_secondary ?? {
-    label: 'Pelajari Lebih Lanjut',
-    url: '#tentang',
-  },
 }));
 
 const statsData = computed(() => meta.value.stats ?? []);
@@ -275,16 +267,16 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
             </p>
             <div class="flex flex-wrap gap-4 fade-up-4">
               <router-link
-                :to="heroData.cta_primary.url"
+                to="/login"
                 class="bg-white text-blue-700 font-bold px-7 py-3.5 rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
               >
-                {{ heroData.cta_primary.label }}
+                Masuk Portal
               </router-link>
               <a
-                :href="heroData.cta_secondary.url"
+                href="#tentang"
                 class="border-2 border-white/40 text-white font-bold px-7 py-3.5 rounded-xl hover:border-white hover:bg-white/10 transition-all backdrop-blur-sm"
               >
-                {{ heroData.cta_secondary.label }}
+                Pelajari Lebih Lanjut
               </a>
             </div>
             <!-- Stats -->
