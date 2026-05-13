@@ -12,7 +12,7 @@
           <h2
             class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
           >
-            Berita & <span class="text-sma-biru">Pengumuman</span>
+            Berita & <span class="text-sma-biru">Artikel</span>
           </h2>
         </div>
         <a
