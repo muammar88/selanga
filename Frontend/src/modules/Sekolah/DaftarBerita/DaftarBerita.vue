@@ -3,6 +3,7 @@ import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { API_URL } from '@/config/config';
+import { formatDate } from '@/libs/dateFormatter';
 import { daftarBeritaService } from '@/service/sekolah/daftar_berita';
 import { onMounted, ref } from 'vue';
 
@@ -42,8 +43,8 @@ const tableColumns = [
   {
     key: 'title',
     label: 'Judul Berita',
-    headerClass: 'text-left w-[30%]',
-    cellClass: 'text-left font-medium',
+    headerClass: 'text-left w-[35%] pl-2',
+    cellClass: 'text-left font-medium pl-2',
   },
   {
     key: 'status',
@@ -58,9 +59,15 @@ const tableColumns = [
     cellClass: 'text-left',
   },
   {
+    key: 'published_at',
+    label: 'Tanggal Tayang',
+    headerClass: 'text-center w-[15%]',
+    cellClass: 'text-center',
+  },
+  {
     key: 'created_at',
     label: 'Tanggal Dibuat',
-    headerClass: 'text-center w-[15%]',
+    headerClass: 'text-center w-[10%]',
     cellClass: 'text-center',
   },
   {
@@ -95,7 +102,11 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await daftarBeritaService.getAll(searchQuery.value, perPage.value, currentPage.value);
+    const response = await daftarBeritaService.getAll(
+      searchQuery.value,
+      perPage.value,
+      currentPage.value,
+    );
 
     data.value = response.data.list;
     totalRow.value = response.data.total;
@@ -144,16 +155,6 @@ const handleDelete = (row: any) => {
   );
 };
 
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -162,7 +163,9 @@ onMounted(() => {
 <template>
   <div class="px-8 py-6">
     <div class="mb-10">
-      <h1 class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1
+        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
         Daftar Berita
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -185,8 +188,30 @@ onMounted(() => {
     >
       <template #cell-thumbnail="{ row }">
         <div class="w-16 h-10 bg-gray-200 rounded overflow-hidden flex items-center justify-center">
-          <img v-if="row.thumbnail_url" :src="`${API_URL}${row.thumbnail_url}`" alt="thumbnail" class="w-full h-full object-cover" />
+          <img
+            v-if="row.thumbnail_url"
+            :src="`${API_URL}${row.thumbnail_url}`"
+            alt="thumbnail"
+            class="w-full h-full object-cover"
+          />
           <font-awesome-icon v-else icon="fa-solid fa-image" class="text-gray-400" />
+        </div>
+      </template>
+      <template #cell-title="{ row }">
+        <div class="flex flex-col gap-1 py-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-indigo-950 font-bold leading-tight line-clamp-2">
+              {{ row.title }}
+            </span>
+          </div>
+          <div v-if="row.is_unggulan" class="flex">
+            <span
+              class="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600 border border-amber-200 flex items-center gap-1 leading-none"
+            >
+              <font-awesome-icon icon="fa-solid fa-star" class="text-[8px]" />
+              UNGGULAN
+            </span>
+          </div>
         </div>
       </template>
 
@@ -194,8 +219,11 @@ onMounted(() => {
         <span
           :class="[
             'px-2 py-1 rounded-full text-xs font-medium',
-            row.status === 'PUBLISHED' ? 'bg-green-100 text-green-800' : 
-            row.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800',
+            row.status === 'PUBLISHED'
+              ? 'bg-green-100 text-green-800'
+              : row.status === 'DRAFT'
+                ? 'bg-yellow-100 text-yellow-800'
+                : 'bg-gray-100 text-gray-800',
           ]"
         >
           {{ row.status }}
@@ -207,16 +235,20 @@ onMounted(() => {
           <span
             v-for="bt in row.berita_tags"
             :key="bt.tag.id"
-            class="px-1.5 py-0.5 bg-indigo-50 text-indigo-600 rounded text-[10px] font-medium"
+            class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[10px] font-bold whitespace-nowrap"
           >
-            {{ bt.tag.name }}
+            #{{ bt.tag.name }}
           </span>
           <span v-if="!row.berita_tags?.length" class="text-gray-400 text-xs">-</span>
         </div>
       </template>
 
+      <template #cell-published_at="{ row }">
+        <span class="text-xs font-medium text-blue-600">{{ formatDate(row.published_at) }}</span>
+      </template>
+
       <template #cell-created_at="{ row }">
-        <span class="text-xs text-gray-500">{{ formatDate(row.created_at) }}</span>
+        <span class="text-xs text-gray-600">{{ formatDate(row.created_at) }}</span>
       </template>
 
       <template #cell-action="{ row }">

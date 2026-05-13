@@ -1,8 +1,4 @@
-import { Exclude, Transform, Type } from 'class-transformer';
-import moment from 'moment';
-import 'moment/locale/id';
-
-moment.locale('id');
+import { Exclude, Type } from 'class-transformer';
 
 export class ImagePhotoEntity {
   id: number;
@@ -30,8 +26,7 @@ export class GaleriEntity {
   @Type(() => ImagePhotoEntity)
   imagePhoto: ImagePhotoEntity[];
 
-  @Transform(({ value }) => (value ? moment(value).format('DD MMMM YYYY') : ''))
-  created_at: Date | string;
+  created_at: Date;
 
   @Exclude()
   updated_at: Date;

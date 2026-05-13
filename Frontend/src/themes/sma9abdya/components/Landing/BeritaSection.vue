@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import { formatDate } from '@/libs/dateFormatter';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -123,16 +124,6 @@ const beritaUtama = computed(() => props.data[0]);
 const beritaKecil = computed(() => props.data.slice(1));
 
 const API_URL = import.meta.env.VITE_API_URL;
-
-const formatDate = (dateString) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
-};
 </script>
 
 <style scoped>

@@ -2,6 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { formatDate } from '@/libs/dateFormatter';
 import { pengumumanService } from '@/service/sekolah/pengumuman';
 import * as Icons from '@tabler/icons-vue';
 import { onMounted, ref } from 'vue';
@@ -173,16 +174,6 @@ const handleArchive = async (row: any) => {
   } catch (error) {
     displayNotification('Gagal mengarsipkan pengumuman', 'error');
   }
-};
-
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
 };
 
 onMounted(() => {

@@ -2,6 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { formatDate } from '@/libs/dateFormatter';
 import { galeriService } from '@/service/sekolah/galeri';
 import { onMounted, ref } from 'vue';
 
@@ -160,12 +161,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Galeri Sekolah
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Galeri Sekolah
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Foto dan Dokumentasi Kegiatan
-      </p>
+          Manajemen Foto dan Dokumentasi Kegiatan
+        </p>
       </div>
     </div>
 
@@ -237,7 +240,7 @@ onMounted(() => {
         <span
           class="text-xs font-medium text-gray-500 bg-gray-50 px-2 py-1 rounded-md border border-gray-100"
         >
-          {{ row.created_at }}
+          {{ formatDate(row.created_at) }}
         </span>
       </template>
 

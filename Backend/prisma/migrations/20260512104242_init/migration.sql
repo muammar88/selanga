@@ -563,6 +563,7 @@ CREATE TABLE "Berita" (
     "thumbnail" TEXT,
     "author" TEXT,
     "status" "StatusBerita" NOT NULL DEFAULT 'DRAFT',
+    "is_unggulan" BOOLEAN NOT NULL DEFAULT false,
     "published_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,

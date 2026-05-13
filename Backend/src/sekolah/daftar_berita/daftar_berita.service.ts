@@ -134,7 +134,28 @@ export class DaftarBeritaService {
       if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
 
       const slug = this.generateSlug(createBeritaDto.title);
-      const { tags, ...beritaData } = createBeritaDto;
+      const { tags, is_unggulan, published_at, ...beritaData } =
+        createBeritaDto;
+
+      const finalPublishedAt =
+        createBeritaDto.status === 'PUBLISHED' && !published_at
+          ? new Date()
+          : published_at;
+
+      if (is_unggulan) {
+        const unggulanBerita = await this.prisma.berita.findMany({
+          where: { sekolah_id: sekolah.id, is_unggulan: true },
+          orderBy: { created_at: 'asc' },
+        });
+
+        if (unggulanBerita.length >= 3) {
+          const oldest = unggulanBerita[0];
+          await this.prisma.berita.update({
+            where: { id: oldest.id },
+            data: { is_unggulan: false },
+          });
+        }
+      }
 
       let thumbnailName: string | null = null;
       if (file) {
@@ -148,6 +169,8 @@ export class DaftarBeritaService {
         const berita = await tx.berita.create({
           data: {
             ...beritaData,
+            is_unggulan: is_unggulan || false,
+            published_at: finalPublishedAt,
             thumbnail: thumbnailName,
             slug,
             sekolah_id: sekolah.id,
@@ -208,7 +231,32 @@ export class DaftarBeritaService {
 
       if (!existing) throw new NotFoundException('Berita tidak ditemukan');
 
-      const { tags, ...beritaData } = updateBeritaDto;
+      const { tags, is_unggulan, published_at, ...beritaData } =
+        updateBeritaDto;
+
+      let finalPublishedAt = published_at;
+      if (
+        updateBeritaDto.status === 'PUBLISHED' &&
+        !existing.published_at &&
+        !published_at
+      ) {
+        finalPublishedAt = new Date();
+      }
+
+      if (is_unggulan !== undefined && is_unggulan && !existing.is_unggulan) {
+        const unggulanBerita = await this.prisma.berita.findMany({
+          where: { sekolah_id: existing.sekolah_id, is_unggulan: true },
+          orderBy: { created_at: 'asc' },
+        });
+
+        if (unggulanBerita.length >= 3) {
+          const oldest = unggulanBerita[0];
+          await this.prisma.berita.update({
+            where: { id: oldest.id },
+            data: { is_unggulan: false },
+          });
+        }
+      }
 
       if (beritaData.title) {
         (beritaData as any).slug = this.generateSlug(beritaData.title);
@@ -234,6 +282,8 @@ export class DaftarBeritaService {
           where: { id },
           data: {
             ...beritaData,
+            ...(is_unggulan !== undefined ? { is_unggulan } : {}),
+            published_at: finalPublishedAt,
             thumbnail: thumbnailName,
           },
         });
@@ -335,9 +385,11 @@ export class DaftarBeritaService {
   }
 
   private generateSlug(text: string): string {
-    return text
+    const baseSlug = text
       .toLowerCase()
       .replace(/[^\w ]+/g, '')
       .replace(/ +/g, '-');
+    const randomHash = Math.random().toString(36).substring(2, 8);
+    return `${baseSlug}-${randomHash}`;
   }
 }

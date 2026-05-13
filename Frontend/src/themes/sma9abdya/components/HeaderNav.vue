@@ -19,7 +19,7 @@
           >
             <img
               v-if="sekolah?.logo && !logoError"
-              :src="`${apiUrl}/public/sekolah/logo/${sekolah.logo}`"
+              :src="`${API_URL}/public/sekolah/logo/${sekolah.logo}`"
               :alt="sekolah.name"
               class="w-full h-full object-contain"
               @error="logoError = true"
@@ -92,14 +92,26 @@
           <ul
             class="flex flex-col md:flex-row items-stretch md:items-center gap-0 md:gap-[2px] p-[12px_16px] md:p-0 flex-1 md:flex-none"
           >
-            <li><a href="/" class="nav-link aktif" @click="closeNav">Beranda</a></li>
-            <li><a href="#berita" class="nav-link" @click="closeNav">Berita</a></li>
+            <li>
+              <a href="/" class="nav-link" :class="{ aktif: isActive('/') }" @click="closeNav"
+                >Beranda</a
+              >
+            </li>
+            <li>
+              <a
+                href="/berita"
+                class="nav-link"
+                :class="{ aktif: isActive('/berita') }"
+                @click="closeNav"
+                >Berita</a
+              >
+            </li>
             <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
             <li><a href="#gallery" class="nav-link" @click="closeNav">Galeri</a></li>
 
             <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
             <li>
-              <a href="/login" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a>
+              <a href="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a>
             </li>
           </ul>
 
@@ -135,10 +147,19 @@
 </template>
 
 <script setup>
+import { API_URL } from '@/config/config';
 import { onMounted, onUnmounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 
-const apiUrl = import.meta.env.VITE_API_URL;
+const route = useRoute();
 const logoError = ref(false);
+
+const isActive = (path) => {
+  if (path === '/') {
+    return route.path === '/';
+  }
+  return route.path.startsWith(path);
+};
 
 defineProps({
   sekolah: {

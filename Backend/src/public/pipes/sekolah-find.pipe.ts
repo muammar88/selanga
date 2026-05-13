@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException, PipeTransform } from '@nestjs/common';
-import { PublicLandingService } from '../public-landing.service';
+import { PublicService } from '../public.service';
 
 @Injectable()
 export class FindSekolahPipe implements PipeTransform {
-  constructor(private readonly publicLandingService: PublicLandingService) {}
+  constructor(private readonly publicService: PublicService) {}
 
   async transform(value: string) {
     const uuid = value;
@@ -12,7 +12,7 @@ export class FindSekolahPipe implements PipeTransform {
       throw new NotFoundException('UUID Sekolah tidak valid');
     }
 
-    const sekolah = await this.publicLandingService.getLandingDataByUuid(uuid);
+    const sekolah = await this.publicService.getLandingDataByUuid(uuid);
 
     if (!sekolah) {
       throw new NotFoundException(

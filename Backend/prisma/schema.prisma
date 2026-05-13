@@ -668,6 +668,7 @@ model Berita {
   excerpt String? @db.Text
 
   thumbnail String? // url gambar utama
+  is_unggulan Boolean @default(false)
   author    String? // atau relasi ke tabel user
 
   status StatusBerita @default(DRAFT)

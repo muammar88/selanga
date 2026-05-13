@@ -2,6 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { formatDateTime } from '@/libs/dateFormatter';
 import { agendaSekolahService } from '@/service/sekolah/agenda_sekolah';
 import { onMounted, ref } from 'vue';
 
@@ -205,18 +206,6 @@ const handleEndAgenda = (row: Agenda) => {
   );
 };
 
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return date.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -225,7 +214,9 @@ onMounted(() => {
 <template>
   <div class="px-8 py-6">
     <div class="mb-10">
-      <h1 class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1
+        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
         Agenda Sekolah
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -247,11 +238,11 @@ onMounted(() => {
       :showActions="false"
     >
       <template #cell-start_date="{ row }">
-        <span>{{ formatDate(row.start_date) }}</span>
+        <span>{{ formatDateTime(row.start_date) }}</span>
       </template>
 
       <template #cell-end_date="{ row }">
-        <span>{{ row.is_all_day ? 'Sepanjang Hari' : formatDate(row.end_date) }}</span>
+        <span>{{ row.is_all_day ? 'Sepanjang Hari' : formatDateTime(row.end_date) }}</span>
       </template>
 
       <template #cell-status="{ row }">
