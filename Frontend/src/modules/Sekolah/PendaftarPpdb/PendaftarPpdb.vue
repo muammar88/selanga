@@ -255,7 +255,7 @@ onMounted(() => {
         <div class="flex items-center gap-2">
           <select
             v-model="selectedPpdbId"
-            class="px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm min-w-[200px]"
+            class="pl-9 pr-8 py-3.5 text-xs font-semibold uppercase tracking-wider bg-white border border-gray-200 rounded-xl outline-none focus:border-seulanga-navy focus:ring-4 focus:ring-seulanga-navy/5 transition-all min-w-[180px] appearance-none cursor-pointer hover:border-gray-300"
           >
             <option value="">Semua Sesi PPDB</option>
             <option v-for="ppdb in ppdbList" :key="ppdb.id" :value="ppdb.id">

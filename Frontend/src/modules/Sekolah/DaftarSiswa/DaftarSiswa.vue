@@ -228,7 +228,7 @@ onMounted(() => {
           </div>
           <div class="flex flex-col">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
+              <span class="text-sm font-semibold text-gray-800">{{ row.name }}</span>
               <span
                 class="text-[10px] font-black px-1.5 py-0.5 rounded-sm border"
                 :class="

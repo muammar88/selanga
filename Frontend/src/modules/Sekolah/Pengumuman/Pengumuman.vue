@@ -228,7 +228,7 @@ onMounted(() => {
             <select
               v-model="selectedStatus"
               @change="fetchData"
-              class="pl-9 pr-8 py-3.5 text-xs font-bold uppercase tracking-wider bg-white border border-gray-200 rounded-xl outline-none focus:border-seulanga-navy focus:ring-4 focus:ring-seulanga-navy/5 transition-all min-w-[180px] appearance-none cursor-pointer hover:border-gray-300"
+              class="pl-9 pr-8 py-3.5 text-xs font-semibold uppercase tracking-wider bg-white border border-gray-200 rounded-xl outline-none focus:border-seulanga-navy focus:ring-4 focus:ring-seulanga-navy/5 transition-all min-w-[180px] appearance-none cursor-pointer hover:border-gray-300"
             >
               <option value="">Semua Status</option>
               <option value="DRAFT">Draft</option>
