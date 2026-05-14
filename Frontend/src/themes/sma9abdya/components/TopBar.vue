@@ -21,9 +21,11 @@
         <a href="#" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
           >Perpustakaan</a
         >
-        <a href="#kontak" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
-          >Kontak</a
-        >
+        <router-link
+                to="/kontak"
+                class="text-white/75 hover:text-sma-aksen-muda transition-colors"
+                >Kontak</router-link
+              >
       </div>
     </div>
   </div>

@@ -15,11 +15,15 @@
             Prestasi <span class="text-sma-biru">Unggulan</span>
           </h2>
         </div>
-        <a
+        <!-- <a
           href="#"
           class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
           >Lihat Semua →</a
-        >
+        > -->
+        <router-link
+          to="/prestasi"
+          class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
+          >Lihat Semua</router-link>
       </div>
 
       <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">

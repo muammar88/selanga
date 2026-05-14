@@ -133,11 +133,12 @@
                 >Prestasi</router-link
               >
             </li>
-            <li>
-              <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</router-link>
+            <li v-if="ppdb?.active">
+              <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav"
+                >🎓 {{ ppdb.name || 'AREA PPDB' }}</router-link
+              >
             </li>
           </ul>
-
           <div
             class="nav-footer-mobile md:hidden p-[16px_20px] text-[11px] text-white/35 text-center border-t border-white/10 shrink-0"
           >
@@ -188,6 +189,10 @@ defineProps({
   sekolah: {
     type: Object,
     default: () => ({}),
+  },
+  ppdb: {
+    type: Object,
+    default: null,
   },
 });
 

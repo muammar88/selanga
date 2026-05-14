@@ -15,7 +15,6 @@ const goBack = () => {
 <template>
   <div class="min-h-screen flex items-center justify-center bg-gray-50">
     <div class="text-center max-w-lg px-6">
-      <!-- Icon -->
       <div class="flex justify-center mb-6">
         <div class="w-20 h-20 rounded-full bg-blue-100 flex items-center justify-center">
           <svg

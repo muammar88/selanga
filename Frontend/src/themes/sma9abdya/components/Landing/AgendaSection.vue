@@ -15,11 +15,10 @@
             Agenda <span class="text-sma-biru">Sekolah</span>
           </h2>
         </div>
-        <a
-          href="#"
+        <router-link
+          to="/agenda"
           class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
-          >Semua Agenda →</a
-        >
+          >Semua Agenda</router-link>
       </div>
 
       <div

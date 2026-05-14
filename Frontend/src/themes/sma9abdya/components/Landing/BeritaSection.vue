@@ -15,11 +15,10 @@
             Berita
           </h2>
         </div>
-        <!-- <a
-          href="#"
+        <router-link
+          to="/berita"
           class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
-          >Semua Berita →</a
-        > -->
+          >Semua Berita</router-link>
       </div>
 
       <div

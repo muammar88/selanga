@@ -2,7 +2,7 @@
   <FullScreenLoader :show="isPageLoading" />
   <div class="berita-page font-poppins text-sma-teks bg-white overflow-x-hidden min-h-screen">
     <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
-    <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" />
+    <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
 
     <main v-if="landingData">
       <!-- Tampilkan Detail jika ada slug, sebaliknya Daftar -->

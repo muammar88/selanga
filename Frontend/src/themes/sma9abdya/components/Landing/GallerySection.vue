@@ -13,11 +13,10 @@
             Galeri <span class="text-sma-aksen-muda">Foto</span>
           </h2>
         </div>
-        <a
-          href="#"
+        <router-link
+          to="/gallery"
           class="lihat-semua text-[13px] text-sma-aksen-muda no-underline font-semibold border-[1.5px] border-sma-aksen-muda py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-aksen-muda hover:text-sma-biru-tua"
-          >Semua Foto →</a
-        >
+          >Semua Foto</router-link>
       </div>
 
       <div class="gallery-tabs flex flex-wrap gap-1.5 md:gap-2 mb-7 md:mb-[28px]">

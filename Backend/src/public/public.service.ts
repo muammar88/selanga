@@ -21,7 +21,7 @@ export class PublicService {
 
     // Ambil semua data secara paralel
     const now = new Date();
-    const [totalSiswa, totalPegawai, berita, agenda, gallery, pengumuman] =
+    const [totalSiswa, totalPegawai, berita, agenda, gallery, pengumuman, ppdb] =
       await Promise.all([
         this.prisma.siswa.count({
           where: { sekolah_id: sekolahId, status: 'aktif' },
@@ -115,6 +115,17 @@ export class PublicService {
             created_at: true,
           },
         }),
+        this.prisma.ppdb.findFirst({
+          where: {
+            sekolah_id: sekolahId,
+            active: true,
+          },
+          select: {
+            active: true,
+            name: true,
+          },
+          orderBy: { created_at: 'desc' },
+        }),
       ]);
 
     // Asumsi: prestasi dan ekstrakurikuler disimpan di meta
@@ -137,6 +148,7 @@ export class PublicService {
     return {
       sekolah: {
         name: sekolah.name,
+        tagline: sekolah.tagline,
         logo: sekolah.logo,
         icon: sekolah.icon,
         alamat: sekolah.alamat,
@@ -154,6 +166,7 @@ export class PublicService {
       agenda,
       gallery,
       pengumuman,
+      ppdb,
     };
   }
 }

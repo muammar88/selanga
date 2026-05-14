@@ -2,7 +2,7 @@
   <FullScreenLoader :show="isPageLoading" />
   <div class="landing-page font-poppins text-sma-teks bg-white overflow-x-hidden">
     <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
-    <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" />
+    <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
     <main v-if="landingData">
       <HeroSection :data="landingData" />
       <StatsBar :data="landingData.statistik" />
