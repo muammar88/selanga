@@ -21,7 +21,7 @@ const getMeta = (key, fallback = '') => {
         ☎ {{ getMeta('phone', '(0651) 123-4567') }}
       </span>
       <div class="flex gap-4">
-        <a href="/" class="hover:text-sma-aksen-muda transition-colors no-underline">← Website Sekolah</a>
+        <router-link to="/" class="hover:text-sma-aksen-muda transition-colors no-underline">← Website Sekolah</router-link>
         <a href="/admin" class="hover:text-sma-aksen-muda transition-colors no-underline">Login Admin</a>
       </div>
     </div>

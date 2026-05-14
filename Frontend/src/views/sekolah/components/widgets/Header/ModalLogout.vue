@@ -20,7 +20,7 @@ const handleLogout = async () => {
   } finally {
     localStorage.removeItem('uuid');
     localStorage.removeItem('user-role');
-    window.location.href = '/login';
+    router.push('/login');
   }
 };
 </script>

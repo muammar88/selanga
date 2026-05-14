@@ -33,7 +33,6 @@ const breadcrumb = computed(() => {
   const path = tabStore.activeTabPath;
 
   for (const menu of props.navigation) {
-    console.log('1');
 
     const menuTab = menu.tabs?.find((t: any) => t.path === path);
 
@@ -102,7 +101,7 @@ watch(
     </div>
     <!-- Main Tab Bar -->
     <div
-      class="flex items-center bg-gray gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
+      class="flex items-center bg-gray-50 gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
     >
       <!-- Breadcrumb -->
       <div

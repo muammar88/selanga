@@ -27,7 +27,7 @@
       <!-- Breadcrumb + Meta di atas gambar -->
       <div class="absolute bottom-0 left-0 right-0 z-10 max-w-[1200px] mx-auto px-4 md:px-6 pb-7">
         <div class="flex items-center gap-2 text-white/60 text-[12px] mb-3">
-          <a href="/" class="hover:text-white transition-colors no-underline">Beranda</a>
+          <router-link to="/" class="hover:text-white transition-colors no-underline">Beranda</router-link>
           <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-xs" />
           <a
             href="#"

@@ -18,9 +18,9 @@
         </template>
       </span>
       <div class="flex gap-[18px]">
-        <a href="/login" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
-          >E-Learning</a
-        >
+        <!-- <router-link to="/login" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
+          >E-Learning</router-link
+        > -->
         <a href="#" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
           >Perpustakaan</a
         >
