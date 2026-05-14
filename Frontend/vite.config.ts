@@ -7,6 +7,23 @@ import vueDevTools from 'vite-plugin-vue-devtools';
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), vueJsx(), vueDevTools()],
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('apexcharts')) return 'vendor-charts';
+            if (id.includes('ckeditor')) return 'vendor-editor';
+            if (id.includes('@fortawesome')) return 'vendor-icons';
+            if (id.includes('primevue')) return 'vendor-primevue';
+            if (id.includes('flowbite')) return 'vendor-flowbite';
+            return 'vendor'; // Semua node_modules lainnya masuk ke vendor.js
+          }
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
