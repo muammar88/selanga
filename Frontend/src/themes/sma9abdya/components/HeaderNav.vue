@@ -229,7 +229,7 @@ onUnmounted(() => {
 
 <style scoped>
 .nav-link {
-  @apply text-white/85 md:text-sma-teks no-underline text-[14.5px] md:text-[13px] font-medium p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap;
+  @apply text-white/85 md:text-sma-teks font-bold no-underline text-[14.5px] md:text-[13px] p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap;
 }
 
 .nav-link::before {
@@ -247,6 +247,7 @@ onUnmounted(() => {
 .nav-link.aktif {
   @apply bg-sma-aksen/20 md:bg-sma-abu-terang text-sma-aksen-muda md:text-sma-biru font-bold md:font-medium;
 }
+
 
 .nav-link.aktif::before {
   @apply bg-sma-aksen;
