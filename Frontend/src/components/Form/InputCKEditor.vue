@@ -7,13 +7,26 @@
     </label>
 
     <!-- CKEditor -->
+    <!-- CKEditor -->
     <ckeditor
+      v-if="editor"
       :id="id"
       v-model="model"
       :editor="editor"
       :config="mergedConfig"
       class="border border-gray-300 rounded-lg shadow-sm bg-white focus-within:ring-2 focus-within:ring-seulanga-primary focus-within:border-seulanga-primary transition-all duration-200 ease-in-out"
     />
+
+    <!-- Skeleton Loader while CKEditor is loading -->
+    <div
+      v-else
+      class="min-h-[120px] w-full border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50 flex flex-col items-center justify-center gap-3 animate-pulse"
+    >
+      <div class="w-8 h-8 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin"></div>
+      <span class="text-[11px] font-medium text-gray-400 uppercase tracking-widest"
+        >Memuat Editor...</span
+      >
+    </div>
 
     <!-- Error -->
     <transition name="fade">
@@ -23,9 +36,8 @@
 </template>
 
 <script setup lang="ts">
-import ClassicEditor from '@ckeditor/ckeditor5-build-classic';
 import { Ckeditor } from '@ckeditor/ckeditor5-vue';
-import { computed } from 'vue';
+import { computed, onMounted, shallowRef } from 'vue';
 
 // support v-model
 const model = defineModel<string>();
@@ -40,7 +52,16 @@ const props = defineProps({
   error: { type: String, default: '' },
 });
 
-const editor = ClassicEditor;
+const editor = shallowRef(null);
+
+onMounted(async () => {
+  try {
+    const ClassicEditor = await import('@ckeditor/ckeditor5-build-classic');
+    editor.value = ClassicEditor.default;
+  } catch (err) {
+    console.error('Gagal memuat CKEditor:', err);
+  }
+});
 
 const mergedConfig = computed(() => ({
   placeholder: props.placeholder,

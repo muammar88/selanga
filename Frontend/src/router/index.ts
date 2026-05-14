@@ -171,7 +171,7 @@ router.afterEach((to) => {
     });
   }
 
-  const defaultTitle = 'Selanga || Error Not Found Pages';
+  const defaultTitle = 'Selanga';
 
   document.title = to.meta.title ? `${to.meta.title} | ${defaultTitle}` : defaultTitle;
 });
