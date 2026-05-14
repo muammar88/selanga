@@ -8,7 +8,7 @@ const open = ref(false)
 
 const navItems = computed(() => {
   const items = [
-    { label: 'Beranda',       href: '#'        },
+    { label: 'Beranda',       href: '/'        },
     { label: 'Jalur Masuk',   href: '#jalur'   },
     { label: 'Jadwal',        href: '#jadwal'  },
     { label: 'Persyaratan',   href: '#syarat'  },
@@ -32,7 +32,7 @@ const navItems = computed(() => {
     <div class="max-w-[1200px] mx-auto px-4 md:px-6 h-[68px] flex items-center justify-between gap-4">
 
       <!-- Logo -->
-      <a href="/" class="flex items-center gap-3 shrink-0 no-underline">
+      <router-link to="/" class="flex items-center gap-3 shrink-0 no-underline">
         <div v-if="!ppdbData?.sekolah?.logo" 
              class="w-[46px] h-[46px] min-w-[46px] rounded-full flex items-center justify-center text-white font-bold text-lg shrink-0"
              style="background:linear-gradient(135deg,#1a7abf,#0d4f82);box-shadow:0 2px 12px rgba(26,122,191,0.25)">
@@ -48,19 +48,28 @@ const navItems = computed(() => {
             {{ ppdbData?.name || 'PPDB 2025/2026' }}
           </div>
         </div>
-      </a>
+      </router-link>
 
       <!-- Desktop nav -->
       <nav class="hidden md:flex items-center gap-1 shrink-0">
-        <a v-for="item in navItems" :key="item.label"
-           :href="item.href"
-           class="text-[13px] font-medium px-3 py-2 rounded-lg transition-all whitespace-nowrap no-underline"
-           :class="item.cta
-             ? 'text-white rounded-full px-5 font-semibold ml-2'
-             : 'text-sma-teks hover:bg-sma-abu-terang hover:text-sma-biru'"
-           :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);box-shadow:0 2px 10px rgba(240,123,26,0.35)' : ''">
-          {{ item.label }}
-        </a>
+        <template v-for="item in navItems" :key="item.label">
+          <router-link v-if="item.href.startsWith('/')" :to="item.href"
+             class="text-[13px] font-medium px-3 py-2 rounded-lg transition-all whitespace-nowrap no-underline"
+             :class="item.cta
+               ? 'text-white rounded-full px-5 font-semibold ml-2'
+               : 'text-sma-teks hover:bg-sma-abu-terang hover:text-sma-biru'"
+             :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);box-shadow:0 2px 10px rgba(240,123,26,0.35)' : ''">
+            {{ item.label }}
+          </router-link>
+          <a v-else :href="item.href"
+             class="text-[13px] font-medium px-3 py-2 rounded-lg transition-all whitespace-nowrap no-underline"
+             :class="item.cta
+               ? 'text-white rounded-full px-5 font-semibold ml-2'
+               : 'text-sma-teks hover:bg-sma-abu-terang hover:text-sma-biru'"
+             :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);box-shadow:0 2px 10px rgba(240,123,26,0.35)' : ''">
+            {{ item.label }}
+          </a>
+        </template>
       </nav>
 
       <!-- Hamburger -->
@@ -109,7 +118,16 @@ const navItems = computed(() => {
       <!-- Links -->
       <ul class="flex-1 flex flex-col gap-1 px-4 py-3 list-none m-0 p-0">
         <li v-for="item in navItems" :key="item.label">
-          <a :href="item.href" @click="open = false"
+          <router-link v-if="item.href.startsWith('/')" :to="item.href" @click="open = false"
+             class="flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium no-underline transition-all"
+             :class="item.cta
+               ? 'mt-2 justify-center font-bold text-sma-biru-tua'
+               : 'text-white/85 hover:bg-white/10 hover:text-white'"
+             :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);border-radius:12px' : ''">
+            <span v-if="!item.cta" class="w-1.5 h-1.5 rounded-full bg-white/30 shrink-0" />
+            {{ item.label }}
+          </router-link>
+          <a v-else :href="item.href" @click="open = false"
              class="flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium no-underline transition-all"
              :class="item.cta
                ? 'mt-2 justify-center font-bold text-sma-biru-tua'

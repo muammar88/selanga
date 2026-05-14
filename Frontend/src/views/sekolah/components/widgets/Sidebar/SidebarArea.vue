@@ -117,7 +117,7 @@ watch(
         >
           <img
             :src="
-              sekolahStore.pageMeta?.logo != 'default.webp'
+              sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
                 ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
                 : `/logo-blue.png`
             "

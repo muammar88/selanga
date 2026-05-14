@@ -47,7 +47,7 @@
             <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
             <li><a href="#gallery" class="nav-link" @click="closeNav">Galeri</a></li>
             <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
-            <li><a href="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a></li>
+            <li><router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</router-link></li>
           </ul>
 
           <div class="nav-footer-mobile md:hidden p-[16px_20px] text-[11px] text-white/35 text-center border-t border-white/10 shrink-0">© 2025 SMAN 1 Selanga</div>

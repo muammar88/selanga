@@ -50,7 +50,8 @@
         <h5 class="text-white text-[13px] md:text-[13.5px] font-bold mb-3 md:mb-4 pb-2.5 border-b border-white/10 tracking-[.3px]">Informasi</h5>
         <ul class="m-0 p-0 list-none">
           <li v-for="link in informasi" :key="link.text" class="mb-[9px]">
-            <a :href="link.url" class="footer-link">{{ link.text }}</a>
+            <router-link v-if="link.url.startsWith('/')" :to="link.url" class="footer-link">{{ link.text }}</router-link>
+            <a v-else :href="link.url" class="footer-link">{{ link.text }}</a>
           </li>
         </ul>
       </div>

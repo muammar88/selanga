@@ -13,7 +13,7 @@
       <div
         class="header-inner max-w-[1200px] mx-auto px-6 flex items-center justify-between gap-4 h-20"
       >
-        <a class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" href="/">
+        <router-link class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" to="/">
           <div
             class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
           >
@@ -42,7 +42,7 @@
               }}
             </div>
           </div>
-        </a>
+        </router-link>
 
         <!-- DESKTOP NAV -->
         <nav
@@ -93,17 +93,17 @@
             class="flex flex-col md:flex-row items-stretch md:items-center gap-0 md:gap-[2px] p-[12px_16px] md:p-0 flex-1 md:flex-none"
           >
             <li>
-              <a href="/" class="nav-link" :class="{ aktif: isActive('/') }" @click="closeNav"
-                >Beranda</a
+              <router-link to="/" class="nav-link" :class="{ aktif: isActive('/') }" @click="closeNav"
+                >Beranda</router-link
               >
             </li>
             <li>
-              <a
-                href="/berita"
+              <router-link
+                to="/berita"
                 class="nav-link"
                 :class="{ aktif: isActive('/berita') }"
                 @click="closeNav"
-                >Berita</a
+                >Berita</router-link
               >
             </li>
             <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
@@ -111,7 +111,7 @@
 
             <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
             <li>
-              <a href="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</a>
+              <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</router-link>
             </li>
           </ul>
 

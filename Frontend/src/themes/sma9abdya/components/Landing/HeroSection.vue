@@ -45,7 +45,7 @@
         </p>
 
         <div class="hero-btns flex flex-wrap gap-2.5 md:gap-3">
-          <a href="/login" class="btn-hero-utama"> Daftar Sekarang </a>
+          <router-link to="/login" class="btn-hero-utama"> Daftar Sekarang </router-link>
           <a href="#about" class="btn-hero-outline"> Pelajari Lebih Lanjut </a>
         </div>
       </div>
