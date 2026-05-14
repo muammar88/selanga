@@ -2,7 +2,7 @@
 import { ref, onMounted, watch } from 'vue';
 import { get_laporan_presensi, get_laporan_presensi_pegawai } from '@/service/sekolah/laporan_presensi';
 import BaseTable from '@/components/Table/BaseTable.vue';
-import moment from 'moment';
+import dayjs from 'dayjs';
 
 const summary = ref({
   hadir: 0,
@@ -17,8 +17,8 @@ const employees = ref<any[]>([]);
 const isLoading = ref(false);
 
 const filters = ref({
-  date_start: moment().startOf('month').format('YYYY-MM-DD'),
-  date_end: moment().endOf('month').format('YYYY-MM-DD'),
+  date_start: dayjs().startOf('month').format('YYYY-MM-DD'),
+  date_end: dayjs().endOf('month').format('YYYY-MM-DD'),
   pegawai_id: undefined,
 });
 

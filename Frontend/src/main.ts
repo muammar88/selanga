@@ -1,7 +1,7 @@
 // Import Global Styles
 import './assets/css/satoshi.css';
 import './assets/css/style.css';
-import './assets/css_home_pages/baitulmal.css';
+import './assets/css_home_pages/selanga.css';
 import './assets/css_home_pages/input-login.css';
 import './assets/css_home_pages/input.css';
 import './assets/css_home_pages/login.css';

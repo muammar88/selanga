@@ -5,10 +5,10 @@ import { usePagination } from '@/composables/usePaginations';
 import { hariLiburService } from '@/service/sekolah/hari_libur';
 import { onMounted, ref } from 'vue';
 
-import moment from 'moment';
-import 'moment/locale/id';
+import dayjs from 'dayjs';
+import 'dayjs/locale/id';
 
-moment.locale('id');
+dayjs.locale('id');
 
 // Modal Page
 import HariLiburFormModal from './components/HariLiburFormModal.vue';
@@ -181,7 +181,7 @@ onMounted(() => {
               {{ row.holiday ? row.holiday.split('-')[2] : '?' }}
               </div>
               <div class="bln text-[11px] uppercase tracking-[.5px] opacity-80">
-                {{ row.holiday ? moment(row.holiday).format('MMM') : '-' }}
+                {{ row.holiday ? dayjs(row.holiday).format('MMM') : '-' }}
               </div>
             </div>
           </div>
