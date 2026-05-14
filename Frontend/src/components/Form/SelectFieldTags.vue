@@ -139,11 +139,29 @@ const openDropdown = () => {
 const updatePosition = () => {
   if (dropdownRef.value) {
     const rect = dropdownRef.value.getBoundingClientRect();
+    const dropdownHeight = 200; // Estimasi max-height (max-h-48 ~ 192px + padding/border)
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let topPosition;
+    let transformOrigin = 'top';
+
+    if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+      // Tidak muat di bawah, tapi lebih luas di atas
+      topPosition = `${rect.top - 4}px`;
+      transformOrigin = 'bottom';
+    } else {
+      // Muat di bawah atau terpaksa di bawah
+      topPosition = `${rect.bottom + 4}px`;
+      transformOrigin = 'top';
+    }
+
     dropdownStyle.value = {
       position: 'fixed',
-      top: `${rect.bottom + 4}px`,
+      top: topPosition,
       left: `${rect.left}px`,
       width: `${rect.width}px`,
+      transform: transformOrigin === 'bottom' ? 'translateY(-100%)' : 'none',
     };
   }
 };
@@ -196,16 +214,20 @@ const handleClickOutside = (e) => {
 };
 
 const handleScroll = () => {
-  if (isOpen.value) isOpen.value = false;
+  if (isOpen.value) {
+    updatePosition();
+  }
 };
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   window.addEventListener('scroll', handleScroll, true);
+  window.addEventListener('resize', updatePosition);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside);
   window.removeEventListener('scroll', handleScroll, true);
+  window.removeEventListener('resize', updatePosition);
 });
 </script>
 

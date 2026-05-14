@@ -1,32 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
-import { PublicLandingController } from './public-landing.controller';
-import { PublicLandingService } from './public-landing.service';
+import { PublicController } from './public.controller';
+import { PublicService } from './public.service';
 
-describe('PublicLandingController', () => {
-  let controller: PublicLandingController;
-  let service: PublicLandingService;
+describe('PublicController', () => {
+  let controller: PublicController;
+  let service: PublicService;
 
-  const mockPublicLandingService = {
+  const mockPublicService = {
     getLandingDataByUuid: jest.fn(),
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [PublicLandingController],
+      controllers: [PublicController],
       providers: [
         {
-          provide: PublicLandingService,
-          useValue: mockPublicLandingService,
+          provide: PublicService,
+          useValue: mockPublicService,
         },
       ],
     })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
       .overridePipe(FindSekolahPipe)
       .useValue({ transform: (v: any) => v }) // Mock the pipe to just return the value
       .compile();
 
-    controller = module.get<PublicLandingController>(PublicLandingController);
-    service = module.get<PublicLandingService>(PublicLandingService);
+    controller = module.get<PublicController>(PublicController);
+    service = module.get<PublicService>(PublicService);
   });
 
   it('should be defined', () => {

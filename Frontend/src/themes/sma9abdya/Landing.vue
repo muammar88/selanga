@@ -25,19 +25,19 @@
 
 <script setup>
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
-import api from '@/service/api_public';
+import { LandingService } from '@/service/public/landing';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { nextTick, onMounted, ref } from 'vue';
+import FooterSection from './components/FooterSection.vue';
+import HeaderNav from './components/HeaderNav.vue';
 import AgendaSection from './components/Landing/AgendaSection.vue';
 import BeritaSection from './components/Landing/BeritaSection.vue';
-import FooterSection from './components/Landing/FooterSection.vue';
 import GallerySection from './components/Landing/GallerySection.vue';
-import HeaderNav from './components/Landing/HeaderNav.vue';
 import HeroSection from './components/Landing/HeroSection.vue';
 import PengumumanSection from './components/Landing/PengumumanSection.vue';
 import PrestasiSection from './components/Landing/PrestasiSection.vue';
 import StatsBar from './components/Landing/StatsBar.vue';
-import Topbar from './components/Landing/TopBar.vue';
+import Topbar from './components/TopBar.vue';
 
 const isPageLoading = ref(true);
 const sekolahStore = useSekolahStore();
@@ -45,8 +45,8 @@ const landingData = ref(null);
 
 onMounted(async () => {
   try {
-    const res = await api.get(`/public/landing/${sekolahStore.uuid}`);
-    landingData.value = res.data.data;
+    const res = await LandingService.getLandingData(sekolahStore.uuid);
+    landingData.value = res.data;
   } catch (err) {
     console.error('Gagal mengambil data landing page:', err);
   } finally {

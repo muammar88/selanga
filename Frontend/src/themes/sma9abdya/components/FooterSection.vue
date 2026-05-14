@@ -19,7 +19,7 @@
             >
               <img
                 v-if="sekolah?.logo && !logoError"
-                :src="`${apiUrl}/public/sekolah/logo/${sekolah.logo}`"
+                :src="`${API_URL}/public/sekolah/logo/${sekolah.logo}`"
                 :alt="sekolahName"
                 class="w-full h-full object-contain"
                 @error="logoError = true"
@@ -35,7 +35,11 @@
               <div
                 class="tagline text-[11px] text-white/50 font-normal tracking-[.3px] whitespace-nowrap"
               >
-                {{ sekolah?.tagline || sekolah?.meta?.footer?.tagline || 'Unggul · Berkarakter · Berprestasi' }}
+                {{
+                  sekolah?.tagline ||
+                  sekolah?.meta?.footer?.tagline ||
+                  'Unggul · Berkarakter · Berprestasi'
+                }}
               </div>
             </div>
           </div>
@@ -50,29 +54,13 @@
             class="flex gap-2.5 items-start mb-[9px] text-[12px] md:text-[12.5px] text-white/55"
           >
             <span class="ikon shrink-0 mt-px text-[13px]">
-              <IconMapPin
-                v-if="kontak.type === 'address'"
-                :stroke="2"
-                class="w-4 h-4"
-              />
+              <IconMapPin v-if="kontak.type === 'address'" :stroke="2" class="w-4 h-4" />
 
-              <IconPhone
-                v-else-if="kontak.type === 'phone'"
-                :stroke="2"
-                class="w-4 h-4"
-              />
+              <IconPhone v-else-if="kontak.type === 'phone'" :stroke="2" class="w-4 h-4" />
 
-              <IconMail
-                v-else-if="kontak.type === 'email'"
-                :stroke="2"
-                class="w-4 h-4"
-              />
+              <IconMail v-else-if="kontak.type === 'email'" :stroke="2" class="w-4 h-4" />
 
-              <IconClock
-                v-else-if="kontak.type === 'hours'"
-                :stroke="2"
-                class="w-4 h-4"
-              />
+              <IconClock v-else-if="kontak.type === 'hours'" :stroke="2" class="w-4 h-4" />
             </span>
 
             <span>{{ kontak.text }}</span>
@@ -89,7 +77,7 @@
         </h5>
         <ul class="m-0 p-0 list-none">
           <li v-for="link in menuUtama" :key="link" class="mb-[9px]">
-            <a href="#" class="footer-link">{{ link }}</a>
+            <a :href="link.url" class="footer-link">{{ link.text }}</a>
           </li>
         </ul>
       </div>
@@ -103,7 +91,7 @@
         </h5>
         <ul class="m-0 p-0 list-none">
           <li v-for="link in akademik" :key="link" class="mb-[9px]">
-            <a href="#" class="footer-link">{{ link }}</a>
+            <a :href="link.url" class="footer-link">{{ link.text }}</a>
           </li>
           <!-- Ekskul Link -->
           <li
@@ -169,11 +157,13 @@
 </template>
 
 <script setup>
+import { IconClock, IconMail, IconMapPin, IconPhone } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
-import { IconPhone, IconMapPin, IconMail, IconClock } from '@tabler/icons-vue';
-{/* <IconSpeakerphone stroke="2" class="w-6 h-5" /> */}
+{
+  /* <IconSpeakerphone stroke="2" class="w-6 h-5" /> */
+}
 
-const apiUrl = import.meta.env.VITE_API_URL;
+import { API_URL } from '@/config/config';
 const logoError = ref(false);
 
 const props = defineProps({
@@ -187,25 +177,20 @@ const props = defineProps({
   },
 });
 
-
 const computedKontak = computed(() => {
   const items = [];
 
   if (!props.sekolah) return items;
 
   // Address
-  const metaAddress =
-    props.sekolah?.meta?.contact?.address;
+  const metaAddress = props.sekolah?.meta?.contact?.address;
 
   const dbAddress = props.sekolah?.alamat;
 
   const kabKota = props.sekolah?.kabupaten_kota;
 
   const finalAddress =
-    metaAddress ||
-    (dbAddress
-      ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}`
-      : null);
+    metaAddress || (dbAddress ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}` : null);
 
   if (finalAddress) {
     items.push({
@@ -215,8 +200,7 @@ const computedKontak = computed(() => {
   }
 
   // Phone
-  const phone =
-    props.sekolah?.meta?.contact?.phone;
+  const phone = props.sekolah?.meta?.contact?.phone;
 
   if (phone) {
     items.push({
@@ -226,8 +210,7 @@ const computedKontak = computed(() => {
   }
 
   // Email
-  const email =
-    props.sekolah?.meta?.contact?.email;
+  const email = props.sekolah?.meta?.contact?.email;
 
   if (email) {
     items.push({
@@ -237,8 +220,7 @@ const computedKontak = computed(() => {
   }
 
   // Hours
-  const hours =
-    props.sekolah?.meta?.contact?.hours;
+  const hours = props.sekolah?.meta?.contact?.hours;
 
   if (hours) {
     items.push({
@@ -249,42 +231,6 @@ const computedKontak = computed(() => {
 
   return items;
 });
-
-// const computedKontak = computed(() => {
-//   const items = [];
-//   if (!props.sekolah) return items;
-
-//   // Alamat
-//   const metaAddress = props.sekolah?.meta?.contact?.address;
-//   const dbAddress = props.sekolah?.alamat;
-//   const kabKota = props.sekolah?.kabupaten_kota;
-//   const finalAddress =
-//     metaAddress || (dbAddress ? `${dbAddress}${kabKota ? ', ' + kabKota : ''}` : null);
-
-//   if (finalAddress) {
-//     items.push({ icon: '📍', text: finalAddress });
-//   }
-
-//   // Phone
-//   const phone = props.sekolah?.meta?.contact?.phone;
-//   if (phone) {
-//     items.push({ icon: '📞', text: phone });
-//   }
-
-//   // Email
-//   const email = props.sekolah?.meta?.contact?.email;
-//   if (email) {
-//     items.push({ icon: '✉', text: email });
-//   }
-
-//   // Operational Hours
-//   const hours = props.sekolah?.meta?.contact?.hours;
-//   if (hours) {
-//     items.push({ icon: '⏰', text: hours });
-//   }
-
-//   return items;
-// });
 
 const sekolahName = computed(() => props.sekolah?.name || 'SMAN 1 Selanga');
 const sekolahDesc = computed(
@@ -297,27 +243,27 @@ const sekolahInitial = computed(() =>
 );
 
 const menuUtama = [
-  'Beranda',
-  'Profil Sekolah',
-  'Visi & Misi',
-  'Struktur Organisasi',
-  'Tenaga Pendidik',
-  'Fasilitas',
+  { text: 'Beranda', url: '/' },
+  { text: 'Profil Sekolah', url: '#' },
+  { text: 'Visi & Misi', url: '#' },
+  { text: 'Struktur Organisasi', url: '#' },
+  { text: 'Tenaga Pendidik', url: '#' },
+  { text: 'Fasilitas', url: '#' },
 ];
 const akademik = [
-  'Program Pelajaran',
-  'Jadwal Pelajaran',
-  'Kalender Akademik',
-  'E-Learning',
-  'Perpustakaan',
-  'Ekstrakurikuler',
+  { text: 'Program Pelajaran', url: '#' },
+  { text: 'Jadwal Pelajaran', url: '#' },
+  { text: 'Kalender Akademik', url: '#' },
+  { text: 'E-Learning', url: '#' },
+  { text: 'Perpustakaan', url: '#' },
+  { text: 'Ekstrakurikuler', url: '#' },
 ];
 const informasi = [
-  { text: 'PPDB 2025/2026', url: '#' },
-  { text: 'Berita & Artikel', url: '#berita' },
-  { text: 'Galeri Foto', url: '#gallery' },
-  { text: 'Agenda Sekolah', url: '#agenda' },
-  { text: 'Prestasi', url: '#prestasi' },
+  { text: 'PPDB 2025/2026', url: '/ppdb' },
+  { text: 'Berita & Artikel', url: '/berita' },
+  { text: 'Galeri Foto', url: '#' },
+  { text: 'Agenda Sekolah', url: '#' },
+  { text: 'Prestasi', url: '#' },
   { text: 'Kontak Kami', url: '#' },
 ];
 </script>

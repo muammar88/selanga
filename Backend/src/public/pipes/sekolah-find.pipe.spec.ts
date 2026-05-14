@@ -1,13 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { PublicLandingService } from '../public-landing.service';
+import { PublicService } from '../public.service';
 import { FindSekolahPipe } from './sekolah-find.pipe';
 
 describe('FindSekolahPipe', () => {
   let pipe: FindSekolahPipe;
-  let service: PublicLandingService;
+  let service: PublicService;
 
-  const mockPublicLandingService = {
+  const mockPublicService = {
     getLandingDataByUuid: jest.fn(),
   };
 
@@ -16,14 +16,14 @@ describe('FindSekolahPipe', () => {
       providers: [
         FindSekolahPipe,
         {
-          provide: PublicLandingService,
-          useValue: mockPublicLandingService,
+          provide: PublicService,
+          useValue: mockPublicService,
         },
       ],
     }).compile();
 
     pipe = module.get<FindSekolahPipe>(FindSekolahPipe);
-    service = module.get<PublicLandingService>(PublicLandingService);
+    service = module.get<PublicService>(PublicService);
   });
 
   it('should be defined', () => {
@@ -40,7 +40,7 @@ describe('FindSekolahPipe', () => {
     });
 
     it('should throw NotFoundException if service returns null', async () => {
-      mockPublicLandingService.getLandingDataByUuid.mockResolvedValue(null);
+      mockPublicService.getLandingDataByUuid.mockResolvedValue(null);
 
       await expect(pipe.transform(uuid)).rejects.toThrow(
         new NotFoundException(`Sekolah dengan UUID ${uuid} tidak ditemukan`),
@@ -49,7 +49,7 @@ describe('FindSekolahPipe', () => {
 
     it('should return sekolah data if found', async () => {
       const mockData = { name: 'Test School' };
-      mockPublicLandingService.getLandingDataByUuid.mockResolvedValue(mockData);
+      mockPublicService.getLandingDataByUuid.mockResolvedValue(mockData);
 
       const result = await pipe.transform(uuid);
 

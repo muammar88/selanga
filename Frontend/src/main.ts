@@ -81,6 +81,8 @@ import {
   faCheck,
   faCheckDouble,
   faChevronDown,
+  faChevronLeft,
+  faChevronRight,
   faChevronUp,
   faCircleArrowRight,
   faCircleCheck,
@@ -195,6 +197,7 @@ import {
   faShieldHalved,
   faSliders,
   faSpinner,
+  faStar,
   faSubway,
   faSun,
   faTableCellsLarge,
@@ -229,7 +232,13 @@ import {
 import { faCircle, faNewspaper, faUser as farUser } from '@fortawesome/free-regular-svg-icons';
 
 // FontAwesome Icons - Brands
-import { faCcVisa, faReadme, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
+import {
+  faCcVisa,
+  faFacebook,
+  faReadme,
+  faWhatsapp,
+  faXTwitter,
+} from '@fortawesome/free-brands-svg-icons';
 
 // Tambahkan semua icon ke library FontAwesome
 library.add(
@@ -414,6 +423,9 @@ library.add(
   faShareNodes,
   faChevronUp,
   faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faStar,
   faTrashCan,
   faFloppyDisk,
   faHouseChimney,
@@ -441,6 +453,8 @@ library.add(
   faPersonWalking,
   faImages,
   faWhatsapp,
+  faFacebook,
+  faXTwitter,
   faMessage,
   faUserCheck,
   faMars,

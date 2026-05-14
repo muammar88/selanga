@@ -1,10 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { PublicLandingService } from './public-landing.service';
+import { PublicService } from './public.service';
 
-describe('PublicLandingService', () => {
-  let service: PublicLandingService;
+describe('PublicService', () => {
+  let service: PublicService;
   let prisma: PrismaService;
 
   const mockPrismaService = {
@@ -34,7 +34,7 @@ describe('PublicLandingService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        PublicLandingService,
+        PublicService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -42,7 +42,7 @@ describe('PublicLandingService', () => {
       ],
     }).compile();
 
-    service = module.get<PublicLandingService>(PublicLandingService);
+    service = module.get<PublicService>(PublicService);
     prisma = module.get<PrismaService>(PrismaService);
   });
 

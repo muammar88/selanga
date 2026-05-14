@@ -39,6 +39,10 @@ const SekolahPPDB = defineAsyncComponent(() =>
   import('@/views/sekolah/PPDBView.vue')
 );
 
+const SekolahBerita = defineAsyncComponent(() =>
+  import('@/views/sekolah/BeritaView.vue')
+);
+
 const NotFound = defineAsyncComponent(() =>
   import('@/views/errors/NotFoundView.vue')
 );
@@ -64,6 +68,8 @@ onMounted(() => {
       currentComponent.value = SekolahPegawai;
     } else if (layout === 'ppdb-page') {
       currentComponent.value = SekolahPPDB;
+    } else if (layout === 'berita-page') {
+      currentComponent.value = SekolahBerita;
     } else {
       currentComponent.value = NotFound;
     }

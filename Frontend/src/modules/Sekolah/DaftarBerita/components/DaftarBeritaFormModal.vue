@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputCKEditor from '@/components/Form/InputCKEditor.vue';
+import InputDate from '@/components/Form/InputDate.vue';
 import InputFile from '@/components/Form/InputFile.vue';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
@@ -8,10 +9,14 @@ import TextArea from '@/components/Form/TextArea.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
+import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { API_URL } from '@/config/config';
 import { daftarBeritaService } from '@/service/sekolah/daftar_berita';
 import { onMounted, ref, watch } from 'vue';
+
+// Components
+import Confirmation from '@/components/Modal/Confirmation.vue';
 
 const props = defineProps<{
   show: boolean;
@@ -29,6 +34,9 @@ const {
   displayNotification,
   hideNotification,
 } = useNotification();
+
+const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
+  useConfirmation();
 
 const errors = ref<Record<string, string>>({});
 const tagInput = ref('');
@@ -65,6 +73,8 @@ const defaultForm = () => ({
   author: '',
   status: 'DRAFT',
   tags: [] as (string | number)[],
+  is_unggulan: false,
+  published_at: '',
 });
 
 const form = ref(defaultForm());
@@ -95,6 +105,10 @@ watch(
           author: props.initialData.author || '',
           status: props.initialData.status || 'DRAFT',
           tags: props.initialData.berita_tags?.map((bt: any) => bt.tag_id) || [],
+          is_unggulan: props.initialData.is_unggulan || false,
+          published_at: props.initialData.published_at
+            ? props.initialData.published_at.split('T')[0]
+            : '',
         };
       } else {
         resetForm();
@@ -139,6 +153,21 @@ const validateForm = () => {
 const handleSubmit = async () => {
   if (!validateForm()) return;
 
+  // Jika is_unggulan dicentang, beri konfirmasi bahwa ini akan menggeser berita lain
+  if (form.value.is_unggulan && (!props.initialData || !props.initialData.is_unggulan)) {
+    displayConfirmation(
+      'Konfirmasi Berita Unggulan',
+      'Menjadikan berita ini unggulan mungkin akan menggeser berita unggulan terlama. Lanjutkan?',
+      async () => {
+        await processSubmit();
+      },
+    );
+  } else {
+    await processSubmit();
+  }
+};
+
+const processSubmit = async () => {
   try {
     if (props.mode === 'add') {
       await daftarBeritaService.create(form.value);
@@ -198,6 +227,34 @@ const handleSubmit = async () => {
         />
       </div>
 
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <InputDate
+          v-model="form.published_at"
+          id="berita-published-at"
+          label="Tanggal Publikasi"
+          :note="
+            form.status === 'PUBLISHED' && !form.published_at
+              ? 'Akan otomatis diset ke hari ini jika dikosongkan'
+              : ''
+          "
+        />
+        <div class="flex flex-col gap-1 pt-8">
+          <label for="is_unggulan" class="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              id="is_unggulan"
+              v-model="form.is_unggulan"
+              class="sr-only peer"
+            />
+            <div
+              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"
+            ></div>
+            <span class="ml-3 text-sm font-medium text-gray-700">Jadikan Berita Unggulan</span>
+          </label>
+          <p class="text-[11px] text-gray-400 ml-14 italic">* Maksimal 3 berita unggulan.</p>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 gap-5">
         <InputFile
           label="Thumbnail Berita"
@@ -245,6 +302,27 @@ const handleSubmit = async () => {
         />
       </div>
     </div>
+
+    <Confirmation
+      :show-confirm-dialog="showConfirmDialog"
+      :confirm-title="confirmTitle"
+      :confirm-message="confirmMessage"
+    >
+      <button
+        type="button"
+        @click="cancel"
+        class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none"
+      >
+        Batal
+      </button>
+      <button
+        type="button"
+        @click="confirm"
+        class="rounded-md bg-blue-600 hover:bg-blue-700 shadow-[0_0_15px_rgba(37,99,235,0.5)] px-4 py-2 text-sm font-medium text-white focus:outline-none"
+      >
+        Lanjutkan
+      </button>
+    </Confirmation>
   </BaseFormModal>
 
   <!-- Notification Modal -->
