@@ -9,7 +9,6 @@ import fs from 'fs';
 import moment from 'moment';
 import 'moment/locale/id';
 import path from 'path';
-import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateGaleriDto } from './dto/create.dto';
 import { UpdateGaleriDto } from './dto/update.dto';
@@ -19,7 +18,11 @@ moment.locale('id');
 
 @Injectable()
 export class GaleriService {
-  private readonly uploadBasePath = './uploads/sekolah';
+  private readonly uploadBasePath = path.join(
+    process.cwd(),
+    'uploads',
+    'sekolah',
+  );
 
   constructor(private prisma: PrismaService) {}
 
@@ -41,15 +44,13 @@ export class GaleriService {
   ): Promise<{ filename: string; size: number }> {
     const dirPath = this.getSekolahGalleryPath(sekolah_id);
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const filename = `galeri-${uniqueSuffix}.webp`;
+    const ext = path.extname(file.originalname);
+    const filename = `${uniqueSuffix}${ext}`;
     const filePath = path.join(dirPath, filename);
 
-    const outputInfo = await sharp(file.buffer)
-      .resize({ width: 1280, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toFile(filePath);
+    fs.writeFileSync(filePath, file.buffer);
 
-    return { filename, size: outputInfo.size };
+    return { filename, size: file.size };
   }
 
   private async deleteFile(filename: string, sekolah_id: number) {

@@ -1,4 +1,11 @@
-import { IsString, IsOptional, IsBoolean, IsDateString, IsNotEmpty } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 
 export class CreateAgendaDto {
   @IsString()
@@ -8,10 +15,6 @@ export class CreateAgendaDto {
   @IsString()
   @IsOptional()
   description?: string;
-
-  @IsString()
-  @IsOptional()
-  location?: string;
 
   @IsDateString()
   @IsNotEmpty()
@@ -24,4 +27,8 @@ export class CreateAgendaDto {
   @IsBoolean()
   @IsOptional()
   is_all_day?: boolean;
+
+  @IsArray()
+  @IsOptional()
+  tags?: (number | string)[];
 }

@@ -1,21 +1,29 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { join } from 'path';
-import { CorsService } from './common/service/cors.service';
 import { AdministratorModule } from './administrator/administrator.module';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
-import { MobileModule } from './mobile/mobile.module';
-import { PrismaModule } from './prisma/prisma.module';
-import { SekolahModule } from './sekolah/sekolah.module';
-import { UpdateProfileModule } from './update_profile/update-profile.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { CorsService } from './common/service/cors.service';
+import { MobileModule } from './mobile/mobile.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { PublicModule } from './public/public.module';
+import { SekolahModule } from './sekolah/sekolah.module';
+import { UpdateProfileModule } from './update_profile/update-profile.module';
 
 // Refreshing module registration
 @Module({
   imports: [
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000, // 1 minute
+        limit: 60, // requests per minute
+      },
+    ]),
     AdministratorModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),
@@ -28,6 +36,7 @@ import { AppService } from './app.service';
     PrismaModule,
     SekolahModule,
     MobileModule,
+    PublicModule,
   ],
   providers: [
     CorsService,

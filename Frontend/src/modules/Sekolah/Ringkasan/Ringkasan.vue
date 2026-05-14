@@ -2,35 +2,50 @@
 import BaseTable from '@/components/Table/BaseTable.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { ringkasanService } from '@/service/sekolah/ringkasan';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, markRaw } from 'vue';
+import {
+  IconUsers,
+  IconUserCheck,
+  IconMail,
+  IconSchool,
+  IconCash,
+  IconPencil,
+  IconMars,
+  IconVenus,
+  IconPrinter,
+  IconBriefcase,
+  IconHeart,
+  IconMedicalCross,
+  IconInfoCircle,
+} from '@tabler/icons-vue';
 
 // --- Dashboard Statistics ---
 const stats = ref([
-  { label: 'Total Pegawai', value: 0, key: 'total_pegawai', icon: 'fa-solid fa-users' },
+  { label: 'Total Pegawai', value: 0, key: 'total_pegawai', icon: markRaw(IconUsers) },
   {
     label: 'Total Pegawai Belum Absensi',
     value: 0,
     key: 'total_pegawai_belum_absensi',
-    icon: 'fa-solid fa-user-clock',
+    icon: markRaw(IconUserCheck),
   },
   {
     label: 'Total Pegawai Izin',
     value: 0,
     key: 'total_pegawai_izin',
-    icon: 'fa-solid fa-envelope',
+    icon: markRaw(IconMail),
   },
-  { label: 'Total Siswa', value: 0, key: 'total_siswa', icon: 'fa-solid fa-graduation-cap' },
+  { label: 'Total Siswa', value: 0, key: 'total_siswa', icon: markRaw(IconSchool) },
   {
     label: 'Total Siswa Tunggak Spp',
     value: 0,
     key: 'total_siswa_nunggak_spp',
-    icon: 'fa-solid fa-money-bills',
+    icon: markRaw(IconCash),
   },
   {
     label: 'Total Pendaftar PPDB',
     value: 0,
     key: 'total_pendaftar_ppdb',
-    icon: 'fa-solid fa-file-signature',
+    icon: markRaw(IconPencil),
   },
 ]);
 
@@ -192,15 +207,15 @@ const getPermitLabel = (type: string) => {
 const getPermitIcon = (type: string) => {
   switch (type?.toLowerCase()) {
     case 'dinas_luar':
-      return 'fa-solid fa-briefcase';
+      return IconBriefcase;
     case 'izin':
-      return 'fa-solid fa-envelope';
+      return IconMail;
     case 'cuti_hamil':
-      return 'fa-solid fa-heart';
+      return IconHeart;
     case 'sakit':
-      return 'fa-solid fa-hand-holding-medical';
+      return IconMedicalCross;
     default:
-      return 'fa-solid fa-circle-info';
+      return IconInfoCircle;
   }
 };
 
@@ -217,13 +232,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="px-8 py-10 min-h-screen bg-[#f8fafc] dark:bg-gray-950">
+  <div class="px-8 py-6 min-h-screen bg-[#f8fafc] dark:bg-gray-950">
     <!-- Header -->
     <div class="mb-10">
-      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight">
+      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
         Ringkasan Dashboard
       </h1>
-      <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em]">
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
         Laporan aktivitas harian & statistik sekolah
       </p>
     </div>
@@ -235,7 +250,7 @@ onMounted(() => {
         <!-- Riwayat Absensi Table Section -->
         <section>
           <div class="flex items-center justify-between mb-4 px-2">
-            <h2 class="text-xl font-black text-[#0f2155] dark:text-white">
+            <h2 class="text-xl font-black font-medium text-[#0f2155] dark:text-white">
               Riwayat Absensi Pegawai Hari Ini
             </h2>
             <div
@@ -277,23 +292,22 @@ onMounted(() => {
                         : 'bg-rose-500 text-white'
                     "
                   >
-                    <font-awesome-icon
-                      :icon="row.gender === 'laki_laki' ? 'fa-solid fa-mars' : 'fa-solid fa-venus'"
-                    />
+                    <IconMars v-if="row.gender === 'laki_laki'" size="10" />
+                    <IconVenus v-else size="10" />
                   </div>
                 </div>
 
                 <!-- Main Info -->
                 <div class="flex flex-col">
                   <div class="flex items-center gap-2">
-                    <span class="font-bold text-gray-800 text-sm leading-none">{{ row.name }}</span>
+                    <span class="font-medium text-gray-800 text-sm leading-none">{{ row.name }}</span>
                   </div>
                   <div class="flex items-center gap-2 mt-1">
                     <span class="text-[10px] text-gray-400 font-medium tabular-nums font-mono">
                       {{ row.nip || 'NIP Belum Terdaftar' }}
                     </span>
                     <span class="text-gray-200">|</span>
-                    <span class="text-[10px] text-[#0f2155] font-black uppercase tracking-tight">
+                    <span class="text-[10px] text-[#0f2155] font-black font-semibold uppercase tracking-tight">
                       {{ row.jabatan || 'Staf Sekolah' }}
                     </span>
                   </div>
@@ -304,7 +318,7 @@ onMounted(() => {
             <template #cell-status_pegawai="{ row }">
               <span
                 :class="[
-                  'text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md border leading-none',
+                  'text-[9px] font-black font-semibold uppercase tracking-widest px-2 py-1 rounded-md border leading-none',
                   getStatusPegawaiClass(row.status_pegawai),
                 ]"
               >
@@ -316,7 +330,7 @@ onMounted(() => {
               <div class="flex flex-col items-center gap-1.5">
                 <span
                   :class="[
-                    'text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg border leading-none shadow-sm',
+                    'text-[10px] font-black font-semibold uppercase tracking-widest px-3 py-1 rounded-lg border leading-none shadow-sm',
                     getStatusPresensiClass(row.status_presensi),
                   ]"
                 >
@@ -326,12 +340,13 @@ onMounted(() => {
                   v-if="row.status_izin"
                   class="flex items-center gap-1.5 px-2 py-0.5 bg-yellow-50 border border-yellow-100 rounded-md"
                 >
-                  <font-awesome-icon
-                    :icon="getPermitIcon(row.status_izin)"
-                    class="text-[9px] text-yellow-600"
+                  <component
+                    :is="getPermitIcon(row.status_izin)"
+                    size="10"
+                    class="text-yellow-600"
                   />
                   <span
-                    class="text-[9px] text-yellow-700 font-bold uppercase tracking-tight italic"
+                    class="text-[9px] text-yellow-700 font-semibold uppercase tracking-tight italic"
                   >
                     {{ getPermitLabel(row.status_izin) }}
                   </span>
@@ -344,7 +359,7 @@ onMounted(() => {
         <!-- Riwayat SPP Table Section -->
         <section>
           <div class="flex items-center justify-between mb-4 px-2">
-            <h2 class="text-xl font-black text-[#0f2155] dark:text-white">
+            <h2 class="text-xl font-black font-medium text-[#0f2155] dark:text-white">
               Riwayat Pembayaran SPP Hari ini
             </h2>
             <div
@@ -370,7 +385,7 @@ onMounted(() => {
                   {{ row.name?.charAt(0) }}
                 </div>
                 <div class="flex flex-col">
-                  <span class="font-bold text-gray-800 text-sm">{{ row.name }}</span>
+                  <span class="font-medium text-gray-800 text-sm">{{ row.name }}</span>
                   <span class="text-[11px] text-gray-400 font-medium">{{ row.kelas }}</span>
                 </div>
               </div>
@@ -379,7 +394,7 @@ onMounted(() => {
             <template #cell-status_pembayaran="{ row }">
               <span
                 :class="[
-                  'text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg border leading-none',
+                  'text-[10px] font-black font-medium uppercase tracking-widest px-3 py-1 rounded-lg border leading-none',
                   getStatusSppClass(row.status),
                 ]"
               >
@@ -399,7 +414,7 @@ onMounted(() => {
           <div
             class="p-6 border-bottom border-gray-50 bg-gray-50/30 flex items-center justify-between"
           >
-            <h3 class="text-xs font-black text-[#0f2155] dark:text-white uppercase tracking-widest">
+            <h3 class="text-xs font-black font-semibold text-[#0f2155] dark:text-white uppercase tracking-widest">
               Statistik Hari Ini
             </h3>
             <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
@@ -413,20 +428,20 @@ onMounted(() => {
             >
               <div class="flex flex-col">
                 <span
-                  class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 group-hover:text-seulanga-navy transition-colors"
+                  class="text-[10px] font-black font-semibold text-gray-400 uppercase tracking-widest mb-1 group-hover:text-seulanga-navy transition-colors"
                 >
                   {{ stat.label }}
                 </span>
                 <span v-if="loadingStats" class="h-4 w-12 bg-gray-100 animate-pulse rounded"></span>
-                <span v-else class="text-xl font-black text-[#0f2155] dark:text-white tabular-nums">
+                <span v-else class="text-xl font-medium text-[#0f2155] dark:text-white tabular-nums">
                   {{ stat.value.toLocaleString('id-ID') }}
                 </span>
               </div>
               <div
                 class="w-10 h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-300 group-hover:bg-white group-hover:shadow-sm transition-all"
               >
-                <font-awesome-icon
-                  :icon="stat.icon"
+                <component
+                  :is="stat.icon"
                   class="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:text-seulanga-navy transition-all"
                 />
               </div>
@@ -439,26 +454,20 @@ onMounted(() => {
           <button
             class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
-            <span class="font-black text-sm uppercase tracking-wider">Rekap Absensi</span>
+            <span class="font-black text-sm uppercase tracking-wider font-medium">Rekap Absensi</span>
             <div class="flex items-center gap-2">
-              <span class="text-[12px] font-bold opacity-50 uppercase">CETAK PDF</span>
-              <font-awesome-icon
-                icon="fa-solid fa-print"
-                class="w-4 h-4 text-white group-hover:animate-bounce"
-              />
+              <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
+              <IconPrinter size="20" class="group-hover:animate-bounce" />
             </div>
           </button>
 
           <button
             class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
-            <span class="font-black text-sm uppercase tracking-wider">Riwayat Absensi</span>
+            <span class="font-black text-sm uppercase tracking-wider font-medium">Riwayat Absensi</span>
             <div class="flex items-center gap-2">
-              <span class="text-[12px] font-bold opacity-50 uppercase">CETAK PDF</span>
-              <font-awesome-icon
-                icon="fa-solid fa-print"
-                class="w-4 h-4 text-white group-hover:animate-bounce"
-              />
+              <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
+              <IconPrinter size="20" class="group-hover:animate-bounce" />
             </div>
           </button>
         </div>

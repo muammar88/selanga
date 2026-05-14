@@ -1,6 +1,6 @@
-import { IsString, IsOptional, IsEnum, IsArray } from 'class-validator';
-import { Transform } from 'class-transformer';
 import { StatusBerita } from '@prisma/client';
+import { Transform } from 'class-transformer';
+import { IsArray, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateBeritaDto {
   @IsString()
@@ -26,6 +26,16 @@ export class CreateBeritaDto {
   status?: StatusBerita;
 
   @Transform(({ value }) => {
+    if (value === 'true' || value === true || value === 1 || value === '1')
+      return true;
+    if (value === 'false' || value === false || value === 0 || value === '0')
+      return false;
+    return value;
+  })
+  @IsOptional()
+  is_unggulan?: boolean;
+
+  @Transform(({ value }) => {
     if (typeof value === 'string') {
       try {
         return JSON.parse(value);
@@ -38,4 +48,8 @@ export class CreateBeritaDto {
   @IsArray()
   @IsOptional()
   tags?: string[]; // Array of tag names or IDs
+
+  @IsOptional()
+  @Transform(({ value }) => (value ? new Date(value) : value))
+  published_at?: Date;
 }

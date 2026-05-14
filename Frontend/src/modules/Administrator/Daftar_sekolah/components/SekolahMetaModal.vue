@@ -7,15 +7,19 @@ import Notification from '@/components/Modal/Notification.vue';
 import type { TabItem } from '@/components/Modal/TabFormModal.vue';
 import TabFormModal from '@/components/Modal/TabFormModal.vue';
 import { useNotification } from '@/composables/useNotification';
+import { API_URL } from '@/config/config';
 import { sekolahService } from '@/service/administrator/sekolah';
 import type {
   SekolahMeta,
+  SekolahMetaEkskul,
   SekolahMetaFacility,
   SekolahMetaGuru,
+  SekolahMetaPrestasi,
+  SekolahMetaSosmed,
   SekolahMetaStat,
   SekolahMetaTestimonial,
 } from '@/stores/sekolahStore';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 // Props & emits
 const props = defineProps<{
@@ -45,13 +49,52 @@ const tabs: TabItem[] = [
   { id: 'facilities', label: 'Fasilitas', icon: 'fa-solid fa-school' },
   { id: 'testimonials', label: 'Testimoni', icon: 'fa-solid fa-comments' },
   { id: 'contact', label: 'Kontak', icon: 'fa-solid fa-phone' },
-  { id: 'footer', label: 'Footer', icon: 'fa-solid fa-link' },
+  { id: 'footer', label: 'Footer & Sosmed', icon: 'fa-solid fa-link' },
+  { id: 'prestasi', label: 'Prestasi', icon: 'fa-solid fa-trophy' },
+  { id: 'ekskul', label: 'Ekskul', icon: 'fa-solid fa-basketball' },
   { id: 'custom_fields', label: 'Custom Fields', icon: 'fa-solid fa-sliders' },
 ];
 
 const activeTab = ref('hero');
 const isLoading = ref(false);
 const isSaving = ref(false);
+const heroImageFile = ref<File | null>(null); // file pending (belum diupload)
+const heroImageInputRef = ref<HTMLInputElement | null>(null);
+
+// Preview logic:
+// - Jika ada file pending (baru dipilih) → tampilkan blob URL lokal
+// - Jika hero_image adalah path /public/ → prefix API_URL
+// - Jika hero_image adalah URL eksternal → gunakan langsung
+const heroImagePreviewUrl = computed(() => {
+  if (heroImageFile.value) return URL.createObjectURL(heroImageFile.value);
+  if (!hero.value.hero_image) return null;
+  if (hero.value.hero_image.startsWith('/public/')) return `${API_URL}${hero.value.hero_image}`;
+  return hero.value.hero_image;
+});
+
+// URL yang ditampilkan sebagai teks (hanya untuk path storage lokal)
+const heroImageDisplayUrl = computed(() => {
+  if (!hero.value.hero_image || !hero.value.hero_image.startsWith('/public/')) return null;
+  return `${API_URL}${hero.value.hero_image}`;
+});
+
+const triggerHeroImageUpload = () => heroImageInputRef.value?.click();
+
+// Hanya simpan file ke ref, BELUM upload. Upload terjadi saat handleSubmit.
+const onHeroImageFileSelected = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  heroImageFile.value = file;
+  // Reset nilai hero_image string supaya preview beralih ke blob
+  hero.value.hero_image = '';
+  if (heroImageInputRef.value) heroImageInputRef.value.value = '';
+};
+
+const clearHeroImage = () => {
+  heroImageFile.value = null;
+  hero.value.hero_image = '';
+  if (heroImageInputRef.value) heroImageInputRef.value.value = '';
+};
 
 // Form state
 const hero = ref({
@@ -61,10 +104,6 @@ const hero = ref({
   headline_suffix: '',
   subheadline: '',
   hero_image: '',
-  cta_primary_label: '',
-  cta_primary_url: '',
-  cta_secondary_label: '',
-  cta_secondary_url: '',
 });
 
 const stats = ref<SekolahMetaStat[]>([]);
@@ -76,7 +115,7 @@ const testimonials = ref<{
   section_desc: string;
   data: SekolahMetaTestimonial[];
 }>({ section_title: '', section_desc: '', data: [] });
-const contact = ref({ address: '', phone: '', email: '' });
+const contact = ref({ address: '', phone: '', email: '', hours: '' });
 const footer = ref({
   tagline: '',
   copyright: '',
@@ -86,6 +125,9 @@ const footer = ref({
 });
 
 const customFields = ref<{ key: string; value: string }[]>([]);
+const prestasi = ref<SekolahMetaPrestasi[]>([]);
+const sosmed = ref<SekolahMetaSosmed[]>([]);
+const ekstrakurikuler = ref<SekolahMetaEkskul[]>([]);
 
 // Helpers - about paragraphs manual (karena simple string array)
 const addParagraph = () => about.value.paragraphs.push('');
@@ -99,17 +141,13 @@ const resetForm = () => {
     headline_suffix: '',
     subheadline: '',
     hero_image: '',
-    cta_primary_label: '',
-    cta_primary_url: '',
-    cta_secondary_label: '',
-    cta_secondary_url: '',
   };
   stats.value = [];
   about.value = { headline: '', paragraphs: [''] };
   gurus.value = [];
   facilities.value = [];
   testimonials.value = { section_title: '', section_desc: '', data: [] };
-  contact.value = { address: '', phone: '', email: '' };
+  contact.value = { address: '', phone: '', email: '', hours: '' };
   footer.value = {
     tagline: '',
     copyright: '',
@@ -118,6 +156,10 @@ const resetForm = () => {
     social_youtube: '',
   };
   customFields.value = [];
+  prestasi.value = [];
+  sosmed.value = [];
+  ekstrakurikuler.value = [];
+  heroImageFile.value = null;
   activeTab.value = 'hero';
 };
 
@@ -128,12 +170,8 @@ const loadMeta = (meta: SekolahMeta) => {
     headline_prefix: meta.hero?.headline_prefix ?? '',
     headline_accent: meta.hero?.headline_accent ?? '',
     headline_suffix: meta.hero?.headline_suffix ?? '',
-    subheadline: meta.hero?.subheadline ?? '',
+    subheadline: props.sekolah?.description ?? '',
     hero_image: meta.hero?.hero_image ?? '',
-    cta_primary_label: meta.hero?.cta_primary?.label ?? '',
-    cta_primary_url: meta.hero?.cta_primary?.url ?? '',
-    cta_secondary_label: meta.hero?.cta_secondary?.label ?? '',
-    cta_secondary_url: meta.hero?.cta_secondary?.url ?? '',
   };
   stats.value = meta.stats ? JSON.parse(JSON.stringify(meta.stats)) : [];
   about.value = {
@@ -151,6 +189,7 @@ const loadMeta = (meta: SekolahMeta) => {
     address: meta.contact?.address ?? '',
     phone: meta.contact?.phone ?? '',
     email: meta.contact?.email ?? '',
+    hours: meta.contact?.hours ?? '',
   };
   footer.value = {
     tagline: meta.footer?.tagline ?? '',
@@ -161,6 +200,11 @@ const loadMeta = (meta: SekolahMeta) => {
   };
   customFields.value = meta.custom_fields
     ? Object.entries(meta.custom_fields).map(([key, value]) => ({ key, value }))
+    : [];
+  prestasi.value = meta.prestasi ? JSON.parse(JSON.stringify(meta.prestasi)) : [];
+  sosmed.value = meta.sosmed ? JSON.parse(JSON.stringify(meta.sosmed)) : [];
+  ekstrakurikuler.value = meta.ekstrakurikuler
+    ? JSON.parse(JSON.stringify(meta.ekstrakurikuler))
     : [];
 };
 
@@ -187,6 +231,17 @@ const handleSubmit = async () => {
   if (!props.sekolah) return;
   isSaving.value = true;
   try {
+    // Jika ada file pending, upload dulu sebelum simpan meta
+    if (heroImageFile.value) {
+      const uploadRes = await sekolahService.uploadMedia(
+        props.sekolah.id,
+        'hero_image',
+        heroImageFile.value,
+      );
+      hero.value.hero_image = uploadRes.data.url;
+      heroImageFile.value = null;
+    }
+
     const meta: SekolahMeta = {
       hero: {
         badge: hero.value.badge || undefined,
@@ -195,12 +250,6 @@ const handleSubmit = async () => {
         headline_suffix: hero.value.headline_suffix || undefined,
         subheadline: hero.value.subheadline || undefined,
         hero_image: hero.value.hero_image || undefined,
-        cta_primary: hero.value.cta_primary_label
-          ? { label: hero.value.cta_primary_label, url: hero.value.cta_primary_url }
-          : undefined,
-        cta_secondary: hero.value.cta_secondary_label
-          ? { label: hero.value.cta_secondary_label, url: hero.value.cta_secondary_url }
-          : undefined,
       },
       stats: stats.value.filter((s) => s.value || s.label),
       about: {
@@ -218,6 +267,7 @@ const handleSubmit = async () => {
         address: contact.value.address || undefined,
         phone: contact.value.phone || undefined,
         email: contact.value.email || undefined,
+        hours: contact.value.hours || undefined,
       },
       footer: {
         tagline: footer.value.tagline || undefined,
@@ -234,6 +284,9 @@ const handleSubmit = async () => {
           acc[f.key.trim()] = f.value;
           return acc;
         }, {}),
+      prestasi: prestasi.value.filter((p) => p.title),
+      sosmed: sosmed.value.filter((s) => s.name),
+      ekstrakurikuler: ekstrakurikuler.value.filter((e) => e.name),
     };
 
     await sekolahService.updateMeta(props.sekolah.id.toString(), meta);
@@ -254,7 +307,7 @@ const handleSubmit = async () => {
     :show="show"
     title="Edit Meta Konten"
     :subtitle="sekolah?.name"
-    size="max-w-4xl"
+    size="max-w-5xl"
     submit-label="Simpan Meta"
     :loading="isSaving"
     :loading-overlay="isLoading"
@@ -281,7 +334,7 @@ const handleSubmit = async () => {
             id="hero_badge"
             v-model="hero.badge"
             label="Badge / Pengumuman Kecil"
-            placeholder="Penerimaan Peserta Didik Baru 2025–2026 Dibuka"
+            placeholder="Penerimaan Peserta Didik Baru 2025-2026 Dibuka"
             note="Teks kecil di atas headline utama halaman landing"
           />
         </div>
@@ -304,49 +357,101 @@ const handleSubmit = async () => {
           label="Headline - Baris Terakhir"
           placeholder="Ditempa."
         />
-        <InputText
-          id="hero_image"
-          v-model="hero.hero_image"
-          label="URL Gambar Hero"
-          placeholder="https://images.unsplash.com/..."
-        />
+        <div class="md:col-span-2">
+          <!-- Hero Image Uploader -->
+          <label class="block text-sm font-medium text-gray-700 mb-2">Gambar Hero</label>
+
+          <!-- Preview -->
+          <div
+            v-if="heroImagePreviewUrl"
+            class="relative mb-3 rounded-xl overflow-hidden border border-gray-200 bg-gray-50"
+            style="height: 160px"
+          >
+            <img
+              :src="heroImagePreviewUrl"
+              alt="Hero Preview"
+              class="w-full h-full object-cover"
+              @error="hero.hero_image = ''"
+            />
+            <button
+              type="button"
+              class="absolute top-2 right-2 bg-white/80 hover:bg-white rounded-full w-7 h-7 flex items-center justify-center text-gray-500 hover:text-red-500 border border-gray-200 shadow-sm transition"
+              title="Hapus gambar"
+              @click="clearHeroImage"
+            >
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+
+          <!-- Empty state -->
+          <div
+            v-else
+            class="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 mb-3"
+            style="height: 130px"
+          >
+            <i class="fa-solid fa-image text-3xl text-gray-300 mb-2"></i>
+            <span class="text-xs text-gray-400">Belum ada gambar hero</span>
+          </div>
+
+          <!-- Buttons: upload + manual URL -->
+          <div class="flex flex-wrap gap-2 items-center">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition disabled:opacity-60"
+              @click="triggerHeroImageUpload"
+            >
+              <i class="fa-solid fa-upload"></i>
+              Pilih Gambar
+            </button>
+            <span class="text-gray-300 text-xs">atau</span>
+            <input
+              id="hero_image_url"
+              v-model="hero.hero_image"
+              type="text"
+              placeholder="https://... (isi manual URL)"
+              class="flex-1 min-w-0 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            />
+          </div>
+
+          <!-- Hidden file input -->
+          <input
+            ref="heroImageInputRef"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            class="hidden"
+            @change="onHeroImageFileSelected"
+          />
+          <!-- Badge pending upload -->
+          <div
+            v-if="heroImageFile"
+            class="mt-2 inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg px-2.5 py-1"
+          >
+            <i class="fa-solid fa-clock"></i>
+            File dipilih: <span class="font-medium">{{ heroImageFile.name }}</span> — akan diupload
+            saat menyimpan.
+          </div>
+          <!-- Chip URL storage -->
+          <div
+            v-else-if="heroImageDisplayUrl"
+            class="mt-2 flex items-center gap-1.5 text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 break-all"
+          >
+            <i class="fa-solid fa-link text-blue-400"></i>
+            <a
+              :href="heroImageDisplayUrl"
+              target="_blank"
+              class="hover:text-blue-600 underline underline-offset-2 transition"
+              >{{ heroImageDisplayUrl }}</a
+            >
+          </div>
+          <p class="text-xs text-gray-400 mt-1.5">Max 5MB. Format: JPG, PNG, WebP, GIF.</p>
+        </div>
         <div class="md:col-span-2">
           <TextArea
             id="hero_subheadline"
             v-model="hero.subheadline"
-            label="Sub-headline / Deskripsi Singkat"
-            placeholder="Deskripsi singkat yang muncul di bawah headline..."
+            label="Deskripsi Umum Sekolah (Hero Sub-headline)"
+            placeholder="Tuliskan deskripsi umum sekolah yang akan muncul di bagian hero..."
             :rows="2"
-          />
-        </div>
-      </div>
-
-      <div class="border-t border-gray-100 pt-5">
-        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Tombol CTA</p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <InputText
-            id="cta_primary_label"
-            v-model="hero.cta_primary_label"
-            label="CTA Primer - Label"
-            placeholder="Daftar Sekarang"
-          />
-          <InputText
-            id="cta_primary_url"
-            v-model="hero.cta_primary_url"
-            label="CTA Primer - URL"
-            placeholder="/login"
-          />
-          <InputText
-            id="cta_secondary_label"
-            v-model="hero.cta_secondary_label"
-            label="CTA Sekunder - Label"
-            placeholder="Pelajari Lebih Lanjut"
-          />
-          <InputText
-            id="cta_secondary_url"
-            v-model="hero.cta_secondary_url"
-            label="CTA Sekunder - URL"
-            placeholder="#tentang"
           />
         </div>
       </div>
@@ -585,10 +690,16 @@ const handleSubmit = async () => {
           label="Email Resmi"
           placeholder="sekolah@aceh.sch.id"
         />
+        <InputText
+          id="contact_hours"
+          v-model="contact.hours"
+          label="Jam Operasional"
+          placeholder="Senin-Jumat, 07.30-16.00 WIB"
+        />
       </div>
     </div>
 
-    <!-- FOOTER -->
+    <!-- FOOTER & SOSMED -->
     <div v-else-if="activeTab === 'footer'" class="space-y-5">
       <TextArea
         id="footer_tagline"
@@ -606,7 +717,7 @@ const handleSubmit = async () => {
       <div class="border-t border-gray-100 pt-5">
         <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
           <font-awesome-icon icon="fa-solid fa-share-nodes" class="mr-1.5" />
-          Media Sosial
+          Media Sosial - Link Cepat
         </p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <InputText
@@ -629,6 +740,143 @@ const handleSubmit = async () => {
           />
         </div>
       </div>
+
+      <div class="border-t border-gray-100 pt-5">
+        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
+          <font-awesome-icon icon="fa-solid fa-list" class="mr-1.5" />
+          Daftar Sosial Media (tampil di Landing Page)
+        </p>
+        <DynamicListField
+          v-model:items="sosmed"
+          add-label="Tambah Akun Sosmed"
+          empty-label="Belum ada sosial media. Klik '+ Tambah Akun Sosmed' untuk menambahkan."
+          empty-icon="fa-solid fa-share-nodes"
+          @add="
+            sosmed.push({ name: '', handle: '', url: '', icon: '', bgClass: '', followers: '' })
+          "
+          @remove="sosmed.splice($event, 1)"
+        >
+          <template #default="{ item, index }">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <InputText
+                :id="`sosmed_name_${index}`"
+                v-model="item.name"
+                label="Nama Platform"
+                placeholder="Instagram"
+              />
+              <InputText
+                :id="`sosmed_handle_${index}`"
+                v-model="item.handle"
+                label="Username / Handle"
+                placeholder="@sman1selanga"
+              />
+              <InputText
+                :id="`sosmed_url_${index}`"
+                v-model="item.url"
+                label="URL"
+                placeholder="https://instagram.com/..."
+              />
+              <InputText
+                :id="`sosmed_icon_${index}`"
+                v-model="item.icon"
+                label="Emoji Ikon"
+                placeholder="📷"
+                note="Gunakan emoji sebagai ikon"
+              />
+              <InputText
+                :id="`sosmed_followers_${index}`"
+                v-model="item.followers"
+                label="Jumlah Pengikut"
+                placeholder="⬆ 12.4K Pengikut"
+              />
+              <InputText
+                :id="`sosmed_bgclass_${index}`"
+                v-model="item.bgClass"
+                label="Warna Latar (CSS class)"
+                placeholder="bg-[#E1306C]"
+                note="Opsional, warna latar ikon"
+              />
+            </div>
+          </template>
+        </DynamicListField>
+      </div>
+    </div>
+
+    <!-- PRESTASI -->
+    <div v-else-if="activeTab === 'prestasi'">
+      <DynamicListField
+        v-model:items="prestasi"
+        description="Daftar prestasi unggulan sekolah yang ditampilkan di landing page."
+        add-label="Tambah Prestasi"
+        empty-label="Belum ada prestasi. Klik '+ Tambah Prestasi' untuk menambahkan."
+        empty-icon="fa-solid fa-trophy"
+        @add="prestasi.push({ icon: '🏆', title: '', desc: '', year: '' })"
+        @remove="prestasi.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <InputText
+              :id="`pres_icon_${index}`"
+              v-model="item.icon"
+              label="Emoji Ikon"
+              placeholder="🥇"
+            />
+            <InputText
+              :id="`pres_year_${index}`"
+              v-model="item.year"
+              label="Tahun"
+              placeholder="2024"
+            />
+            <div class="md:col-span-2">
+              <InputText
+                :id="`pres_title_${index}`"
+                v-model="item.title"
+                label="Judul Prestasi"
+                placeholder="Juara 1 OSN Matematika Tingkat Provinsi"
+              />
+            </div>
+            <div class="md:col-span-3">
+              <TextArea
+                :id="`pres_desc_${index}`"
+                v-model="item.desc"
+                label="Deskripsi"
+                placeholder="Siswa kami meraih medali emas pada..."
+                :rows="2"
+              />
+            </div>
+          </div>
+        </template>
+      </DynamicListField>
+    </div>
+
+    <!-- EKSKUL -->
+    <div v-else-if="activeTab === 'ekskul'">
+      <DynamicListField
+        v-model:items="ekstrakurikuler"
+        description="Daftar ekstrakurikuler yang aktif di sekolah."
+        add-label="Tambah Ekskul"
+        empty-label="Belum ada ekskul. Klik '+ Tambah Ekskul' untuk menambahkan."
+        empty-icon="fa-solid fa-basketball"
+        @add="ekstrakurikuler.push({ name: '', icon: '🏀' })"
+        @remove="ekstrakurikuler.splice($event, 1)"
+      >
+        <template #default="{ item, index }">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <InputText
+              :id="`ekskul_icon_${index}`"
+              v-model="item.icon"
+              label="Emoji Ikon"
+              placeholder="⚽"
+            />
+            <InputText
+              :id="`ekskul_name_${index}`"
+              v-model="item.name"
+              label="Nama Ekstrakurikuler"
+              placeholder="Pramuka / Futsal"
+            />
+          </div>
+        </template>
+      </DynamicListField>
     </div>
 
     <!-- CUSTOM FIELDS -->

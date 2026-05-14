@@ -19,7 +19,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
-import { ImageProcessorInterceptor } from 'src/common/interceptors/image-processor.interceptor';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
 import { UpdateSekolahDto } from './dto/update-sekolah.dto';
@@ -56,7 +56,7 @@ export class SekolahController {
   @Post()
   @UseInterceptors(
     FileInterceptor('logo', { storage: memoryStorage() }),
-    ImageProcessorInterceptor,
+    new ImageProcessorInterceptor({ width: 400, format: 'webp', quality: 80 }),
   )
   async create(
     @Body() createSekolahDto: CreateSekolahDto,
@@ -77,7 +77,7 @@ export class SekolahController {
   @Put(':id')
   @UseInterceptors(
     FileInterceptor('logo', { storage: memoryStorage() }),
-    ImageProcessorInterceptor,
+    new ImageProcessorInterceptor({ width: 400, format: 'webp', quality: 80 }),
   )
   async update(
     @Param('id', FindSekolahPipe) sekolah: Sekolah,

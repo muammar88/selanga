@@ -85,10 +85,14 @@ function formatRupiah(amount: number) {
 <template>
   <div class="p-6 space-y-6 animate-fade-in">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Laporan Umum</h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400">Ringkasan operasional dan aktivitas sekolah</p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Laporan Umum
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Ringkasan operasional dan aktivitas sekolah
+      </p>
       </div>
 
       <div class="flex flex-col md:flex-row items-end md:items-center gap-3">
@@ -124,11 +128,11 @@ function formatRupiah(amount: number) {
       <!-- Siswa -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'user-graduate']" class="text-8xl text-blue-600" />
+          <IconSchool size="96" class="text-blue-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'user-graduate']" class="text-xl text-blue-600 dark:text-blue-400" />
+            <IconSchool size="24" class="text-blue-600 dark:text-blue-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Siswa Aktif</span>
         </div>
@@ -141,11 +145,11 @@ function formatRupiah(amount: number) {
       <!-- Pegawai Kehadiran -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'user-tie']" class="text-8xl text-emerald-600" />
+          <IconUsersGroup size="96" class="text-emerald-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'user-tie']" class="text-xl text-emerald-600 dark:text-emerald-400" />
+            <IconUsersGroup size="24" class="text-emerald-600 dark:text-emerald-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Presensi Pegawai</span>
         </div>
@@ -158,11 +162,11 @@ function formatRupiah(amount: number) {
       <!-- Keuangan (SPP) -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'money-bill-wave']" class="text-8xl text-amber-600" />
+          <IconCash size="96" class="text-amber-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-amber-50 dark:bg-amber-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'money-bill-wave']" class="text-xl text-amber-600 dark:text-amber-400" />
+            <IconCash size="24" class="text-amber-600 dark:text-amber-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Penerimaan SPP</span>
         </div>
@@ -175,11 +179,11 @@ function formatRupiah(amount: number) {
       <!-- Agenda -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'calendar-alt']" class="text-8xl text-purple-600" />
+          <IconCalendar size="96" class="text-purple-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-purple-50 dark:bg-purple-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'calendar-alt']" class="text-xl text-purple-600 dark:text-purple-400" />
+            <IconCalendar size="24" class="text-purple-600 dark:text-purple-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Agenda Sekolah</span>
         </div>
@@ -197,7 +201,7 @@ function formatRupiah(amount: number) {
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
         <div class="flex items-center justify-between mb-8">
           <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <font-awesome-icon :icon="['fas', 'chart-pie']" class="text-seulanga-navy" />
+            <IconChartPie size="20" class="text-seulanga-navy" />
             Rekap Presensi Siswa
           </h3>
         </div>
@@ -230,7 +234,7 @@ function formatRupiah(amount: number) {
           </div>
         </div>
         <div v-else class="flex flex-col items-center justify-center py-12 text-gray-400">
-          <font-awesome-icon :icon="['fas', 'folder-open']" class="text-5xl mb-4 opacity-20" />
+          <IconFolderOpen size="48" class="mb-4 opacity-20" />
           <p>Tidak ada data presensi siswa</p>
         </div>
       </div>
@@ -239,7 +243,7 @@ function formatRupiah(amount: number) {
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
         <div class="flex items-center justify-between mb-8">
           <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <font-awesome-icon :icon="['fas', 'list-alt']" class="text-seulanga-navy" />
+            <IconList size="20" class="text-seulanga-navy" />
             Aktivitas Sistem
           </h3>
           <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-3 py-1 rounded-full font-medium">
@@ -255,7 +259,7 @@ function formatRupiah(amount: number) {
           </div>
         </div>
         <div v-else class="flex flex-col items-center justify-center py-12 text-gray-400">
-          <font-awesome-icon :icon="['fas', 'folder-open']" class="text-5xl mb-4 opacity-20" />
+          <IconFolderOpen size="48" class="mb-4 opacity-20" />
           <p>Tidak ada aktivitas sistem</p>
         </div>
       </div>

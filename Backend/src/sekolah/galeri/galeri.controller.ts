@@ -19,6 +19,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateGaleriDto } from './dto/create.dto';
@@ -56,26 +57,29 @@ export class GaleriController {
   }
 
   @Post()
-  @UseInterceptors(FilesInterceptor('photos'))
+  @UseInterceptors(
+    FilesInterceptor('photos'),
+    new ImageProcessorInterceptor({ width: 1400, quality: 80, format: 'webp' }),
+  )
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createGaleriDto: CreateGaleriDto,
     @UploadedFiles(
       new ParseFilePipe({
         validators: [
-          new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 1 }), // 1 MB limit
-          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg)/ }),
+          new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }), // 2 MB limit
+          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg|webp)/ }), // allow webp
         ],
         fileIsRequired: false,
         exceptionFactory: (error) => {
           if (error.includes('expected type is')) {
             return new BadRequestException(
-              'Tipe file tidak didukung. Harap upload format PNG, JPG, atau JPEG.',
+              'Tipe file tidak didukung. Harap upload format PNG, JPG, JPEG, atau WEBP.',
             );
           }
           if (error.includes('expected size is less than')) {
             return new BadRequestException(
-              'Ukuran file terlalu besar. Maksimal 1 MB per file.',
+              'Ukuran file terlalu besar. Maksimal 2 MB per file.',
             );
           }
           return new BadRequestException(error);
@@ -93,7 +97,10 @@ export class GaleriController {
   }
 
   @Put(':id')
-  @UseInterceptors(FilesInterceptor('photos'))
+  @UseInterceptors(
+    FilesInterceptor('photos'),
+    new ImageProcessorInterceptor({ width: 1400, quality: 80, format: 'webp' }),
+  )
   async update(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindGaleriPipe) rec: GaleriEntity,
@@ -101,19 +108,19 @@ export class GaleriController {
     @UploadedFiles(
       new ParseFilePipe({
         validators: [
-          new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 1 }),
-          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg)/ }),
+          new MaxFileSizeValidator({ maxSize: 1024 * 1024 * 2 }), // 2MB
+          new FileTypeValidator({ fileType: /image\/(png|jpeg|jpg|webp)/ }), // allow webp
         ],
         fileIsRequired: false,
         exceptionFactory: (error) => {
           if (error.includes('expected type is')) {
             return new BadRequestException(
-              'Tipe file tidak didukung. Harap upload format PNG, JPG, atau JPEG.',
+              'Tipe file tidak didukung. Harap upload format PNG, JPG, JPEG, atau WEBP.',
             );
           }
           if (error.includes('expected size is less than')) {
             return new BadRequestException(
-              'Ukuran file terlalu besar. Maksimal 1 MB per file.',
+              'Ukuran file terlalu besar. Maksimal 2 MB per file.',
             );
           }
           return new BadRequestException(error);

@@ -117,12 +117,14 @@ watch(
 <template>
   <div class="p-6 space-y-6 animate-fade-in">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Laporan Presensi Pegawai</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Ringkasan kehadiran pegawai berdasarkan data absensi
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Laporan Presensi Pegawai
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Ringkasan kehadiran pegawai berdasarkan data absensi
+      </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">

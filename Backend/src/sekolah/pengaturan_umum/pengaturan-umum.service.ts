@@ -6,19 +6,25 @@ import {
 import { plainToInstance } from 'class-transformer';
 import fs from 'fs';
 import path from 'path';
-import sharp from 'sharp';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
 import { PengaturanUmumEntity } from './entities/pengaturan-umum.entity';
 
 @Injectable()
 export class PengaturanUmumService {
-  private readonly uploadBasePath = './uploads/sekolah';
+  private readonly uploadBasePath = path.join(
+    process.cwd(),
+    'uploads',
+    'sekolah',
+  );
 
   constructor(private prisma: PrismaService) {}
 
-  private getSekolahPath(type: 'logo' | 'icon'): string {
-    const dirPath = path.join(this.uploadBasePath, type);
+  private getSekolahPath(field: string, sekolah_id?: number): string {
+    const dirPath = sekolah_id
+      ? path.join(this.uploadBasePath, sekolah_id.toString(), field)
+      : path.join(this.uploadBasePath, field);
+
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
     }
@@ -26,42 +32,48 @@ export class PengaturanUmumService {
   }
 
   private async processAndSaveImage(
+    field: string,
     file: Express.Multer.File,
-    type: 'logo' | 'icon',
+    sekolah_id?: number,
   ): Promise<{ filename: string }> {
-    const dirPath = this.getSekolahPath(type);
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const dirPath = this.getSekolahPath(field, sekolah_id);
 
-    if (type === 'icon') {
-      const filename = `${uniqueSuffix}.png`;
-      const filePath = path.join(dirPath, filename);
-      await sharp(file.buffer)
-        .resize({ width: 256, height: 256, fit: 'cover' })
-        .png()
-        .toFile(filePath);
-      return { filename };
-    } else {
-      const filename = `${uniqueSuffix}.webp`;
-      const filePath = path.join(dirPath, filename);
-      await sharp(file.buffer)
-        .resize({ width: 500, height: 500, fit: 'cover' })
-        .webp({ quality: 80 })
-        .toFile(filePath);
-      return { filename };
+    if (sekolah_id && field === 'hero_image' && fs.existsSync(dirPath)) {
+      const existingFiles = fs.readdirSync(dirPath);
+      for (const existingFile of existingFiles) {
+        try {
+          fs.unlinkSync(path.join(dirPath, existingFile));
+        } catch (err) {
+          console.error(`Gagal menghapus file lama di ${field}:`, err);
+        }
+      }
     }
+
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname);
+    const filename = `${uniqueSuffix}${ext}`;
+    const filePath = path.join(dirPath, filename);
+
+    console.log(`Menyimpan file ke: ${filePath}`);
+    fs.writeFileSync(filePath, file.buffer);
+    return { filename };
   }
 
-  private async deleteFile(fileUrl: string, type: 'logo' | 'icon') {
+  private async deleteFile(
+    field: string,
+    fileUrl: string,
+    sekolah_id?: number,
+  ) {
     try {
       if (!fileUrl) return;
-      const basename = path.basename(fileUrl);
-      const dirPath = this.getSekolahPath(type);
-      const filePath = path.join(dirPath, basename);
+      const filename = path.basename(fileUrl);
+      const dirPath = this.getSekolahPath(field, sekolah_id);
+      const filePath = path.join(dirPath, filename);
       if (fs.existsSync(filePath)) {
         await fs.promises.unlink(filePath);
       }
     } catch (error) {
-      console.error(`Gagal menghapus ${type}:`, error);
+      console.error(`Gagal menghapus file ${field}:`, error);
     }
   }
 
@@ -118,38 +130,55 @@ export class PengaturanUmumService {
         data.attendance_radius = dto.attendance_radius;
       if (dto.kabupaten_kota !== undefined)
         data.kabupaten_kota = dto.kabupaten_kota;
+      if (dto.tagline !== undefined) data.tagline = dto.tagline;
       if (dto.access_token !== undefined) data.access_token = dto.access_token;
       if (dto.refresh_token !== undefined)
         data.refresh_token = dto.refresh_token;
+      if (dto.description !== undefined) data.description = dto.description;
 
-      if (dto.primary_color !== undefined || dto.secondary_color !== undefined) {
+      if (
+        dto.primary_color !== undefined ||
+        dto.secondary_color !== undefined
+      ) {
         const currentMeta = (sekolah.meta as Record<string, any>) || {};
         const currentColors = currentMeta.colors || {};
-        
+
         data.meta = {
           ...currentMeta,
           colors: {
             ...currentColors,
-            ...(dto.primary_color !== undefined && { primary: dto.primary_color }),
-            ...(dto.secondary_color !== undefined && { secondary: dto.secondary_color }),
-          }
+            ...(dto.primary_color !== undefined && {
+              primary: dto.primary_color,
+            }),
+            ...(dto.secondary_color !== undefined && {
+              secondary: dto.secondary_color,
+            }),
+          },
         };
       }
 
       if (logoFile) {
-        if (sekolah.logo) {
-          await this.deleteFile(sekolah.logo, 'logo');
+        if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
+          await this.deleteFile('logo', sekolah.logo, sekolah_id);
         }
-        const { filename } = await this.processAndSaveImage(logoFile, 'logo');
-        data.logo = `${filename}`;
+        const { filename } = await this.processAndSaveImage(
+          'logo',
+          logoFile,
+          sekolah_id,
+        );
+        data.logo = `/public/sekolah/${sekolah_id}/logo/${filename}`;
       }
 
       if (iconFile) {
-        if (sekolah.icon) {
-          await this.deleteFile(sekolah.icon, 'icon');
+        if (sekolah.icon && !sekolah.icon.includes('default.webp')) {
+          await this.deleteFile('icon', sekolah.icon, sekolah_id);
         }
-        const { filename } = await this.processAndSaveImage(iconFile, 'icon');
-        data.icon = `${filename}`;
+        const { filename } = await this.processAndSaveImage(
+          'icon',
+          iconFile,
+          sekolah_id,
+        );
+        data.icon = `/public/sekolah/${sekolah_id}/icon/${filename}`;
       }
 
       const updated = await this.prisma.sekolah.update({
@@ -165,6 +194,107 @@ export class PengaturanUmumService {
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
+    }
+  }
+
+  async updateMeta(
+    sekolah_id: number,
+    metaPayload: Record<string, any>,
+  ): Promise<any> {
+    try {
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { id: sekolah_id },
+      });
+
+      if (!sekolah) {
+        throw new NotFoundException(
+          `Sekolah dengan ID ${sekolah_id} tidak ditemukan`,
+        );
+      }
+
+      const currentMeta = (sekolah.meta as Record<string, any>) || {};
+
+      // Deep merge logic for top-level keys like 'hero', 'colors', 'prestasi'
+      const updatedMeta = { ...currentMeta };
+      for (const key in metaPayload) {
+        if (
+          typeof metaPayload[key] === 'object' &&
+          metaPayload[key] !== null &&
+          !Array.isArray(metaPayload[key])
+        ) {
+          updatedMeta[key] = {
+            ...(updatedMeta[key] || {}),
+            ...metaPayload[key],
+          };
+        } else {
+          updatedMeta[key] = metaPayload[key];
+        }
+      }
+      // Sync description if hero.subheadline is present
+      const description = updatedMeta.hero?.subheadline;
+
+      // REMOVE subheadline from JSON meta to keep it clean (unified with description column)
+      if (updatedMeta.hero) {
+        delete updatedMeta.hero.subheadline;
+      }
+
+      const updated = await this.prisma.sekolah.update({
+        where: { id: sekolah_id },
+        data: {
+          meta: updatedMeta,
+          ...(description !== undefined && { description }),
+        },
+      });
+
+      if (updated.password) delete (updated as any).password;
+      return plainToInstance(PengaturanUmumEntity, updated);
+    } catch (error) {
+      if (error instanceof NotFoundException) throw error;
+      throw new InternalServerErrorException('Gagal memperbarui meta sekolah');
+    }
+  }
+
+  async uploadHero(
+    sekolah_id: number,
+    file: Express.Multer.File,
+  ): Promise<{ url: string }> {
+    try {
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { id: sekolah_id },
+      });
+
+      if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+
+      const currentMeta = (sekolah.meta as Record<string, any>) || {};
+      const currentHero = currentMeta.hero || {};
+
+      const { filename } = await this.processAndSaveImage(
+        'hero_image',
+        file,
+        sekolah_id,
+      );
+      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
+
+      console.log(`Berhasil upload hero. URL: ${fileUrl}`);
+
+      // Update meta in DB
+      await this.prisma.sekolah.update({
+        where: { id: sekolah_id },
+        data: {
+          meta: {
+            ...currentMeta,
+            hero: {
+              ...currentHero,
+              hero_image: fileUrl,
+            },
+          },
+        },
+      });
+
+      return { url: fileUrl };
+    } catch (error) {
+      console.error(error);
+      throw new InternalServerErrorException('Gagal upload gambar hero');
     }
   }
 }

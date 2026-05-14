@@ -69,4 +69,17 @@ export const sekolahService = {
       throw error;
     }
   },
+  uploadMedia: async (sekolahId: number, field: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const response = await api.post(`/media/${sekolahId}/upload?field=${field}`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
 };

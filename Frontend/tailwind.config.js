@@ -14,6 +14,7 @@ export default {
   theme: {
     fontFamily: {
       satoshi: ['Satoshi', 'sans-serif'],
+      poppins: ['Poppins', 'sans-serif'],
     },
     screens: {
       '2xsm': '375px',

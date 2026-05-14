@@ -2,6 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { formatDateTime } from '@/libs/dateFormatter';
 import { agendaSekolahService } from '@/service/sekolah/agenda_sekolah';
 import { onMounted, ref } from 'vue';
 
@@ -16,7 +17,6 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
-import SuccessButton from '@/components/Button/SuccessButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -42,12 +42,6 @@ const tableColumns = [
     cellClass: 'text-left pl-4',
   },
   {
-    key: 'location',
-    label: 'Lokasi',
-    headerClass: 'text-center w-[15%]',
-    cellClass: 'text-center',
-  },
-  {
     key: 'start_date',
     label: 'Waktu Mulai',
     headerClass: 'text-center w-[15%]',
@@ -63,6 +57,12 @@ const tableColumns = [
     key: 'status',
     label: 'Status',
     headerClass: 'text-center w-[10%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'tags',
+    label: 'Tag',
+    headerClass: 'text-center w-[15%]',
     cellClass: 'text-center',
   },
   {
@@ -108,7 +108,11 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await agendaSekolahService.getAll(searchQuery.value, perPage.value, currentPage.value);
+    const response = await agendaSekolahService.getAll(
+      searchQuery.value,
+      perPage.value,
+      currentPage.value,
+    );
 
     data.value = response.data.list;
     totalRow.value = response.data.total;
@@ -171,7 +175,10 @@ const handleToggleStatus = (row: Agenda) => {
         } else {
           await agendaSekolahService.activate(row.id);
         }
-        displayNotification(`Agenda berhasil di${row.is_active ? 'nonaktifkan' : 'aktifkan'}`, 'success');
+        displayNotification(
+          `Agenda berhasil di${row.is_active ? 'nonaktifkan' : 'aktifkan'}`,
+          'success',
+        );
         fetchData();
       } catch (error) {
         displayNotification(`Gagal ${action} agenda`, 'error');
@@ -199,18 +206,6 @@ const handleEndAgenda = (row: Agenda) => {
   );
 };
 
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return date.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -218,13 +213,15 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Agenda Sekolah</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Agenda dan Kegiatan Sekolah
-        </p>
-      </div>
+    <div class="mb-10">
+      <h1
+        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
+        Agenda Sekolah
+      </h1>
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Agenda dan Kegiatan Sekolah
+      </p>
     </div>
 
     <BaseTable
@@ -241,11 +238,11 @@ onMounted(() => {
       :showActions="false"
     >
       <template #cell-start_date="{ row }">
-        <span>{{ formatDate(row.start_date) }}</span>
+        <span>{{ formatDateTime(row.start_date) }}</span>
       </template>
 
       <template #cell-end_date="{ row }">
-        <span>{{ row.is_all_day ? 'Sepanjang Hari' : formatDate(row.end_date) }}</span>
+        <span>{{ row.is_all_day ? 'Sepanjang Hari' : formatDateTime(row.end_date) }}</span>
       </template>
 
       <template #cell-status="{ row }">
@@ -259,12 +256,32 @@ onMounted(() => {
         </span>
       </template>
 
+      <template #cell-tags="{ row }">
+        <div class="flex flex-wrap justify-center gap-1">
+          <span
+            v-for="at in row.agenda_tags"
+            :key="at.tag_id"
+            class="px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[10px] font-bold whitespace-nowrap"
+          >
+            #{{ at.tag?.name }}
+          </span>
+          <span v-if="!row.agenda_tags?.length" class="text-gray-300 text-[10px] italic">-</span>
+        </div>
+      </template>
+
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleToggleStatus(row)" :title="row.is_active ? 'Nonaktifkan' : 'Aktifkan'">
+          <LightButton
+            @click="handleToggleStatus(row)"
+            :title="row.is_active ? 'Nonaktifkan' : 'Aktifkan'"
+          >
             <font-awesome-icon :icon="row.is_active ? 'fa-solid fa-ban' : 'fa-solid fa-check'" />
           </LightButton>
-          <LightButton @click="handleEndAgenda(row)" title="Akhiri Agenda" v-if="row.is_active && (!row.end_date || new Date(row.end_date) > new Date())">
+          <LightButton
+            @click="handleEndAgenda(row)"
+            title="Akhiri Agenda"
+            v-if="row.is_active && (!row.end_date || new Date(row.end_date) > new Date())"
+          >
             <font-awesome-icon icon="fa-solid fa-hourglass-end" />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Agenda">
@@ -307,10 +324,14 @@ onMounted(() => {
         }"
         class="rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none"
       >
-        {{ 
-          confirmButtonsType === 'delete' ? 'Hapus' : 
-          confirmButtonsType === 'disable' ? 'Nonaktifkan' : 
-          confirmButtonsType === 'activate' ? 'Aktifkan' : 'Akhiri'
+        {{
+          confirmButtonsType === 'delete'
+            ? 'Hapus'
+            : confirmButtonsType === 'disable'
+              ? 'Nonaktifkan'
+              : confirmButtonsType === 'activate'
+                ? 'Aktifkan'
+                : 'Akhiri'
         }}
       </button>
     </Confirmation>

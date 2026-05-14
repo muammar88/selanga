@@ -15,8 +15,8 @@ export const daftarBeritaService = {
 
   async create(data: any) {
     const formData = new FormData();
-    
-    Object.keys(data).forEach(key => {
+
+    Object.keys(data).forEach((key) => {
       if (key === 'tags') {
         formData.append(key, JSON.stringify(data[key]));
       } else if (key === 'thumbnail' && data[key] instanceof File) {
@@ -36,8 +36,8 @@ export const daftarBeritaService = {
 
   async update(id: number, data: any) {
     const formData = new FormData();
-    
-    Object.keys(data).forEach(key => {
+
+    Object.keys(data).forEach((key) => {
       if (key === 'tags') {
         formData.append(key, JSON.stringify(data[key]));
       } else if (key === 'thumbnail' && data[key] instanceof File) {

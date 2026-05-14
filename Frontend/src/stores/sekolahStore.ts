@@ -11,10 +11,7 @@ export interface SekolahMetaHero {
   headline_prefix?: string;
   headline_accent?: string;
   headline_suffix?: string;
-  subheadline?: string;
   hero_image?: string;
-  cta_primary?: { label: string; url: string };
-  cta_secondary?: { label: string; url: string };
 }
 
 export interface SekolahMetaAbout {
@@ -40,6 +37,7 @@ export interface SekolahMetaContact {
   address?: string;
   phone?: string;
   email?: string;
+  hours?: string;
 }
 
 export interface SekolahMetaFooter {
@@ -60,6 +58,34 @@ export interface SekolahMetaFacility {
   span?: string;
 }
 
+export interface SekolahMetaPengumuman {
+  icon?: string;
+  title: string;
+  content?: string;
+  date?: string;
+}
+
+export interface SekolahMetaPrestasi {
+  icon?: string;
+  title: string;
+  desc?: string;
+  year?: string;
+}
+
+export interface SekolahMetaSosmed {
+  name: string;
+  handle?: string;
+  url?: string;
+  icon?: string;
+  bgClass?: string;
+  followers?: string;
+}
+
+export interface SekolahMetaEkskul {
+  name: string;
+  icon?: string;
+}
+
 export interface SekolahMeta {
   hero?: SekolahMetaHero;
   stats?: SekolahMetaStat[];
@@ -69,6 +95,10 @@ export interface SekolahMeta {
   footer?: SekolahMetaFooter;
   gurus?: SekolahMetaGuru[];
   facilities?: SekolahMetaFacility[];
+  pengumuman?: SekolahMetaPengumuman[];
+  prestasi?: SekolahMetaPrestasi[];
+  sosmed?: SekolahMetaSosmed[];
+  ekstrakurikuler?: SekolahMetaEkskul[];
   custom_fields?: Record<string, string>;
 }
 

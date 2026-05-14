@@ -6,6 +6,10 @@ export class UpdatePengaturanUmumDto {
   @IsOptional()
   name?: string;
 
+  @IsString({ message: 'Tagline harus berupa teks' })
+  @IsOptional()
+  tagline?: string;
+
   @IsString({ message: 'Alamat harus berupa teks' })
   @IsOptional()
   alamat?: string;
@@ -57,4 +61,8 @@ export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Secondary color harus berupa teks' })
   @IsOptional()
   secondary_color?: string;
+
+  @IsString({ message: 'Deskripsi harus berupa teks' })
+  @IsOptional()
+  description?: string;
 }

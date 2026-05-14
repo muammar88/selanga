@@ -12,6 +12,9 @@ export class SekolahProfile implements PrismaSekolah {
   name!: string;
 
   @Expose()
+  tagline!: string | null;
+
+  @Expose()
   username!: string;
 
   @Exclude()
@@ -28,6 +31,12 @@ export class SekolahProfile implements PrismaSekolah {
 
   @Exclude()
   description!: string | null;
+
+  @Exclude()
+  telegram_bot_token!: string | null;
+
+  @Exclude()
+  telegram_chat_id!: string | null;
 
   @Exclude()
   subscription_start_at!: Date | null;

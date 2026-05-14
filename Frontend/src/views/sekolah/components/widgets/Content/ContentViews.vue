@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as Icons from '@tabler/icons-vue';
 import type { Navigation } from '@/types/navigation';
 import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
@@ -9,6 +10,20 @@ const props = defineProps<{
 }>();
 
 const tabStore = useTabStore();
+
+const getIcon = (iconName: string) => {
+  if (!iconName) return null;
+
+  // Convert kebab-case 'chart-pie' to PascalCase 'IconChartPie'
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
 
 const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
@@ -94,14 +109,14 @@ watch(
         v-for="tab in tabStore.getTab"
         :key="tab.id"
         @click="setActiveTab(tab.path)"
-        class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
+        class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-medium font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
         :class="
           tabStore.activeTabPath === tab.path
             ? 'bg-seulanga-navy dark:bg-gray-950 border-gray-100 dark:border-gray-800 text-white shadow-[0_-4px_10px_rgba(37,99,235,0.05)]'
             : 'bg-white dark:bg-gray-800 border-transparent text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
         "
       >
-        <font-awesome-icon v-if="tab.icon" :icon="['fas', tab.icon]" class="text-[10px]" />
+        <component :is="getIcon(tab.icon)" v-if="tab.icon" size="14" />
         <span class="hidden sm:inline whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div

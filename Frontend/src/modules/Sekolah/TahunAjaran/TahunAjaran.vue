@@ -156,12 +156,14 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Tahun Ajaran</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Data Tahun Ajaran
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Daftar Tahun Ajaran
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Data Tahun Ajaran
+      </p>
       </div>
     </div>
 

@@ -21,7 +21,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Riwayat Absensi Siswa',
-        icon: 'fa-hourglass',
+        icon: 'hourglass',
         path: 'riwayat_absensi_siswa',
         desc: 'Halaman yang menampilkan riwayat absensi siswa.',
         created_at: new Date(),
@@ -29,7 +29,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Pegawai',
-        icon: 'fa-address-card',
+        icon: 'address-book',
         path: 'daftar_pegawai',
         desc: 'Halaman yang menampilkan daftar pegawai sekolah.',
         created_at: new Date(),
@@ -37,15 +37,15 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Siswa',
-        icon: 'fa-id-card',
+        icon: 'id-badge-2',
         path: 'daftar_siswa',
         desc: 'Halaman yang menampilkan daftar siswa sekolah.',
         created_at: new Date(),
         updated_at: new Date(),
       },
       {
-        name: 'Daftar Berita',
-        icon: 'bullhorn',
+        name: 'Berita & Artikel',
+        icon: 'speakerphone',
         path: 'daftar_berita',
         desc: 'Halaman yang menampilkan daftar berita terkait sekolah.',
         created_at: new Date(),
@@ -53,7 +53,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Laporan Umum',
-        icon: 'fa-chart-line',
+        icon: 'chart-line',
         path: 'laporan_umum',
         desc: 'Halaman yang menampilkan laporan umum terkait sekolah.',
         created_at: new Date(),
@@ -61,7 +61,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Laporan Absensi',
-        icon: 'fa-list-check',
+        icon: 'list-check',
         path: 'laporan_absensi',
         desc: 'Halaman yang menampilkan laporan absensi pegawai dan siswa.',
         created_at: new Date(),
@@ -69,7 +69,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pengaturan Umum',
-        icon: 'sliders',
+        icon: 'adjustments-cog',
         path: 'pengaturan',
         desc: 'Halaman untuk mengatur konfigurasi aplikasi, termasuk pengaturan umum, pengguna, dan lainnya.',
         created_at: new Date(),
@@ -77,7 +77,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Riwayat Izin Pegawai',
-        icon: 'fa-file-lines',
+        icon: 'file-minus',
         path: 'riwayat_izin_pegawai',
         desc: 'Halaman yang menampilkan riwayat izin pegawai.',
         created_at: new Date(),
@@ -85,7 +85,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Hari Libur',
-        icon: 'fa-calendar',
+        icon: 'calendar-week',
         path: 'daftar_hari_libur',
         desc: 'Halaman yang menampilkan daftar hari libur.',
         created_at: new Date(),
@@ -93,7 +93,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Waktu Kerja',
-        icon: 'fa-clock',
+        icon: 'clock',
         path: 'waktu_kerja',
         desc: 'Halaman yang menampilkan informasi waktu kerja.',
         created_at: new Date(),
@@ -101,7 +101,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Ruangan',
-        icon: 'fa-chalkboard-user',
+        icon: 'chalkboard-teacher',
         path: 'daftar_ruangan',
         desc: 'Halaman yang menampilkan daftar ruangan.',
         created_at: new Date(),
@@ -109,7 +109,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Mata Pelajaran',
-        icon: 'fa-chalkboard-teacher',
+        icon: 'chalkboard',
         path: 'daftar_mata_pelajaran',
         desc: 'Halaman yang menampilkan daftar mata pelajaran.',
         created_at: new Date(),
@@ -117,7 +117,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Jadwal Mata Pelajaran',
-        icon: 'fa-book-open',
+        icon: 'book',
         path: 'jadwal_mata_pelajaran',
         desc: 'Halaman yang menampilkan jadwal mata pelajaran.',
         created_at: new Date(),
@@ -125,7 +125,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Grup',
-        icon: 'fa-users',
+        icon: 'users-group',
         path: 'daftar_grup',
         desc: 'Halaman yang menampilkan daftar grup.',
         created_at: new Date(),
@@ -133,7 +133,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Pengguna',
-        icon: 'fa-user',
+        icon: 'user',
         path: 'daftar_pengguna',
         desc: 'Halaman yang menampilkan daftar pengguna.',
         created_at: new Date(),
@@ -141,7 +141,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Sistem Log Aplikasi',
-        icon: 'fa-table-list',
+        icon: 'list-search',
         path: 'sistem_log',
         desc: 'Halaman yang menampilkan log aktivitas aplikasi.',
         created_at: new Date(),
@@ -149,7 +149,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'API',
-        icon: 'fa-book-open-reader',
+        icon: 'api',
         path: 'api',
         desc: 'Halaman yang menampilkan dokumentasi API.',
         created_at: new Date(),
@@ -157,7 +157,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar PPDB',
-        icon: 'fa-people-roof',
+        icon: 'businessplan',
         path: 'ppdb',
         desc: 'Halaman yang menampilkan daftar pendaftar PPDB.',
         created_at: new Date(),
@@ -165,7 +165,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pendaftar PPDB',
-        icon: 'fa-person-circle-plus',
+        icon: 'user-plus',
         path: 'pendaftar_ppdb',
         desc: 'Halaman yang menampil kan daftar pendaftar PPDB.',
         created_at: new Date(),
@@ -181,7 +181,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pendaftar PPDB Lulus',
-        icon: 'fa-person-circle-check',
+        icon: 'user-check',
         path: 'pendaftar_ppdb_lulus',
         desc: 'Halaman yang menampil kan daftar pendaftar PPDB yang Lulus.',
         created_at: new Date(),
@@ -189,7 +189,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Jurusan',
-        icon: 'fa-person-chalkboard',
+        icon: 'chalkboard',
         path: 'daftar_jurusan',
         desc: 'Halaman yang menampilkan daftar jurusan.',
         created_at: new Date(),
@@ -205,7 +205,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Riwayat Berlangganan',
-        icon: 'money-bills',
+        icon: 'coins',
         path: 'riwayat_berlangganan',
         desc: 'Halaman yang menampilkan riwayat berlangganan.',
         created_at: new Date(),
@@ -213,7 +213,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Riwayat Pembayaran SPP',
-        icon: 'money-bills',
+        icon: 'coins',
         path: 'riwayat_pembayaran_spp',
         desc: 'Halaman yang menampilkan riwayat pembayaran SPP.',
         created_at: new Date(),
@@ -221,7 +221,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Ringkasan Pembayaran SPP',
-        icon: 'money-bills',
+        icon: 'coins',
         path: 'ringkasan_pembayaran_spp',
         desc: 'Halaman yang menampilkan ringkasan pembayaran SPP.',
         created_at: new Date(),
@@ -229,7 +229,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Siswa Belum Bayar SPP',
-        icon: 'fa-hand-holding-dollar',
+        icon: 'lock-dollar',
         path: 'siswa_belum_bayar_spp',
         desc: 'Halaman yang menampilkan daftar siswa yang belum membayar SPP.',
         created_at: new Date(),
@@ -237,7 +237,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Biaya SPP',
-        icon: 'fa-hand-holding-dollar',
+        icon: 'user-dollar',
         path: 'biaya_spp',
         desc: 'Halaman yang menampilkan daftar biaya SPP.',
         created_at: new Date(),
@@ -245,7 +245,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Gallery',
-        icon: 'fa-images',
+        icon: 'library-photo',
         path: 'gallery',
         desc: 'Halaman yang menampilkan gallery.',
         created_at: new Date(),
@@ -253,7 +253,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Agenda Kegiatan Sekolah',
-        icon: 'fa-person-walking',
+        icon: 'list-details',
         path: 'agenda_kegiatan_sekolah',
         desc: 'Halaman yang menampilkan agenda kegiatan sekolah.',
         created_at: new Date(),
@@ -261,7 +261,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pesan Telegram',
-        icon: 'fa-message',
+        icon: 'message',
         path: 'pesan_telegram',
         desc: 'Halaman yang menampilkan pesan telegram.',
         created_at: new Date(),
@@ -269,7 +269,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Settings Telegram',
-        icon: 'fa-gears',
+        icon: 'settings-check',
         path: 'settings_telegram',
         desc: 'Halaman yang menampilkan pengaturan telegram.',
         created_at: new Date(),
@@ -277,7 +277,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Riwayat Siswa Izin & Absen',
-        icon: 'fa-user-check',
+        icon: 'hand-finger-off',
         path: 'riwayat_izin_absen_siswa',
         desc: 'Halaman yang menampilkan riwayat siswa izin dan absen.',
         created_at: new Date(),
@@ -285,7 +285,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Orang Tua / Wali',
-        icon: 'fa-users',
+        icon: 'friends',
         path: 'orang_tua_wali',
         desc: 'Halaman yang menampilkan informasi orang tua / wali`.',
         created_at: new Date(),
@@ -293,7 +293,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Daftar Hari Libur Tahunan',
-        icon: 'fa-calendar',
+        icon: 'calendar',
         path: 'daftar_hari_libur_tahunan',
         desc: 'Halaman yang menampilkan daftar hari libur tahunan.',
         created_at: new Date(),
@@ -301,7 +301,7 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Pembayaran SPP',
-        icon: 'fa-money-bills',
+        icon: 'moneybag-plus',
         path: 'pembayaran_spp',
         desc: 'Halaman yang menampilkan pembayaran SPP.',
         created_at: new Date(),
@@ -309,9 +309,42 @@ export default async function tabSeed(prisma: PrismaClient) {
       },
       {
         name: 'Tahun Ajaran',
-        icon: 'fa-calendar',
+        icon: 'calendar',
         path: 'tahun_ajaran',
         desc: 'Halaman yang menampilkan tahun ajaran.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      
+      {
+        name: 'Daftar Pengumuman',
+        icon: 'speakerphone',
+        path: 'daftar_pengumuman',
+        desc: 'Halaman yang menampilkan pengumuman.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Daftar Prestasi',
+        icon: 'trophy',
+        path: 'daftar_prestasi',
+        desc: 'Halaman yang menampilkan daftar prestasi.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Hero Settings',
+        icon: 'polaroid',
+        path: 'hero_settings',
+        desc: 'Halaman yang menampilkan pengaturan halaman utama.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Ekstrakulikuler',
+        icon: 'ball-baseball',
+        path: 'hero_settings',
+        desc: 'Halaman yang menampilkan pengaturan halaman utama.',
         created_at: new Date(),
         updated_at: new Date(),
       },

@@ -128,12 +128,28 @@ const selectedOption = computed(() =>
 const updatePosition = () => {
   if (dropdownRef.value) {
     const rect = dropdownRef.value.getBoundingClientRect();
+    const dropdownHeight = 240; // max-height 48 (192px) + search (approx 48px)
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let topPosition;
+    let transformOrigin = 'top';
+
+    if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+      topPosition = `${rect.top - 4}px`;
+      transformOrigin = 'bottom';
+    } else {
+      topPosition = `${rect.bottom + 4}px`;
+      transformOrigin = 'top';
+    }
+
     dropdownStyle.value = {
       position: 'fixed',
-      top: `${rect.bottom + 4}px`,
+      top: topPosition,
       left: `${rect.left}px`,
       width: `${rect.width}px`,
       zIndex: 99999,
+      transform: transformOrigin === 'bottom' ? 'translateY(-100%)' : 'none',
     };
   }
 };
@@ -158,30 +174,26 @@ const selectOption = (option) => {
 // Tutup dropdown kalau klik di luar
 const handleClickOutside = (e) => {
   if (!isOpen.value) return;
-
   if (dropdownRef.value && dropdownRef.value.contains(e.target)) return;
-
   if (teleportMenuRef.value && teleportMenuRef.value.contains(e.target)) return;
-
   isOpen.value = false;
 };
 
-// Tutup dropdown kalau di scroll agar tidak "ngambang" karena position fixed
 const handleScroll = (e) => {
-  if (!isOpen.value) return;
-  if (teleportMenuRef.value && teleportMenuRef.value.contains(e.target)) return;
-
-  // Jika yang discroll adalah elemen lain di luar dropdown (seperti modal), baru ditutup
-  isOpen.value = false;
+  if (isOpen.value) {
+    updatePosition();
+  }
 };
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   window.addEventListener('scroll', handleScroll, true);
+  window.addEventListener('resize', updatePosition);
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside);
   window.removeEventListener('scroll', handleScroll, true);
+  window.removeEventListener('resize', updatePosition);
 });
 </script>
 

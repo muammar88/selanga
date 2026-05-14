@@ -4,6 +4,7 @@ import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { siswaService } from '@/service/sekolah/siswa';
 import { onMounted, ref } from 'vue';
+import { IconChevronsUp } from '@tabler/icons-vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -189,12 +190,14 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Siswa</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Data Siswa & Kenaikan Kelas
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Daftar Siswa
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Data Siswa & Kenaikan Kelas
+      </p>
       </div>
     </div>
 
@@ -225,7 +228,7 @@ onMounted(() => {
           </div>
           <div class="flex flex-col">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-gray-800">{{ row.name }}</span>
+              <span class="text-sm font-semibold text-gray-800">{{ row.name }}</span>
               <span
                 class="text-[10px] font-black px-1.5 py-0.5 rounded-sm border"
                 :class="
@@ -269,7 +272,7 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <LightButton v-if="row.level < 12" @click="handlePromote(row)" title="Naik Kelas">
-            <font-awesome-icon icon="fa-solid fa-angles-up" class="text-green-600" />
+            <IconChevronsUp size="16" class="text-green-600" />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Siswa">
             <EditIcon />

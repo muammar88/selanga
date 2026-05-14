@@ -139,12 +139,14 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Hari Libur Tahunan</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Tanggal Libur Berulang Setiap Tahun
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Daftar Hari Libur Tahunan
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Tanggal Libur Berulang Setiap Tahun
+      </p>
       </div>
     </div>
 
@@ -169,15 +171,27 @@ onMounted(() => {
           <!-- Icon -->
           <div class="flex-shrink-0">
             <div
-              class="w-10 h-10 rounded-xl bg-indigo-50 flex flex-col justify-center items-center shadow-sm border border-indigo-100"
+              class="agenda-tgl text-center min-w-full md:min-w-[52px] bg-seulanga-navy text-white rounded-lg md:rounded-[10px] p-[8px_12px] md:p-[10px_8px] shrink-0 h-fit flex md:flex-col items-center md:justify-start gap-2 md:gap-0"
             >
-              <span
-                class="text-[9px] font-black text-indigo-600 uppercase tracking-wider leading-none mt-1"
-                >TGL</span
-              >
-              <span class="text-sm font-semibold text-indigo-900 leading-none mt-0.5 mb-1">{{
-                row.day || '?'
-              }}</span>
+              <div class="angka font-poppins text-lg md:text-[26px] font-bold leading-none">
+                {{ row.day }}
+              </div>
+              <div class="bln text-[11px] uppercase tracking-[.5px] opacity-80">
+                {{  [
+                    'Jan',
+                    'Feb',
+                    'Mar',
+                    'Apr',
+                    'Mei',
+                    'Jun',
+                    'Jul',
+                    'Ags',
+                    'Sep',
+                    'Okt',
+                    'Nov',
+                    'Des',
+                  ][row.month - 1] }}
+              </div>
             </div>
           </div>
 

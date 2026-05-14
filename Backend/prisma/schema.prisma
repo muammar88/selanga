@@ -66,6 +66,12 @@ enum TypeSite {
   selanga
 }
 
+enum StatusPengumuman {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 model Admin {
   id         Int      @id @default(autoincrement())
   fullname   String
@@ -172,12 +178,15 @@ model Sekolah {
   site_id                            Int
   uuid                               String            @unique @default(uuid()) @db.Uuid
   name                               String?
+  tagline                            String?
   logo                               String?
   icon                               String?
   theme_path                         String?           @default("default")
   alamat                             String?
   kabupaten_kota                     String?
   description                        String?
+  telegram_bot_token                 String?
+  telegram_chat_id                   String?
   subscription_start_at              DateTime?
   subscription_end_at                DateTime?
   meta                               Json?
@@ -221,6 +230,7 @@ model Sekolah {
   sppSiswa                           SppSiswa[]
   logs                               Logs[]
   ppdbFaq                            PpdbFaq[]
+  pengumuman                         Pengumuman[]
 
   @@unique([site_id, username])
 }
@@ -662,8 +672,9 @@ model Berita {
   content String  @db.Text
   excerpt String? @db.Text
 
-  thumbnail String? // url gambar utama
-  author    String? // atau relasi ke tabel user
+  thumbnail   String? // url gambar utama
+  is_unggulan Boolean @default(false)
+  author      String? // atau relasi ke tabel user
 
   status StatusBerita @default(DRAFT)
 
@@ -697,6 +708,7 @@ model Tag {
   created_at DateTime @default(now())
 
   berita  BeritaTag[]
+  agenda  AgendaTag[]
   sekolah Sekolah     @relation(fields: [sekolah_id], references: [id])
 
   @@unique([sekolah_id, name])
@@ -719,10 +731,41 @@ model Agenda {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+  agenda_tags AgendaTag[]
+  sekolah     Sekolah     @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
   @@index([start_date])
+}
+
+model AgendaTag {
+  agenda_id Int
+  tag_id    Int
+
+  agenda Agenda @relation(fields: [agenda_id], references: [id])
+  tag    Tag    @relation(fields: [tag_id], references: [id])
+
+  @@id([agenda_id, tag_id])
+}
+
+model Pengumuman {
+  id         Int @id @default(autoincrement())
+  sekolah_id Int
+
+  icon       String?
+  title      String
+  content    String?          @db.Text
+  date_label String?
+  status     StatusPengumuman @default(DRAFT)
+  expiry_at  DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
+  @@index([status])
 }
 
 enum StatusPresensiSiswa {
@@ -789,9 +832,9 @@ model PpdbJalur {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  ppdb        Ppdb         @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
-  syarat      PpdbSyarat[]
-  jadwal      PpdbJadwal[]
+  ppdb   Ppdb         @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  syarat PpdbSyarat[]
+  jadwal PpdbJadwal[]
 }
 
 model PpdbSyarat {
@@ -802,8 +845,8 @@ model PpdbSyarat {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  jalur       PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
-  ppdb        Ppdb?      @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  jalur PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
+  ppdb  Ppdb?      @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
 }
 
 model PpdbAlur {
@@ -817,31 +860,31 @@ model PpdbAlur {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  ppdb        Ppdb     @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  ppdb Ppdb @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
 }
 
 model PpdbJadwal {
-  id          Int      @id @default(autoincrement())
-  jalur_id    Int?
-  ppdb_id     Int
-  kegiatan    String
-  tgl         String
-  type        String?
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id         Int      @id @default(autoincrement())
+  jalur_id   Int?
+  ppdb_id    Int
+  kegiatan   String
+  tgl        String
+  type       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  jalur       PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
-  ppdb        Ppdb       @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  jalur PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
+  ppdb  Ppdb       @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
 }
 
 model PpdbFaq {
-  id          Int      @id @default(autoincrement())
-  sekolah_id  Int
-  question    String   @db.Text
-  answer      String   @db.Text
-  is_open     Boolean  @default(false)
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  question   String   @db.Text
+  answer     String   @db.Text
+  is_open    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  sekolah     Sekolah  @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
 }

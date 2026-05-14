@@ -128,12 +128,14 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Pengaturan Waktu Kerja</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Jam Masuk & Pulang Sekolah
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Pengaturan Waktu Kerja
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Jam Masuk & Pulang Sekolah
+      </p>
       </div>
     </div>
 
@@ -150,7 +152,7 @@ onMounted(() => {
       <!-- Kolom Hari -->
       <template #cell-hari="{ row }">
         <span
-          class="text-sm font-semibold"
+          class="text-sm font-medium"
           :class="row.id ? 'text-gray-800' : 'text-gray-300 italic'"
           >{{ row.waktuHari?.name || '-' }}</span
         >
@@ -160,7 +162,7 @@ onMounted(() => {
       <template #cell-jam_masuk="{ row }">
         <div v-if="row.id" class="flex items-center justify-center gap-2 text-center">
           <div
-            class="px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100 text-xs font-mono font-bold"
+            class="px-2 py-1 bg-blue-50 text-blue-700 rounded border border-blue-100 text-xs font-mono font-medium"
           >
             {{ row.start_check_in }} - {{ row.end_check_in }}
           </div>
@@ -172,7 +174,7 @@ onMounted(() => {
       <template #cell-jam_pulang="{ row }">
         <div v-if="row.id" class="flex items-center justify-center gap-2 text-center">
           <div
-            class="px-2 py-1 bg-orange-50 text-orange-700 rounded border border-orange-100 text-xs font-mono font-bold"
+            class="px-2 py-1 bg-orange-50 text-orange-700 rounded border border-orange-100 text-xs font-mono font-medium"
           >
             {{ row.start_check_out }} - {{ row.end_check_out }}
           </div>
@@ -207,7 +209,7 @@ onMounted(() => {
                 icon="fa-solid fa-plus"
                 class="text-[10px] group-hover:scale-110 transition-transform"
               />
-              <span class="text-[10px] font-black uppercase tracking-wider">Aktifkan</span>
+              <span class="text-[10px] font-black font-semibold uppercase tracking-wider">Aktifkan</span>
             </button>
           </template>
         </div>

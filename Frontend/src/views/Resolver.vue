@@ -1,21 +1,51 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, defineAsyncComponent } from 'vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useRoute } from 'vue-router';
 
-// import semua kemungkinan view
-import Admin from '@/views/administrator/LandingView.vue';
-import AdminLogin from '@/views/administrator/LoginView.vue';
-import AdminDashboard from '@/views/administrator/DashboardView.vue';
+const Admin = defineAsyncComponent(() =>
+  import('@/views/administrator/LandingView.vue')
+);
 
-import Sekolah from '@/views/sekolah/LandingView.vue';
-import SekolahLogin from '@/views/sekolah/LoginView.vue';
-import SekolahLoginPegawai from '@/views/sekolah/LoginPegawaiView.vue';
-import SekolahDashboard from '@/views/sekolah/DashboardView.vue';
-import SekolahPegawai from '@/views/sekolah/PegawaiView.vue';
-import SekolahPPDB from '@/views/sekolah/PPDBView.vue';
+const AdminLogin = defineAsyncComponent(() =>
+  import('@/views/administrator/LoginView.vue')
+);
 
-import NotFound from '@/views/errors/NotFoundView.vue';
+const AdminDashboard = defineAsyncComponent(() =>
+  import('@/views/administrator/DashboardView.vue')
+);
+
+const Sekolah = defineAsyncComponent(() =>
+  import('@/views/sekolah/LandingView.vue')
+);
+
+const SekolahLogin = defineAsyncComponent(() =>
+  import('@/views/sekolah/LoginView.vue')
+);
+
+const SekolahLoginPegawai = defineAsyncComponent(() =>
+  import('@/views/sekolah/LoginPegawaiView.vue')
+);
+
+const SekolahDashboard = defineAsyncComponent(() =>
+  import('@/views/sekolah/DashboardView.vue')
+);
+
+const SekolahPegawai = defineAsyncComponent(() =>
+  import('@/views/sekolah/PegawaiView.vue')
+);
+
+const SekolahPPDB = defineAsyncComponent(() =>
+  import('@/views/sekolah/PPDBView.vue')
+);
+
+const SekolahBerita = defineAsyncComponent(() =>
+  import('@/views/sekolah/BeritaView.vue')
+);
+
+const NotFound = defineAsyncComponent(() =>
+  import('@/views/errors/NotFoundView.vue')
+);
 
 const currentComponent = ref<any>(null);
 const sekolahStore = useSekolahStore();
@@ -23,7 +53,6 @@ const route = useRoute();
 
 onMounted(() => {
   const uuid = sekolahStore.uuid;
-
   const layout = route.meta.layout;
 
   if (uuid) {
@@ -39,6 +68,8 @@ onMounted(() => {
       currentComponent.value = SekolahPegawai;
     } else if (layout === 'ppdb-page') {
       currentComponent.value = SekolahPPDB;
+    } else if (layout === 'berita-page') {
+      currentComponent.value = SekolahBerita;
     } else {
       currentComponent.value = NotFound;
     }

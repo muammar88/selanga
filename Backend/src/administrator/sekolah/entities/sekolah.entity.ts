@@ -7,12 +7,15 @@ export class Sekolah implements PrismaSekolah {
   uuid!: string;
 
   name!: string | null;
+  tagline!: string | null;
   logo!: string | null;
   icon!: string | null;
   theme_path!: string | null;
   alamat!: string | null;
   kabupaten_kota: string | null;
   description!: string | null;
+  telegram_bot_token!: string | null;
+  telegram_chat_id!: string | null;
   meta!: Record<string, any> | null;
   jwt_secret_sekolah!: string;
   jwt_secret_expires_sekolah!: string;

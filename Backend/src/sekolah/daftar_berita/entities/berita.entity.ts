@@ -12,6 +12,7 @@ export class BeritaEntity implements PrismaBerita {
   status: StatusBerita;
   published_at: Date | null;
   views: number;
+  is_unggulan: boolean;
 
   @Exclude()
   sekolah_id: number;

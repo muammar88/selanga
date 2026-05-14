@@ -50,11 +50,14 @@ import {
   faBalanceScale,
   faBalanceScaleLeft,
   faBan,
+  faBars,
+  faBasketball,
   faBell,
   faBook,
   faBookOpen,
   faBookOpenReader,
   faBox,
+  faBoxArchive,
   faBoxOpen,
   faBriefcase,
   faBuilding,
@@ -64,6 +67,7 @@ import {
   faCalendar,
   faCalendarCheck,
   faCalendarDays,
+  faCalendarXmark,
   faCamera,
   faCar,
   faCaretRight,
@@ -77,6 +81,8 @@ import {
   faCheck,
   faCheckDouble,
   faChevronDown,
+  faChevronLeft,
+  faChevronRight,
   faChevronUp,
   faCircleArrowRight,
   faCircleCheck,
@@ -111,6 +117,7 @@ import {
   faFileLines,
   faFilePen,
   faFileSignature,
+  faFilter,
   faFloppyDisk,
   faFolderTree,
   faForward,
@@ -190,6 +197,7 @@ import {
   faShieldHalved,
   faSliders,
   faSpinner,
+  faStar,
   faSubway,
   faSun,
   faTableCellsLarge,
@@ -201,6 +209,7 @@ import {
   faToggleOn,
   faTrashCan,
   faTriangleExclamation,
+  faTrophy,
   faUndoAlt,
   faUpload,
   faUser,
@@ -212,19 +221,24 @@ import {
   faUsers,
   faUserShield,
   faUserTie,
+  faUserXmark,
   faVenus,
   faWallet,
+  faWebAwesome,
   faXmark,
-  faUserXmark,
-  faCalendarXmark,
-  faBars,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
 import { faCircle, faNewspaper, faUser as farUser } from '@fortawesome/free-regular-svg-icons';
 
 // FontAwesome Icons - Brands
-import { faCcVisa, faReadme, faWhatsapp } from '@fortawesome/free-brands-svg-icons';
+import {
+  faCcVisa,
+  faFacebook,
+  faReadme,
+  faWhatsapp,
+  faXTwitter,
+} from '@fortawesome/free-brands-svg-icons';
 
 // Tambahkan semua icon ke library FontAwesome
 library.add(
@@ -237,10 +251,16 @@ library.add(
   faHome,
   faHouseCrack,
   faCaretRight,
+  faBasketball,
+  faTrophy,
   faExchange,
   faBoxOpen,
   faUsers,
   faGlobe,
+  faFilter,
+  faChevronDown,
+  faBoxArchive,
+  faPaperPlane,
   faDatabase,
   faChartArea,
   faCogs,
@@ -403,6 +423,9 @@ library.add(
   faShareNodes,
   faChevronUp,
   faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faStar,
   faTrashCan,
   faFloppyDisk,
   faHouseChimney,
@@ -430,6 +453,8 @@ library.add(
   faPersonWalking,
   faImages,
   faWhatsapp,
+  faFacebook,
+  faXTwitter,
   faMessage,
   faUserCheck,
   faMars,
@@ -439,6 +464,7 @@ library.add(
   faHospital,
   faUserXmark,
   faCalendarXmark,
+  faWebAwesome,
 );
 
 // Buat App Vue

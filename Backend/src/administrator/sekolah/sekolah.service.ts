@@ -12,36 +12,60 @@ import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
 
 import * as bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import * as fs from 'fs';
 import moment from 'moment';
+import 'moment/locale/id';
 import * as path from 'path';
-import crypto from 'crypto';
+
+moment.locale('id');
 
 @Injectable()
 export class SekolahService {
-  private readonly uploadPathLogo = './uploads/sekolah/logo';
-  private readonly uploadPathIcon = './uploads/sekolah/icon';
+  constructor(private prisma: PrismaService) {}
 
-  constructor(private prisma: PrismaService) {
-    if (!fs.existsSync(this.uploadPathLogo)) {
-      fs.mkdirSync(this.uploadPathLogo, { recursive: true });
+  private getUploadPath(sekolahId: number, type: 'logo' | 'icon'): string {
+    const uploadPath = path.join(
+      process.cwd(),
+      'uploads',
+      'sekolah',
+      sekolahId.toString(),
+      type,
+    );
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
     }
+    return uploadPath;
   }
 
-  private async saveFile(file: Express.Multer.File): Promise<string> {
+  private async saveFile(
+    sekolahId: number,
+    file: Express.Multer.File,
+    type: 'logo' | 'icon' = 'logo',
+  ): Promise<string> {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
-    const filename = `logo-${uniqueSuffix}${ext}`;
-    const filePath = path.join(this.uploadPathLogo, filename);
+    const filename = `${uniqueSuffix}${ext}`;
+    const dirPath = this.getUploadPath(sekolahId, type);
+    const filePath = path.join(dirPath, filename);
 
     await fs.promises.writeFile(filePath, file.buffer);
-    return filename;
+    return `/public/sekolah/${sekolahId}/${type}/${filename}`;
   }
 
-  private async deleteFile(filename: string) {
-    const filePath = path.join(this.uploadPathLogo, filename);
-    if (fs.existsSync(filePath)) {
-      await fs.promises.unlink(filePath);
+  private async deleteFile(fileUrl: string) {
+    if (!fileUrl || fileUrl.startsWith('http')) return;
+    try {
+      const filePath = path.join(
+        process.cwd(),
+        'uploads',
+        fileUrl.replace('/public/', ''),
+      );
+      if (fs.existsSync(filePath)) {
+        await fs.promises.unlink(filePath);
+      }
+    } catch (error) {
+      console.error('Gagal menghapus file:', error);
     }
   }
 
@@ -86,16 +110,18 @@ export class SekolahService {
             alamat: sekolah.alamat,
             username: sekolah.username,
             subscription: {
-              subscription_start_at: sekolah.subscription_start_at
-                ? moment(sekolah.subscription_start_at).format(
-                    'YYYY-MM-DD HH:mm:ss',
-                  )
-                : null,
-              subscription_end_at: sekolah.subscription_end_at
-                ? moment(sekolah.subscription_end_at).format(
-                    'YYYY-MM-DD HH:mm:ss',
-                  )
-                : null,
+              subscription_start_at:
+                sekolah.subscription_start_at instanceof Date
+                  ? moment(sekolah.subscription_start_at).format(
+                      'YYYY-MM-DD HH:mm:ss',
+                    )
+                  : null,
+              subscription_end_at:
+                sekolah.subscription_end_at instanceof Date
+                  ? moment(sekolah.subscription_end_at).format(
+                      'YYYY-MM-DD HH:mm:ss',
+                    )
+                  : null,
             },
           })),
           total,
@@ -142,21 +168,17 @@ export class SekolahService {
       const hashedPassword = await bcrypt.hash(createSekolahDto.password, salt);
 
       let filename = createSekolahDto.logo;
-      if (file) {
-        filename = await this.saveFile(file);
-      }
-
       const startDate = moment();
       const endDate = startDate
         .clone()
         .add(createSekolahDto.waktu_berlangganan, 'months');
 
-      const sekolah = await this.prisma.sekolah.create({
+      let sekolah = await this.prisma.sekolah.create({
         data: {
           site_id: createSekolahDto.site_id,
           name: createSekolahDto.name,
           alamat: createSekolahDto.alamat,
-          logo: filename,
+          logo: filename, // will be updated if file exists
           username: createSekolahDto.username,
           theme_path: 'default',
           jwt_secret_sekolah: generateToken(),
@@ -168,6 +190,14 @@ export class SekolahService {
           password: hashedPassword,
         },
       });
+
+      if (file) {
+        filename = await this.saveFile(sekolah.id, file);
+        sekolah = await this.prisma.sekolah.update({
+          where: { id: sekolah.id },
+          data: { logo: filename },
+        });
+      }
 
       return plainToInstance(Sekolah, sekolah);
     } catch (error) {
@@ -213,11 +243,11 @@ export class SekolahService {
 
       // upload logo baru
       if (file) {
-        if (sekolah.logo && sekolah.logo != 'default.webp') {
+        if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
           await this.deleteFile(sekolah.logo);
         }
 
-        data.logo = await this.saveFile(file);
+        data.logo = await this.saveFile(sekolah.id, file);
       }
 
       // perhitungan subscription
@@ -249,9 +279,20 @@ export class SekolahService {
     meta: Record<string, any>,
   ): Promise<Sekolah> {
     try {
+      // Sync description if hero.subheadline is present
+      const description = meta.hero?.subheadline;
+
+      // REMOVE subheadline from JSON meta to keep it clean (unified with description column)
+      if (meta.hero) {
+        delete meta.hero.subheadline;
+      }
+
       const updated = await this.prisma.sekolah.update({
         where: { id: sekolah.id },
-        data: { meta },
+        data: {
+          meta,
+          ...(description !== undefined && { description }),
+        },
       });
       return plainToInstance(Sekolah, updated);
     } catch (error) {

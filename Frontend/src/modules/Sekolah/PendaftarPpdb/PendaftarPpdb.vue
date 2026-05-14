@@ -224,12 +224,14 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
+    <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Daftar Pendaftar PPDB</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Data Pendaftar PPDB
-        </p>
+        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        Daftar Pendaftar PPDB
+      </h1>
+        <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Data Pendaftar PPDB
+      </p>
       </div>
     </div>
 
@@ -253,7 +255,7 @@ onMounted(() => {
         <div class="flex items-center gap-2">
           <select
             v-model="selectedPpdbId"
-            class="px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm min-w-[200px]"
+            class="pl-9 pr-8 py-3.5 text-xs font-semibold uppercase tracking-wider bg-white border border-gray-200 rounded-xl outline-none focus:border-seulanga-navy focus:ring-4 focus:ring-seulanga-navy/5 transition-all min-w-[180px] appearance-none cursor-pointer hover:border-gray-300"
           >
             <option value="">Semua Sesi PPDB</option>
             <option v-for="ppdb in ppdbList" :key="ppdb.id" :value="ppdb.id">

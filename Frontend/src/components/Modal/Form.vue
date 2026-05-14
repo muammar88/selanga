@@ -8,13 +8,12 @@
       leave-from-class="opacity-100 translate-y-0 sm:scale-100"
       leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
     >
-      <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+      <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 font-poppins">
         <!-- Overlay Backdrop -->
         <div
           class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
           @click="handleClose"
         ></div>
-
         <!-- Modal Content -->
         <div
           class="relative bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden"

@@ -32,15 +32,6 @@ export default async function siteSeed(prisma: PrismaClient) {
       },
       {
         id: 4,
-        name: 'API Selanga',
-        url: 'http://api.selanga.com',
-        ssl: 'https://api.selanga.com',
-        type: 'selanga',
-        created_at: new Date(),
-        updated_at: new Date(),
-      },
-      {
-        id: 5,
         name: 'SMA Negeri 9 Abdya',
         url: 'http://demo.selanga.com',
         ssl: 'https://demo.selanga.com',
@@ -49,7 +40,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        id: 6,
+        id: 5,
         name: 'SMA Negeri 9 Abdya',
         url: 'http://sman9abdya.local:5173',
         ssl: 'https://sman9abdya.local:5173',
@@ -58,7 +49,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        id: 7,
+        id: 6,
         name: 'SMA Negeri 2 Banda Aceh',
         url: 'http://sman2bandaaceh.local:5173',
         ssl: 'https://sman2bandaaceh.local:5173',
@@ -67,7 +58,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        id: 8,
+        id: 7,
         name: 'SMA Negeri 3 Banda Aceh',
         url: 'http://sman3bandaaceh.local:5173',
         ssl: 'https://sman3bandaaceh.local:5173',
@@ -76,7 +67,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        id: 9,
+        id: 8,
         name: 'SMA Lab School Unsyiah',
         url: 'http://smalabschoolunsyiah.local:5173',
         ssl: 'https://smalabschoolunsyiah.local:5173',
@@ -85,7 +76,7 @@ export default async function siteSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
       {
-        id: 10,
+        id: 9,
         name: 'SMA 10 Fajar Harapan',
         url: 'http://sma10fajarharapan.local',
         ssl: 'https://sma10fajarharapan.local',

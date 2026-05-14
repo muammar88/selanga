@@ -26,6 +26,9 @@ CREATE TYPE "PermitType" AS ENUM ('dinas_luar', 'izin', 'cuti_hamil', 'sakit');
 CREATE TYPE "TypeSite" AS ENUM ('sekolah', 'selanga');
 
 -- CreateEnum
+CREATE TYPE "StatusPengumuman" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
+
+-- CreateEnum
 CREATE TYPE "StatusPresensiSiswa" AS ENUM ('HADIR', 'IZIN', 'SAKIT', 'ALPHA');
 
 -- CreateTable
@@ -159,12 +162,15 @@ CREATE TABLE "Sekolah" (
     "site_id" INTEGER NOT NULL,
     "uuid" UUID NOT NULL,
     "name" TEXT,
+    "tagline" TEXT,
     "logo" TEXT,
     "icon" TEXT,
     "theme_path" TEXT DEFAULT 'default',
     "alamat" TEXT,
     "kabupaten_kota" TEXT,
     "description" TEXT,
+    "telegram_bot_token" TEXT,
+    "telegram_chat_id" TEXT,
     "subscription_start_at" TIMESTAMP(3),
     "subscription_end_at" TIMESTAMP(3),
     "meta" JSONB,
@@ -173,8 +179,10 @@ CREATE TABLE "Sekolah" (
     "attendance_radius" DOUBLE PRECISION,
     "username" TEXT NOT NULL,
     "password" TEXT NOT NULL,
-    "access_token" TEXT NOT NULL,
-    "refresh_token" TEXT NOT NULL,
+    "jwt_secret_sekolah" TEXT,
+    "jwt_secret_expires_sekolah" TEXT,
+    "jwt_refresh_secret_sekolah" TEXT,
+    "jwt_refresh_secret_expires_sekolah" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -555,6 +563,7 @@ CREATE TABLE "Berita" (
     "thumbnail" TEXT,
     "author" TEXT,
     "status" "StatusBerita" NOT NULL DEFAULT 'DRAFT',
+    "is_unggulan" BOOLEAN NOT NULL DEFAULT false,
     "published_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -599,6 +608,22 @@ CREATE TABLE "Agenda" (
 );
 
 -- CreateTable
+CREATE TABLE "Pengumuman" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "icon" TEXT,
+    "title" TEXT NOT NULL,
+    "content" TEXT,
+    "date_label" TEXT,
+    "status" "StatusPengumuman" NOT NULL DEFAULT 'DRAFT',
+    "expiry_at" TIMESTAMP(3),
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Pengumuman_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "PresensiSiswa" (
     "id" SERIAL NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
@@ -626,6 +651,14 @@ CREATE TABLE "Logs" (
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "Logs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AgendaTag" (
+    "agenda_id" INTEGER NOT NULL,
+    "tag_id" INTEGER NOT NULL,
+
+    CONSTRAINT "AgendaTag_pkey" PRIMARY KEY ("agenda_id","tag_id")
 );
 
 -- CreateIndex
@@ -699,6 +732,12 @@ CREATE INDEX "Agenda_sekolah_id_idx" ON "Agenda"("sekolah_id");
 
 -- CreateIndex
 CREATE INDEX "Agenda_start_date_idx" ON "Agenda"("start_date");
+
+-- CreateIndex
+CREATE INDEX "Pengumuman_sekolah_id_idx" ON "Pengumuman"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "Pengumuman_status_idx" ON "Pengumuman"("status");
 
 -- CreateIndex
 CREATE INDEX "PresensiSiswa_sekolah_id_idx" ON "PresensiSiswa"("sekolah_id");
@@ -884,6 +923,9 @@ ALTER TABLE "Tag" ADD CONSTRAINT "Tag_sekolah_id_fkey" FOREIGN KEY ("sekolah_id"
 ALTER TABLE "Agenda" ADD CONSTRAINT "Agenda_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Pengumuman" ADD CONSTRAINT "Pengumuman_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -894,3 +936,9 @@ ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fk
 
 -- AddForeignKey
 ALTER TABLE "Logs" ADD CONSTRAINT "Logs_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_agenda_id_fkey" FOREIGN KEY ("agenda_id") REFERENCES "Agenda"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -3,25 +3,29 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateBeritaDto } from './dto/create-berita.dto';
-import { UpdateBeritaDto } from './dto/update-berita.dto';
 import { Prisma } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateBeritaDto } from './dto/create-berita.dto';
+import { UpdateBeritaDto } from './dto/update-berita.dto';
 
 @Injectable()
 export class DaftarBeritaService {
-  private readonly uploadPath = path.join(process.cwd(), 'uploads', 'sekolah', 'tumbnail');
+  constructor(private prisma: PrismaService) {}
 
-  constructor(private prisma: PrismaService) {
-    this.ensureUploadPathExists();
-  }
-
-  private ensureUploadPathExists() {
-    if (!fs.existsSync(this.uploadPath)) {
-      fs.mkdirSync(this.uploadPath, { recursive: true });
+  private getUploadPath(sekolahId: number): string {
+    const uploadPath = path.join(
+      process.cwd(),
+      'uploads',
+      'sekolah',
+      sekolahId.toString(),
+      'berita',
+    );
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
     }
+    return uploadPath;
   }
 
   async findAll(
@@ -76,10 +80,12 @@ export class DaftarBeritaService {
         }),
       ]);
 
-      // Map thumbnail to include full URL if needed
-      const list = berita.map(b => ({
+      // Map thumbnail to include full URL with sekolah_id
+      const list = berita.map((b) => ({
         ...b,
-        thumbnail_url: b.thumbnail ? `/public/sekolah/tumbnail/${b.thumbnail}` : null
+        thumbnail_url: b.thumbnail
+          ? `/public/sekolah/${b.sekolah_id}/berita/${b.thumbnail}`
+          : null,
       }));
 
       return {
@@ -89,7 +95,6 @@ export class DaftarBeritaService {
         },
       };
     } catch (error) {
-      console.error(error);
       throw new InternalServerErrorException('Gagal mengambil data berita');
     }
   }
@@ -107,14 +112,20 @@ export class DaftarBeritaService {
     });
 
     if (!berita) throw new NotFoundException('Berita tidak ditemukan');
-    
+
     return {
       ...berita,
-      thumbnail_url: berita.thumbnail ? `/public/sekolah/tumbnail/${berita.thumbnail}` : null
+      thumbnail_url: berita.thumbnail
+        ? `/public/sekolah/${berita.sekolah_id}/berita/${berita.thumbnail}`
+        : null,
     };
   }
 
-  async create(uuid: string, createBeritaDto: CreateBeritaDto, file?: Express.Multer.File) {
+  async create(
+    uuid: string,
+    createBeritaDto: CreateBeritaDto,
+    file?: Express.Multer.File,
+  ) {
     try {
       const sekolah = await this.prisma.sekolah.findUnique({
         where: { uuid },
@@ -123,19 +134,43 @@ export class DaftarBeritaService {
       if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
 
       const slug = this.generateSlug(createBeritaDto.title);
-      const { tags, ...beritaData } = createBeritaDto;
+      const { tags, is_unggulan, published_at, ...beritaData } =
+        createBeritaDto;
+
+      const finalPublishedAt =
+        createBeritaDto.status === 'PUBLISHED' && !published_at
+          ? new Date()
+          : published_at;
+
+      if (is_unggulan) {
+        const unggulanBerita = await this.prisma.berita.findMany({
+          where: { sekolah_id: sekolah.id, is_unggulan: true },
+          orderBy: { created_at: 'asc' },
+        });
+
+        if (unggulanBerita.length >= 3) {
+          const oldest = unggulanBerita[0];
+          await this.prisma.berita.update({
+            where: { id: oldest.id },
+            data: { is_unggulan: false },
+          });
+        }
+      }
 
       let thumbnailName: string | null = null;
       if (file) {
+        const uploadPath = this.getUploadPath(sekolah.id);
         const fileName = `${Date.now()}-${file.originalname}`;
         thumbnailName = fileName;
-        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+        fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
 
       return await this.prisma.$transaction(async (tx) => {
         const berita = await tx.berita.create({
           data: {
             ...beritaData,
+            is_unggulan: is_unggulan || false,
+            published_at: finalPublishedAt,
             thumbnail: thumbnailName,
             slug,
             sekolah_id: sekolah.id,
@@ -143,28 +178,34 @@ export class DaftarBeritaService {
         });
 
         if (tags) {
-          // tags might come as string or array depending on frontend
           const tagList = Array.isArray(tags) ? tags : JSON.parse(tags);
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: sekolah.id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: sekolah.id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: sekolah.id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: sekolah.id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -174,12 +215,15 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal membuat berita');
     }
   }
 
-  async update(id: number, updateBeritaDto: UpdateBeritaDto, file?: Express.Multer.File) {
+  async update(
+    id: number,
+    updateBeritaDto: UpdateBeritaDto,
+    file?: Express.Multer.File,
+  ) {
     try {
       const existing = await this.prisma.berita.findUnique({
         where: { id },
@@ -187,24 +231,50 @@ export class DaftarBeritaService {
 
       if (!existing) throw new NotFoundException('Berita tidak ditemukan');
 
-      const { tags, ...beritaData } = updateBeritaDto;
-      
+      const { tags, is_unggulan, published_at, ...beritaData } =
+        updateBeritaDto;
+
+      let finalPublishedAt = published_at;
+      if (
+        updateBeritaDto.status === 'PUBLISHED' &&
+        !existing.published_at &&
+        !published_at
+      ) {
+        finalPublishedAt = new Date();
+      }
+
+      if (is_unggulan !== undefined && is_unggulan && !existing.is_unggulan) {
+        const unggulanBerita = await this.prisma.berita.findMany({
+          where: { sekolah_id: existing.sekolah_id, is_unggulan: true },
+          orderBy: { created_at: 'asc' },
+        });
+
+        if (unggulanBerita.length >= 3) {
+          const oldest = unggulanBerita[0];
+          await this.prisma.berita.update({
+            where: { id: oldest.id },
+            data: { is_unggulan: false },
+          });
+        }
+      }
+
       if (beritaData.title) {
         (beritaData as any).slug = this.generateSlug(beritaData.title);
       }
 
       let thumbnailName = existing.thumbnail;
       if (file) {
+        const uploadPath = this.getUploadPath(existing.sekolah_id);
         // Delete old thumbnail if exists
         if (existing.thumbnail) {
-          const oldPath = path.join(this.uploadPath, existing.thumbnail);
+          const oldPath = path.join(uploadPath, existing.thumbnail);
           if (fs.existsSync(oldPath)) {
             fs.unlinkSync(oldPath);
           }
         }
         const fileName = `${Date.now()}-${file.originalname}`;
         thumbnailName = fileName;
-        fs.writeFileSync(path.join(this.uploadPath, fileName), file.buffer);
+        fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
 
       return await this.prisma.$transaction(async (tx) => {
@@ -212,6 +282,8 @@ export class DaftarBeritaService {
           where: { id },
           data: {
             ...beritaData,
+            ...(is_unggulan !== undefined ? { is_unggulan } : {}),
+            published_at: finalPublishedAt,
             thumbnail: thumbnailName,
           },
         });
@@ -224,26 +296,33 @@ export class DaftarBeritaService {
           });
 
           // Add new tags
-          for (const tagName of tagList) {
-            const tag = await tx.tag.upsert({
-              where: {
-                sekolah_id_name: {
-                  sekolah_id: existing.sekolah_id,
-                  name: tagName,
+          for (const tagInput of tagList) {
+            let tagId: number;
+
+            if (typeof tagInput === 'number') {
+              tagId = tagInput;
+            } else {
+              const tag = await tx.tag.upsert({
+                where: {
+                  sekolah_id_name: {
+                    sekolah_id: existing.sekolah_id,
+                    name: tagInput,
+                  },
                 },
-              },
-              update: {},
-              create: {
-                name: tagName,
-                slug: this.generateSlug(tagName),
-                sekolah_id: existing.sekolah_id,
-              },
-            });
+                update: {},
+                create: {
+                  name: tagInput,
+                  slug: this.generateSlug(tagInput),
+                  sekolah_id: existing.sekolah_id,
+                },
+              });
+              tagId = tag.id;
+            }
 
             await tx.beritaTag.create({
               data: {
                 berita_id: berita.id,
-                tag_id: tag.id,
+                tag_id: tagId,
               },
             });
           }
@@ -253,7 +332,6 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal memperbarui berita');
     }
   }
@@ -268,7 +346,8 @@ export class DaftarBeritaService {
 
       // Delete thumbnail file
       if (existing.thumbnail) {
-        const filePath = path.join(this.uploadPath, existing.thumbnail);
+        const uploadPath = this.getUploadPath(existing.sekolah_id);
+        const filePath = path.join(uploadPath, existing.thumbnail);
         if (fs.existsSync(filePath)) {
           fs.unlinkSync(filePath);
         }
@@ -286,30 +365,31 @@ export class DaftarBeritaService {
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal menghapus berita');
     }
   }
 
   async getTags(uuid: string) {
     try {
-      return await this.prisma.tag.findMany({
+      const tags = await this.prisma.tag.findMany({
         where: {
           sekolah: {
             uuid,
           },
         },
       });
+      return { data: tags };
     } catch (error) {
-      console.error(error);
       throw new InternalServerErrorException('Gagal mengambil data tag');
     }
   }
 
   private generateSlug(text: string): string {
-    return text
+    const baseSlug = text
       .toLowerCase()
       .replace(/[^\w ]+/g, '')
       .replace(/ +/g, '-');
+    const randomHash = Math.random().toString(36).substring(2, 8);
+    return `${baseSlug}-${randomHash}`;
   }
 }

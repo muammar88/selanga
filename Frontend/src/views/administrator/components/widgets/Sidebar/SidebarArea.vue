@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import * as Icons from '@tabler/icons-vue';
 import { watch, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
@@ -13,6 +14,20 @@ const sidebarStore = useSidebarStore();
 const expandedMenus = ref<Record<number, boolean>>({});
 const activeMenu = ref('');
 const activeSubMenu = ref('');
+
+const getIcon = (iconName: string) => {
+  if (!iconName) return Icons.IconQuestionMark;
+
+  // Convert kebab-case 'chart-pie' to PascalCase 'IconChartPie'
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -101,13 +116,13 @@ watch(
           :class="activeMenu === menu.name ? 'active' : 'inactive'"
         >
           <div class="flex items-center gap-3">
-            <font-awesome-icon :icon="['fas', menu.icon]" class="text-sm w-5" />
+            <component :is="getIcon(menu.icon)" class="text-sm w-5" size="18" />
             <span class="text-[13px] font-bold">{{ menu.name }}</span>
           </div>
-          <font-awesome-icon
+          <Icons.IconChevronRight
             v-if="menu.submenus && menu.submenus.length > 0"
-            :icon="['fas', 'angle-right']"
-            class="text-[10px] transition-transform duration-200"
+            size="14"
+            class="transition-transform duration-200"
             :class="expandedMenus[menu.id] ? 'rotate-90' : ''"
           />
         </button>
@@ -120,15 +135,15 @@ watch(
             v-for="sub in menu.submenus"
             :key="sub.id"
             @click="handleSubMenuClick(sub, menu)"
-            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-semibold transition-colors"
+            class="w-full text-left px-3 py-2 rounded-md text-[12px] font-semibold transition-colors flex items-center gap-2"
             :class="
               activeSubMenu === sub.name
                 ? 'text-white bg-white/10'
                 : 'text-blue-200/50 hover:text-white hover:bg-white/5'
             "
           >
-            <font-awesome-icon icon="fa-regular fa-circle" />
-            <span class="pl-3">{{ sub.name }}</span>
+            <Icons.IconCircle size="8" stroke-width="3" />
+            <!-- <span>{{ sub.name }}</span> -->
           </button>
         </div>
       </div>

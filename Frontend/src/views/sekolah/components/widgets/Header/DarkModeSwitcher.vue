@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 
+import { IconSun, IconMoon } from '@tabler/icons-vue';
+
 const isDark = ref(false);
 
 const toggleDarkMode = () => {
@@ -25,6 +27,7 @@ onMounted(() => {
     @click="toggleDarkMode"
     class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-500 hover:text-blue-600 transition-all"
   >
-    <font-awesome-icon :icon="['fas', isDark ? 'sun' : 'moon']" />
+    <IconSun v-if="isDark" size="20" />
+    <IconMoon v-else size="20" />
   </button>
 </template>

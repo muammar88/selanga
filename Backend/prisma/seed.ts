@@ -32,6 +32,9 @@ import pendaftarPpdbSeed from './seeds/pendaftarPpdb';
 import ppdbLandingSeed from './seeds/ppdbLanding.seed';
 import logsSeed from './seeds/logs.seed';
 import userSekolahSeed from './seeds/user.seed';
+import beritaSeed from './seeds/berita.seed';
+import gallerySeed from './seeds/gallery.seed';
+import agendaSeed from './seeds/agenda.seed';
 
 const prisma = new PrismaClient();
 
@@ -131,6 +134,15 @@ async function main() {
 
   console.log('Seeding UserSekolah...');
   await userSekolahSeed(prisma);
+
+  console.log('Seeding Berita...');
+  await beritaSeed(prisma);
+
+  console.log('Seeding Gallery...');
+  await gallerySeed(prisma);
+
+  console.log('Seeding Agenda...');
+  await agendaSeed(prisma);
 }
 
 main()

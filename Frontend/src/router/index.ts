@@ -1,6 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router';
-import { useSekolahStore } from '@/stores/sekolahStore';
 import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { createRouter, createWebHistory } from 'vue-router';
 
 const API_BASE_URL = API_URL;
 
@@ -65,6 +65,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/berita/:slug?',
+      name: 'berita',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Berita Sekolah',
+        layout: 'berita-page',
+        authType: 'berita-page',
+      },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/errors/NotFoundView.vue'),
@@ -121,7 +131,7 @@ router.beforeEach(async (to, from, next) => {
     return next();
   }
 
-  // Autentikasi kini ditangani via HTTP-Only Cookies. Pengecekan dilakukan 
+  // Autentikasi kini ditangani via HTTP-Only Cookies. Pengecekan dilakukan
   // di level API interceptor atau di dalam komponen (catch error 401).
   next();
 });

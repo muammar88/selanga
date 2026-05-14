@@ -2,6 +2,7 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { formatDate } from '@/libs/dateFormatter';
 import { absensiSiswaService } from '@/service/sekolah/absensi_siswa';
 import { onMounted, ref } from 'vue';
 
@@ -101,7 +102,11 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await absensiSiswaService.getAll(searchQuery.value, perPage.value, currentPage.value);
+    const response = await absensiSiswaService.getAll(
+      searchQuery.value,
+      perPage.value,
+      currentPage.value,
+    );
 
     data.value = response.data.list;
     totalRow.value = response.data.total;
@@ -141,16 +146,6 @@ const handleDelete = (row: any) => {
   );
 };
 
-const formatDate = (dateString?: string) => {
-  if (!dateString) return '-';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
 onMounted(() => {
   fetchData();
 });
@@ -158,13 +153,15 @@ onMounted(() => {
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-6 flex items-center justify-between">
-      <div>
-        <h1 class="text-3xl font-bold font-black text-[#0f2155]">Absensi Siswa</h1>
-        <p class="text-xs text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">
-          Manajemen Kehadiran Siswa
-        </p>
-      </div>
+    <div class="mb-10">
+      <h1
+        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
+        Absensi Siswa
+      </h1>
+      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
+        Manajemen Kehadiran Siswa
+      </p>
     </div>
 
     <BaseTable
@@ -204,9 +201,13 @@ onMounted(() => {
         <span
           :class="[
             'px-2 py-1 rounded-full text-xs font-medium',
-            row.status === 'HADIR' ? 'bg-green-100 text-green-800' :
-            row.status === 'SAKIT' ? 'bg-yellow-100 text-yellow-800' :
-            row.status === 'IZIN' ? 'bg-blue-100 text-blue-800' : 'bg-red-100 text-red-800',
+            row.status === 'HADIR'
+              ? 'bg-green-100 text-green-800'
+              : row.status === 'SAKIT'
+                ? 'bg-yellow-100 text-yellow-800'
+                : row.status === 'IZIN'
+                  ? 'bg-blue-100 text-blue-800'
+                  : 'bg-red-100 text-red-800',
           ]"
         >
           {{ row.status }}
