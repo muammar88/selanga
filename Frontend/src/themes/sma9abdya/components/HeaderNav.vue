@@ -134,7 +134,7 @@
               >
             </li>
             <li v-if="ppdb?.active">
-              <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav"
+              <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0 text-white" @click="closeNav"
                 >🎓 {{ ppdb.name || 'AREA PPDB' }}</router-link
               >
             </li>
@@ -229,7 +229,8 @@ onUnmounted(() => {
 
 <style scoped>
 .nav-link {
-  @apply text-white/85 md:text-sma-teks font-bold no-underline text-[14.5px] md:text-[13px] p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap;
+  @apply text-white/85 md:text-sma-teks no-underline text-[14.5px] md:text-[13px] p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap;
+  font-weight: 600 !important;
 }
 
 .nav-link::before {
@@ -255,6 +256,8 @@ onUnmounted(() => {
 
 .btn-ppdb {
   @apply flex items-center justify-center gap-2 bg-gradient-to-r from-sma-biru to-sma-biru-muda text-white rounded-xl md:rounded-[25px] p-[14px_16px] md:p-[8px_18px] font-bold md:font-semibold text-sm md:text-[13px] shadow-[0_4px_16px_rgba(240,123,26,0.4)] md:shadow-[0_2px_10px_rgba(26,122,191,0.3)] whitespace-normal md:whitespace-nowrap transition-all;
+  color:white;
+  font-weight: 600 !important;
 }
 
 .btn-ppdb:hover {
