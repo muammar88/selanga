@@ -561,9 +561,9 @@ CREATE TABLE "Berita" (
     "content" TEXT NOT NULL,
     "excerpt" TEXT,
     "thumbnail" TEXT,
+    "is_unggulan" BOOLEAN NOT NULL DEFAULT false,
     "author" TEXT,
     "status" "StatusBerita" NOT NULL DEFAULT 'DRAFT',
-    "is_unggulan" BOOLEAN NOT NULL DEFAULT false,
     "published_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -605,6 +605,14 @@ CREATE TABLE "Agenda" (
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Agenda_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AgendaTag" (
+    "agenda_id" INTEGER NOT NULL,
+    "tag_id" INTEGER NOT NULL,
+
+    CONSTRAINT "AgendaTag_pkey" PRIMARY KEY ("agenda_id","tag_id")
 );
 
 -- CreateTable
@@ -654,11 +662,75 @@ CREATE TABLE "Logs" (
 );
 
 -- CreateTable
-CREATE TABLE "AgendaTag" (
-    "agenda_id" INTEGER NOT NULL,
-    "tag_id" INTEGER NOT NULL,
+CREATE TABLE "PpdbJalur" (
+    "id" SERIAL NOT NULL,
+    "ppdb_id" INTEGER NOT NULL,
+    "name" TEXT NOT NULL,
+    "tag" TEXT,
+    "tag_type" TEXT,
+    "icon" TEXT,
+    "description" TEXT,
+    "kuota" INTEGER,
+    "persen" TEXT,
+    "featured" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "AgendaTag_pkey" PRIMARY KEY ("agenda_id","tag_id")
+    CONSTRAINT "PpdbJalur_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PpdbSyarat" (
+    "id" SERIAL NOT NULL,
+    "jalur_id" INTEGER,
+    "ppdb_id" INTEGER,
+    "description" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "PpdbSyarat_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PpdbAlur" (
+    "id" SERIAL NOT NULL,
+    "ppdb_id" INTEGER NOT NULL,
+    "num" INTEGER NOT NULL,
+    "icon" TEXT,
+    "title" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "status" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "PpdbAlur_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PpdbJadwal" (
+    "id" SERIAL NOT NULL,
+    "jalur_id" INTEGER,
+    "ppdb_id" INTEGER NOT NULL,
+    "kegiatan" TEXT NOT NULL,
+    "tgl" TEXT NOT NULL,
+    "type" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "PpdbJadwal_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PpdbFaq" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "question" TEXT NOT NULL,
+    "answer" TEXT NOT NULL,
+    "is_open" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "PpdbFaq_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
@@ -923,6 +995,12 @@ ALTER TABLE "Tag" ADD CONSTRAINT "Tag_sekolah_id_fkey" FOREIGN KEY ("sekolah_id"
 ALTER TABLE "Agenda" ADD CONSTRAINT "Agenda_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_agenda_id_fkey" FOREIGN KEY ("agenda_id") REFERENCES "Agenda"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Pengumuman" ADD CONSTRAINT "Pengumuman_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -938,7 +1016,22 @@ ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fk
 ALTER TABLE "Logs" ADD CONSTRAINT "Logs_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_agenda_id_fkey" FOREIGN KEY ("agenda_id") REFERENCES "Agenda"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PpdbJalur" ADD CONSTRAINT "PpdbJalur_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_tag_id_fkey" FOREIGN KEY ("tag_id") REFERENCES "Tag"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PpdbSyarat" ADD CONSTRAINT "PpdbSyarat_jalur_id_fkey" FOREIGN KEY ("jalur_id") REFERENCES "PpdbJalur"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbSyarat" ADD CONSTRAINT "PpdbSyarat_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbAlur" ADD CONSTRAINT "PpdbAlur_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbJadwal" ADD CONSTRAINT "PpdbJadwal_jalur_id_fkey" FOREIGN KEY ("jalur_id") REFERENCES "PpdbJalur"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbJadwal" ADD CONSTRAINT "PpdbJadwal_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbFaq" ADD CONSTRAINT "PpdbFaq_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE CASCADE ON UPDATE CASCADE;

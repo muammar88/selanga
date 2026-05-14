@@ -12,14 +12,14 @@
           <h2
             class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
           >
-            Berita & <span class="text-sma-biru">Artikel</span>
+            Berita
           </h2>
         </div>
-        <a
+        <!-- <a
           href="#"
           class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
           >Semua Berita →</a
-        >
+        > -->
       </div>
 
       <div

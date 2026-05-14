@@ -106,10 +106,33 @@
                 >Berita</router-link
               >
             </li>
-            <li><a href="#agenda" class="nav-link" @click="closeNav">Agenda</a></li>
-            <li><a href="#gallery" class="nav-link" @click="closeNav">Galeri</a></li>
-
-            <li><a href="#prestasi" class="nav-link" @click="closeNav">Prestasi</a></li>
+            <li>
+              <router-link
+                to="/agenda"
+                class="nav-link"
+                :class="{ aktif: isActive('/agenda') }"
+                @click="closeNav"
+                >Agenda</router-link
+              >
+            </li>
+            <li>
+              <router-link
+                to="/gallery"
+                class="nav-link"
+                :class="{ aktif: isActive('/gallery') }"
+                @click="closeNav"
+                >Galeri</router-link
+              >
+            </li>
+            <li>
+              <router-link
+                to="/prestasi"
+                class="nav-link"
+                :class="{ aktif: isActive('/prestasi') }"
+                @click="closeNav"
+                >Prestasi</router-link
+              >
+            </li>
             <li>
               <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0" @click="closeNav">🎓 PPDB 2025</router-link>
             </li>

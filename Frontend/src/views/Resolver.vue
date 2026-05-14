@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, defineAsyncComponent } from 'vue';
+import { shallowRef, watchEffect, defineAsyncComponent } from 'vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useRoute } from 'vue-router';
 
@@ -47,11 +47,11 @@ const NotFound = defineAsyncComponent(() =>
   import('@/views/errors/NotFoundView.vue')
 );
 
-const currentComponent = ref<any>(null);
+const currentComponent = shallowRef<any>(null);
 const sekolahStore = useSekolahStore();
 const route = useRoute();
 
-onMounted(() => {
+watchEffect(() => {
   const uuid = sekolahStore.uuid;
   const layout = route.meta.layout;
 
@@ -67,6 +67,10 @@ onMounted(() => {
     } else if (layout === 'pegawai-page') {
       currentComponent.value = SekolahPegawai;
     } else if (layout === 'ppdb-page') {
+
+      console.log("Layout");
+      console.log(layout);
+      console.log("Layout");
       currentComponent.value = SekolahPPDB;
     } else if (layout === 'berita-page') {
       currentComponent.value = SekolahBerita;
