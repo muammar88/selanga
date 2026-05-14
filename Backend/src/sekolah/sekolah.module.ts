@@ -42,6 +42,7 @@ import { SiswaModule } from './siswa/siswa.module';
 import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
+import { AuthPegawaiModule } from './auth_pegawai/auth_pegawai.module';
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
     LaporanUmumModule,
     SettingTelegramModule,
     PengumumanModule,
+    AuthPegawaiModule,
   ],
   controllers: [SekolahController],
   providers: [

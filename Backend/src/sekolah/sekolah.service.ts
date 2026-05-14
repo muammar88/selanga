@@ -37,9 +37,9 @@ export class SekolahService {
 
         const access = userInfo?.userSekolah?.[0]?.groupSekolah?.access as any;
 
-        allowedMenus = access?.menus ?? [];
-        allowedTabs = access?.tabs ?? [];
-        allowedSubmenus = access?.submenus ?? [];
+        allowedMenus = (access?.menus ?? []).map(Number);
+        allowedTabs = (access?.tabs ?? []).map(Number);
+        allowedSubmenus = (access?.submenus ?? []).map(Number);
       }
 
       const tabs = await this.prisma.tab.findMany();
@@ -61,10 +61,10 @@ export class SekolahService {
         // FILTER TAB MENU
         const menuTabs = menu.tab
           ? JSON.parse(menu.tab)
-              .map((t: { id: number }) => tabMap.get(t.id))
+              .map((t: { id: any }) => tabMap.get(Number(t.id)))
               .filter(Boolean)
               .filter((t: any) =>
-                role === 'admin' ? true : allowedTabs.includes(t.id),
+                role === 'admin' ? true : allowedTabs.includes(Number(t.id)),
               )
               .map((t: any) => ({
                 id: t.id,
@@ -83,10 +83,10 @@ export class SekolahService {
             // FILTER TAB SUBMENU
             const subTabs = sub.tab
               ? JSON.parse(sub.tab)
-                  .map((t: any) => tabMap.get(t.id))
+                  .map((t: any) => tabMap.get(Number(t.id)))
                   .filter(Boolean)
                   .filter((t: any) =>
-                    role === 'admin' ? true : allowedTabs.includes(t.id),
+                    role === 'admin' ? true : allowedTabs.includes(Number(t.id)),
                   )
                   .map((t: any) => ({
                     id: t.id,

@@ -52,6 +52,7 @@ const router = createRouter({
         title: 'Area Pegawai Sekolah',
         layout: 'pegawai-page',
         authType: 'pegawai-page',
+        requiresAuth: true,
       },
     },
     {
@@ -130,6 +131,13 @@ router.beforeEach(async (to, from, next) => {
   if (!to.meta.requiresAuth) {
     return next();
   }
+
+  // if (to.name === 'pegawai' || to.path.startsWith('/pegawai')) {
+  //   const token = localStorage.getItem('pegawai_token');
+  //   if (!token) {
+  //     return next({ name: 'login-pegawai' });
+  //   }
+  // }
 
   // Autentikasi kini ditangani via HTTP-Only Cookies. Pengecekan dilakukan
   // di level API interceptor atau di dalam komponen (catch error 401).
