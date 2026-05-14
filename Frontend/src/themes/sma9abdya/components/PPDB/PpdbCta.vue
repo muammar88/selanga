@@ -1,3 +1,9 @@
+<script setup>
+import { usePpdbData } from './usePpdbData'
+
+const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
+</script>
+
 <template>
   <section class="py-16 md:py-[72px] relative overflow-hidden"
            style="background:linear-gradient(135deg,#0d4f82,#1a7abf)">
@@ -17,11 +23,26 @@
         Daftarkan diri Anda sekarang sebelum kuota penuh!
       </p>
       <div class="flex flex-col sm:flex-row gap-3 justify-center">
-        <a href="#daftar"
-           class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:-translate-y-0.5"
-           style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
-          <i class="ti ti-pencil" /> Daftar Sekarang
-        </a>
+        <template v-if="isRegistrationOpen">
+          <a href="#daftar"
+             class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:-translate-y-0.5"
+             style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
+            <i class="ti ti-pencil" /> Daftar Sekarang
+          </a>
+        </template>
+        <template v-else-if="isRegistrationEnded">
+          <div class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
+               style="border:1px solid rgba(255,255,255,0.2)">
+            <i class="ti ti-lock" /> Pendaftaran Ditutup
+          </div>
+        </template>
+        <template v-else-if="isRegistrationNotStarted">
+          <div class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
+               style="border:1px solid rgba(255,255,255,0.2)">
+            <i class="ti ti-clock" /> Belum Dibuka
+          </div>
+        </template>
+
         <a href="tel:06511234567"
            class="inline-flex items-center justify-center gap-2 font-semibold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:bg-white/15"
            style="border:2px solid rgba(255,255,255,0.5)">

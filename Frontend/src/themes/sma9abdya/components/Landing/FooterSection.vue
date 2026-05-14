@@ -82,7 +82,7 @@ const kontakItems = [
 const menuUtama = ['Beranda', 'Profil Sekolah', 'Visi & Misi', 'Struktur Organisasi', 'Tenaga Pendidik', 'Fasilitas'];
 const akademik = ['Program Pelajaran', 'Jadwal Pelajaran', 'Kalender Akademik', 'E-Learning', 'Perpustakaan', 'Ekstrakurikuler'];
 const informasi = [
-  { text: 'PPDB 2025/2026', url: '#' },
+  { text: 'PPDB 2025/2026', url: '/ppdb' },
   { text: 'Berita & Artikel', url: '#berita' },
   { text: 'Galeri Foto', url: '#gallery' },
   { text: 'Agenda Sekolah', url: '#agenda' },

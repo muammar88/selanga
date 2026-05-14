@@ -59,5 +59,18 @@
 </template>
 
 <script setup>
-import { alurList } from './data_ppdb'
+import { computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
+
+const { ppdbData } = usePpdbData()
+
+const alurList = computed(() => {
+  return ppdbData.value?.ppdbAlur?.map(a => ({
+    num: a.num,
+    icon: a.icon,
+    title: a.title,
+    desc: a.description,
+    status: a.status || '',
+  })) || []
+})
 </script>

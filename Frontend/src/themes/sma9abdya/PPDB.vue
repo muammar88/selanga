@@ -18,43 +18,51 @@ import PpdbFooter  from './components/PPDB/PpdbFooter.vue'
 const showTop = ref(false)
 const isPageLoading = ref(true)
 
+import { usePpdbData } from './components/PPDB/usePpdbData'
+import NotFound from '@/views/errors/NotFoundView.vue'
+
+const { fetchData, isLoading, isPpdbActive } = usePpdbData()
+
 function onScroll () { showTop.value = window.scrollY > 400 }
 function scrollTop () { window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('scroll', onScroll)
-  setTimeout(() => {
-    isPageLoading.value = false
-  }, 1000)
+  await fetchData()
+  isPageLoading.value = false
 })
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
 
 <template>
   <FullScreenLoader :show="isPageLoading" />
-  <div class="min-h-screen bg-sma-abu-terang font-sans">
-    <PpdbTopbar />
-    <PpdbHeader />
-    <PpdbHero />
-    <PpdbJalur />
-    <PpdbAlur />
-    <PpdbJadwal />
-    <PpdbSyarat />
-    <!-- <PpdbForm /> -->
-    <PpdbFaq />
-    <PpdbCta />
-    <PpdbFooter />
+  
+  <div v-if="!isPageLoading">
+    <div v-if="isPpdbActive" class="min-h-screen bg-sma-abu-terang font-sans">
+      <PpdbTopbar />
+      <PpdbHeader />
+      <PpdbHero />
+      <PpdbJalur />
+      <PpdbAlur />
+      <PpdbJadwal />
+      <PpdbSyarat />
+      <!-- <PpdbForm /> -->
+      <PpdbFaq />
+      <PpdbCta />
+      <PpdbFooter />
 
-    <!-- Back to top -->
-    <Transition name="fade">
-      <button v-if="showTop"
-              class="fixed bottom-6 right-6 w-11 h-11 rounded-full text-white flex items-center justify-center z-50 shadow-lg transition-all hover:-translate-y-0.5 border-none cursor-pointer"
-              style="background:linear-gradient(135deg,#1a7abf,#0d4f82)"
-              @click="scrollTop"
-              aria-label="Kembali ke atas">
-        <i class="ti ti-arrow-up text-lg" />
-      </button>
-    </Transition>
+      <!-- Back to top -->
+      <Transition name="fade">
+        <button v-if="showTop"
+                class="fixed bottom-6 right-6 w-11 h-11 rounded-full text-white flex items-center justify-center z-50 shadow-lg transition-all hover:-translate-y-0.5 border-none cursor-pointer"
+                style="background:linear-gradient(135deg,#1a7abf,#0d4f82)"
+                @click="scrollTop"
+                aria-label="Kembali ke atas">
+          <i class="ti ti-arrow-up text-lg" />
+        </button>
+      </Transition>
+    </div>
+    <NotFound v-else />
   </div>
 </template>
 

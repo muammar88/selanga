@@ -13,7 +13,7 @@
           <h1 class="font-poppins text-[26px] md:text-[48px] text-white leading-[1.15] max-w-[560px] mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.2)]">Sekolah Terbaik di Selanga, Aceh</h1>
           <p class="text-white/85 text-[13.5px] md:text-base max-w-[440px] mb-[28px] leading-[1.7]">Mewujudkan generasi berakhlak mulia, berprestasi tinggi, dan siap menghadapi tantangan global.</p>
           <div class="hero-btns flex flex-wrap gap-2.5 md:gap-3">
-            <a href="#" class="btn-hero-utama">Daftar PPDB 2025</a>
+            <a href="/ppdb" class="btn-hero-utama">Daftar PPDB 2025</a>
             <a href="#" class="btn-hero-outline">Profil Sekolah</a>
           </div>
         </div>
