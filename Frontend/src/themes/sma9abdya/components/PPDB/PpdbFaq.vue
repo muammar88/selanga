@@ -64,11 +64,28 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { faqList } from './data_ppdb'
+import { ref, computed, watch } from 'vue'
+import { usePpdbData } from './usePpdbData'
 
-const faqs = faqList
-const openIndex = ref(1) // second item open by default
+const { faqData } = usePpdbData()
+
+const faqs = computed(() => {
+  return faqData.value?.map(f => ({
+    q: f.question,
+    a: f.answer,
+    open: f.is_open,
+  })) || []
+})
+
+const openIndex = ref(-1)
+
+// set default open index when faqs are loaded
+watch(faqs, (newFaqs) => {
+  const defaultOpen = newFaqs.findIndex(f => f.open)
+  if (defaultOpen !== -1) {
+    openIndex.value = defaultOpen
+  }
+}, { immediate: true })
 
 function toggle (i) {
   openIndex.value = openIndex.value === i ? -1 : i

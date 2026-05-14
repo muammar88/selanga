@@ -19,7 +19,7 @@
           <div class="inline-flex items-center gap-2 text-white text-xs font-semibold px-4 py-1.5 rounded-full mb-5"
                style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);backdrop-filter:blur(4px)">
             <i class="ti ti-calendar-event text-sm" />
-            Tahun Ajaran 2025/2026
+            {{ ppdbData?.name || 'Tahun Ajaran 2025/2026' }}
           </div>
 
           <h1 class="font-extrabold text-white leading-tight mb-4"
@@ -29,16 +29,30 @@
           </h1>
 
           <p class="text-white/75 text-sm md:text-base leading-relaxed mb-8 max-w-md">
-            SMAN 1 Selanga membuka pendaftaran siswa baru untuk Tahun Ajaran 2025/2026.
-            Bergabunglah bersama ribuan alumni berprestasi kami.
+            {{ ppdbData?.description || 'SMAN 1 Selanga membuka pendaftaran siswa baru. Bergabunglah bersama ribuan alumni berprestasi kami.' }}
           </p>
 
           <div class="flex flex-wrap gap-3">
-            <a href="#daftar"
-               class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:-translate-y-0.5 no-underline"
-               style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
-              <i class="ti ti-pencil" /> Daftar Sekarang
-            </a>
+            <template v-if="isRegistrationOpen">
+              <a href="#daftar"
+                 class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:-translate-y-0.5 no-underline"
+                 style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
+                <i class="ti ti-pencil" /> Daftar Sekarang
+              </a>
+            </template>
+            <template v-else-if="isRegistrationEnded">
+              <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
+                   style="border:1px solid rgba(255,255,255,0.2)">
+                <i class="ti ti-lock" /> Pendaftaran Ditutup
+              </div>
+            </template>
+            <template v-else-if="isRegistrationNotStarted">
+              <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
+                   style="border:1px solid rgba(255,255,255,0.2)">
+                <i class="ti ti-clock" /> Belum Dibuka
+              </div>
+            </template>
+
             <a href="#jalur"
                class="inline-flex items-center gap-2 font-semibold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:bg-white/15 no-underline"
                style="border:2px solid rgba(255,255,255,0.5)">
@@ -61,7 +75,7 @@
         <div class="rounded-2xl p-6 md:p-8"
              style="background:rgba(255,255,255,0.13);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22)">
           <div class="text-white/70 text-xs font-bold tracking-widest uppercase text-center mb-5">
-            ⏳ Penutupan Pendaftaran dalam
+            {{ isRegistrationEnded ? '⌛ Pendaftaran Telah Ditutup' : '⏳ Penutupan Pendaftaran dalam' }}
           </div>
 
           <div class="grid grid-cols-4 gap-2 md:gap-3 mb-6">
@@ -83,7 +97,7 @@
                    style="background:rgba(240,123,26,0.35)">📋</div>
               <div>
                 <div class="text-white text-xs font-semibold">Total Kuota Tersedia</div>
-                <div class="text-white/55 text-[11px]">360 kursi untuk 3 jalur penerimaan</div>
+                <div class="text-white/55 text-[11px]">{{ stats[0].val }} kursi untuk {{ stats[1].val }} jalur penerimaan</div>
               </div>
             </div>
             <div class="flex items-center gap-3 rounded-xl p-3.5"
@@ -113,30 +127,48 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
 
-const stats = [
-  { val: '360', lbl: 'Kuota Total'  },
-  { val: '3',   lbl: 'Jalur Masuk' },
-  { val: 'A',   lbl: 'Akreditasi'  },
-]
+const { ppdbData, isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
 
-const deadline = new Date()
-deadline.setDate(deadline.getDate() + 45)
-deadline.setHours(deadline.getHours() + 12, 30, 0, 0)
+const stats = computed(() => {
+  const jalurCount = ppdbData.value?.ppdbJalur?.length || 0
+  const totalKuota = ppdbData.value?.ppdbJalur?.reduce((acc, j) => acc + (j.kuota || 0), 0) || 0
+  
+  return [
+    { val: totalKuota || '---', lbl: 'Kuota Total'  },
+    { val: jalurCount || '---', lbl: 'Jalur Masuk' },
+    { val: 'A',   lbl: 'Akreditasi'  },
+  ]
+})
 
 const countdown = ref([
-  { val: '45', lbl: 'Hari'   },
-  { val: '12', lbl: 'Jam'    },
-  { val: '30', lbl: 'Menit'  },
+  { val: '00', lbl: 'Hari'   },
+  { val: '00', lbl: 'Jam'    },
+  { val: '00', lbl: 'Menit'  },
   { val: '00', lbl: 'Detik'  },
 ])
 
 function pad (n) { return String(n).padStart(2, '0') }
 
 function tick () {
-  const diff = deadline - new Date()
-  if (diff <= 0) return
+  if (!ppdbData.value) return
+  
+  const end = new Date(ppdbData.value.end_date)
+  end.setHours(23, 59, 59, 999)
+  
+  const diff = end - new Date()
+  if (diff <= 0) {
+    countdown.value = [
+      { val: '00', lbl: 'Hari'   },
+      { val: '00', lbl: 'Jam'    },
+      { val: '00', lbl: 'Menit'  },
+      { val: '00', lbl: 'Detik'  },
+    ]
+    return
+  }
+  
   countdown.value = [
     { val: pad(Math.floor(diff / 86400000)),          lbl: 'Hari'  },
     { val: pad(Math.floor((diff % 86400000) / 3600000)), lbl: 'Jam'   },
@@ -146,6 +178,9 @@ function tick () {
 }
 
 let timer
-onMounted(() => { tick(); timer = setInterval(tick, 1000) })
+onMounted(() => { 
+  tick()
+  timer = setInterval(tick, 1000) 
+})
 onUnmounted(() => clearInterval(timer))
 </script>

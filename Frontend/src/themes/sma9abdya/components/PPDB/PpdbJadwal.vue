@@ -77,5 +77,21 @@
 </template>
 
 <script setup>
-import { jadwalZonasi, jadwalPrestasi } from './data_ppdb'
+import { computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
+
+const { ppdbData } = usePpdbData()
+
+const jadwalZonasi = computed(() => {
+  if (!ppdbData.value) return []
+  // Find zonasi and afirmasi jalur IDs (often they share schedule, or just Zonasi)
+  const zonasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('zonasi'))?.id
+  return ppdbData.value.ppdbJadwal?.filter(j => j.jalur_id === zonasiId) || []
+})
+
+const jadwalPrestasi = computed(() => {
+  if (!ppdbData.value) return []
+  const prestasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('prestasi'))?.id
+  return ppdbData.value.ppdbJadwal?.filter(j => j.jalur_id === prestasiId) || []
+})
 </script>

@@ -229,6 +229,7 @@ model Sekolah {
   presensiSiswa                      PresensiSiswa[]
   sppSiswa                           SppSiswa[]
   logs                               Logs[]
+  ppdbFaq                            PpdbFaq[]
   pengumuman                         Pengumuman[]
 
   @@unique([site_id, username])
@@ -608,6 +609,10 @@ model Ppdb {
   tahunAjaran TahunAjaran @relation(fields: [tahun_ajaran_id], references: [id]) // belongsTo TahunAjaran
 
   pendaftarPpdb PendaftarPpdb[]
+  ppdbJalur     PpdbJalur[]
+  ppdbSyarat    PpdbSyarat[]
+  ppdbAlur      PpdbAlur[]
+  ppdbJadwal    PpdbJadwal[]
 }
 
 model PendaftarPpdb {
@@ -667,9 +672,9 @@ model Berita {
   content String  @db.Text
   excerpt String? @db.Text
 
-  thumbnail String? // url gambar utama
+  thumbnail   String? // url gambar utama
   is_unggulan Boolean @default(false)
-  author    String? // atau relasi ke tabel user
+  author      String? // atau relasi ke tabel user
 
   status StatusBerita @default(DRAFT)
 
@@ -744,14 +749,14 @@ model AgendaTag {
 }
 
 model Pengumuman {
-  id         Int               @id @default(autoincrement())
+  id         Int @id @default(autoincrement())
   sekolah_id Int
 
   icon       String?
   title      String
-  content    String?           @db.Text
+  content    String?          @db.Text
   date_label String?
-  status     StatusPengumuman  @default(DRAFT)
+  status     StatusPengumuman @default(DRAFT)
   expiry_at  DateTime?
 
   created_at DateTime @default(now())
@@ -811,4 +816,75 @@ model Logs {
   @@index([sekolah_id])
   @@index([user_id])
   @@index([action])
+}
+
+model PpdbJalur {
+  id          Int      @id @default(autoincrement())
+  ppdb_id     Int
+  name        String
+  tag         String?
+  tag_type    String?
+  icon        String?
+  description String?  @db.Text
+  kuota       Int?
+  persen      String?
+  featured    Boolean  @default(false)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  ppdb   Ppdb         @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  syarat PpdbSyarat[]
+  jadwal PpdbJadwal[]
+}
+
+model PpdbSyarat {
+  id          Int      @id @default(autoincrement())
+  jalur_id    Int?
+  ppdb_id     Int?
+  description String   @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  jalur PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
+  ppdb  Ppdb?      @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+}
+
+model PpdbAlur {
+  id          Int      @id @default(autoincrement())
+  ppdb_id     Int
+  num         Int
+  icon        String?
+  title       String
+  description String   @db.Text
+  status      String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  ppdb Ppdb @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+}
+
+model PpdbJadwal {
+  id         Int      @id @default(autoincrement())
+  jalur_id   Int?
+  ppdb_id    Int
+  kegiatan   String
+  tgl        String
+  type       String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  jalur PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
+  ppdb  Ppdb       @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+}
+
+model PpdbFaq {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  question   String   @db.Text
+  answer     String   @db.Text
+  is_open    Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
 }

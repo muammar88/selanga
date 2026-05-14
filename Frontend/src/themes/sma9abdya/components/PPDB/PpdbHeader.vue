@@ -1,3 +1,29 @@
+<script setup>
+import { ref, computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
+
+const { ppdbData, isRegistrationOpen } = usePpdbData()
+
+const open = ref(false)
+
+const navItems = computed(() => {
+  const items = [
+    { label: 'Beranda',       href: '#'        },
+    { label: 'Jalur Masuk',   href: '#jalur'   },
+    { label: 'Jadwal',        href: '#jadwal'  },
+    { label: 'Persyaratan',   href: '#syarat'  },
+    { label: 'FAQ',           href: '#faq'     },
+  ]
+  
+  if (isRegistrationOpen.value) {
+    items.splice(4, 0, { label: 'Daftar Online', href: '#daftar' })
+    items.push({ label: '🎓 Daftar Sekarang', href: '#daftar', cta: true })
+  }
+  
+  return items
+})
+</script>
+
 <template>
   <!-- Overlay mobile -->
   <div v-if="open" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-[98]" @click="open=false" />
@@ -7,11 +33,20 @@
 
       <!-- Logo -->
       <a href="/" class="flex items-center gap-3 shrink-0 no-underline">
-        <div class="w-[46px] h-[46px] min-w-[46px] rounded-full flex items-center justify-center text-white font-bold text-lg shrink-0"
-             style="background:linear-gradient(135deg,#1a7abf,#0d4f82);box-shadow:0 2px 12px rgba(26,122,191,0.25)">S</div>
+        <div v-if="!ppdbData?.sekolah?.logo" 
+             class="w-[46px] h-[46px] min-w-[46px] rounded-full flex items-center justify-center text-white font-bold text-lg shrink-0"
+             style="background:linear-gradient(135deg,#1a7abf,#0d4f82);box-shadow:0 2px 12px rgba(26,122,191,0.25)">
+          {{ ppdbData?.sekolah?.name?.charAt(0) || 'S' }}
+        </div>
+        <img v-else :src="ppdbData.sekolah.logo" 
+             class="w-[46px] h-[46px] min-w-[46px] rounded-full object-cover shrink-0 shadow-sm" />
         <div>
-          <div class="font-bold text-sma-biru-tua text-[15px] leading-tight whitespace-nowrap">SMAN 1 Selanga</div>
-          <div class="text-[10px] text-sma-teks-abu whitespace-nowrap hidden sm:block">PPDB 2025/2026</div>
+          <div class="font-bold text-sma-biru-tua text-[15px] leading-tight whitespace-nowrap">
+            {{ ppdbData?.sekolah?.name || 'SMAN 1 Selanga' }}
+          </div>
+          <div class="text-[10px] text-sma-teks-abu whitespace-nowrap hidden sm:block">
+            {{ ppdbData?.name || 'PPDB 2025/2026' }}
+          </div>
         </div>
       </a>
 
@@ -50,11 +85,20 @@
       <!-- Drawer head -->
       <div class="flex items-center justify-between px-5 py-5 shrink-0" style="background:rgba(0,0,0,0.2)">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full flex items-center justify-center font-bold shrink-0"
-               style="background:#f07b1a;color:#0d4f82">S</div>
+          <div v-if="!ppdbData?.sekolah?.logo" 
+               class="w-9 h-9 rounded-full flex items-center justify-center font-bold shrink-0"
+               style="background:#f07b1a;color:#0d4f82">
+            {{ ppdbData?.sekolah?.name?.charAt(0) || 'S' }}
+          </div>
+          <img v-else :src="ppdbData.sekolah.logo" 
+               class="w-9 h-9 rounded-full object-cover shrink-0" />
           <div>
-            <div class="text-[13px] font-bold text-white leading-tight">SMAN 1 Selanga</div>
-            <div class="text-[10px] text-white/50">PPDB 2025/2026</div>
+            <div class="text-[13px] font-bold text-white leading-tight">
+              {{ ppdbData?.sekolah?.name || 'SMAN 1 Selanga' }}
+            </div>
+            <div class="text-[10px] text-white/50">
+              {{ ppdbData?.name || 'PPDB 2025/2026' }}
+            </div>
           </div>
         </div>
         <button class="w-8 h-8 rounded-full flex items-center justify-center text-white cursor-pointer border transition-colors hover:bg-white/25"
@@ -79,25 +123,11 @@
 
       <div class="text-center text-[11px] text-white/30 py-4 border-t shrink-0"
            style="border-color:rgba(255,255,255,0.08)">
-        © 2025 SMAN 1 Selanga
+        © {{ new Date().getFullYear() }} {{ ppdbData?.sekolah?.name || 'SMAN 1 Selanga' }}
       </div>
     </nav>
   </Transition>
 </template>
-
-<script setup>
-import { ref } from 'vue'
-const open = ref(false)
-const navItems = [
-  { label: 'Beranda',       href: '/'        },
-  { label: 'Jalur Masuk',   href: '#jalur'   },
-  { label: 'Jadwal',        href: '#jadwal'  },
-  { label: 'Persyaratan',   href: '#syarat'  },
-  { label: 'Daftar Online', href: '#daftar'  },
-  { label: 'FAQ',           href: '#faq'     },
-  { label: '🎓 Daftar Sekarang', href: '#daftar', cta: true },
-]
-</script>
 
 <style scoped>
 .drawer-enter-active, .drawer-leave-active { transition: right .35s cubic-bezier(.77,0,.18,1); }

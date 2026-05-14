@@ -1,3 +1,25 @@
+<script setup>
+import { computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
+
+const { ppdbData, isRegistrationOpen } = usePpdbData()
+
+const jalurList = computed(() => {
+  return ppdbData.value?.ppdbJalur?.map(j => ({
+    id: j.id,
+    tag: j.tag,
+    tagType: j.tag_type,
+    icon: j.icon,
+    title: j.name,
+    desc: j.description,
+    syarat: j.syarat?.map(s => s.description) || [],
+    kuota: j.kuota,
+    persen: j.persen,
+    featured: j.featured,
+  })) || []
+})
+</script>
+
 <template>
   <section id="jalur" class="py-16 md:py-[72px] bg-sma-abu-terang">
     <div class="max-w-[1200px] mx-auto px-4 md:px-6">
@@ -11,7 +33,7 @@
           Pilih <span class="text-sma-biru">Jalur Masuk</span> Anda
         </h2>
         <p class="text-sma-teks-abu text-sm leading-relaxed mt-2 max-w-lg">
-          Terdapat tiga jalur penerimaan. Pastikan Anda memenuhi syarat sebelum mendaftar.
+          Terdapat {{ jalurList.length }} jalur penerimaan. Pastikan Anda memenuhi syarat sebelum mendaftar.
         </p>
       </div>
 
@@ -64,19 +86,22 @@
           </div>
 
           <!-- CTA -->
-          <a href="#daftar"
-             class="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[13px] font-semibold no-underline transition-all"
-             :class="j.featured
-               ? 'bg-sma-aksen text-white hover:bg-sma-aksen-muda'
-               : 'bg-sma-biru/10 text-sma-biru hover:bg-sma-biru hover:text-white'">
-            Daftar Jalur Ini <i class="ti ti-arrow-right text-sm" />
-          </a>
+          <template v-if="isRegistrationOpen">
+            <a href="#daftar"
+               class="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[13px] font-semibold no-underline transition-all"
+               :class="j.featured
+                 ? 'bg-sma-aksen text-white hover:bg-sma-aksen-muda'
+                 : 'bg-sma-biru/10 text-sma-biru hover:bg-sma-biru hover:text-white'">
+              Daftar Jalur Ini <i class="ti ti-arrow-right text-sm" />
+            </a>
+          </template>
+          <template v-else>
+            <div class="mt-4 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-[13px] font-semibold text-sma-teks-abu bg-sma-abu-terang cursor-not-allowed">
+               Pendaftaran Belum Dibuka
+            </div>
+          </template>
         </div>
       </div>
     </div>
   </section>
 </template>
-
-<script setup>
-import { jalurList } from './data_ppdb'
-</script>

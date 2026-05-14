@@ -86,5 +86,25 @@
 </template>
 
 <script setup>
-import { syaratUmum, syaratPrestasi, syaratAfirmasi } from './data_ppdb'
+import { computed } from 'vue'
+import { usePpdbData } from './usePpdbData'
+
+const { ppdbData } = usePpdbData()
+
+const syaratUmum = computed(() => {
+  if (!ppdbData.value) return []
+  return ppdbData.value.ppdbSyarat?.filter(s => !s.jalur_id).map(s => s.description) || []
+})
+
+const syaratPrestasi = computed(() => {
+  if (!ppdbData.value) return []
+  const prestasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('prestasi'))?.id
+  return ppdbData.value.ppdbSyarat?.filter(s => s.jalur_id === prestasiId).map(s => s.description) || []
+})
+
+const syaratAfirmasi = computed(() => {
+  if (!ppdbData.value) return []
+  const afirmasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('afirmasi'))?.id
+  return ppdbData.value.ppdbSyarat?.filter(s => s.jalur_id === afirmasiId).map(s => s.description) || []
+})
 </script>
