@@ -146,6 +146,28 @@ export class PublicService {
       };
     });
 
+    const s = sekolah as any;
+    const sosmed = [
+      {
+        name: 'Instagram',
+        url: s.instagram_url,
+        icon: 'ti ti-brand-instagram',
+      },
+      {
+        name: 'Facebook',
+        url: s.facebook_url,
+        icon: 'ti ti-brand-facebook',
+      },
+      { name: 'YouTube', url: s.youtube_url, icon: 'ti ti-brand-youtube' },
+      { name: 'Twitter', url: s.twitter_url, icon: 'ti ti-brand-x' },
+      { name: 'TikTok', url: s.tiktok_url, icon: 'ti ti-brand-tiktok' },
+      {
+        name: 'WhatsApp',
+        url: s.whatsapp_number ? `https://wa.me/${s.whatsapp_number}` : null,
+        icon: 'ti ti-brand-whatsapp',
+      },
+    ].filter((item) => item.url);
+
     return {
       sekolah: {
         name: sekolah.name,
@@ -156,8 +178,10 @@ export class PublicService {
         description: sekolah.description,
         kabupaten_kota: sekolah.kabupaten_kota,
         meta: sekolah.meta,
-        latitude: sekolah.latitude,
-        longitude: sekolah.longitude,
+        latitude: s.latitude,
+        longitude: s.longitude,
+        sosmed: sosmed,
+        operational_hours: s.operational_hours,
       },
       statistik: {
         total_siswa: totalSiswa,

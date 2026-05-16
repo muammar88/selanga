@@ -11,13 +11,13 @@
       <GallerySection :data="landingData.gallery" />
       <PengumumanSection
         :data="landingData.pengumuman"
-        :sosmed="landingData.sekolah.meta?.sosmed"
+        :sosmed="landingData.sekolah.sosmed"
       />
       <PrestasiSection :data="landingData.sekolah.meta?.prestasi" />
     </main>
     <FooterSection
       :sekolah="landingData?.sekolah"
-      :sosmed="landingData?.sekolah?.meta?.sosmed"
+      :sosmed="landingData?.sekolah?.sosmed"
       v-if="landingData"
     />
   </div>

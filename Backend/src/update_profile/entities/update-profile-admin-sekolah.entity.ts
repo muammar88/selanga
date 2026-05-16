@@ -75,6 +75,27 @@ export class SekolahProfile implements PrismaSekolah {
   attendance_radius!: number | null;
 
   @Exclude()
+  facebook_url!: string | null;
+
+  @Exclude()
+  instagram_url!: string | null;
+
+  @Exclude()
+  youtube_url!: string | null;
+
+  @Exclude()
+  twitter_url!: string | null;
+
+  @Exclude()
+  tiktok_url!: string | null;
+
+  @Exclude()
+  whatsapp_number!: string | null;
+
+  @Exclude()
+  operational_hours!: string | null;
+
+  @Exclude()
   created_at!: Date;
 
   @Exclude()

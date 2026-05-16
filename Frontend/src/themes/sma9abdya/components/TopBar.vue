@@ -15,13 +15,17 @@
           <span>{{ sekolah.meta.contact.phone }}</span>
         </div>
       </div>
-      <div class="flex gap-[18px]">
-        <a href="#" class="text-white/75 hover:text-sma-aksen-muda transition-colors"
-          >Perpustakaan</a
-        >
+      <div class="flex items-center gap-4">
+        <!-- Sosmed Icons -->
+        <div class="flex items-center gap-2.5 mr-2 border-r border-white/20 pr-4" v-if="sekolah?.sosmed?.length">
+          <a v-for="s in sekolah.sosmed" :key="s.name" :href="s.url" target="_blank" 
+             class="text-white/60 hover:text-white transition-colors" :title="s.name">
+            <i :class="[s.icon, 'text-[15px]']"></i>
+          </a>
+        </div>
         <router-link
           to="/ekstrakurikuler"
-          class="text-white/75 hover:text-sma-aksen-muda transition-colors"
+          class="text-white/75 hover:text-sma-aksen-muda transition-colors no-underline"
           >Ekstrakurikuler</router-link
         >
       </div>

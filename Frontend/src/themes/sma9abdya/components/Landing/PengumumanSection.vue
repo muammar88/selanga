@@ -5,7 +5,7 @@
         class="pengumuman-grid grid grid-cols-1 gap-6 md:gap-8"
         :class="displaySosmed.length > 0 ? 'md:grid-cols-[2fr_1fr]' : 'md:grid-cols-1'"
       >
-        <div>
+        <div class="flex flex-col h-full">
           <div class="mb-7 md:mb-[28px]">
             <span
               class="section-label inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2"
@@ -19,7 +19,7 @@
             </h2>
           </div>
           <div
-            class="peng-scroll flex flex-col gap-3 max-h-none md:max-h-[400px] overflow-y-visible md:overflow-y-auto pr-0 md:pr-2 custom-scrollbar"
+            class="peng-scroll flex flex-col gap-3 max-h-none md:max-h-[520px] overflow-y-visible md:overflow-y-auto pr-0 md:pr-2 custom-scrollbar"
             v-if="displayPengumuman.length > 0"
           >
             <router-link
@@ -68,35 +68,61 @@
 
         <!-- Sosial Media -->
         <div
-          class="sosmed-panel bg-white rounded-2xl p-[18px] md:p-6 shadow-sma-shadow h-fit"
+          class="sosmed-panel bg-white rounded-3xl p-6 md:p-8 shadow-sma-shadow h-fit border border-white/50 backdrop-blur-sm"
           v-if="displaySosmed && displaySosmed.length > 0"
         >
-          <h3 class="font-poppins text-lg mb-[18px] text-sma-teks flex items-center gap-2">
-            <i class="ti ti-brand-instagram text-sma-biru text-xl"></i> Ikuti Kami
-          </h3>
-          <a
-            v-for="(item, index) in displaySosmed"
-            :key="index"
-            class="sosmed-item flex items-center gap-3.5 py-3 border-b border-sma-abu last:border-b-0 no-underline text-inherit transition-transform hover:translate-x-1"
-            :href="item.url || '#'"
-            target="_blank"
-          >
-            <div
-              class="sosmed-ikon w-9 md:w-[42px] h-9 md:h-[42px] rounded-lg flex items-center justify-center text-base md:text-lg shrink-0 text-white"
-              :class="item.bgClass || 'bg-sma-biru'"
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="font-poppins text-xl font-bold text-sma-biru-tua flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-xl bg-sma-biru/10 flex items-center justify-center">
+                <i class="ti ti-brand-instagram text-sma-biru text-2xl"></i>
+              </span>
+              Ikuti Kami
+            </h3>
+          </div>
+
+          <div class="flex flex-col gap-4">
+            <a
+              v-for="(item, index) in displaySosmed"
+              :key="index"
+              class="sosmed-item group flex items-center gap-4 p-3 rounded-2xl transition-all duration-300 hover:bg-sma-abu-terang no-underline border border-transparent hover:border-sma-biru/10"
+              :href="item.url || '#'"
+              target="_blank"
             >
-              <!-- Sosmed icons: render as Tabler if 'ti ' prefix, otherwise text -->
-              <i v-if="item.icon && item.icon.startsWith('ti ')" :class="[item.icon, 'text-[18px]']"></i>
-              <span v-else>{{ item.icon || '📱' }}</span>
-            </div>
-            <div class="sosmed-info">
-              <div class="nama text-sm font-semibold text-sma-teks">{{ item.name }}</div>
-              <div class="handle text-xs text-sma-teks-abu">{{ item.handle }}</div>
-              <div class="followers text-[11px] text-sma-biru-muda font-bold" v-if="item.followers">
-                {{ item.followers }}
+              <div
+                class="sosmed-ikon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 text-white shadow-lg shadow-black/5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3"
+                :class="getSosmedBgClass(item.name)"
+              >
+                <i v-if="item.icon && item.icon.startsWith('ti ')" :class="[item.icon, 'text-2xl']"></i>
+                <span v-else-if="item.name.toLowerCase().includes('instagram')"><i class="ti ti-brand-instagram text-2xl"></i></span>
+                <span v-else-if="item.name.toLowerCase().includes('facebook')"><i class="ti ti-brand-facebook text-2xl"></i></span>
+                <span v-else-if="item.name.toLowerCase().includes('youtube')"><i class="ti ti-brand-youtube text-2xl"></i></span>
+                <span v-else-if="item.name.toLowerCase().includes('twitter')"><i class="ti ti-brand-x text-2xl"></i></span>
+                <span v-else-if="item.name.toLowerCase().includes('tiktok')"><i class="ti ti-brand-tiktok text-2xl"></i></span>
+                <span v-else>{{ item.icon || '📱' }}</span>
               </div>
-            </div>
-          </a>
+              
+              <div class="sosmed-info flex-1">
+                <div class="flex items-center justify-between">
+                  <div class="nama text-[15px] font-bold text-sma-teks group-hover:text-sma-biru transition-colors">
+                    {{ item.name }}
+                  </div>
+                  <i class="ti ti-arrow-up-right text-sma-teks-abu opacity-0 group-hover:opacity-100 transition-all text-sm"></i>
+                </div>
+                <div class="handle text-[12px] text-sma-teks-abu font-medium">{{ item.handle || '@sman9abdya' }}</div>
+                <div class="followers text-[11px] text-sma-biru-muda font-bold mt-0.5" v-if="item.followers">
+                  {{ item.followers }} Pengikut
+                </div>
+              </div>
+            </a>
+          </div>
+
+          <div class="mt-8 p-4 rounded-2xl bg-gradient-to-br from-sma-biru to-sma-biru-tua text-white relative overflow-hidden">
+             <div class="relative z-10">
+               <div class="text-[13px] font-bold mb-1 opacity-90">Butuh Bantuan?</div>
+               <div class="text-[11px] opacity-75 leading-relaxed">Hubungi admin sekolah melalui kanal sosial media resmi kami.</div>
+             </div>
+             <i class="ti ti-messages absolute -right-2 -bottom-2 text-6xl opacity-10 rotate-12"></i>
+          </div>
         </div>
       </div>
     </div>
@@ -127,9 +153,19 @@ const displayPengumuman = computed(() => {
   return [...props.data].slice(0, 5);
 });
 
+const getSosmedBgClass = (name) => {
+  const n = name.toLowerCase();
+  if (n.includes('facebook')) return 'bg-[#1877F2]';
+  if (n.includes('instagram')) return 'bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]';
+  if (n.includes('twitter') || n.includes('x')) return 'bg-[#000000]';
+  if (n.includes('youtube')) return 'bg-[#FF0000]';
+  if (n.includes('tiktok')) return 'bg-[#000000]';
+  if (n.includes('whatsapp')) return 'bg-[#25D366]';
+  return 'bg-sma-biru';
+};
+
 const stripHtml = (html) => {
   if (!html) return '';
-  // Menghapus tag HTML menggunakan regex sederhana
   return html.replace(/<[^>]*>?/gm, '');
 };
 </script>

@@ -127,8 +127,7 @@ onMounted(async () => {
                     </div>
                     <div>
                       <h3 class="font-bold text-gray-900">Jam Operasional</h3>
-                      <p class="text-gray-600 mt-1">Senin - Jumat: 07:30 - 16:00</p>
-                      <p class="text-gray-600">Sabtu: 08:00 - 13:00</p>
+                      <p class="text-gray-600 mt-1">{{ landingData.sekolah?.operational_hours || landingData.sekolah?.meta?.contact?.hours || '-' }}</p>
                     </div>
                   </div>
                 </div>
@@ -136,18 +135,11 @@ onMounted(async () => {
                 <!-- Sosmed -->
                 <div class="mt-12 pt-8 border-t border-gray-100">
                   <h3 class="font-bold text-gray-900 mb-4">Media Sosial</h3>
-                  <div class="flex gap-4">
-                    <a v-if="landingData.sekolah?.meta?.sosmed?.facebook" :href="landingData.sekolah.meta.sosmed.facebook" target="_blank" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-sma-biru hover:text-white transition-all">
-                      <IconBrandFacebook class="w-5 h-5" />
-                    </a>
-                    <a v-if="landingData.sekolah?.meta?.sosmed?.instagram" :href="landingData.sekolah.meta.sosmed.instagram" target="_blank" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-pink-600 hover:text-white transition-all">
-                      <IconBrandInstagram class="w-5 h-5" />
-                    </a>
-                    <a v-if="landingData.sekolah?.meta?.sosmed?.youtube" :href="landingData.sekolah.meta.sosmed.youtube" target="_blank" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-red-600 hover:text-white transition-all">
-                      <IconBrandYoutube class="w-5 h-5" />
-                    </a>
-                    <a v-if="landingData.sekolah?.meta?.contact?.whatsapp" :href="'https://wa.me/' + landingData.sekolah.meta.contact.whatsapp" target="_blank" class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-green-600 hover:text-white transition-all">
-                      <IconBrandWhatsapp class="w-5 h-5" />
+                  <div class="flex flex-wrap gap-4">
+                    <a v-for="s in landingData.sekolah?.sosmed" :key="s.name" :href="s.url" target="_blank" 
+                       class="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center text-gray-600 hover:bg-sma-biru hover:text-white transition-all shadow-sm"
+                       :title="s.name">
+                      <i :class="[s.icon, 'text-xl']"></i>
                     </a>
                   </div>
                 </div>
@@ -246,7 +238,7 @@ onMounted(async () => {
 
     <FooterSection
       :sekolah="landingData?.sekolah"
-      :sosmed="landingData?.sekolah?.meta?.sosmed"
+      :sosmed="landingData?.sekolah?.sosmed"
     />
   </div>
 </template>

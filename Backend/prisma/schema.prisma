@@ -199,6 +199,13 @@ model Sekolah {
   jwt_secret_expires_sekolah         String?
   jwt_refresh_secret_sekolah         String?
   jwt_refresh_secret_expires_sekolah String?
+  facebook_url                       String?
+  instagram_url                      String?
+  youtube_url                        String?
+  twitter_url                        String?
+  tiktok_url                         String?
+  whatsapp_number                    String?
+  operational_hours                  String?
   created_at                         DateTime          @default(now())
   updated_at                         DateTime          @default(now()) @updatedAt
   annualHolliday                     AnnualHolliday[]

@@ -46,6 +46,14 @@
           <p class="desc text-[12.5px] md:text-[13px] leading-[1.75] mt-3.5 text-white/55">
             {{ sekolah?.description || sekolahDesc }}
           </p>
+          <!-- Social Media Icons -->
+          <div class="flex items-center gap-3 mt-5" v-if="sosmed?.length">
+            <a v-for="s in sosmed" :key="s.name" :href="s.url" target="_blank"
+               class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/40 hover:bg-sma-biru hover:text-white transition-all duration-300"
+               :title="s.name">
+              <i :class="[s.icon, 'text-base']"></i>
+            </a>
+          </div>
         </div>
         <div class="kontak lg:mt-5 mt-0">
           <div
@@ -220,12 +228,14 @@ const computedKontak = computed(() => {
   }
 
   // Hours
-  const hours = props.sekolah?.meta?.contact?.hours;
+  const dbHours = props.sekolah?.operational_hours;
+  const metaHours = props.sekolah?.meta?.contact?.hours;
+  const finalHours = dbHours || metaHours;
 
-  if (hours) {
+  if (finalHours) {
     items.push({
       type: 'hours',
-      text: hours,
+      text: finalHours,
     });
   }
 

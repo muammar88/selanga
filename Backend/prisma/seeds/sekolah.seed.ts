@@ -22,6 +22,13 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       latitude: 3.6042084,
       longitude: 96.9552866,
       attendance_radius: 100,
+      facebook_url: 'https://facebook.com/sman9abdya',
+      instagram_url: 'https://instagram.com/sman9.abdya',
+      youtube_url: 'https://youtube.com/@sman9abdya',
+      twitter_url: 'https://twitter.com/sman9abdya',
+      tiktok_url: 'https://tiktok.com/@sman9abdya',
+      whatsapp_number: '628123456789',
+      operational_hours: 'Senin - Jumat, 07:30 - 16:00 WIB',
       description:
         'Sekolah unggulan di Aceh Barat Daya dengan fokus pada prestasi akademik dan karakter siswa.',
       meta: {
@@ -197,6 +204,10 @@ export default async function sekolahSeed(prisma: PrismaClient) {
       latitude: 3.6042084,
       longitude: 96.9552866,
       attendance_radius: 100,
+      facebook_url: 'https://facebook.com/sman9abdya',
+      instagram_url: 'https://instagram.com/sman9.abdya',
+      youtube_url: 'https://youtube.com/@sman9abdya',
+      whatsapp_number: '628123456789',
       description:
         'Sekolah menengah atas negeri di Kabupaten Aceh Barat Daya dengan lingkungan belajar yang mendukung proses pembelajaran dan pengembangan siswa.',
       meta: {
@@ -337,6 +348,13 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         longitude: item.longitude,
         attendance_radius: item.attendance_radius,
         kabupaten_kota: item.kabupaten_kota,
+        facebook_url: (item as any).facebook_url,
+        instagram_url: (item as any).instagram_url,
+        youtube_url: (item as any).youtube_url,
+        twitter_url: (item as any).twitter_url,
+        tiktok_url: (item as any).tiktok_url,
+        whatsapp_number: (item as any).whatsapp_number,
+        operational_hours: (item as any).operational_hours,
         telegram_bot_token: null,
         telegram_chat_id: null,
         jwt_secret_sekolah: generateToken(),

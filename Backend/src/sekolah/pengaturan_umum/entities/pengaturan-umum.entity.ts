@@ -30,6 +30,13 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   latitude: number | null;
   longitude: number | null;
   attendance_radius: number | null;
+  facebook_url: string | null;
+  instagram_url: string | null;
+  youtube_url: string | null;
+  twitter_url: string | null;
+  tiktok_url: string | null;
+  whatsapp_number: string | null;
+  operational_hours: string | null;
   @Exclude()
   username: string;
   @Exclude()
