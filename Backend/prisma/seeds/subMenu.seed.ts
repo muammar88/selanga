@@ -80,9 +80,9 @@ export default async function subMenuSeed(prisma: PrismaClient) {
     },
     {
       menu_name: 'Publik',
-      name: 'Publish',
+      name: 'Berita & Pengumuman',
       icon: 'news',
-      path: 'publish',
+      path: 'berita_pengumuman',
       tab: JSON.stringify([
         { id: tabs[41].id },
         { id: tabs[39].id },
@@ -90,6 +90,17 @@ export default async function subMenuSeed(prisma: PrismaClient) {
         { id: tabs[30].id },
         { id: tabs[31].id },
         { id: tabs[40].id },
+      ]),
+    },
+    {
+      menu_name: 'Publik',
+      name: 'Profil Sekolah',
+      icon: 'info-circle',
+      path: 'profil_sekolah',
+      tab: JSON.stringify([
+        { id: tabs[43].id },
+        { id: tabs[44].id },
+        { id: tabs[42].id },
       ]),
     },
     {

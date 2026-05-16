@@ -190,8 +190,12 @@ CREATE TABLE "Sekolah" (
     "tiktok_url" TEXT,
     "whatsapp_number" TEXT,
     "operational_hours" TEXT,
+    "access_token" TEXT,
+    "refresh_token" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "primary_color" TEXT DEFAULT '#ffffff',
+    "secondary_color" TEXT DEFAULT '#0f2155',
 
     CONSTRAINT "Sekolah_pkey" PRIMARY KEY ("id")
 );
@@ -605,8 +609,8 @@ CREATE TABLE "Agenda" (
     "sekolah_id" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT,
-    "start_date" TIMESTAMP NOT NULL,
-    "end_date" TIMESTAMP,
+    "start_date" TIMESTAMP(6) NOT NULL,
+    "end_date" TIMESTAMP(6),
     "is_all_day" BOOLEAN NOT NULL DEFAULT false,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -974,19 +978,13 @@ ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_parent_id_fkey" FOREIGN KEY ("parent_i
 ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_tahun_ajaran_id_fkey" FOREIGN KEY ("tahun_ajaran_id") REFERENCES "TahunAjaran"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_spp_id_fkey" FOREIGN KEY ("spp_id") REFERENCES "Spp"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Siswa" ADD CONSTRAINT "Siswa_tahun_ajaran_id_fkey" FOREIGN KEY ("tahun_ajaran_id") REFERENCES "TahunAjaran"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Spp" ADD CONSTRAINT "Spp_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_spp_id_fkey" FOREIGN KEY ("spp_id") REFERENCES "Spp"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_installment_info_id_fkey" FOREIGN KEY ("installment_info_id") REFERENCES "SppIntallmentInfo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -995,13 +993,19 @@ ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_installment_info_id_fkey" FOREIG
 ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_spp_siswa_id_fkey" FOREIGN KEY ("spp_siswa_id") REFERENCES "SppSiswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppSiswa" ADD CONSTRAINT "SppSiswa_spp_id_fkey" FOREIGN KEY ("spp_id") REFERENCES "Spp"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_installment_info_id_fkey" FOREIGN KEY ("installment_info_id") REFERENCES "SppIntallmentInfo"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_received_by_id_fkey" FOREIGN KEY ("received_by_id") REFERENCES "Pegawai"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "SppPayment" ADD CONSTRAINT "SppPayment_spp_siswa_id_fkey" FOREIGN KEY ("spp_siswa_id") REFERENCES "SppSiswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "TahunAjaran" ADD CONSTRAINT "TahunAjaran_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1013,13 +1017,13 @@ ALTER TABLE "Ppdb" ADD CONSTRAINT "Ppdb_sekolah_id_fkey" FOREIGN KEY ("sekolah_i
 ALTER TABLE "Ppdb" ADD CONSTRAINT "Ppdb_tahun_ajaran_id_fkey" FOREIGN KEY ("tahun_ajaran_id") REFERENCES "TahunAjaran"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Gallery" ADD CONSTRAINT "Gallery_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1052,10 +1056,10 @@ ALTER TABLE "AgendaTag" ADD CONSTRAINT "AgendaTag_tag_id_fkey" FOREIGN KEY ("tag
 ALTER TABLE "Pengumuman" ADD CONSTRAINT "Pengumuman_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "PresensiSiswa" ADD CONSTRAINT "PresensiSiswa_subject_schedule_id_fkey" FOREIGN KEY ("subject_schedule_id") REFERENCES "SubjectSchedule"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1085,13 +1089,13 @@ ALTER TABLE "PpdbJadwal" ADD CONSTRAINT "PpdbJadwal_ppdb_id_fkey" FOREIGN KEY ("
 ALTER TABLE "PpdbFaq" ADD CONSTRAINT "PpdbFaq_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "StrukturOrganisasi"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "StrukturOrganisasi"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Ekstrakurikuler" ADD CONSTRAINT "Ekstrakurikuler_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

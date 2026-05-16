@@ -343,11 +343,28 @@ export default async function tabSeed(prisma: PrismaClient) {
       {
         name: 'Ekstrakulikuler',
         icon: 'ball-baseball',
-        path: 'hero_settings',
+        path: 'ekstrakulikuler',
         desc: 'Halaman yang menampilkan pengaturan halaman utama.',
         created_at: new Date(),
         updated_at: new Date(),
       },
+      {
+        name: 'Visi, Misi & Tujuan',
+        icon: 'book',
+        path: 'visi_misi_tujuan',
+        desc: 'Halaman yang menampilkan Visi, Misi & Tujuan sekolah.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+      {
+        name: 'Struktur Organisasi',
+        icon: 'book',
+        path: 'struktur_organisasi',
+        desc: 'Halaman yang menampilkan Struktur Organisasi sekolah.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+
     ],
     skipDuplicates: true,
   });

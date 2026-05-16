@@ -58,7 +58,7 @@ async function fetchData() {
       ],
     });
   } catch (error) {
-    window.location.href = `/sekolah/${sekolahStore.uuid}/login`;
+    window.location.href = `/login`;
   }
 }
 
