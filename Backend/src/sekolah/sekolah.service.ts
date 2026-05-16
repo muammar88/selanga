@@ -104,6 +104,9 @@ export class SekolahService {
 
         const { tab, submenus, ...menuRest } = menu;
 
+
+        
+
         return {
           ...menuRest,
           tabs: menuTabs,
@@ -135,6 +138,12 @@ export class SekolahService {
           ? moment(resultSekolah.subscription_end_at).format('DD MMMM YYYY')
           : null,
       };
+
+      console.log("------");
+        console.log(result);
+        // console.log(menuTabs);
+        // console.log(mappedSubMenus);
+        console.log("------");
 
       return {
         message: 'Success',

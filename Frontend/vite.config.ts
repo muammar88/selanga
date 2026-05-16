@@ -3,11 +3,16 @@ import vueJsx from '@vitejs/plugin-vue-jsx';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import vueDevTools from 'vite-plugin-vue-devtools';
-import prefetch from 'vite-plugin-prefetch'
+import prefetch from 'vite-plugin-prefetch';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), vueJsx(), vueDevTools(), prefetch()],
+  plugins: [
+    vue(), 
+    vueJsx(), 
+    vueDevTools(), 
+    (typeof prefetch === 'function' ? prefetch : (prefetch as any).default)([])
+  ],
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
