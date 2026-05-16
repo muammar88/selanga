@@ -183,6 +183,13 @@ CREATE TABLE "Sekolah" (
     "jwt_secret_expires_sekolah" TEXT,
     "jwt_refresh_secret_sekolah" TEXT,
     "jwt_refresh_secret_expires_sekolah" TEXT,
+    "facebook_url" TEXT,
+    "instagram_url" TEXT,
+    "youtube_url" TEXT,
+    "twitter_url" TEXT,
+    "tiktok_url" TEXT,
+    "whatsapp_number" TEXT,
+    "operational_hours" TEXT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -207,6 +214,7 @@ CREATE TABLE "Pegawai" (
     "sekolah_id" INTEGER NOT NULL,
     "name" TEXT,
     "nip" TEXT,
+    "photo" TEXT,
     "jabatan_id" INTEGER NOT NULL,
     "gender" "Gender" NOT NULL,
     "status_pegawai" "StatusPegawai" NOT NULL,
@@ -621,6 +629,7 @@ CREATE TABLE "Pengumuman" (
     "sekolah_id" INTEGER NOT NULL,
     "icon" TEXT,
     "title" TEXT NOT NULL,
+    "slug" TEXT,
     "content" TEXT,
     "date_label" TEXT,
     "status" "StatusPengumuman" NOT NULL DEFAULT 'DRAFT',
@@ -733,6 +742,36 @@ CREATE TABLE "PpdbFaq" (
     CONSTRAINT "PpdbFaq_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "StrukturOrganisasi" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "pegawai_id" INTEGER,
+    "parent_id" INTEGER,
+    "title" TEXT NOT NULL,
+    "sort_order" INTEGER NOT NULL DEFAULT 0,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "StrukturOrganisasi_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Ekstrakurikuler" (
+    "id" SERIAL NOT NULL,
+    "sekolah_id" INTEGER NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT,
+    "description" TEXT,
+    "image" TEXT,
+    "coach" TEXT,
+    "schedule" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Ekstrakurikuler_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Admin_username_key" ON "Admin"("username");
 
@@ -806,6 +845,9 @@ CREATE INDEX "Agenda_sekolah_id_idx" ON "Agenda"("sekolah_id");
 CREATE INDEX "Agenda_start_date_idx" ON "Agenda"("start_date");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Pengumuman_slug_key" ON "Pengumuman"("slug");
+
+-- CreateIndex
 CREATE INDEX "Pengumuman_sekolah_id_idx" ON "Pengumuman"("sekolah_id");
 
 -- CreateIndex
@@ -828,6 +870,12 @@ CREATE INDEX "Logs_user_id_idx" ON "Logs"("user_id");
 
 -- CreateIndex
 CREATE INDEX "Logs_action_idx" ON "Logs"("action");
+
+-- CreateIndex
+CREATE INDEX "StrukturOrganisasi_sekolah_id_idx" ON "StrukturOrganisasi"("sekolah_id");
+
+-- CreateIndex
+CREATE INDEX "Ekstrakurikuler_sekolah_id_idx" ON "Ekstrakurikuler"("sekolah_id");
 
 -- AddForeignKey
 ALTER TABLE "SubMenuAdmin" ADD CONSTRAINT "SubMenuAdmin_menu_id_fkey" FOREIGN KEY ("menu_id") REFERENCES "MenuAdmin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1035,3 +1083,15 @@ ALTER TABLE "PpdbJadwal" ADD CONSTRAINT "PpdbJadwal_ppdb_id_fkey" FOREIGN KEY ("
 
 -- AddForeignKey
 ALTER TABLE "PpdbFaq" ADD CONSTRAINT "PpdbFaq_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_pegawai_id_fkey" FOREIGN KEY ("pegawai_id") REFERENCES "Pegawai"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "StrukturOrganisasi" ADD CONSTRAINT "StrukturOrganisasi_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "StrukturOrganisasi"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Ekstrakurikuler" ADD CONSTRAINT "Ekstrakurikuler_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

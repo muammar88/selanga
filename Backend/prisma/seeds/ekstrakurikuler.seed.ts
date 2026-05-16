@@ -1,13 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 
 export default async function ekstrakurikulerSeed(prisma: any) {
-  const sekolah = await prisma.sekolah.findFirst({
-    where: { username: 'admin' },
-  });
+  const allSekolah = await prisma.sekolah.findMany();
 
-  if (!sekolah) return;
-
-  const ekskulData = [
+  const baseEkskulData = [
     {
       name: 'Pramuka',
       slug: 'pramuka',
@@ -90,18 +86,20 @@ export default async function ekstrakurikulerSeed(prisma: any) {
     },
   ];
 
-  for (const e of ekskulData) {
-    const existingEkskul = await prisma.ekstrakurikuler.findFirst({
-      where: { name: e.name, sekolah_id: sekolah.id },
-    });
-
-    if (!existingEkskul) {
-      await prisma.ekstrakurikuler.create({
-        data: {
-          ...e,
-          sekolah_id: sekolah.id,
-        },
+  for (const sekolah of allSekolah) {
+    for (const e of baseEkskulData) {
+      const existingEkskul = await prisma.ekstrakurikuler.findFirst({
+        where: { name: e.name, sekolah_id: sekolah.id },
       });
+
+      if (!existingEkskul) {
+        await prisma.ekstrakurikuler.create({
+          data: {
+            ...e,
+            sekolah_id: sekolah.id,
+          },
+        });
+      }
     }
   }
 }
