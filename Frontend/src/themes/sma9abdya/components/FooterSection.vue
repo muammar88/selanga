@@ -13,7 +13,7 @@
         class="footer-brand col-span-1 md:col-span-2 lg:col-span-1 grid grid-cols-1 md:grid-cols-2 lg:block gap-6 md:gap-10 lg:gap-0 items-start lg:items-stretch"
       >
         <div class="lg:mb-0">
-          <div class="logo flex items-center gap-[14px]">
+          <router-link to="/" class="logo flex items-center gap-[14px] no-underline">
             <div
               class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
             >
@@ -42,7 +42,7 @@
                 }}
               </div>
             </div>
-          </div>
+          </router-link>
           <p class="desc text-[12.5px] md:text-[13px] leading-[1.75] mt-3.5 text-white/55">
             {{ sekolah?.description || sekolahDesc }}
           </p>
@@ -76,8 +76,8 @@
           Menu Utama
         </h5>
         <ul class="m-0 p-0 list-none">
-          <li v-for="link in menuUtama" :key="link" class="mb-[9px]">
-            <a :href="link.url" class="footer-link">{{ link.text }}</a>
+          <li v-for="link in menuUtama" :key="link.text" class="mb-[9px]">
+            <router-link :to="link.url" class="footer-link">{{ link.text }}</router-link>
           </li>
         </ul>
       </div>
@@ -90,8 +90,8 @@
           Akademik
         </h5>
         <ul class="m-0 p-0 list-none">
-          <li v-for="link in akademik" :key="link" class="mb-[9px]">
-            <a :href="link.url" class="footer-link">{{ link.text }}</a>
+          <li v-for="link in akademik" :key="link.text" class="mb-[9px]">
+            <router-link :to="link.url" class="footer-link">{{ link.text }}</router-link>
           </li>
           <!-- Ekskul Link -->
           <li
@@ -123,7 +123,7 @@
         </h5>
         <ul class="m-0 p-0 list-none">
           <li v-for="link in informasi" :key="link.text" class="mb-[9px]">
-            <a :href="link.url" class="footer-link">{{ link.text }}</a>
+            <router-link :to="link.url" class="footer-link">{{ link.text }}</router-link>
           </li>
         </ul>
       </div>
@@ -244,27 +244,25 @@ const sekolahInitial = computed(() =>
 
 const menuUtama = [
   { text: 'Beranda', url: '/' },
-  { text: 'Profil Sekolah', url: '#' },
-  { text: 'Visi & Misi', url: '#' },
-  { text: 'Struktur Organisasi', url: '#' },
-  { text: 'Tenaga Pendidik', url: '#' },
-  { text: 'Fasilitas', url: '#' },
+  { text: 'Profil Sekolah', url: '/profil-sekolah' },
+  { text: 'Visi & Misi', url: '/visi-misi-tujuan' },
+  { text: 'Struktur Organisasi', url: '/struktur-organisasi' },
+  { text: 'Kontak Kami', url: '/kontak' },
 ];
+
 const akademik = [
-  { text: 'Program Pelajaran', url: '#' },
-  { text: 'Jadwal Pelajaran', url: '#' },
-  { text: 'Kalender Akademik', url: '#' },
-  { text: 'E-Learning', url: '#' },
   { text: 'Perpustakaan', url: '#' },
-  { text: 'Ekstrakurikuler', url: '#' },
+  { text: 'Ekstrakurikuler', url: '/ekstrakurikuler' },
+  { text: 'Agenda Sekolah', url: '/agenda' },
+  { text: 'Kalender Akademik', url: '#' },
 ];
+
 const informasi = [
-  { text: 'PPDB 2025/2026', url: '/ppdb' },
+  { text: 'PPDB Sekolah', url: '/ppdb' },
   { text: 'Berita & Artikel', url: '/berita' },
-  { text: 'Galeri Foto', url: '#' },
-  { text: 'Agenda Sekolah', url: '#' },
-  { text: 'Prestasi', url: '#' },
-  { text: 'Kontak Kami', url: '#' },
+  { text: 'Galeri Foto', url: '/gallery' },
+  { text: 'Prestasi', url: '/prestasi' },
+  { text: 'Hubungi Kami', url: '/kontak' },
 ];
 </script>
 

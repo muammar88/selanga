@@ -90,11 +90,11 @@
 
         <!-- Daftar Agenda -->
         <div class="agenda-daftar flex flex-col gap-4" v-if="data && data.length > 0">
-          <a
+          <router-link
             v-for="item in data"
             :key="item.id"
             class="agenda-item flex flex-wrap md:flex-nowrap gap-2.5 md:gap-5 bg-sma-abu-terang rounded-2xl p-[14px] md:p-5 border-l-4 border-sma-biru transition-all duration-[250ms] cursor-pointer no-underline text-inherit hover:translate-x-1.5 hover:border-l-sma-aksen hover:shadow-sma-shadow"
-            href="#"
+            :to="`/agenda/${item.id}`"
           >
             <div
               class="agenda-tgl text-center min-w-full md:min-w-[52px] bg-sma-biru-tua text-white rounded-lg md:rounded-[10px] p-[8px_12px] md:p-[10px_8px] shrink-0 h-fit flex md:flex-col items-center md:justify-start gap-2 md:gap-0"
@@ -119,7 +119,7 @@
                 {{ item.agenda_tags?.[0]?.tag?.name || 'Agenda' }}
               </span>
             </div>
-          </a>
+          </router-link>
         </div>
         <div v-else class="text-center py-10 text-gray-500 text-sm">Belum ada agenda terdekat.</div>
       </div>

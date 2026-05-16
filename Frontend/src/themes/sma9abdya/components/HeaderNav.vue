@@ -54,18 +54,19 @@
           <div
             class="nav-header-mobile flex md:hidden items-center justify-between p-[24px_20px_20px] bg-black/20 shrink-0"
           >
-            <div class="nav-logo flex items-center gap-[10px]">
+            <router-link to="/" class="nav-logo flex items-center gap-[12px] no-underline">
               <div
-                class="nav-logo-icon w-[38px] h-[38px] rounded-full flex items-center justify-center font-poppins font-bold text-base text-sma-biru-tua"
+                class="nav-logo-icon w-[44px] h-[44px] rounded-full bg-white flex items-center justify-center p-[2px] overflow-hidden shadow-sm shadow-black/10"
               >
-                <!-- {{ sekolah?.name?.charAt(0) || 'Ssss' }} -->
                 <img
-                v-if="sekolah?.logo && !logoError"
-                :src="`${API_URL}/public/sekolah/logo/${sekolah.logo}`"
-                :alt="sekolah.name"
-                class="w-full h-full object-contain"
-                @error="logoError = true"
-              />
+                  v-if="sekolah?.logo"
+                  :src="`${API_URL}/public/sekolah/logo/${sekolah.logo}`"
+                  alt="Logo"
+                  class="w-full h-full object-contain"
+                />
+                <span v-else class="text-sma-biru text-[15px] font-bold">{{
+                  sekolah?.name ? sekolah.name.charAt(0).toUpperCase() : 'S'
+                }}</span>
               </div>
               <div>
                 <div class="nav-logo-text text-[13px] font-bold text-white leading-[1.2]">
@@ -79,7 +80,7 @@
                   }}
                 </div>
               </div>
-            </div>
+            </router-link>
             <button
               class="nav-tutup-btn w-[34px] h-[34px] bg-white/12 border border-white/20 rounded-full text-white text-base flex items-center justify-center hover:bg-white/25 transition-colors"
               @click="closeNav"

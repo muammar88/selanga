@@ -29,19 +29,13 @@ export class PpdbPublicController {
       };
     }
 
-    if (activePpdbCount > 1) {
-      return {
-        success: false,
-        message: 'Terdapat lebih dari satu PPDB yang aktif.',
-        data: null,
-      };
-    }
-
+    // Get the latest active PPDB
     const activePpdb = await this.prisma.ppdb.findFirst({
       where: {
         sekolah_id,
         active: true,
       },
+      orderBy: { created_at: 'desc' },
       include: {
         ppdbJalur: {
           include: {

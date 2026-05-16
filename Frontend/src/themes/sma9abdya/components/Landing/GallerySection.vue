@@ -35,11 +35,12 @@
         class="gallery-masonry grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-[14px]"
         v-if="data && data.length > 0"
       >
-        <div
+        <router-link
           v-for="(item, index) in filteredGallery"
           :key="item.id"
-          class="gallery-item rounded-xl overflow-hidden relative cursor-pointer bg-white/10"
+          class="gallery-item rounded-xl overflow-hidden relative cursor-pointer bg-white/10 no-underline"
           :class="item.class"
+          :to="`/gallery/${item.gallery_id}`"
         >
           <div
             class="img-wrap w-full pt-[70%] relative overflow-hidden flex items-center justify-center bg-white/5"
@@ -64,7 +65,7 @@
               {{ item.name || item.galleryTitle || 'Galeri' }}
             </p>
           </div>
-        </div>
+        </router-link>
       </div>
       <div v-else class="text-center py-10 text-white/70 text-sm">Belum ada foto galeri.</div>
     </div>

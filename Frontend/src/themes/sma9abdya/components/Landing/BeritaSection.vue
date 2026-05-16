@@ -26,10 +26,10 @@
         v-if="data && data.length > 0"
       >
         <!-- Berita Utama -->
-        <a
+        <router-link
           v-if="beritaUtama"
           class="berita-utama block bg-white rounded-2xl overflow-hidden shadow-sma-shadow transition-transform duration-300 hover:-translate-y-1 no-underline text-inherit"
-          :href="`/berita/${beritaUtama.slug}`"
+          :to="`/berita/${beritaUtama.slug}`"
         >
           <div
             class="gambar h-[180px] md:h-[240px] relative overflow-hidden bg-gradient-to-br from-sma-biru to-sma-biru-muda"
@@ -61,15 +61,15 @@
               {{ beritaUtama.excerpt || beritaUtama.title }}
             </p>
           </div>
-        </a>
+        </router-link>
 
         <!-- Berita Kecil -->
         <div class="berita-list flex flex-col gap-3 md:gap-[14px]">
-          <a
+          <router-link
             v-for="berita in beritaKecil"
             :key="berita.id"
             class="berita-kecil bg-white rounded-xl overflow-hidden shadow-sma-shadow flex no-underline text-inherit transition-transform duration-200 hover:translate-x-1"
-            :href="`/berita/${berita.slug}`"
+            :to="`/berita/${berita.slug}`"
           >
             <div
               class="thumb w-[72px] md:w-[100px] min-h-[80px] md:min-h-[90px] shrink-0 bg-gradient-to-br from-sma-biru to-sma-biru-muda relative overflow-hidden"
@@ -100,7 +100,7 @@
                 📅 {{ formatDate(berita.published_at) }}
               </div>
             </div>
-          </a>
+          </router-link>
         </div>
       </div>
       <div v-else class="text-center py-10 text-gray-500 text-sm">Belum ada berita.</div>
