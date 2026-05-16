@@ -231,6 +231,7 @@ model Sekolah {
   logs                               Logs[]
   ppdbFaq                            PpdbFaq[]
   pengumuman                         Pengumuman[]
+  strukturOrganisasi                 StrukturOrganisasi[]
 
   @@unique([site_id, username])
 }
@@ -251,6 +252,7 @@ model Pegawai {
   sekolah_id      Int
   name            String?
   nip             String?
+  photo           String?
   jabatan_id      Int
   gender          Gender
   status_pegawai  StatusPegawai
@@ -267,6 +269,7 @@ model Pegawai {
   subjectSchedule SubjectSchedule[]
   userSekolah     UserSekolah[]
   sppPayment      SppPayment[]
+  struktur        StrukturOrganisasi[]
 }
 
 model GroupSekolah {
@@ -754,6 +757,7 @@ model Pengumuman {
 
   icon       String?
   title      String
+  slug       String?          @unique
   content    String?          @db.Text
   date_label String?
   status     StatusPengumuman @default(DRAFT)
@@ -887,4 +891,24 @@ model PpdbFaq {
   updated_at DateTime @updatedAt
 
   sekolah Sekolah @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
+}
+
+model StrukturOrganisasi {
+  id         Int      @id @default(autoincrement())
+  sekolah_id Int
+  pegawai_id Int?     // Bisa null jika posisinya kosong
+  parent_id  Int?     // Hirarki (opsional)
+  
+  title      String   // Nama Jabatan (misal: Kepala Sekolah, Waka Kurikulum)
+  sort_order Int      @default(0)
+  
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sekolah    Sekolah             @relation(fields: [sekolah_id], references: [id])
+  pegawai    Pegawai?            @relation(fields: [pegawai_id], references: [id])
+  parent     StrukturOrganisasi? @relation("Hierarchy", fields: [parent_id], references: [id])
+  children   StrukturOrganisasi[] @relation("Hierarchy")
+
+  @@index([sekolah_id])
 }

@@ -41,6 +41,22 @@ export default async function sekolahSeed(prisma: PrismaClient) {
           email: 'info@sman9abdya.sch.id',
           hours: 'Senin-Jumat, 07.30-16.00 WIB',
         },
+        visi_misi: {
+          visi: 'Terwujudnya insan pendidikan yang Unggul dalam Prestasi, Berkarakter Islami, Menguasai IPTEK, dan Berwawasan Lingkungan.',
+          misi: [
+            'Meningkatkan mutu pendidikan yang berorientasi pada pencapaian prestasi akademik dan non-akademik.',
+            'Menanamkan nilai-nilai religius dan karakter mulia melalui pembiasaan dan keteladanan.',
+            'Mengembangkan kemahiran dalam bidang ilmu pengetahuan dan teknologi informasi.',
+            'Mewujudkan sekolah yang bersih, sehat, rindang, dan ramah lingkungan.',
+            'Menjalin kemitraan yang harmonis antara sekolah, orang tua, dan masyarakat.'
+          ],
+          tujuan: [
+            'Menghasilkan lulusan yang cerdas, kompetitif, dan memiliki daya saing tinggi.',
+            'Membentuk pribadi yang jujur, disiplin, bertanggung jawab, dan berjiwa sosial.',
+            'Meningkatkan keterampilan siswa dalam penggunaan perangkat teknologi digital.',
+            'Menciptakan ekosistem sekolah yang nyaman untuk proses belajar mengajar.'
+          ]
+        },
         footer: {
           tagline: 'Unggul - Berkarakter - Berprestasi',
           copyright: 'SMAN 9 Abdya',
@@ -76,26 +92,92 @@ export default async function sekolahSeed(prisma: PrismaClient) {
           {
             icon: '🥇',
             title: 'Juara 1 OSN Matematika Tingkat Kabupaten',
-            desc: 'Diraih oleh ananda Ahmad dari kelas XI MIPA 1.',
+            desc: 'Diraih oleh ananda Ahmad dari kelas XI MIPA 1 dalam ajang Olimpiade Sains Nasional 2024.',
             year: '2024',
           },
           {
             icon: '🥈',
             title: 'Juara 2 Lomba Debat Bahasa Inggris Provinsi',
-            desc: 'Tim debat SMAN 9 Abdya berhasil meraih posisi runner up.',
+            desc: 'Tim debat SMAN 9 Abdya berhasil meraih posisi runner up di tingkat Provinsi Aceh.',
             year: '2023',
           },
           {
             icon: '🥉',
             title: 'Juara 3 Futsal Cup Pelajar Se-Aceh',
-            desc: 'Tim Futsal SMAN 9 Abdya berhasil membawa pulang piala perunggu.',
+            desc: 'Tim Futsal SMAN 9 Abdya berhasil membawa pulang piala perunggu dalam turnamen tahunan.',
             year: '2024',
           },
           {
             icon: '🎖️',
-            title: 'Penghargaan Sekolah Adiwiyata Tingkat Nasional',
-            desc: 'SMAN 9 Abdya dinobatkan sebagai sekolah berbudaya lingkungan.',
+            title: 'Penghargaan Sekolah Adiwiyata Nasional',
+            desc: 'SMAN 9 Abdya dinobatkan sebagai sekolah berbudaya lingkungan oleh Kementerian LHK.',
             year: '2023',
+          },
+          {
+            icon: '🏆',
+            title: 'Juara Umum Lomba Pramuka Penegak',
+            desc: 'Menyabet 5 kategori juara sekaligus dalam perkemahan bakti tingkat daerah.',
+            year: '2024',
+          },
+          {
+            icon: '🎨',
+            title: 'Juara 1 FLS2N Seni Lukis Tingkat Provinsi',
+            desc: 'Karya seni yang mengangkat kearifan lokal berhasil memukau juri tingkat provinsi.',
+            year: '2024',
+          },
+          {
+            icon: '🎤',
+            title: 'Juara 2 Vokal Solo Putra FLS2N',
+            desc: 'Penampilan memukau dalam membawakan lagu wajib dan pilihan.',
+            year: '2023',
+          },
+          {
+            icon: '📚',
+            title: 'Juara 1 Lomba Karya Tulis Ilmiah Remaja',
+            desc: 'Inovasi pengolahan limbah menjadi energi alternatif terbarukan.',
+            year: '2024',
+          },
+          {
+            icon: '💻',
+            title: 'Juara 3 Olimpiade IT & Pemrograman',
+            desc: 'Berhasil membuat aplikasi manajemen perpustakaan yang efisien.',
+            year: '2024',
+          },
+          {
+            icon: '🥋',
+            title: 'Medali Emas Kejurda Karate Pelajar',
+            desc: 'Dominasi di kelas Kumite -60kg putra tingkat daerah.',
+            year: '2023',
+          },
+          {
+            icon: '🏃',
+            title: 'Juara 1 Atletik Lari 100m O2SN',
+            desc: 'Memecahkan rekor waktu tercepat dalam sejarah O2SN tingkat kabupaten.',
+            year: '2024',
+          },
+          {
+            icon: '♟️',
+            title: 'Juara 2 Catur Cepat Pelajar',
+            desc: 'Strategi gemilang membawa sekolah ke babak final.',
+            year: '2023',
+          },
+          {
+            icon: '🎭',
+            title: 'Juara Harapan 1 Teater Tradisional',
+            desc: 'Pementasan yang membangkitkan semangat budaya lokal.',
+            year: '2024',
+          },
+          {
+            icon: '🏐',
+            title: 'Juara 2 Turnamen Voli Antar SMA',
+            desc: 'Kerja sama tim yang solid membawa tim voli ke partai puncak.',
+            year: '2023',
+          },
+          {
+            icon: '🏹',
+            title: 'Juara 1 Panahan Tradisional Aceh',
+            desc: 'Ketepatan bidikan membawa medali emas pertama di cabang panahan.',
+            year: '2024',
           },
         ],
       },
@@ -282,68 +364,5 @@ export default async function sekolahSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
     });
-  }
-  // Seeder for Pengumuman table (linked to sman9abdya)
-  const pengumumanSeedData = [
-    {
-      username: 'sman9abdya',
-      items: [
-        {
-          icon: '📢',
-          title: 'Pendaftaran Peserta Didik Baru (PPDB) 2025/2026',
-          content:
-            'Pendaftaran gelombang pertama dibuka mulai 1 Juni 2025 melalui portal resmi sekolah.',
-          date_label: '1 Juni 2025 - Penting',
-          status: 'PUBLISHED' as const,
-        },
-        {
-          icon: '📅',
-          title: 'Jadwal Pengambilan Raport Semester Ganjil',
-          content:
-            'Pengambilan raport dilakukan oleh orang tua/wali murid di ruang kelas masing-masing.',
-          date_label: '15 Des 2024',
-          status: 'PUBLISHED' as const,
-        },
-        {
-          icon: '🏆',
-          title: 'Pengumuman Hasil Seleksi Olimpiade Sains',
-          content:
-            'Selamat kepada siswa yang lolos ke tingkat provinsi. Jadwal pembinaan dapat dilihat di papan pengumuman.',
-          date_label: '10 Mei 2025',
-          status: 'PUBLISHED' as const,
-        },
-      ],
-    },
-    {
-      username: 'admin',
-      items: [
-        {
-          icon: '📢',
-          title: 'Penerimaan Peserta Didik Baru Tahun 2025/2026',
-          content: 'Informasi lengkap PPDB tersedia di website resmi.',
-          date_label: 'Juni 2025',
-          status: 'PUBLISHED' as const,
-        },
-      ],
-    },
-  ];
-
-  for (const sekolahPengumuman of pengumumanSeedData) {
-    const sekolah = await prisma.sekolah.findUnique({
-      where: { username: sekolahPengumuman.username },
-    });
-    if (!sekolah) continue;
-
-    for (const item of sekolahPengumuman.items) {
-      // Upsert by title to avoid duplicates
-      const existing = await prisma.pengumuman.findFirst({
-        where: { sekolah_id: sekolah.id, title: item.title },
-      });
-      if (!existing) {
-        await prisma.pengumuman.create({
-          data: { ...item, sekolah_id: sekolah.id },
-        });
-      }
-    }
   }
 }

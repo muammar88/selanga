@@ -24,7 +24,7 @@
               class="w-full h-full object-contain"
               @error="logoError = true"
             />
-            <span v-else>{{ sekolah?.name?.charAt(0) || 'S' }}</span>
+            <span v-else>{{ sekolah?.name?.charAt(0) || 'Sss' }}</span>
           </div>
           <div class="logo-text min-w-0">
             <div
@@ -56,9 +56,16 @@
           >
             <div class="nav-logo flex items-center gap-[10px]">
               <div
-                class="nav-logo-icon w-[38px] h-[38px] bg-sma-aksen rounded-full flex items-center justify-center font-poppins font-bold text-base text-sma-biru-tua"
+                class="nav-logo-icon w-[38px] h-[38px] rounded-full flex items-center justify-center font-poppins font-bold text-base text-sma-biru-tua"
               >
-                {{ sekolah?.name?.charAt(0) || 'S' }}
+                <!-- {{ sekolah?.name?.charAt(0) || 'Ssss' }} -->
+                <img
+                v-if="sekolah?.logo && !logoError"
+                :src="`${API_URL}/public/sekolah/logo/${sekolah.logo}`"
+                :alt="sekolah.name"
+                class="w-full h-full object-contain"
+                @error="logoError = true"
+              />
               </div>
               <div>
                 <div class="nav-logo-text text-[13px] font-bold text-white leading-[1.2]">
@@ -97,6 +104,40 @@
                 >Beranda</router-link
               >
             </li>
+            <li class="relative group">
+              <button 
+                class="nav-link w-full text-left flex items-center justify-between md:justify-start gap-1"
+                :class="{ aktif: isActive('/profil') || isActive('/visi-misi') || isActive('/struktur') }"
+                @click="toggleDropdown('profil')"
+              >
+                Profil <i class="ti ti-chevron-down text-[10px] transition-transform duration-300" :class="{ 'rotate-180': activeDropdown === 'profil' }"></i>
+              </button>
+              
+              <!-- DROPDOWN MENU -->
+              <ul 
+                class="dropdown-menu md:absolute top-full left-0 bg-white md:bg-white md:shadow-xl md:rounded-2xl md:border md:border-sma-abu md:min-w-[220px] md:py-3 z-[110] transition-all duration-300 origin-top overflow-hidden"
+                :class="[
+                  activeDropdown === 'profil' ? 'max-h-[500px] opacity-100 mt-2' : 'max-h-0 md:max-h-0 opacity-0 pointer-events-none md:scale-95',
+                  'md:group-hover:max-h-[500px] md:group-hover:opacity-100 md:group-hover:mt-0 md:group-hover:pointer-events-auto md:group-hover:scale-100'
+                ]"
+              >
+                <li>
+                  <router-link to="/profil-sekolah" class="dropdown-link" @click="closeNav">
+                    <i class="ti ti-school text-lg"></i> Profil Sekolah
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/visi-misi-tujuan" class="dropdown-link" @click="closeNav">
+                    <i class="ti ti-target-arrow text-lg"></i> Visi, Misi & Tujuan
+                  </router-link>
+                </li>
+                <li>
+                  <router-link to="/struktur-organisasi" class="dropdown-link" @click="closeNav">
+                    <i class="ti ti-hierarchy-2 text-lg"></i> Struktur Organisasi
+                  </router-link>
+                </li>
+              </ul>
+            </li>
             <li>
               <router-link
                 to="/berita"
@@ -108,29 +149,20 @@
             </li>
             <li>
               <router-link
-                to="/agenda"
-                class="nav-link"
-                :class="{ aktif: isActive('/agenda') }"
-                @click="closeNav"
-                >Agenda</router-link
-              >
-            </li>
-            <li>
-              <router-link
-                to="/gallery"
-                class="nav-link"
-                :class="{ aktif: isActive('/gallery') }"
-                @click="closeNav"
-                >Galeri</router-link
-              >
-            </li>
-            <li>
-              <router-link
                 to="/prestasi"
                 class="nav-link"
                 :class="{ aktif: isActive('/prestasi') }"
                 @click="closeNav"
                 >Prestasi</router-link
+              >
+            </li>
+            <li>
+              <router-link
+                to="/kontak"
+                class="nav-link"
+                :class="{ aktif: isActive('/kontak') }"
+                @click="closeNav"
+                >Kontak</router-link
               >
             </li>
             <li v-if="ppdb?.active">
@@ -197,6 +229,13 @@ defineProps({
 });
 
 const isNavOpen = ref(false);
+const activeDropdown = ref(null);
+
+const toggleDropdown = (name) => {
+  if (window.innerWidth <= 768) {
+    activeDropdown.value = activeDropdown.value === name ? null : name;
+  }
+};
 
 const toggleNav = () => {
   isNavOpen.value = !isNavOpen.value;
@@ -209,6 +248,7 @@ const toggleNav = () => {
 
 const closeNav = () => {
   isNavOpen.value = false;
+  activeDropdown.value = null;
   document.body.style.overflow = '';
 };
 
@@ -229,8 +269,19 @@ onUnmounted(() => {
 
 <style scoped>
 .nav-link {
-  @apply text-white/85 md:text-sma-teks no-underline text-[14.5px] md:text-[13px] p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap;
+  @apply text-white/85 md:text-sma-teks no-underline text-[14.5px] md:text-[13px] p-[13px_16px] md:p-[8px_12px] rounded-xl md:rounded-lg transition-all flex items-center gap-3 md:gap-0 mb-1 md:mb-0 bg-transparent whitespace-nowrap border-none cursor-pointer w-full text-left;
   font-weight: 600 !important;
+}
+
+.dropdown-link {
+  @apply flex items-center gap-3 px-6 py-2.5 text-[13.5px] text-white/70 md:text-sma-teks-abu no-underline hover:bg-white/10 md:hover:bg-sma-abu-terang hover:text-white md:hover:text-sma-biru transition-all;
+  font-weight: 500;
+}
+
+@media (min-width: 769px) {
+  .dropdown-link {
+    @apply px-5 py-2;
+  }
 }
 
 .nav-link::before {

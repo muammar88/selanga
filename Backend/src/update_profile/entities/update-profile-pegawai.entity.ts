@@ -20,6 +20,9 @@ export class PegawaiProfile implements PrismaPegawai {
   nip: string;
 
   @Expose()
+  photo: string | null;
+
+  @Expose()
   username: string;
 
   @Expose()

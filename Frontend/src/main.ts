@@ -5,7 +5,6 @@ import './assets/css_home_pages/selanga.css';
 import './assets/css_home_pages/input-login.css';
 import './assets/css_home_pages/input.css';
 import './assets/css_home_pages/login.css';
-
 import 'flowbite';
 
 // Vue Core
@@ -25,6 +24,7 @@ import router from './router';
 // PrimeVue
 import Aura from '@primeuix/themes/aura';
 import 'primeicons/primeicons.css';
+// import '@tabler/icons-webfont/dist/tabler-icons.min.css';
 import PrimeVue from 'primevue/config';
 
 // Chart
@@ -34,9 +34,6 @@ import VueApexCharts from 'vue3-apexcharts';
 import { library } from '@fortawesome/fontawesome-svg-core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 
-// import Confirm from 'confirmjs'
-
-// <font-awesome-icon icon="fa-solid fa-cloud-arrow-up" />
 // FontAwesome Icons - Solid
 import {
   faAddressCard,

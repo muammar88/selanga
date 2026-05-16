@@ -109,6 +109,7 @@ export class PublicService {
             id: true,
             icon: true,
             title: true,
+            slug: true,
             content: true,
             date_label: true,
             expiry_at: true,

@@ -76,6 +76,126 @@ const router = createRouter({
       },
     },
     {
+      path: '/pengumuman/',
+      name: 'pengumuman',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Pengumuman',
+        layout: 'pengumuman-page',
+        authType: 'pengumuman-page',
+      },
+    },
+    {
+      path: '/pengumuman/:slug?',
+      name: 'detail-pengumuman',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Detail Pengumuman',
+        layout: 'detail-pengumuman-page',
+        authType: 'detail-pengumuman-page',
+      },
+    },
+    {
+      path: '/prestasi/',
+      name: 'prestasi',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Prestasi',
+        layout: 'prestasi-page',
+        authType: 'prestasi-page',
+      },
+    },
+    {
+      path: '/prestasi/:slug?',
+      name: 'detail-prestasi',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Detail Prestasi',
+        layout: 'detail-prestasi-page',
+        authType: 'detail-prestasi-page',
+      },
+    },
+    {
+      path: '/agenda/',
+      name: 'agenda',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Agenda Sekolah',
+        layout: 'agenda-page',
+        authType: 'agenda-page',
+      },
+    },
+    {
+      path: '/agenda/:slug?',
+      name: 'detail-agenda',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Detail Agenda',
+        layout: 'detail-agenda-page',
+        authType: 'detail-agenda-page',
+      },
+    },
+    {
+      path: '/gallery/',
+      name: 'gallery',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Gallery Sekolah',
+        layout: 'gallery-page',
+        authType: 'gallery-page',
+      },
+    },
+    {
+      path: '/gallery/:slug?',
+      name: 'detail-gallery',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Detail Gallery',
+        layout: 'detail-gallery-page',
+        authType: 'detail-gallery-page',
+      },
+    },
+    {
+      path: '/visi-misi-tujuan',
+      name: 'visi-misi-tujuan',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Visi, Misi & Tujuan',
+        layout: 'visi-misi-tujuan-page',
+        authType: 'visi-misi-tujuan-page',
+      },
+    },
+    {
+      path: '/profil-sekolah',
+      name: 'profil-sekolah',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Profil Sekolah',
+        layout: 'profil-sekolah-page',
+        authType: 'profil-sekolah-page',
+      },
+    },
+    {
+      path: '/struktur-organisasi',
+      name: 'struktur-organisasi',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Struktur Organisasi',
+        layout: 'struktur-organisasi-page',
+        authType: 'struktur-organisasi-page',
+      },
+    },
+    {
+      path: '/kontak',
+      name: 'kontak',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Hubungi Kami',
+        layout: 'kontak-page',
+        authType: 'kontak-page',
+      },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/views/errors/NotFoundView.vue'),

@@ -20,6 +20,7 @@ export class HistoryPegawaiAbsensiTodayEntity implements PrismaPegawai {
   id: number;
   name: string | null;
   nip: string | null;
+  photo: string | null;
   gender: $Enums.Gender;
   status_pegawai: $Enums.StatusPegawai;
   status_izin: string | null;

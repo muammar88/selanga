@@ -28,7 +28,7 @@
 
       <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
         <div
-          v-for="(prestasi, index) in data"
+          v-for="(prestasi, index) in latestPrestasi"
           :key="index"
           class="prestasi-card bg-sma-abu-terang rounded-2xl p-5 md:p-[28px_20px] text-center transition-all duration-300 border-b-3 border-transparent hover:-translate-y-1.5 hover:border-b-sma-aksen hover:shadow-sma-shadow"
         >
@@ -51,11 +51,26 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   data: {
     type: Array,
     default: () => [],
   },
+});
+
+const latestPrestasi = computed(() => {
+  if (!props.data) return [];
+  // Urutkan berdasarkan tahun descending (asumsi year adalah string/number tahun)
+  // Kemudian ambil 4 teratas
+  return [...props.data]
+    .sort((a, b) => {
+      const yearA = parseInt(a.year) || 0;
+      const yearB = parseInt(b.year) || 0;
+      return yearB - yearA;
+    })
+    .slice(0, 4);
 });
 </script>
 

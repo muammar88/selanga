@@ -53,10 +53,12 @@ export class PengumumanService {
 
   async create(sekolah_id: number, dto: CreatePengumumanDto) {
     try {
+      const slug = dto.slug || this.generateSlug(dto.title);
       return await this.prisma.pengumuman.create({
         data: {
           icon: dto.icon,
           title: dto.title,
+          slug,
           content: dto.content,
           date_label: dto.date_label,
           status: dto.status ?? StatusPengumuman.DRAFT,
@@ -76,10 +78,12 @@ export class PengumumanService {
       });
       if (!existing) throw new NotFoundException('Pengumuman tidak ditemukan');
 
+      const slug = dto.slug || (dto.title ? this.generateSlug(dto.title) : existing.slug);
       return await this.prisma.pengumuman.update({
         where: { id },
         data: {
           ...dto,
+          slug,
           expiry_at: dto.expiry_at
             ? new Date(dto.expiry_at)
             : dto.expiry_at === null
@@ -136,5 +140,13 @@ export class PengumumanService {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal mengarsipkan pengumuman');
     }
+  }
+  private generateSlug(text: string): string {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
   }
 }

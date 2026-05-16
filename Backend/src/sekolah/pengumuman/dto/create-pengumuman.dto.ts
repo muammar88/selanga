@@ -13,6 +13,10 @@ export class CreatePengumumanDto {
 
   @IsOptional()
   @IsString()
+  slug?: string;
+
+  @IsOptional()
+  @IsString()
   content?: string;
 
   @IsOptional()

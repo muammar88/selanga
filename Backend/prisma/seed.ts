@@ -35,6 +35,8 @@ import userSekolahSeed from './seeds/user.seed';
 import beritaSeed from './seeds/berita.seed';
 import gallerySeed from './seeds/gallery.seed';
 import agendaSeed from './seeds/agenda.seed';
+import pengumumanSeed from './seeds/pengumuman.seed';
+import strukturSeed from './seeds/struktur.seed';
 
 const prisma = new PrismaClient();
 
@@ -143,6 +145,12 @@ async function main() {
 
   console.log('Seeding Agenda...');
   await agendaSeed(prisma);
+
+  console.log('Seeding Pengumuman...');
+  await pengumumanSeed(prisma);
+
+  console.log('Seeding Struktur Organisasi...');
+  await strukturSeed(prisma);
 }
 
 main()

@@ -61,12 +61,13 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
   const passwordFitriani = await bcrypt.hash('fitriani123', 10);
   const passwordRahma = await bcrypt.hash('rahma123', 10);
 
-  await prisma.pegawai.createMany({
+  await (prisma.pegawai as any).createMany({
     data: [
       {
         sekolah_id: 1,
         name: 'Halim Sutrisno',
         nip: '123456789',
+        photo: 'halim.jpg',
         jabatan_id: 1,
         gender: 'laki_laki',
         status_pegawai: 'pns',
@@ -80,6 +81,7 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
         sekolah_id: 1,
         name: 'Budi Santoso',
         nip: '198501011234567',
+        photo: 'budi.jpg',
         jabatan_id: 2,
         gender: 'laki_laki',
         status_pegawai: 'pns',
@@ -93,6 +95,7 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
         sekolah_id: 1,
         name: 'Andi Pratama',
         nip: '198602022345678',
+        photo: 'andi.jpg',
         jabatan_id: 2,
         gender: 'laki_laki',
         status_pegawai: 'pppk',
@@ -106,6 +109,7 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
         sekolah_id: 1,
         name: 'Ahmad Hidayat',
         nip: '198703033456789',
+        photo: 'ahmad.jpg',
         jabatan_id: 2,
         gender: 'laki_laki',
         status_pegawai: 'pns',
@@ -119,6 +123,7 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
         sekolah_id: 1,
         name: 'Rizky Kurniawan',
         nip: null,
+        photo: 'rizky.jpg',
         jabatan_id: 3,
         gender: 'laki_laki',
         status_pegawai: 'honorer',
@@ -130,8 +135,9 @@ export default async function pegawaiSeed(prisma: PrismaClient) {
       },
       {
         sekolah_id: 1,
-        name: 'Eko Sari',
+        name: 'Eko Kurniawan',
         nip: '198804045678901',
+        photo: 'eko.jpg',
         jabatan_id: 2,
         gender: 'laki_laki',
         status_pegawai: 'kontrak',

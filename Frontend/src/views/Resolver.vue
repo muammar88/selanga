@@ -43,6 +43,50 @@ const SekolahBerita = defineAsyncComponent(() =>
   import('@/views/sekolah/BeritaView.vue')
 );
 
+const SekolahPengumuman = defineAsyncComponent(() =>
+  import('@/views/sekolah/PengumumanView.vue')
+);
+
+const SekolahDetailPengumuman = defineAsyncComponent(() =>
+  import('@/views/sekolah/DetailPengumumanView.vue')
+);
+
+const SekolahPrestasi = defineAsyncComponent(() =>
+  import('@/views/sekolah/PrestasiView.vue')
+);
+
+const SekolahAgenda = defineAsyncComponent(() =>
+  import('@/views/sekolah/AgendaView.vue')
+);
+
+const SekolahDetailAgenda = defineAsyncComponent(() =>
+  import('@/views/sekolah/DetailAgendaView.vue')
+);
+
+const SekolahGallery = defineAsyncComponent(() =>
+  import('@/views/sekolah/GalleryView.vue')
+);
+
+const SekolahDetailGallery = defineAsyncComponent(() =>
+  import('@/views/sekolah/DetailGalleryView.vue')
+);
+
+const SekolahVisiMisiTujuan = defineAsyncComponent(() =>
+  import('@/views/sekolah/VisiMisiTujuanView.vue')
+);
+
+const SekolahProfil = defineAsyncComponent(() =>
+  import('@/views/sekolah/ProfilView.vue')
+);
+
+const SekolahStrukturOrganisasi = defineAsyncComponent(() =>
+  import('@/views/sekolah/StrukturOrganisasiView.vue')
+);
+
+const SekolahKontak = defineAsyncComponent(() =>
+  import('@/views/sekolah/KontakView.vue')
+);
+
 const NotFound = defineAsyncComponent(() =>
   import('@/views/errors/NotFoundView.vue')
 );
@@ -67,13 +111,31 @@ watchEffect(() => {
     } else if (layout === 'pegawai-page') {
       currentComponent.value = SekolahPegawai;
     } else if (layout === 'ppdb-page') {
-
-      console.log("Layout");
-      console.log(layout);
-      console.log("Layout");
       currentComponent.value = SekolahPPDB;
     } else if (layout === 'berita-page') {
       currentComponent.value = SekolahBerita;
+    }  else if (layout === 'pengumuman-page') {
+      currentComponent.value = SekolahPengumuman;
+    } else if (layout === 'detail-pengumuman-page') {
+      currentComponent.value = SekolahDetailPengumuman;
+    } else if (layout === 'prestasi-page') {
+      currentComponent.value = SekolahPrestasi;
+    } else if (layout === 'agenda-page') {
+      currentComponent.value = SekolahAgenda;
+    } else if (layout === 'detail-agenda-page') {
+      currentComponent.value = SekolahDetailAgenda;
+    } else if (layout === 'gallery-page') {
+      currentComponent.value = SekolahGallery;
+    } else if (layout === 'detail-gallery-page') {
+      currentComponent.value = SekolahDetailGallery;
+    } else if (layout === 'visi-misi-tujuan-page') {
+      currentComponent.value = SekolahVisiMisiTujuan;
+    } else if (layout === 'profil-sekolah-page') {
+      currentComponent.value = SekolahProfil;
+    } else if (layout === 'struktur-organisasi-page') {
+      currentComponent.value = SekolahStrukturOrganisasi;
+    } else if (layout === 'kontak-page') {
+      currentComponent.value = SekolahKontak;
     } else {
       currentComponent.value = NotFound;
     }

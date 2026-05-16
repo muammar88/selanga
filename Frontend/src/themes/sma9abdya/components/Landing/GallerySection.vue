@@ -42,13 +42,19 @@
           :class="item.class"
         >
           <div
-            class="img-wrap w-full pt-[70%] relative overflow-hidden"
+            class="img-wrap w-full pt-[70%] relative overflow-hidden flex items-center justify-center bg-white/5"
             :class="{ 'lg:!pt-[65%]': index === 0 }"
           >
+            <div v-if="imageErrors[item.id] || !item.file_path" class="absolute inset-0 flex flex-col items-center justify-center text-white/20">
+              <IconPhotoOff class="text-3xl mb-1" />
+              <span class="text-[10px] uppercase font-bold">Not Found</span>
+            </div>
             <img
+              v-else
               :src="getImageUrl(item.file_path)"
               :alt="item.name || item.galleryTitle"
               class="absolute inset-0 w-full h-full object-cover transition-transform duration-[400ms] hover:scale-108"
+              @error="handleImageError(item.id)"
             />
           </div>
           <div
@@ -67,6 +73,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { IconPhotoOff } from '@tabler/icons-vue';
 
 const props = defineProps({
   data: {
@@ -103,12 +110,21 @@ const flatPhotos = computed(() => {
 });
 
 const filteredGallery = computed(() => {
-  if (activeTab.value === 'Semua') return flatPhotos.value;
-  return flatPhotos.value.filter((item) => item.galleryTitle === activeTab.value);
+  const photos = activeTab.value === 'Semua'
+    ? flatPhotos.value
+    : flatPhotos.value.filter((item) => item.galleryTitle === activeTab.value);
+
+  return photos.slice(0, 8); // Limit to 8 items on home
 });
 
+const imageErrors = ref({});
+
+const handleImageError = (id) => {
+  imageErrors.value[id] = true;
+};
+
 const getImageUrl = (file_path) => {
-  if (!file_path) return 'https://picsum.photos/seed/placeholder/400/280';
+  if (!file_path) return null;
   if (file_path.startsWith('http')) return file_path;
   return import.meta.env.VITE_API_URL + file_path;
 };
