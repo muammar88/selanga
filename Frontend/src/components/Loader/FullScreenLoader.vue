@@ -36,7 +36,7 @@ const sekolahStore = useSekolahStore();
       
       <!-- Text & Dots -->
       <div class="mt-12 flex flex-col items-center gap-3">
-        <h2 class="text-[#0d4f82] font-extrabold text-xl tracking-tight uppercase">Memuat Halaman</h2>
+        <h2 class="text-[#0d4f82] font-semibold text-xl tracking-tight">MEMUAT HALAMAN</h2>
         <div class="flex gap-1.5">
           <div class="w-2 h-2 bg-[#1a7abf] rounded-full animate-bounce [animation-delay:-0.3s]"></div>
           <div class="w-2 h-2 bg-[#1a7abf] rounded-full animate-bounce [animation-delay:-0.15s]"></div>
@@ -53,6 +53,10 @@ const sekolahStore = useSekolahStore();
 </template>
 
 <style scoped>
+.fixed {
+  font-family: 'Poppins', sans-serif;
+}
+
 .fade-loader-enter-active,
 .fade-loader-leave-active {
   transition: opacity 0.5s ease, transform 0.5s ease;

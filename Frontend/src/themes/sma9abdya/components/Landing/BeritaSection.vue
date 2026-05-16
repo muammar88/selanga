@@ -35,6 +35,7 @@
             class="gambar h-[180px] md:h-[240px] relative overflow-hidden bg-gradient-to-br from-sma-biru to-sma-biru-muda"
           >
             <img
+              v-if="!imageErrors[beritaUtama.id]"
               :src="
                 beritaUtama.thumbnail_url
                   ? `${API_URL}${beritaUtama.thumbnail_url}`
@@ -42,7 +43,14 @@
               "
               :alt="beritaUtama.title"
               class="w-full h-full object-cover block opacity-90"
+              @error="handleImageError(beritaUtama.id)"
             />
+            <div
+              v-else
+              class="w-full h-full flex items-center justify-center bg-sma-biru-muda/20 text-sma-biru font-bold text-2xl p-4 text-center"
+            >
+              {{ beritaUtama.title }}
+            </div>
             <span
               class="kategori-badge absolute top-4 left-4 bg-sma-aksen text-sma-biru-tua text-[11px] font-bold py-1 px-3 rounded-xl uppercase tracking-[.5px]"
               >{{ beritaUtama.berita_tags?.[0]?.tag?.name || 'Berita' }}</span
@@ -75,6 +83,7 @@
               class="thumb w-[72px] md:w-[100px] min-h-[80px] md:min-h-[90px] shrink-0 bg-gradient-to-br from-sma-biru to-sma-biru-muda relative overflow-hidden"
             >
               <img
+                v-if="!imageErrors[berita.id]"
                 :src="
                   berita.thumbnail_url
                     ? `${API_URL}${berita.thumbnail_url}`
@@ -83,7 +92,14 @@
                 :alt="berita.title"
                 class="w-full h-full object-cover"
                 loading="lazy"
+                @error="handleImageError(berita.id)"
               />
+              <div
+                v-else
+                class="w-full h-full flex items-center justify-center bg-sma-biru-muda/20 text-sma-biru font-bold text-[10px] p-2 text-center"
+              >
+                {{ berita.title.substring(0, 2) }}
+              </div>
             </div>
             <div class="isi p-[10px_12px] md:p-[14px_16px] flex-1">
               <div
@@ -110,7 +126,7 @@
 
 <script setup>
 import { formatDate } from '@/libs/dateFormatter';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
   data: {
@@ -118,6 +134,12 @@ const props = defineProps({
     default: () => [],
   },
 });
+
+const imageErrors = ref({});
+
+const handleImageError = (id) => {
+  imageErrors.value[id] = true;
+};
 
 const beritaUtama = computed(() => props.data[0]);
 const beritaKecil = computed(() => props.data.slice(1));
