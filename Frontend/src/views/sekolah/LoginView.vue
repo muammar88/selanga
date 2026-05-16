@@ -25,6 +25,7 @@ async function loadComponent(uuid: string) {
       title: res.data?.data?.title || 'Selanga',
       description: res.data?.data?.description || 'Description',
       icon: res.data?.data?.icon || 'favicon.ico',
+      tagline: res.data?.data?.tagline,
       loginLink: `${route.params.uuid}/login`,
       logo: res.data?.data?.logo,
       subscription_end_at: res.data?.data?.subscription_end_at,

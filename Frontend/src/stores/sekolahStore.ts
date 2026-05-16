@@ -110,6 +110,7 @@ export const useSekolahStore = defineStore('sekolah', {
       title: 'Selanga',
       description: 'Description',
       icon: 'favicon.ico',
+      tagline: '',
       loginLink: '',
       logo: 'default.webp',
       alt_logo: '',

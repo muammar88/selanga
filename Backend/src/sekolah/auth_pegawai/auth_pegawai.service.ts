@@ -85,12 +85,10 @@ export class AuthPegawaiService {
 
     return {
       message: 'Login berhasil',
-      data: {
-        access_token,
-        refresh_token,
-        url: this.cleanUrl(sekolah.site?.url || null),
-        pegawai: result,
-      },
+      access_token,
+      refresh_token,
+      url: this.cleanUrl(sekolah.site?.url || null),
+      data: result,
     };
   }
 }

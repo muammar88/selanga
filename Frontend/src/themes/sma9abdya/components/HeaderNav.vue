@@ -150,20 +150,11 @@
             </li>
             <li>
               <router-link
-                to="/prestasi"
+                to="/gallery"
                 class="nav-link"
-                :class="{ aktif: isActive('/prestasi') }"
+                :class="{ aktif: isActive('/gallery') }"
                 @click="closeNav"
-                >Prestasi</router-link
-              >
-            </li>
-            <li>
-              <router-link
-                to="/ekstrakurikuler"
-                class="nav-link"
-                :class="{ aktif: isActive('/ekstrakurikuler') }"
-                @click="closeNav"
-                >Ekstrakurikuler</router-link
+                >Gallery</router-link
               >
             </li>
             <li>

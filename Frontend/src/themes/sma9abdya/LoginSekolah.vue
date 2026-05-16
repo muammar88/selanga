@@ -107,13 +107,16 @@ const handleLogin = async () => {
         <div class="absolute rounded-full bg-white/10 w-[180px] h-[180px] -bottom-[60px] left-[10px]"></div>
 
         <div class="relative z-10">
-          <div class="brand flex items-center gap-3 mb-8">
-            <div class="brand-icon w-12 h-12 rounded-full bg-white/20 border-2 border-white/30 flex items-center justify-center font-bold text-xl">S</div>
-            <div>
-              <div class="brand-name font-bold text-[15px] leading-tight">SMAN 1 Selanga</div>
-              <div class="brand-sub text-white/50 text-[11px]">Unggul · Berkarakter · Berprestasi</div>
+          <router-link to="/" class="brand flex items-center gap-3 mb-8 no-underline text-white hover:opacity-80 transition-opacity">
+            <div class="brand-icon w-12 h-12 flex items-center justify-center font-bold text-xl overflow-hidden">
+              <img v-if="sekolahStore.pageMeta.logo" :src="API_URL + '/public/sekolah/logo/' + sekolahStore.pageMeta.logo" :alt="sekolahStore.pageMeta.title" class="w-full h-full object-contain" />
+              <span v-else>{{ sekolahStore.pageMeta.title?.charAt(0) || 'S' }}</span>
             </div>
-          </div>
+            <div>
+              <div class="brand-name font-bold text-[15px] leading-tight">{{ sekolahStore.pageMeta.title || 'SMAN 1 Selanga' }}</div>
+              <div class="brand-sub text-white/50 text-[11px]">{{ sekolahStore.pageMeta.tagline || 'Unggul · Berkarakter · Berprestasi' }}</div>
+            </div>
+          </router-link>
           <h1 class="left-title text-2xl font-bold leading-tight mb-2.5">Portal<br><span class="text-[#f5a94a]">Manajemen</span><br>Sekolah</h1>
           <p class="left-desc text-white/60 text-xs leading-relaxed hidden md:block">Kelola website, data siswa, agenda, dan konten sekolah dari satu dasbor.</p>
         </div>
@@ -154,7 +157,7 @@ const handleLogin = async () => {
         </div>
 
         <div class="relative z-10 mt-auto pt-6 text-white/30 text-[11px] hidden md:block">
-          © 2025 SMAN 1 Selanga · SIMAS v2.5
+          © {{ new Date().getFullYear() }} {{ sekolahStore.pageMeta.title }}
         </div>
       </div>
 
@@ -265,7 +268,7 @@ const handleLogin = async () => {
           <router-link to="/" class="flex items-center justify-center gap-1.5 mt-4.5 text-xs text-[#9ab0c4] hover:text-[#1a7abf] transition-all">
             <span>←</span> Kembali ke Website Sekolah
           </router-link>
-          <div class="text-center text-[11px] text-[#4a6078]/40 mt-2.5">SIMAS v2.5 · SMAN 1 Selanga</div>
+          <div class="text-center text-[11px] text-[#4a6078]/40 mt-2.5">{{ sekolahStore.pageMeta.title }}</div>
         </div>
       </div>
     </div>

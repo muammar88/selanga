@@ -49,11 +49,12 @@ const handleLogin = async () => {
     const response = await axios.post(`${API_URL}/sekolah/${sekolahStore.uuid}/login_pegawai`, {
       username: username.value,
       password: password.value,
+    }, {
+      withCredentials: true,
     });
 
-    if (response.data.data.access_token) {
-      localStorage.setItem('pegawai_token', response.data.data.access_token);
-      localStorage.setItem('pegawai_data', JSON.stringify(response.data.data.pegawai));
+    if (response.status === 201) {
+      localStorage.setItem('pegawai_data', JSON.stringify(response.data.data));
       
       displayNotification('Login berhasil! Mengalihkan...', 'success');
       
@@ -89,15 +90,16 @@ const handleLogin = async () => {
         <div class="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
         
         <div class="relative z-10">
-          <div class="flex items-center gap-3 mb-12">
-            <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/30 shadow-xl">
-              <IconSchool class="w-7 h-7 text-white" />
+          <router-link to="/" class="flex items-center gap-3 mb-12 no-underline text-white group cursor-pointer">
+            <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/30 shadow-xl overflow-hidden transition-all group-hover:bg-white/30">
+              <img v-if="sekolahStore.pageMeta.logo" :src="API_URL + '/public/sekolah/logo/' + sekolahStore.pageMeta.logo" :alt="sekolahStore.pageMeta.title" class="w-full h-full object-contain" />
+              <IconSchool v-else class="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 class="font-bold text-lg leading-tight uppercase tracking-wider">Selanga</h2>
-              <p class="text-white/60 text-[10px]">Sistem Informasi Manajemen Sekolah</p>
+              <h2 class="font-bold text-lg leading-tight uppercase tracking-wider">{{ sekolahStore.pageMeta.title || 'Selanga' }}</h2>
+              <p class="text-white/60 text-[10px]">{{ sekolahStore.pageMeta.tagline || 'Sistem Informasi Manajemen Sekolah' }}</p>
             </div>
-          </div>
+          </router-link>
 
           <h1 class="text-3xl font-bold leading-tight mb-6">
             Area Khusus <br />
@@ -121,7 +123,7 @@ const handleLogin = async () => {
         </div>
 
         <div class="relative z-10 pt-10 text-white/40 text-[11px] flex justify-between items-center border-t border-white/10">
-          <span>&copy; 2025 SMAN 9 ABDYA</span>
+          <span>&copy; {{ new Date().getFullYear() }} {{ sekolahStore.pageMeta.title }}</span>
           <span class="flex items-center gap-1">V 2.0 <span class="w-1 h-1 bg-white/30 rounded-full"></span> Internal</span>
         </div>
       </div>

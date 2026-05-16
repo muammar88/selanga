@@ -16,6 +16,7 @@ export class SekolahController {
       description?: string;
       logo?: string;
       icon?: string;
+      tagline?: string;
       meta?: any;
     },
   ): {
@@ -25,6 +26,7 @@ export class SekolahController {
       description?: string;
       logo?: string;
       icon?: string;
+      tagline?: string;
       meta?: any;
     };
   } {
@@ -35,6 +37,7 @@ export class SekolahController {
         description: sekolah.description,
         logo: sekolah.logo,
         icon: sekolah.icon,
+        tagline: sekolah.tagline,
         meta: sekolah.meta,
       },
     };

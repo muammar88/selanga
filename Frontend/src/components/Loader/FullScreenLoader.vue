@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/**
- * FullScreenLoader.vue
- * Komponen loading layar penuh untuk transisi halaman yang premium.
- */
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { API_URL } from '@/config/config';
+
 defineProps<{
   show?: boolean;
 }>();
+
+const sekolahStore = useSekolahStore();
 </script>
 
 <template>
@@ -19,9 +20,17 @@ defineProps<{
         <div class="w-24 h-24 border-4 border-[#1a7abf]/5 rounded-full"></div>
         <div class="absolute w-24 h-24 border-4 border-transparent border-t-[#1a7abf] rounded-full animate-spin"></div>
         
-        <!-- Center Logo / Pulse -->
-        <div class="absolute w-14 h-14 bg-gradient-to-br from-[#1a7abf] to-[#0d4f82] rounded-2xl rotate-45 shadow-lg shadow-blue-200 flex items-center justify-center animate-pulse">
-          <div class="w-6 h-6 border-2 border-white/50 rounded-full -rotate-45"></div>
+        <!-- Center Logo -->
+        <div class="absolute w-16 h-16 flex items-center justify-center">
+          <img 
+            v-if="sekolahStore.pageMeta.logo" 
+            :src="API_URL + '/public/sekolah/logo/' + sekolahStore.pageMeta.logo" 
+            class="w-full h-full object-contain drop-shadow-md" 
+            alt="Logo"
+          />
+          <div v-else class="w-12 h-12 bg-gradient-to-br from-[#1a7abf] to-[#0d4f82] rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
+            {{ sekolahStore.pageMeta.title?.charAt(0) || 'S' }}
+          </div>
         </div>
       </div>
       
@@ -37,7 +46,7 @@ defineProps<{
       
       <!-- Bottom Branding -->
       <div class="absolute bottom-10 text-[#0d4f82]/30 text-[10px] font-bold uppercase tracking-[0.2em]">
-        Selanga Digital System
+        {{ sekolahStore.pageMeta.title }}
       </div>
     </div>
   </Transition>
