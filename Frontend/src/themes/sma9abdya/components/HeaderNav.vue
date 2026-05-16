@@ -159,6 +159,15 @@
             </li>
             <li>
               <router-link
+                to="/ekstrakurikuler"
+                class="nav-link"
+                :class="{ aktif: isActive('/ekstrakurikuler') }"
+                @click="closeNav"
+                >Ekstrakurikuler</router-link
+              >
+            </li>
+            <li>
+              <router-link
                 to="/kontak"
                 class="nav-link"
                 :class="{ aktif: isActive('/kontak') }"

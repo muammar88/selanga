@@ -59,6 +59,10 @@ const SekolahAgenda = defineAsyncComponent(() =>
   import('@/views/sekolah/AgendaView.vue')
 );
 
+const SekolahEkstrakurikuler = defineAsyncComponent(() =>
+  import('@/views/sekolah/EkstrakurikulerView.vue')
+);
+
 const SekolahGallery = defineAsyncComponent(() =>
   import('@/views/sekolah/GalleryView.vue')
 );
@@ -118,6 +122,8 @@ watchEffect(() => {
       currentComponent.value = SekolahPrestasi;
     } else if (layout === 'agenda-page') {
       currentComponent.value = SekolahAgenda;
+    } else if (layout === 'ekstrakurikuler-page') {
+      currentComponent.value = SekolahEkstrakurikuler;
     } else if (layout === 'gallery-page') {
       currentComponent.value = SekolahGallery;
     } else if (layout === 'detail-gallery-page') {

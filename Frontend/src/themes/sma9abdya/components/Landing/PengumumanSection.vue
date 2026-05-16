@@ -56,12 +56,13 @@
           <div v-else class="text-center py-8 text-gray-500 text-sm">Belum ada pengumuman.</div>
 
           <!-- Lihat Semua -->
-          <div class="mt-5">
+          <div class="mt-8 flex justify-center md:justify-start">
             <router-link
               to="/pengumuman"
-              class="inline-flex items-center gap-2 text-[13px] font-semibold text-sma-biru no-underline hover:gap-3 transition-all"
+              class="group inline-flex items-center gap-3 px-6 py-3 bg-white border-2 border-sma-biru text-sma-biru font-bold rounded-xl hover:bg-sma-biru hover:text-white transition-all duration-300 shadow-sm hover:shadow-sma-shadow"
             >
-              Lihat semua pengumuman <i class="ti ti-arrow-right text-sm"></i>
+              Lihat Semua Pengumuman
+              <i class="ti ti-arrow-right transition-transform group-hover:translate-x-1"></i>
             </router-link>
           </div>
         </div>

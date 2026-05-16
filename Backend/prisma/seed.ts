@@ -37,6 +37,7 @@ import gallerySeed from './seeds/gallery.seed';
 import agendaSeed from './seeds/agenda.seed';
 import pengumumanSeed from './seeds/pengumuman.seed';
 import strukturSeed from './seeds/struktur.seed';
+import ekstrakurikulerSeed from './seeds/ekstrakurikuler.seed';
 
 const prisma = new PrismaClient();
 
@@ -151,6 +152,9 @@ async function main() {
 
   console.log('Seeding Struktur Organisasi...');
   await strukturSeed(prisma);
+
+  console.log('Seeding Ekstrakurikuler...');
+  await ekstrakurikulerSeed(prisma);
 }
 
 main()

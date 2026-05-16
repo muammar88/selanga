@@ -101,24 +101,6 @@
           <li v-for="link in akademik" :key="link.text" class="mb-[9px]">
             <router-link :to="link.url" class="footer-link">{{ link.text }}</router-link>
           </li>
-          <!-- Ekskul Link -->
-          <li
-            v-if="sekolah?.meta?.ekstrakurikuler?.length > 0"
-            class="mb-[9px] dropdown-container group relative"
-          >
-            <span class="footer-link cursor-pointer">Ekstrakurikuler ▾</span>
-            <ul
-              class="hidden group-hover:block absolute left-full top-0 bg-[#0a1733] p-2 rounded-lg z-20 min-w-[150px] shadow-xl border border-white/10"
-            >
-              <li
-                v-for="e in sekolah.meta.ekstrakurikuler"
-                :key="e.name"
-                class="p-1.5 text-[11px] text-white/70 hover:text-white transition-colors border-b border-white/5 last:border-none"
-              >
-                {{ e.icon || '🏀' }} {{ e.name }}
-              </li>
-            </ul>
-          </li>
         </ul>
       </div>
 

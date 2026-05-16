@@ -116,6 +116,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/ekstrakurikuler/',
+      name: 'ekstrakurikuler',
+      component: () => import('@/views/Resolver.vue'),
+      meta: {
+        title: 'Ekstrakurikuler',
+        layout: 'ekstrakurikuler-page',
+        authType: 'ekstrakurikuler-page',
+      },
+    },
+    {
       path: '/agenda/',
       name: 'agenda',
       component: () => import('@/views/Resolver.vue'),

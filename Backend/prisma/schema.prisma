@@ -239,6 +239,7 @@ model Sekolah {
   ppdbFaq                            PpdbFaq[]
   pengumuman                         Pengumuman[]
   strukturOrganisasi                 StrukturOrganisasi[]
+  ekstrakurikuler                    Ekstrakurikuler[]
 
   @@unique([site_id, username])
 }
@@ -916,6 +917,23 @@ model StrukturOrganisasi {
   pegawai    Pegawai?            @relation(fields: [pegawai_id], references: [id])
   parent     StrukturOrganisasi? @relation("Hierarchy", fields: [parent_id], references: [id])
   children   StrukturOrganisasi[] @relation("Hierarchy")
+
+  @@index([sekolah_id])
+}
+
+model Ekstrakurikuler {
+  id          Int      @id @default(autoincrement())
+  sekolah_id  Int
+  name        String
+  slug        String?
+  description String?  @db.Text
+  image       String?
+  coach       String?
+  schedule    String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  sekolah Sekolah @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
 }
