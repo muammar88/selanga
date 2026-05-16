@@ -91,7 +91,7 @@ const handleLogin = async () => {
         
         <div class="relative z-10">
           <router-link to="/" class="flex items-center gap-3 mb-12 no-underline text-white group cursor-pointer">
-            <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/30 shadow-xl overflow-hidden transition-all group-hover:bg-white/30">
+            <div class="w-12 h-12 backdrop-blur-md flex items-center justify-center overflow-hidden transition-all">
               <img v-if="sekolahStore.pageMeta.logo" :src="API_URL + '/public/sekolah/logo/' + sekolahStore.pageMeta.logo" :alt="sekolahStore.pageMeta.title" class="w-full h-full object-contain" />
               <IconSchool v-else class="w-7 h-7 text-white" />
             </div>
