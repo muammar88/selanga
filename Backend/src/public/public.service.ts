@@ -156,6 +156,8 @@ export class PublicService {
         description: sekolah.description,
         kabupaten_kota: sekolah.kabupaten_kota,
         meta: sekolah.meta,
+        latitude: sekolah.latitude,
+        longitude: sekolah.longitude,
       },
       statistik: {
         total_siswa: totalSiswa,

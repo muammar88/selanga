@@ -153,11 +153,11 @@ onMounted(async () => {
                 </div>
               </div>
 
-              <!-- Map Placeholder -->
+              <!-- Map Section -->
               <div class="bg-gray-200 h-64 rounded-3xl overflow-hidden relative group shadow-lg">
-                <div v-if="landingData.sekolah?.meta?.contact?.map_url" class="w-full h-full">
+                <div v-if="landingData.sekolah?.meta?.contact?.map_url || (landingData.sekolah?.latitude && landingData.sekolah?.longitude)" class="w-full h-full">
                    <iframe 
-                    :src="landingData.sekolah.meta.contact.map_url" 
+                    :src="landingData.sekolah?.meta?.contact?.map_url || `https://maps.google.com/maps?q=${landingData.sekolah?.latitude},${landingData.sekolah?.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`" 
                     width="100%" 
                     height="100%" 
                     style="border:0;" 
