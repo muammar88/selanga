@@ -131,31 +131,24 @@ export class PengaturanUmumService {
       if (dto.kabupaten_kota !== undefined)
         data.kabupaten_kota = dto.kabupaten_kota;
       if (dto.tagline !== undefined) data.tagline = dto.tagline;
-      if (dto.access_token !== undefined) data.access_token = dto.access_token;
-      if (dto.refresh_token !== undefined)
-        data.refresh_token = dto.refresh_token;
       if (dto.description !== undefined) data.description = dto.description;
+      if (dto.access_token !== undefined && dto.access_token !== '') data.access_token = dto.access_token;
+      if (dto.refresh_token !== undefined && dto.refresh_token !== '')
+        data.refresh_token = dto.refresh_token;
 
-      if (
-        dto.primary_color !== undefined ||
-        dto.secondary_color !== undefined
-      ) {
-        const currentMeta = (sekolah.meta as Record<string, any>) || {};
-        const currentColors = currentMeta.colors || {};
+      if (dto.primary_color !== undefined) data.primary_color = dto.primary_color;
+      if (dto.secondary_color !== undefined)
+        data.secondary_color = dto.secondary_color;
 
-        data.meta = {
-          ...currentMeta,
-          colors: {
-            ...currentColors,
-            ...(dto.primary_color !== undefined && {
-              primary: dto.primary_color,
-            }),
-            ...(dto.secondary_color !== undefined && {
-              secondary: dto.secondary_color,
-            }),
-          },
-        };
-      }
+      if (dto.facebook_url !== undefined) data.facebook_url = dto.facebook_url;
+      if (dto.instagram_url !== undefined) data.instagram_url = dto.instagram_url;
+      if (dto.youtube_url !== undefined) data.youtube_url = dto.youtube_url;
+      if (dto.twitter_url !== undefined) data.twitter_url = dto.twitter_url;
+      if (dto.tiktok_url !== undefined) data.tiktok_url = dto.tiktok_url;
+      if (dto.whatsapp_number !== undefined)
+        data.whatsapp_number = dto.whatsapp_number;
+      if (dto.operational_hours !== undefined)
+        data.operational_hours = dto.operational_hours;
 
       if (logoFile) {
         if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
@@ -192,6 +185,7 @@ export class PengaturanUmumService {
 
       return plainToInstance(PengaturanUmumEntity, updated);
     } catch (error) {
+      console.error('Error updating sekolah:', error);
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
     }

@@ -14,6 +14,8 @@ export class Sekolah implements PrismaSekolah {
   alamat!: string | null;
   kabupaten_kota: string | null;
   description!: string | null;
+  primary_color!: string | null;
+  secondary_color!: string | null;
   telegram_bot_token!: string | null;
   telegram_chat_id!: string | null;
   meta!: Record<string, any> | null;
@@ -32,6 +34,8 @@ export class Sekolah implements PrismaSekolah {
   tiktok_url!: string | null;
   whatsapp_number!: string | null;
   operational_hours!: string | null;
+  access_token!: string | null;
+  refresh_token!: string | null;
 
   username!: string;
 

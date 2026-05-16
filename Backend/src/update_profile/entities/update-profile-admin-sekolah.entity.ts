@@ -33,6 +33,12 @@ export class SekolahProfile implements PrismaSekolah {
   description!: string | null;
 
   @Exclude()
+  primary_color!: string | null;
+
+  @Exclude()
+  secondary_color!: string | null;
+
+  @Exclude()
   telegram_bot_token!: string | null;
 
   @Exclude()
@@ -94,6 +100,12 @@ export class SekolahProfile implements PrismaSekolah {
 
   @Exclude()
   operational_hours!: string | null;
+
+  @Exclude()
+  access_token!: string | null;
+
+  @Exclude()
+  refresh_token!: string | null;
 
   @Exclude()
   created_at!: Date;

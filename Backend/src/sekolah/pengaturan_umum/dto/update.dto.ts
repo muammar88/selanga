@@ -65,4 +65,32 @@ export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Deskripsi harus berupa teks' })
   @IsOptional()
   description?: string;
+
+  @IsString({ message: 'Facebook URL harus berupa teks' })
+  @IsOptional()
+  facebook_url?: string;
+
+  @IsString({ message: 'Instagram URL harus berupa teks' })
+  @IsOptional()
+  instagram_url?: string;
+
+  @IsString({ message: 'YouTube URL harus berupa teks' })
+  @IsOptional()
+  youtube_url?: string;
+
+  @IsString({ message: 'Twitter URL harus berupa teks' })
+  @IsOptional()
+  twitter_url?: string;
+
+  @IsString({ message: 'TikTok URL harus berupa teks' })
+  @IsOptional()
+  tiktok_url?: string;
+
+  @IsString({ message: 'WhatsApp Number harus berupa teks' })
+  @IsOptional()
+  whatsapp_number?: string;
+
+  @IsString({ message: 'Jam Operasional harus berupa teks' })
+  @IsOptional()
+  operational_hours?: string;
 }

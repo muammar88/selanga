@@ -18,6 +18,8 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   alamat: string | null;
   kabupaten_kota: string | null;
   description: string | null;
+  primary_color: string | null;
+  secondary_color: string | null;
   @Exclude()
   telegram_bot_token: string | null;
   @Exclude()
@@ -37,6 +39,8 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   tiktok_url: string | null;
   whatsapp_number: string | null;
   operational_hours: string | null;
+  access_token: string | null;
+  refresh_token: string | null;
   @Exclude()
   username: string;
   @Exclude()

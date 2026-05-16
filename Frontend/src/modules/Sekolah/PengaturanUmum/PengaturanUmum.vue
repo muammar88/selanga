@@ -32,6 +32,13 @@ const form = ref({
   access_token: '',
   refresh_token: '',
   description: '',
+  facebook_url: '',
+  instagram_url: '',
+  youtube_url: '',
+  twitter_url: '',
+  tiktok_url: '',
+  whatsapp_number: '',
+  operational_hours: '',
 });
 
 const currentLogo = ref('');
@@ -82,6 +89,13 @@ const fetchData = async () => {
       form.value.access_token = data.access_token || '';
       form.value.refresh_token = data.refresh_token || '';
       form.value.description = data.description || '';
+      form.value.facebook_url = data.facebook_url || '';
+      form.value.instagram_url = data.instagram_url || '';
+      form.value.youtube_url = data.youtube_url || '';
+      form.value.twitter_url = data.twitter_url || '';
+      form.value.tiktok_url = data.tiktok_url || '';
+      form.value.whatsapp_number = data.whatsapp_number || '';
+      form.value.operational_hours = data.operational_hours || '';
 
       currentLogo.value = data.logo ? `${API_URL}/public/sekolah/logo/${data.logo}` : '';
       currentIcon.value = data.icon ? `${API_URL}/public/sekolah/icon/${data.icon}` : '';
@@ -165,6 +179,13 @@ const handleSubmit = async () => {
     formData.append('access_token', form.value.access_token);
     formData.append('refresh_token', form.value.refresh_token);
     formData.append('description', form.value.description);
+    formData.append('facebook_url', form.value.facebook_url);
+    formData.append('instagram_url', form.value.instagram_url);
+    formData.append('youtube_url', form.value.youtube_url);
+    formData.append('twitter_url', form.value.twitter_url);
+    formData.append('tiktok_url', form.value.tiktok_url);
+    formData.append('whatsapp_number', form.value.whatsapp_number);
+    formData.append('operational_hours', form.value.operational_hours);
 
     if (logoFile.value) {
       formData.append('logo', logoFile.value);
@@ -701,7 +722,86 @@ onMounted(async () => {
           </div>
         </div>
 
-        <!-- Section 4: Keamanan & Token -->
+        <!-- Section 4: Media Sosial & Kontak -->
+        <div
+          class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
+        >
+          <div class="flex items-center gap-3 mb-5">
+            <div
+              class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center font-bold"
+            >
+              4
+            </div>
+            <h2 class="text-lg font-bold text-gray-800">Media Sosial & Kontak</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Facebook URL</label>
+              <input
+                v-model="form.facebook_url"
+                type="text"
+                placeholder="https://facebook.com/..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Instagram URL</label>
+              <input
+                v-model="form.instagram_url"
+                type="text"
+                placeholder="https://instagram.com/..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">YouTube URL</label>
+              <input
+                v-model="form.youtube_url"
+                type="text"
+                placeholder="https://youtube.com/..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">WhatsApp Number</label>
+              <input
+                v-model="form.whatsapp_number"
+                type="text"
+                placeholder="Contoh: 628123456789"
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">TikTok URL</label>
+              <input
+                v-model="form.tiktok_url"
+                type="text"
+                placeholder="https://tiktok.com/@..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Twitter URL</label>
+              <input
+                v-model="form.twitter_url"
+                type="text"
+                placeholder="https://twitter.com/..."
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+            <div class="md:col-span-2 space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Jam Operasional</label>
+              <input
+                v-model="form.operational_hours"
+                type="text"
+                placeholder="Contoh: Senin - Jumat, 07:30 - 16:00 WIB"
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 5: Keamanan & Token -->
         <div
           class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
         >
@@ -709,7 +809,7 @@ onMounted(async () => {
             <div
               class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold"
             >
-              4
+              5
             </div>
             <h2 class="text-lg font-bold text-gray-800">Token Akses Sistem</h2>
           </div>
@@ -792,7 +892,7 @@ onMounted(async () => {
             <div
               class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold"
             >
-              5
+              6
             </div>
             <h2 class="text-lg font-bold text-gray-800">Media Sekolah</h2>
           </div>
