@@ -7,11 +7,18 @@
     <!-- ── HERO GAMBAR ── -->
     <div class="relative overflow-hidden bg-gray-900" style="height: 420px; max-height: 55vw">
       <img
-        v-if="berita.thumbnail_url"
+        v-if="berita.thumbnail_url && !imageErrors[berita.id]"
         :src="API_URL + berita.thumbnail_url"
         :alt="berita.title"
         class="w-full h-full object-cover opacity-80"
+        @error="handleImageError(berita.id)"
       />
+      <div
+        v-else
+        class="w-full h-full flex items-center justify-center bg-gray-800 text-white/20 font-bold text-4xl p-10 text-center"
+      >
+        {{ berita.title }}
+      </div>
       <div
         class="absolute inset-0"
         style="
@@ -220,12 +227,18 @@
                 @click.prevent="$emit('buka-detail', b.slug)"
               >
                 <img
-                  v-if="b.thumbnail_url"
+                  v-if="b.thumbnail_url && !imageErrors[b.id]"
                   :src="API_URL + b.thumbnail_url"
                   :alt="b.title"
                   class="w-14 h-14 rounded-xl object-cover shrink-0"
+                  @error="handleImageError(b.id)"
                 />
-                <div v-else class="w-14 h-14 rounded-xl bg-gray-200 shrink-0"></div>
+                <div
+                  v-else
+                  class="w-14 h-14 rounded-xl bg-blue-50 text-blue-300 flex items-center justify-center font-bold text-xs shrink-0"
+                >
+                  {{ b.title.charAt(0) }}
+                </div>
                 <div>
                   <div
                     class="text-[12.5px] font-semibold line-clamp-2 leading-snug hover:text-blue-600 transition-colors"
@@ -320,6 +333,11 @@ const copied = ref(false);
 
 const beritaTerkait = ref([]);
 const beritaPopuler = ref([]);
+const imageErrors = ref({});
+
+const handleImageError = (id) => {
+  imageErrors.value[id] = true;
+};
 
 const shareButtons = [
   { label: 'Facebook', icon: 'fa-brands fa-facebook', color: '#1877f2', action: 'facebook' },

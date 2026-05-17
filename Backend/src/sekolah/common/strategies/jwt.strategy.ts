@@ -28,7 +28,7 @@ export class JwtSekolahStrategy extends PassportStrategy(
       jwtFromRequest: (req: any) => {
         let token = null;
         if (req && req.cookies) {
-          token = req.cookies['token-sekolah'];
+          token = req.cookies['token-sekolah'] || req.cookies['token-pegawai'];
         }
         return token;
       },

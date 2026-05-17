@@ -45,7 +45,7 @@ const router = createRouter({
       },
     },
     {
-      path: '/pegawai',
+      path: '/pegawai/:subPage?',
       name: 'pegawai',
       component: () => import('@/views/Resolver.vue'),
       meta: {

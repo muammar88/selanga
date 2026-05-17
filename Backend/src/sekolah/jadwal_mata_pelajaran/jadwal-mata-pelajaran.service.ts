@@ -32,12 +32,14 @@ export class JadwalMataPelajaranService {
     search?: string,
     page: number = 1,
     limit: number = 10,
+    pegawai_id?: number,
   ) {
     try {
       const skip = (page - 1) * limit;
 
       const where: Prisma.SubjectScheduleWhereInput = {
         sekolah_id,
+        ...(pegawai_id ? { pegawai_id } : {}),
         ...(search
           ? {
               OR: [

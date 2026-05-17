@@ -73,16 +73,17 @@
                 <div class="grid grid-cols-1 md:grid-cols-[2fr_3fr]">
                   <div class="relative overflow-hidden bg-gray-100" style="min-height: 200px">
                     <img
-                      v-if="b.thumbnail_url"
+                      v-if="b.thumbnail_url && !imageErrors[b.id]"
                       :src="API_URL + b.thumbnail_url"
                       :alt="b.title"
                       class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 absolute inset-0"
+                      @error="handleImageError(b.id)"
                     />
                     <div
                       v-else
-                      class="w-full h-full absolute inset-0 flex items-center justify-center text-gray-400"
+                      class="w-full h-full absolute inset-0 flex items-center justify-center bg-blue-50 text-blue-300 font-bold text-2xl"
                     >
-                      No Image
+                      {{ b.title.charAt(0) }}
                     </div>
 
                     <span
@@ -178,13 +179,17 @@
               <!-- Gambar -->
               <div class="relative overflow-hidden bg-gray-100" style="height: 180px">
                 <img
-                  v-if="b.thumbnail_url"
+                  v-if="b.thumbnail_url && !imageErrors[b.id]"
                   :src="API_URL + b.thumbnail_url"
                   :alt="b.title"
                   class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  @error="handleImageError(b.id)"
                 />
-                <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                  No Image
+                <div
+                  v-else
+                  class="w-full h-full flex items-center justify-center bg-blue-50 text-blue-300 font-bold text-xl"
+                >
+                  {{ b.title.charAt(0) }}
                 </div>
                 <span
                   v-if="b.berita_tags && b.berita_tags.length > 0"
@@ -342,6 +347,11 @@ const beritaList = ref([]);
 const unggulanBerita = ref([]);
 const beritaPopuler = ref([]);
 const allTags = ref([]);
+const imageErrors = ref({});
+
+const handleImageError = (id) => {
+  imageErrors.value[id] = true;
+};
 
 const totalPages = computed(() => Math.ceil(totalData.value / limit.value));
 

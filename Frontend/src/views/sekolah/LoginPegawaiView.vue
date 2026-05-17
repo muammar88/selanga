@@ -27,6 +27,7 @@ async function loadComponent(uuid: string) {
       icon: data?.icon,
       loginLink: `/login`, // sudah tidak pakai uuid di URL
       logo: data?.logo,
+      tagline: data?.tagline,
       meta: data?.meta,
     });
 

@@ -43,10 +43,18 @@ import { SppFeeModule } from './spp_fee/spp-fee.module';
 import { TahunAjaranModule } from './tahun_ajaran/tahun-ajaran.module';
 import { WaktuKerjaModule } from './waktu_kerja/waktu-kerja.module';
 import { AuthPegawaiModule } from './auth_pegawai/auth_pegawai.module';
+import { ProfilPegawaiModule } from './profil_pegawai/profil_pegawai.module';
+import { DashboardPegawaiModule } from './dashboard_pegawai/dashboard_pegawai.module';
+import { PresensiPegawaiModule } from './presensi_pegawai/presensi_pegawai.module';
+import { JadwalMengajarPegawaiModule } from './jadwal_mengajar_pegawai/jadwal_mengajar_pegawai.module';
 
 @Module({
   imports: [
     AuthModule,
+    DashboardPegawaiModule,
+    PresensiPegawaiModule,
+    ProfilPegawaiModule,
+    JadwalMengajarPegawaiModule,
     PegawaiModule,
     MataPelajaranModule,
     JabatanModule,

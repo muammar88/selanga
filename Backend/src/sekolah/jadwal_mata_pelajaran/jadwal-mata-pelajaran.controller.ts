@@ -33,12 +33,14 @@ export class JadwalMataPelajaranController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('pegawai_id') pegawai_id?: string,
   ) {
     return this.jadwalMataPelajaranService.findAll(
       sekolah_id,
       search,
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 10,
+      pegawai_id ? parseInt(pegawai_id, 10) : undefined,
     );
   }
 

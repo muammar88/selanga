@@ -1,18 +1,29 @@
 <script setup lang="ts">
-import { IconBell, IconSearch, IconChevronDown } from '@tabler/icons-vue';
+import { IconBell, IconSearch, IconChevronDown, IconMenu2 } from '@tabler/icons-vue';
 
 defineProps<{
   pegawaiName: string;
   avatar?: string;
 }>();
+
+const emit = defineEmits(['toggle-sidebar']);
 </script>
 
 <template>
-  <header class="h-20 bg-white border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 z-40">
-    <!-- Left: Search/Info -->
-    <div class="hidden md:flex items-center bg-gray-50 px-4 py-2 rounded-xl border border-gray-100 w-full max-w-xs focus-within:bg-white focus-within:ring-4 focus-within:ring-sma-biru/5 focus-within:border-sma-biru/20 transition-all">
-      <IconSearch class="w-4 h-4 text-gray-400" />
-      <input type="text" placeholder="Cari fitur atau bantuan..." class="bg-transparent border-none outline-none text-xs ml-3 w-full" />
+  <header class="h-20 bg-white border-b border-gray-100 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-40">
+    <!-- Left: Mobile menu toggle and Search/Info -->
+    <div class="flex items-center gap-4">
+      <button 
+        @click="emit('toggle-sidebar')" 
+        class="lg:hidden p-2 hover:bg-gray-50 rounded-xl text-gray-500 hover:text-sma-teks transition-all focus:outline-none"
+      >
+        <IconMenu2 class="w-6 h-6" />
+      </button>
+
+      <div class="hidden md:flex items-center bg-gray-50 px-4 py-2 rounded-xl border border-gray-100 w-full max-w-xs focus-within:bg-white focus-within:ring-4 focus-within:ring-sma-biru/5 focus-within:border-sma-biru/20 transition-all">
+        <IconSearch class="w-4 h-4 text-gray-400" />
+        <input type="text" placeholder="Cari fitur atau bantuan..." class="bg-transparent border-none outline-none text-xs ml-3 w-full" />
+      </div>
     </div>
 
     <!-- Right: Profile/Notif -->

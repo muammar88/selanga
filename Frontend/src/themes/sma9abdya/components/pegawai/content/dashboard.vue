@@ -1,0 +1,312 @@
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue';
+import axios from 'axios';
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { 
+  IconClockCheck, 
+  IconCalendarEvent, 
+  IconUserCheck, 
+  IconAlertCircle,
+  IconArrowRight,
+  IconDotsVertical,
+  IconMapPin,
+  IconCheck
+} from '@tabler/icons-vue';
+import PegawaiStatCard from '../PegawaiStatCard.vue';
+
+const props = defineProps<{
+  pegawai: {
+    id: number;
+    name: string;
+    nip?: string;
+    status_aktif: string;
+    jabatan_id: number;
+  }
+}>();
+
+const sekolahStore = useSekolahStore();
+
+const totalHadir = ref(0);
+const totalJadwalHariIni = ref(0);
+const totalIzinSakit = ref(0);
+const statusAkun = ref('Aktif');
+
+const recentActivity = ref<any[]>([]);
+const pengumumanList = ref<any[]>([]);
+const isDataLoading = ref(true);
+const isCheckingIn = ref(false);
+
+const getDayNameInIndonesian = (dayIndex: number): string => {
+  const days = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+  return days[dayIndex];
+};
+
+const stats = computed(() => [
+  { title: 'Hadir Bulan Ini', value: `${totalHadir.value} Hari`, icon: IconClockCheck, bgClass: 'bg-green-50', colorClass: 'text-green-500' },
+  { title: 'Jadwal Hari Ini', value: `${totalJadwalHariIni.value} Sesi`, icon: IconCalendarEvent, bgClass: 'bg-blue-50', colorClass: 'text-blue-500' },
+  { title: 'Izin / Sakit', value: `${totalIzinSakit.value} Kali`, icon: IconAlertCircle, bgClass: 'bg-orange-50', colorClass: 'text-orange-500' },
+  { title: 'Status Akun', value: statusAkun.value, icon: IconUserCheck, bgClass: 'bg-purple-50', colorClass: 'text-purple-500' },
+]);
+
+const handlePresensi = async () => {
+  if (isCheckingIn.value) return;
+  isCheckingIn.value = true;
+  try {
+    const today = new Date();
+    const dateStr = today.toISOString().split('T')[0]; // "YYYY-MM-DD"
+    const timeStr = today.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+    
+    // Check out 8 hours later
+    const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
+    const checkOutStr = checkOutTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+
+    await axios.post(`${API_URL}/sekolah/${sekolahStore.uuid}/presensi`, {
+      pegawai_id: props.pegawai.id,
+      date_presensi: dateStr,
+      check_in_time: timeStr,
+      check_out_time: checkOutStr
+    }, { withCredentials: true });
+
+    alert('Presensi berhasil dicatat!');
+    window.location.reload();
+  } catch (error: any) {
+    const msg = error.response?.data?.message || 'Gagal melakukan presensi';
+    alert(msg);
+  } finally {
+    isCheckingIn.value = false;
+  }
+};
+
+onMounted(async () => {
+  try {
+    // 1. Fetch Dashboard Stats
+    const dashboardRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/dashboard`, { withCredentials: true });
+    const dbData = dashboardRes.data?.data || {};
+    
+    totalHadir.value = dbData.stats?.presensiBulanIni || 0;
+    totalIzinSakit.value = dbData.stats?.izinBulanIni || 0;
+    statusAkun.value = props.pegawai.status_aktif === 'aktif' ? 'Aktif' : 'Nonaktif';
+
+    // 2. Fetch Schedules for Timeline
+    const jadwalRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/jadwal-mengajar?limit=100&page=1`, { withCredentials: true });
+    const myJadwal = jadwalRes.data?.data?.list || [];
+    
+    // Filter today's schedule (with weekday fallback if weekend/empty)
+    const todayIndo = getDayNameInIndonesian(new Date().getDay());
+    let todayJadwal = myJadwal.filter((j: any) => j.day?.toLowerCase() === todayIndo);
+    
+    if (todayJadwal.length === 0 && myJadwal.length > 0) {
+      const weekdaysOrder = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+      for (const day of weekdaysOrder) {
+        const found = myJadwal.filter((j: any) => j.day?.toLowerCase() === day);
+        if (found.length > 0) {
+          todayJadwal = found;
+          break;
+        }
+      }
+    }
+    
+    totalJadwalHariIni.value = todayJadwal.length;
+
+    // 3. Fetch Announcements
+    const pengumumanRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pengumuman?status=PUBLISHED&limit=3&page=1`, { withCredentials: true });
+    pengumumanList.value = pengumumanRes.data?.data?.list || [];
+
+    // 4. Build recent activity timeline dynamically
+    const activities: any[] = [];
+    
+    // Use recent activity checkin history if available in dbData
+    const hasCheckedInToday = dbData.stats?.kehadiranHariIni === 'Presensi Lengkap' || dbData.stats?.kehadiranHariIni === 'Sudah Masuk';
+    
+    if (hasCheckedInToday) {
+      activities.push({
+        time: '07:30',
+        activity: 'Presensi Masuk',
+        info: 'SMAN 9 ABDYA - Area Lobby',
+        status: 'Success'
+      });
+    } else {
+      activities.push({
+        time: '07:30',
+        activity: 'Presensi Masuk',
+        info: 'SMAN 9 ABDYA - Area Lobby',
+        status: 'Upcoming'
+      });
+    }
+
+    // Add schedules to timeline
+    todayJadwal.forEach((j: any) => {
+      activities.push({
+        time: j.start_time,
+        activity: `Mengajar: ${j.subject?.name || 'Mata Pelajaran'}`,
+        info: `${j.kelas?.name || 'Kelas'} - ${j.room?.name || 'Ruangan'}`,
+        status: 'Done'
+      });
+    });
+
+    // Add ISHOMA
+    activities.push({
+      time: '12:00',
+      activity: 'Istirahat / ISHOMA',
+      info: 'Area Sekolah',
+      status: 'Upcoming'
+    });
+
+    // Sort activities by time
+    activities.sort((a, b) => a.time.localeCompare(b.time));
+    recentActivity.value = activities;
+
+  } catch (error) {
+    console.error('Error fetching dashboard data:', error);
+  } finally {
+    isDataLoading.value = false;
+  }
+});
+</script>
+
+<template>
+  <div class="p-8 space-y-10">
+    <!-- Welcome Section -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <h1 class="text-3xl font-bold text-sma-teks">Selamat Datang, {{ pegawai.name.split(' ')[0] }}! 👋</h1>
+        <p class="text-sma-teks-abu text-sm mt-1">Hari ini adalah {{ new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date()) }}</p>
+      </div>
+      <div class="flex gap-3">
+        <button class="bg-white px-5 py-2.5 rounded-xl border border-gray-100 text-xs font-bold text-sma-teks-abu hover:bg-gray-50 transition-all flex items-center gap-2">
+          <IconCalendarEvent class="w-4 h-4" />
+          Lihat Kalender
+        </button>
+        <button 
+          @click="handlePresensi"
+          :disabled="isCheckingIn"
+          class="bg-sma-biru px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg shadow-sma-biru/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-75"
+        >
+          <IconClockCheck class="w-4 h-4" />
+          {{ isCheckingIn ? 'Memproses...' : 'Presensi Sekarang' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <PegawaiStatCard 
+        v-for="stat in stats" 
+        :key="stat.title"
+        v-bind="stat"
+      />
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Left Column: Activity -->
+      <div class="lg:col-span-2 space-y-8">
+        <div class="bg-white rounded-[32px] border border-gray-100 p-8 shadow-sm">
+          <div class="flex justify-between items-center mb-8">
+            <div>
+              <h3 class="text-lg font-bold text-sma-teks">Aktivitas Hari Ini</h3>
+              <p class="text-xs text-sma-teks-abu">Log harian tugas dan presensi Anda</p>
+            </div>
+            <button class="p-2 hover:bg-gray-50 rounded-lg transition-all text-gray-400">
+              <IconDotsVertical class="w-5 h-5" />
+            </button>
+          </div>
+
+          <div class="relative space-y-1">
+            <!-- Timeline Line -->
+            <div class="absolute left-6 top-2 bottom-8 w-[2px] bg-gray-50"></div>
+
+            <div v-for="(item, idx) in recentActivity" :key="idx" class="relative pl-16 py-4 group">
+              <!-- Indicator -->
+              <div 
+                class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-4 border-white z-10 transition-all"
+                :class="item.status === 'Success' ? 'bg-green-500 ring-4 ring-green-100' : 
+                        item.status === 'Current' ? 'bg-sma-biru ring-8 ring-sma-biru/10 scale-125' : 
+                        item.status === 'Done' ? 'bg-gray-300' : 'bg-gray-200'"
+              ></div>
+
+              <div class="flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-all cursor-default">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-[10px] font-bold text-sma-biru bg-sma-biru/5 px-2 py-0.5 rounded-full">{{ item.time }}</span>
+                    <h4 class="text-sm font-bold text-sma-teks">{{ item.activity }}</h4>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[11px] text-sma-teks-abu">
+                    <IconMapPin class="w-3.5 h-3.5 opacity-40" />
+                    {{ item.info }}
+                  </div>
+                </div>
+                <div v-if="item.status === 'Success' || item.status === 'Done'" class="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center">
+                  <IconCheck class="w-4 h-4 text-green-500" />
+                </div>
+                <div v-if="item.status === 'Current'" class="flex items-center gap-2">
+                  <span class="flex h-2 w-2 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sma-biru opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-sma-biru"></span>
+                  </span>
+                  <span class="text-[10px] font-bold text-sma-biru uppercase tracking-wider">Sedang Berlangsung</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-8 pt-6 border-t border-gray-50 text-center">
+            <router-link to="/pegawai/presensi" class="text-xs font-bold text-sma-biru hover:gap-3 transition-all flex items-center gap-2 mx-auto no-underline w-fit">
+              Lihat Riwayat Lengkap
+              <IconArrowRight class="w-4 h-4" />
+            </router-link>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Info Sidebar -->
+      <div class="space-y-8">
+        <!-- Profil Card -->
+        <div class="bg-gradient-to-br from-sma-biru-tua to-sma-biru p-8 rounded-[32px] text-white shadow-xl shadow-sma-biru/20 relative overflow-hidden">
+          <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full"></div>
+          <div class="relative z-10 flex flex-col items-center text-center">
+            <img 
+              :src="'https://ui-avatars.com/api/?name=' + pegawai.name + '&background=fff&color=1a7abf&size=128'" 
+              class="w-24 h-24 rounded-[28px] object-cover border-4 border-white/20 shadow-2xl mb-4"
+            />
+            <h3 class="font-bold text-lg leading-tight">{{ pegawai.name }}</h3>
+            <p class="text-white/60 text-xs mb-6">{{ pegawai.nip || 'NIP belum diatur' }}</p>
+            
+            <div class="grid grid-cols-2 w-full gap-4 pt-6 border-t border-white/10">
+              <div class="text-center">
+                <p class="text-[10px] text-white/50 uppercase tracking-widest mb-1">Status</p>
+                <p class="text-xs font-bold">Pegawai Tetap</p>
+              </div>
+              <div class="text-center">
+                <p class="text-[10px] text-white/50 uppercase tracking-widest mb-1">Jabatan</p>
+                <p class="text-xs font-bold">Guru Mapel</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Access / Announcements -->
+        <div class="bg-white rounded-[32px] border border-gray-100 p-8 shadow-sm">
+          <h4 class="font-bold text-sma-teks mb-6">Pengumuman Terbaru</h4>
+          <div class="space-y-6">
+            <div v-for="item in pengumumanList" :key="item.id" class="group cursor-pointer">
+              <div class="flex items-start gap-4">
+                <div class="w-2 h-10 bg-sma-aksen rounded-full shrink-0 group-hover:scale-y-110 transition-transform"></div>
+                <div>
+                  <h5 class="text-[13px] font-bold text-sma-teks line-clamp-1 group-hover:text-sma-aksen transition-colors">{{ item.title }}</h5>
+                  <p class="text-[11px] text-sma-teks-abu mt-1">{{ item.date_label || 'Baru saja' }}</p>
+                </div>
+              </div>
+            </div>
+            <div v-if="pengumumanList.length === 0" class="text-xs text-sma-teks-abu text-center py-4">
+              Tidak ada pengumuman baru.
+            </div>
+          </div>
+          <button class="w-full mt-8 py-3 rounded-xl bg-gray-50 text-[11px] font-bold text-sma-teks-abu hover:bg-sma-biru/5 hover:text-sma-biru transition-all">
+            Lihat Semua Pengumuman
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

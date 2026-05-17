@@ -5,12 +5,20 @@ import {
   IconClockCheck, 
   IconUserCircle, 
   IconLogout,
-  IconSchool
+  IconSchool,
+  IconX
 } from '@tabler/icons-vue';
 import { useRoute } from 'vue-router';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import { API_URL } from '@/config/config';
+
+defineProps<{
+  isOpen: boolean;
+}>();
 
 const route = useRoute();
-const emit = defineEmits(['logout']);
+const emit = defineEmits(['logout', 'close']);
+const sekolahStore = useSekolahStore();
 
 const menuItems = [
   { name: 'Dashboard', icon: IconLayoutDashboard, path: `/pegawai` },
@@ -25,16 +33,40 @@ const isActive = (path: string) => {
 </script>
 
 <template>
-  <aside class="w-64 bg-sma-biru-tua min-h-screen fixed left-0 top-0 text-white z-50 flex flex-col">
+  <aside 
+    class="w-64 bg-sma-biru-tua min-h-screen fixed left-0 top-0 text-white z-50 flex flex-col transition-transform duration-300 lg:translate-x-0"
+    :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
+  >
     <!-- Brand -->
-    <div class="p-6 flex items-center gap-3">
-      <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center border border-white/20">
-        <IconSchool class="w-6 h-6" />
+    <div class="p-5 flex items-center justify-between gap-3 border-b border-white/5 bg-black/10 backdrop-blur-sm">
+      <div class="flex items-center gap-2 min-w-0">
+        <!-- Logo Container with elegant design -->
+        <div class="w-15 h-15 min-w-[44px]  flex items-center justify-center p-1.5 transition-transform duration-300 hover:scale-105 shrink-0 overflow-hidden">
+          <img 
+            v-if="sekolahStore.pageMeta.logo"
+            :src="`${API_URL}/public/sekolah/logo/${sekolahStore.pageMeta.logo}`"
+            :alt="sekolahStore.pageMeta.title"
+            class="w-full h-full object-contain"
+          />
+          <IconSchool v-else class="w-6 h-6 text-sma-biru" />
+        </div>
+        <!-- School Name & Tagline -->
+        <div class="min-w-0 flex flex-col justify-center">
+          <h2 class="font-extrabold text-[13px] text-white leading-tight uppercase tracking-wider truncate mb-0" :title="sekolahStore.pageMeta.title">
+            {{ sekolahStore.pageMeta.title || 'Selanga' }}
+          </h2>
+          <p class="text-white/40 text-[10px] font-medium tracking-wide truncate mt-0.5 block" :title="sekolahStore.pageMeta.tagline || sekolahStore.pageMeta.meta?.footer?.tagline || 'Pegawai Portal'">
+            {{ sekolahStore.pageMeta.tagline || sekolahStore.pageMeta.meta?.footer?.tagline || 'Portal Resmi Pegawai' }}
+          </p>
+        </div>
       </div>
-      <div>
-        <h2 class="font-bold text-sm tracking-widest uppercase">Selanga</h2>
-        <p class="text-white/40 text-[9px]">Pegawai Portal</p>
-      </div>
+      <!-- Close button on mobile -->
+      <button 
+        @click="emit('close')" 
+        class="lg:hidden p-1.5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition-all focus:outline-none shrink-0"
+      >
+        <IconX class="w-5 h-5" />
+      </button>
     </div>
 
     <!-- Navigation -->
@@ -43,6 +75,7 @@ const isActive = (path: string) => {
         v-for="item in menuItems" 
         :key="item.name"
         :to="item.path"
+        @click="emit('close')"
         class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group"
         :class="isActive(item.path) ? 'bg-sma-biru text-white shadow-lg shadow-sma-biru/20' : 'text-white/60 hover:bg-white/5 hover:text-white'"
       >

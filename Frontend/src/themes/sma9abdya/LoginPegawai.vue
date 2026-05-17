@@ -124,7 +124,7 @@ const handleLogin = async () => {
 
         <div class="relative z-10 pt-10 text-white/40 text-[11px] flex justify-between items-center border-t border-white/10">
           <span>&copy; {{ new Date().getFullYear() }} {{ sekolahStore.pageMeta.title }}</span>
-          <span class="flex items-center gap-1">V 2.0 <span class="w-1 h-1 bg-white/30 rounded-full"></span> Internal</span>
+          <span class="flex items-center gap-1">Selanga.com</span>
         </div>
       </div>
 
@@ -206,13 +206,13 @@ const handleLogin = async () => {
             </button>
           </form>
 
-          <div class="mt-12 pt-8 border-t border-gray-100 text-center">
+          <!-- <div class="mt-12 pt-8 border-t border-gray-100 text-center">
             <p class="text-xs text-sma-teks-abu font-medium mb-4">Butuh bantuan akses?</p>
             <div class="flex gap-4 justify-center">
               <a href="#" class="px-4 py-2 bg-gray-50 rounded-xl text-[10px] font-bold text-sma-teks-abu hover:bg-sma-biru/5 hover:text-sma-biru transition-all">Pusat Bantuan</a>
               <a href="#" class="px-4 py-2 bg-gray-50 rounded-xl text-[10px] font-bold text-sma-teks-abu hover:bg-sma-biru/5 hover:text-sma-biru transition-all">Hubungi IT Sekolah</a>
             </div>
-          </div>
+          </div> -->
         </div>
       </div>
     </div>
