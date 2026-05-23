@@ -4,7 +4,8 @@ import {
   IconCalendarEvent, 
   IconClockCheck, 
   IconLogout,
-  IconX
+  IconX,
+  IconSpeakerphone
 } from '@tabler/icons-vue';
 import { useRoute } from 'vue-router';
 import { useSekolahStore } from '@/stores/sekolahStore';
@@ -20,6 +21,7 @@ const sekolahStore = useSekolahStore();
 
 const menuItems = [
   { name: 'Dashboard', icon: IconLayoutDashboard, path: `/pegawai` },
+  { name: 'Pengumuman', icon: IconSpeakerphone, path: `/pegawai/pengumuman` },
   { name: 'Presensi Saya', icon: IconClockCheck, path: `/pegawai/presensi` },
   { name: 'Jadwal Mengajar', icon: IconCalendarEvent, path: `/pegawai/jadwal` },
 ];

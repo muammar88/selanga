@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { IconBell, IconSearch, IconChevronDown, IconMenu2 } from '@tabler/icons-vue';
+import { IconBell, IconChevronDown, IconMenu2 } from '@tabler/icons-vue';
 import PegawaiModalEditProfile from './PegawaiModalEditProfile.vue';
 
 defineProps<{
@@ -23,10 +23,7 @@ const showEditProfileModal = ref(false);
         <IconMenu2 class="w-6 h-6" />
       </button>
 
-      <div class="hidden md:flex items-center bg-gray-50 px-4 py-2 rounded-xl border border-gray-100 w-full max-w-xs focus-within:bg-white focus-within:ring-4 focus-within:ring-sma-biru/5 focus-within:border-sma-biru/20 transition-all">
-        <IconSearch class="w-4 h-4 text-gray-400" />
-        <input type="text" placeholder="Cari fitur atau bantuan..." class="bg-transparent border-none outline-none text-xs ml-3 w-full" />
-      </div>
+
     </div>
 
     <!-- Right: Profile/Notif -->
@@ -48,8 +45,7 @@ const showEditProfileModal = ref(false);
           />
           <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
         </div>
-        <IconChevronDown class="w-4 h-4 text-gray-400 group-hover:text-sma-teks transition-all" />
-      </div>
+     </div>
     </div>
     <PegawaiModalEditProfile :is-open="showEditProfileModal" @close="showEditProfileModal = false" />
   </header>

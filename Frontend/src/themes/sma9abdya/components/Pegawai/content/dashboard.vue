@@ -221,11 +221,11 @@ onMounted(async () => {
             </button>
           </div>
 
-          <div class="relative space-y-1">
+          <div class="relative space-y-0">
             <!-- Timeline Line -->
-            <div class="absolute left-6 top-2 bottom-8 w-[2px] bg-gray-50"></div>
+            <div class="absolute left-6 top-4 bottom-4 w-[2px] bg-gray-50"></div>
 
-            <div v-for="(item, idx) in recentActivity" :key="idx" class="relative pl-16 py-4 group">
+            <div v-for="(item, idx) in recentActivity" :key="idx" class="relative pl-16 group">
               <!-- Indicator -->
               <div 
                 class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-4 border-white z-10 transition-all"
@@ -234,7 +234,7 @@ onMounted(async () => {
                         item.status === 'Done' ? 'bg-gray-300' : 'bg-gray-200'"
               ></div>
 
-              <div class="flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-all cursor-default">
+              <div class="flex items-center justify-between py-2.5 px-4 rounded-2xl hover:bg-gray-50 transition-all cursor-default">
                 <div>
                   <div class="flex items-center gap-2 mb-1">
                     <span class="text-[10px] font-bold text-sma-biru bg-sma-biru/5 px-2 py-0.5 rounded-full">{{ item.time }}</span>
@@ -311,9 +311,9 @@ onMounted(async () => {
               Tidak ada pengumuman baru.
             </div>
           </div>
-          <button class="w-full mt-8 py-3 rounded-xl bg-gray-50 text-[11px] font-bold text-sma-teks-abu hover:bg-sma-biru/5 hover:text-sma-biru transition-all">
+          <router-link to="/pegawai/pengumuman" class="w-full mt-8 py-3 rounded-xl bg-gray-50 text-[11px] font-bold text-sma-teks-abu hover:bg-sma-biru/5 hover:text-sma-biru transition-all flex justify-center no-underline">
             Lihat Semua Pengumuman
-          </button>
+          </router-link>
         </div>
       </div>
     </div>

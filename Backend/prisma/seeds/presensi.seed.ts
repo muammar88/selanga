@@ -13,20 +13,31 @@ export default async function presensiSeed(prisma: PrismaClient) {
       where: { pegawai_id: halim.id }
     });
 
-    const dates = [
-      { day: 10, hourIn: 7, minIn: 15, hourOut: 16, minOut: 5 },
-      { day: 11, hourIn: 7, minIn: 20, hourOut: 16, minOut: 2 },
-      { day: 12, hourIn: 7, minIn: 10, hourOut: 16, minOut: 10 },
-      { day: 14, hourIn: 7, minIn: 28, hourOut: 16, minOut: 0 },
-      { day: 15, hourIn: 7, minIn: 15, hourOut: 16, minOut: 2 },
-      { day: 16, hourIn: 7, minIn: 22, hourOut: 16, minOut: 5 },
-    ];
+    const dates: any[] = [];
+    const today = new Date();
+    
+    // Hasilkan data 7 hari ke belakang (tidak termasuk hari ini dan akhir pekan)
+    for (let i = 15; i > 0; i--) {
+      const d = new Date(today.getTime());
+      d.setDate(today.getDate() - i);
+      
+      // Lewati hari Minggu (0) dan Sabtu (6)
+      if (d.getDay() !== 0 && d.getDay() !== 6) {
+        dates.push({
+          dateObj: d,
+          hourIn: 7, 
+          minIn: Math.floor(Math.random() * 15) + 15, // 07:15 - 07:30
+          hourOut: 16, 
+          minOut: Math.floor(Math.random() * 15) // 16:00 - 16:15
+        });
+      }
+    }
 
     const dataList = dates.map(d => {
-      const presensiDate = new Date(2026, 4, d.day); // 4 = May in JS Date (0-indexed)
+      const presensiDate = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate());
       
-      const checkIn = new Date(2026, 4, d.day, d.hourIn, d.minIn, 0);
-      const checkOut = new Date(2026, 4, d.day, d.hourOut, d.minOut, 0);
+      const checkIn = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate(), d.hourIn, d.minIn, 0);
+      const checkOut = new Date(d.dateObj.getFullYear(), d.dateObj.getMonth(), d.dateObj.getDate(), d.hourOut, d.minOut, 0);
 
       return {
         sekolah_id: school.id,

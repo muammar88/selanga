@@ -9,6 +9,7 @@ import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
 import DashboardContent from './components/Pegawai/content/dashboard.vue';
 import PresensiContent from './components/Pegawai/content/presensi.vue';
 import JadwalContent from './components/Pegawai/content/jadwal.vue';
+import PengumumanContent from './components/Pegawai/content/pengumuman.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -52,6 +53,8 @@ const activeContentComponent = computed(() => {
       return PresensiContent;
     case 'jadwal':
       return JadwalContent;
+    case 'pengumuman':
+      return PengumumanContent;
     default:
       return DashboardContent;
   }
