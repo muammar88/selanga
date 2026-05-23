@@ -2,21 +2,24 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue'
+import { LandingService } from '@/service/public/landing';
+import { useSekolahStore } from '@/stores/sekolahStore';
 
-import PpdbTopbar  from './components/PPDB/PpdbTopbar.vue'
-import PpdbHeader  from './components/PPDB/PpdbHeader.vue'
+import Topbar  from './components/TopBar.vue'
+import HeaderNav  from './components/HeaderNav.vue'
 import PpdbHero    from './components/PPDB/PpdbHero.vue'
 import PpdbJalur   from './components/PPDB/PpdbJalur.vue'
 import PpdbAlur    from './components/PPDB/PpdbAlur.vue'
 import PpdbJadwal  from './components/PPDB/PpdbJadwal.vue'
 import PpdbSyarat  from './components/PPDB/PpdbSyarat.vue'
-// import PpdbForm    from './components/PPDB/PpdbForm.vue'
 import PpdbFaq     from './components/PPDB/PpdbFaq.vue'
 import PpdbCta     from './components/PPDB/PpdbCta.vue'
-import PpdbFooter  from './components/PPDB/PpdbFooter.vue'
+import PpdbFooter  from './components/FooterSection.vue'
 
 const showTop = ref(false)
 const isPageLoading = ref(true)
+const landingData = ref(null);
+const sekolahStore = useSekolahStore();
 
 import { usePpdbData } from './components/PPDB/usePpdbData'
 import NotFound from '@/views/errors/NotFoundView.vue'
@@ -27,9 +30,18 @@ function onScroll () { showTop.value = window.scrollY > 400 }
 function scrollTop () { window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
 onMounted(async () => {
-  window.addEventListener('scroll', onScroll)
+  try {
+    const res = await LandingService.getLandingData(sekolahStore.uuid);
+    landingData.value = res.data;
+    window.addEventListener('scroll', onScroll)
   await fetchData()
-  isPageLoading.value = false
+  } catch (err) {
+    console.error('Gagal mengambil data landing page:', err);
+  } finally {
+    isPageLoading.value = false;
+  }
+ 
+  // isPageLoading.value = false
 })
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
@@ -39,8 +51,10 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   
   <div v-if="!isPageLoading">
     <div v-if="isPpdbActive" class="min-h-screen bg-sma-abu-terang font-sans">
-      <PpdbTopbar />
-      <PpdbHeader />
+      <!-- <PpdbTopbar />
+      <PpdbHeader /> -->
+      <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
+      <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
       <PpdbHero />
       <PpdbJalur />
       <PpdbAlur />
