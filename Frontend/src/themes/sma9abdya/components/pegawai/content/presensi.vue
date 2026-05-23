@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import axios from 'axios';
+import api from '@/service/api_pegawai';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { useNotification } from '@/composables/useNotification';
+import Notification from '@/components/Modal/Notification.vue';
 import { 
   IconClockCheck, 
   IconCalendarEvent, 
@@ -23,6 +25,14 @@ const props = defineProps<{
 }>();
 
 const sekolahStore = useSekolahStore();
+
+const {
+  showNotification,
+  notificationType,
+  notificationMessage,
+  displayNotification,
+  hideNotification,
+} = useNotification();
 
 const historyPresensi = ref<any[]>([]);
 const totalHadir = ref(0);
@@ -57,18 +67,20 @@ const handlePresensi = async () => {
     const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
     const checkOutStr = checkOutTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
 
-    await axios.post(`${API_URL}/sekolah/${sekolahStore.uuid}/presensi`, {
+    await api.post(`/presensi`, {
       pegawai_id: props.pegawai.id,
       date_presensi: dateStr,
       check_in_time: timeStr,
       check_out_time: checkOutStr
-    }, { withCredentials: true });
+    });
 
-    alert('Presensi berhasil dicatat!');
-    window.location.reload();
+    displayNotification('Presensi berhasil dicatat!', 'success');
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
   } catch (error: any) {
     const msg = error.response?.data?.message || 'Gagal melakukan presensi';
-    alert(msg);
+    displayNotification(typeof msg === 'string' ? msg : msg[0] || 'Error', 'error');
   } finally {
     isCheckingIn.value = false;
   }
@@ -76,7 +88,7 @@ const handlePresensi = async () => {
 
 onMounted(async () => {
   try {
-    const res = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/presensi`, { withCredentials: true });
+    const res = await api.get(`/pegawai/presensi`);
     const rawList = res.data?.data || [];
     
     // Map to frontend properties
@@ -107,13 +119,13 @@ onMounted(async () => {
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-sma-teks">Presensi Saya 📅</h1>
+        <h1 class="text-3xl font-bold text-sma-teks flex items-center gap-3">Presensi Saya <IconCalendarEvent class="w-8 h-8 text-sma-biru" /></h1>
         <p class="text-sma-teks-abu text-sm mt-1">Kelola dan lihat riwayat kehadiran Anda</p>
       </div>
       <button 
         @click="handlePresensi"
         :disabled="isCheckingIn"
-        class="bg-sma-bir px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg shadow-sma-biru/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-75"
+        class="bg-sma-biru px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg shadow-sma-biru/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-75"
       >
         <IconFingerprint class="w-4 h-4" />
         {{ isCheckingIn ? 'Memproses...' : 'Presensi Sekarang' }}
@@ -210,5 +222,13 @@ onMounted(async () => {
         </table>
       </div>
     </div>
+
+    <!-- Notification Modal -->
+    <Notification
+      :show-notification="showNotification"
+      :notification-type="notificationType"
+      :notification-message-html="notificationMessage"
+      @close="hideNotification"
+    />
   </div>
 </template>

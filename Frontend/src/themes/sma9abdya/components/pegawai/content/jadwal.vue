@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue';
-import axios from 'axios';
+import api from '@/service/api_pegawai';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { 
@@ -47,9 +47,8 @@ const fetchSchedules = async () => {
     isDataLoading.value = true;
     
     // Call server with exact limit and page parameters
-    const response = await axios.get(
-      `${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/jadwal-mengajar?limit=${scheduleLimit.value}&page=${currentPage.value}`,
-      { withCredentials: true }
+    const response = await api.get(
+      `/pegawai/jadwal-mengajar?limit=${scheduleLimit.value}&page=${currentPage.value}`
     );
     
     const allJadwal = response.data?.data?.list || [];
@@ -161,7 +160,7 @@ watch(selectedDay, () => {
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-sma-teks">Jadwal Mengajar 📚</h1>
+        <h1 class="text-3xl font-bold text-sma-teks flex items-center gap-3">Jadwal Mengajar <IconBook class="w-8 h-8 text-sma-biru" /></h1>
         <p class="text-sma-teks-abu text-sm mt-1">Lihat dan atur jadwal kelas mengajar Anda hari ini dan mingguan</p>
       </div>
       <button class="bg-white px-5 py-2.5 rounded-xl border border-gray-100 text-xs font-bold text-sma-teks-abu hover:bg-gray-50 transition-all flex items-center gap-2">

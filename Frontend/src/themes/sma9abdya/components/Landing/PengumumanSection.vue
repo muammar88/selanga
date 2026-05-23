@@ -59,9 +59,9 @@
           <div class="mt-8 flex justify-center md:justify-start">
             <router-link
               to="/pengumuman"
-              class="group inline-flex items-center gap-3 px-6 py-3 bg-white border-2 border-sma-biru text-sma-biru font-bold rounded-xl hover:bg-sma-biru hover:text-white transition-all duration-300 shadow-sm hover:shadow-sma-shadow"
+              class="group inline-flex items-center gap-3 px-6 py-3 bg-white border-[2px] border-sma-biru text-sma-biru font-semibold rounded-xl hover:bg-sma-biru hover:text-white transition-all duration-300 shadow-sm hover:shadow-sma-shadow"
             >
-              Lihat Semua Pengumuman
+              Semua Pengumuman
               <i class="ti ti-arrow-right transition-transform group-hover:translate-x-1"></i>
             </router-link>
           </div>

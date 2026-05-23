@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { IconBell, IconSearch, IconChevronDown, IconMenu2 } from '@tabler/icons-vue';
+import PegawaiModalEditProfile from './PegawaiModalEditProfile.vue';
 
 defineProps<{
   pegawaiName: string;
@@ -7,6 +9,7 @@ defineProps<{
 }>();
 
 const emit = defineEmits(['toggle-sidebar']);
+const showEditProfileModal = ref(false);
 </script>
 
 <template>
@@ -33,7 +36,7 @@ const emit = defineEmits(['toggle-sidebar']);
         <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
       </button>
 
-      <div class="flex items-center gap-4 cursor-pointer group">
+      <div class="flex items-center gap-4 cursor-pointer group" @click="showEditProfileModal = true">
         <div class="text-right hidden sm:block">
           <p class="text-xs font-bold text-sma-teks">{{ pegawaiName }}</p>
           <p class="text-[10px] text-sma-teks-abu">Tenaga Pendidik</p>
@@ -48,5 +51,6 @@ const emit = defineEmits(['toggle-sidebar']);
         <IconChevronDown class="w-4 h-4 text-gray-400 group-hover:text-sma-teks transition-all" />
       </div>
     </div>
+    <PegawaiModalEditProfile :is-open="showEditProfileModal" @close="showEditProfileModal = false" />
   </header>
 </template>

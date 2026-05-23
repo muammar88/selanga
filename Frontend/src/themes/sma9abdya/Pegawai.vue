@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import PegawaiSidebar from './components/pegawai/PegawaiSidebar.vue';
-import PegawaiHeader from './components/pegawai/PegawaiHeader.vue';
+import PegawaiSidebar from './components/Pegawai/PegawaiSidebar.vue';
+import PegawaiHeader from './components/Pegawai/PegawaiHeader.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
 
 // Import subcomponents from components/pegawai/content
-import DashboardContent from './components/pegawai/content/dashboard.vue';
-import PresensiContent from './components/pegawai/content/presensi.vue';
-import JadwalContent from './components/pegawai/content/jadwal.vue';
-import ProfilContent from './components/pegawai/content/profil.vue';
+import DashboardContent from './components/Pegawai/content/dashboard.vue';
+import PresensiContent from './components/Pegawai/content/presensi.vue';
+import JadwalContent from './components/Pegawai/content/jadwal.vue';
 
 const router = useRouter();
 const route = useRoute();
@@ -53,8 +52,6 @@ const activeContentComponent = computed(() => {
       return PresensiContent;
     case 'jadwal':
       return JadwalContent;
-    case 'profil':
-      return ProfilContent;
     default:
       return DashboardContent;
   }

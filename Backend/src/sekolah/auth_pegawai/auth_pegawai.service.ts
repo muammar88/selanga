@@ -91,4 +91,65 @@ export class AuthPegawaiService {
       data: result,
     };
   }
+
+  async refreshToken(token: string) {
+    try {
+      const decoded = this.jwtService.decode(token) as any;
+      if (!decoded || !decoded.uuid) {
+        throw new UnauthorizedException('Invalid token payload');
+      }
+
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { uuid: decoded.uuid },
+        include: { site: true },
+      });
+
+      if (!sekolah) {
+        throw new UnauthorizedException('Sekolah not found');
+      }
+
+      const payloadVerify = await this.jwtService.verifyAsync<any>(
+        token,
+        {
+          secret: sekolah.jwt_refresh_secret_sekolah!,
+        },
+      );
+
+      const pegawai = await this.prisma.pegawai.findUnique({
+        where: { id: payloadVerify.id },
+      });
+
+      if (!pegawai || pegawai.status_aktif !== 'aktif') {
+        throw new UnauthorizedException('Pegawai tidak ditemukan atau tidak aktif');
+      }
+
+      const payload = {
+        id: pegawai.id,
+        sekolah_id: pegawai.sekolah_id,
+        uuid: payloadVerify.uuid,
+        role: 'pegawai',
+        username: pegawai.username,
+        name: pegawai.name,
+      };
+
+      const access_token = await this.jwtService.signAsync(payload, {
+        secret: sekolah.jwt_secret_sekolah as string,
+        expiresIn: sekolah.jwt_secret_expires_sekolah as any,
+      });
+
+      const refresh_token = await this.jwtService.signAsync(payload, {
+        secret: sekolah.jwt_refresh_secret_sekolah as string,
+        expiresIn: sekolah.jwt_refresh_secret_expires_sekolah as any,
+      });
+
+      return {
+        access_token,
+        refresh_token,
+        url: this.cleanUrl(sekolah.site?.url || null),
+        data: {},
+      };
+    } catch (error: any) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+  }
 }

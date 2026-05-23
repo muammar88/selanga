@@ -3,9 +3,7 @@ import {
   IconLayoutDashboard, 
   IconCalendarEvent, 
   IconClockCheck, 
-  IconUserCircle, 
   IconLogout,
-  IconSchool,
   IconX
 } from '@tabler/icons-vue';
 import { useRoute } from 'vue-router';
@@ -24,7 +22,6 @@ const menuItems = [
   { name: 'Dashboard', icon: IconLayoutDashboard, path: `/pegawai` },
   { name: 'Presensi Saya', icon: IconClockCheck, path: `/pegawai/presensi` },
   { name: 'Jadwal Mengajar', icon: IconCalendarEvent, path: `/pegawai/jadwal` },
-  { name: 'Profil', icon: IconUserCircle, path: `/pegawai/profil` },
 ];
 
 const isActive = (path: string) => {
@@ -33,66 +30,98 @@ const isActive = (path: string) => {
 </script>
 
 <template>
-  <aside 
-    class="w-64 bg-sma-biru-tua min-h-screen fixed left-0 top-0 text-white z-50 flex flex-col transition-transform duration-300 lg:translate-x-0"
+  <aside
+    class="sidebar-container bg-sma-biru-tua w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out lg:translate-x-0"
     :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
   >
-    <!-- Brand -->
-    <div class="p-5 flex items-center justify-between gap-3 border-b border-white/5 bg-black/10 backdrop-blur-sm">
-      <div class="flex items-center gap-2 min-w-0">
-        <!-- Logo Container with elegant design -->
-        <div class="w-15 h-15 min-w-[44px]  flex items-center justify-center p-1.5 transition-transform duration-300 hover:scale-105 shrink-0 overflow-hidden">
-          <img 
-            v-if="sekolahStore.pageMeta.logo"
-            :src="`${API_URL}/public/sekolah/logo/${sekolahStore.pageMeta.logo}`"
-            :alt="sekolahStore.pageMeta.title"
-            class="w-full h-full object-contain"
+    <!-- Sidebar Header -->
+    <div class="px-6 pt-3 pb-3 border-b bg-black/10 backdrop-blur-sm border-white/5 relative overflow-hidden flex justify-between items-center text-white">
+      <div
+        class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-white/5 rounded-full blur-[120px] pointer-events-none"
+      ></div>
+      <div class="flex items-center gap-2">
+        <div
+          class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden"
+        >
+          <img
+            :src="
+              sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
+                ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
+                : `/logo-blue.png`
+            "
+            :alt="`${sekolahStore.pageMeta?.title}`"
+            class="w-8 h-8 object-contain "
           />
-          <IconSchool v-else class="w-6 h-6 text-sma-biru" />
         </div>
-        <!-- School Name & Tagline -->
-        <div class="min-w-0 flex flex-col justify-center">
-          <h2 class="font-extrabold text-[13px] text-white leading-tight uppercase tracking-wider truncate mb-0" :title="sekolahStore.pageMeta.title">
-            {{ sekolahStore.pageMeta.title || 'Selanga' }}
-          </h2>
-          <p class="text-white/40 text-[10px] font-medium tracking-wide truncate mt-0.5 block" :title="sekolahStore.pageMeta.tagline || sekolahStore.pageMeta.meta?.footer?.tagline || 'Pegawai Portal'">
-            {{ sekolahStore.pageMeta.tagline || sekolahStore.pageMeta.meta?.footer?.tagline || 'Portal Resmi Pegawai' }}
+        <div class="flex flex-col min-w-0">
+            <h1 class="text-white font-semibold text-sm tracking-tight truncate">
+            {{ sekolahStore.pageMeta.title  ?? '-' }}
+          </h1>
+          <p
+            class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate"
+          >
+            Sistem Sekolah
           </p>
         </div>
+        
       </div>
       <!-- Close button on mobile -->
       <button 
         @click="emit('close')" 
-        class="lg:hidden p-1.5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition-all focus:outline-none shrink-0"
+        class="lg:hidden p-1.5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition-all focus:outline-none shrink-0 z-10 relative"
       >
         <IconX class="w-5 h-5" />
       </button>
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 mt-6 px-4 space-y-2">
-      <router-link 
-        v-for="item in menuItems" 
-        :key="item.name"
-        :to="item.path"
-        @click="emit('close')"
-        class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 group"
-        :class="isActive(item.path) ? 'bg-sma-biru text-white shadow-lg shadow-sma-biru/20' : 'text-white/60 hover:bg-white/5 hover:text-white'"
-      >
-        <component :is="item.icon" class="w-5 h-5 transition-transform group-hover:scale-110" />
-        <span class="text-sm font-medium">{{ item.name }}</span>
-      </router-link>
+    <nav class="flex-1 overflow-y-auto py-4 px-4 space-y-2 no-scrollbar">
+      <div class="px-3 pb-1 pt-2">
+        <span class="text-[10px] font-bold text-white/40 uppercase tracking-widest">Menu Utama</span>
+      </div>
+      <div v-for="item in menuItems" :key="item.name" class="space-y-1">
+        <router-link
+          :to="item.path"
+          @click="emit('close')"
+          class="w-full text-left flex items-center justify-between px-3 py-2.5 rounded-md transition-all duration-200"
+          :class="isActive(item.path) ? 'bg-sma-biru text-white shadow-lg shadow-sma-biru/20' : 'text-white/60 hover:bg-white/5 hover:text-white'"
+        >
+          <div class="flex items-center gap-3">
+            <component :is="item.icon" class="text-sm w-5" size="18" />
+            <span class="text-[13px] font-semibold">{{ item.name }}</span>
+          </div>
+        </router-link>
+      </div>
     </nav>
 
-    <!-- Bottom Action -->
-    <div class="p-4 mt-auto mb-6">
-      <button 
-        @click="emit('logout')"
-        class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-red-500/10 text-red-400 font-bold text-sm hover:bg-red-500 hover:text-white transition-all shadow-lg shadow-red-500/5 group"
-      >
-        <IconLogout class="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-        Keluar Sistem
-      </button>
+    <!-- Footer -->
+    <div class="p-4 border-t border-white/5">
+      <div class="bg-white/5 rounded-xl p-3 flex items-center justify-between gap-3 group hover:bg-white/10 transition-all cursor-pointer" @click="emit('logout')">
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-8 h-8 rounded-lg bg-sma-biru flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-sma-biru/20"
+          >
+            PG
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] font-bold text-white truncate">Portal Pegawai</p>
+            <p class="text-[9px] text-white/40 truncate uppercase tracking-widest font-black group-hover:text-red-400 transition-colors">
+              Keluar Sistem
+            </p>
+          </div>
+        </div>
+        <IconLogout class="w-4 h-4 text-white/50 group-hover:text-red-400 transition-colors" />
+      </div>
     </div>
   </aside>
 </template>
+
+<style scoped>
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+</style>

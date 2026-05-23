@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import axios from 'axios';
-import { API_URL } from '@/config/config';
-import { useSekolahStore } from '@/stores/sekolahStore';
+import api from '@/service/api_pegawai';
+import { useNotification } from '@/composables/useNotification';
+import Notification from '@/components/Modal/Notification.vue';
 import { 
   IconClockCheck, 
   IconCalendarEvent, 
@@ -11,7 +11,8 @@ import {
   IconArrowRight,
   IconDotsVertical,
   IconMapPin,
-  IconCheck
+  IconCheck,
+  IconMoodSmile
 } from '@tabler/icons-vue';
 import PegawaiStatCard from '../PegawaiStatCard.vue';
 
@@ -25,7 +26,13 @@ const props = defineProps<{
   }
 }>();
 
-const sekolahStore = useSekolahStore();
+const {
+  showNotification,
+  notificationType,
+  notificationMessage,
+  displayNotification,
+  hideNotification,
+} = useNotification();
 
 const totalHadir = ref(0);
 const totalJadwalHariIni = ref(0);
@@ -61,18 +68,20 @@ const handlePresensi = async () => {
     const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
     const checkOutStr = checkOutTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
 
-    await axios.post(`${API_URL}/sekolah/${sekolahStore.uuid}/presensi`, {
+    await api.post(`/presensi`, {
       pegawai_id: props.pegawai.id,
       date_presensi: dateStr,
       check_in_time: timeStr,
       check_out_time: checkOutStr
-    }, { withCredentials: true });
+    });
 
-    alert('Presensi berhasil dicatat!');
-    window.location.reload();
+    displayNotification('Presensi berhasil dicatat!', 'success');
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
   } catch (error: any) {
     const msg = error.response?.data?.message || 'Gagal melakukan presensi';
-    alert(msg);
+    displayNotification(typeof msg === 'string' ? msg : msg[0] || 'Error', 'error');
   } finally {
     isCheckingIn.value = false;
   }
@@ -81,7 +90,7 @@ const handlePresensi = async () => {
 onMounted(async () => {
   try {
     // 1. Fetch Dashboard Stats
-    const dashboardRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/dashboard`, { withCredentials: true });
+    const dashboardRes = await api.get(`/pegawai/dashboard`);
     const dbData = dashboardRes.data?.data || {};
     
     totalHadir.value = dbData.stats?.presensiBulanIni || 0;
@@ -89,7 +98,7 @@ onMounted(async () => {
     statusAkun.value = props.pegawai.status_aktif === 'aktif' ? 'Aktif' : 'Nonaktif';
 
     // 2. Fetch Schedules for Timeline
-    const jadwalRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pegawai/jadwal-mengajar?limit=100&page=1`, { withCredentials: true });
+    const jadwalRes = await api.get(`/pegawai/jadwal-mengajar?limit=100&page=1`);
     const myJadwal = jadwalRes.data?.data?.list || [];
     
     // Filter today's schedule (with weekday fallback if weekend/empty)
@@ -110,7 +119,7 @@ onMounted(async () => {
     totalJadwalHariIni.value = todayJadwal.length;
 
     // 3. Fetch Announcements
-    const pengumumanRes = await axios.get(`${API_URL}/sekolah/${sekolahStore.uuid}/pengumuman?status=PUBLISHED&limit=3&page=1`, { withCredentials: true });
+    const pengumumanRes = await api.get(`/pengumuman?status=PUBLISHED&limit=3&page=1`);
     pengumumanList.value = pengumumanRes.data?.data?.list || [];
 
     // 4. Build recent activity timeline dynamically
@@ -170,14 +179,14 @@ onMounted(async () => {
     <!-- Welcome Section -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-sma-teks">Selamat Datang, {{ pegawai.name.split(' ')[0] }}! 👋</h1>
+        <h1 class="text-3xl font-bold text-sma-teks flex items-center gap-3">Selamat Datang, {{ pegawai.name.split(' ')[0] }}! <IconMoodSmile class="w-8 h-8 text-sma-biru" /></h1>
         <p class="text-sma-teks-abu text-sm mt-1">Hari ini adalah {{ new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date()) }}</p>
       </div>
       <div class="flex gap-3">
-        <button class="bg-white px-5 py-2.5 rounded-xl border border-gray-100 text-xs font-bold text-sma-teks-abu hover:bg-gray-50 transition-all flex items-center gap-2">
+        <router-link to="/pegawai/jadwal" class="bg-white px-5 py-2.5 rounded-xl border border-gray-100 text-xs font-bold text-sma-teks-abu hover:bg-gray-50 transition-all flex items-center gap-2 no-underline">
           <IconCalendarEvent class="w-4 h-4" />
-          Lihat Kalender
-        </button>
+          Lihat Jadwal Mengajar
+        </router-link>
         <button 
           @click="handlePresensi"
           :disabled="isCheckingIn"
@@ -308,5 +317,13 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- Notification Modal -->
+    <Notification
+      :show-notification="showNotification"
+      :notification-type="notificationType"
+      :notification-message-html="notificationMessage"
+      @close="hideNotification"
+    />
   </div>
 </template>

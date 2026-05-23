@@ -1,5 +1,5 @@
-import { Body, Controller, Param, Post, Res } from '@nestjs/common';
-import { Response } from 'express';
+import { Body, Controller, Param, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { AuthPegawaiService } from './auth_pegawai.service';
 import { LoginPegawaiDto } from './dto/login-pegawai.dto';
 
@@ -37,5 +37,38 @@ export class AuthPegawaiController {
       message: result.message,
       data: result.data,
     };
+  }
+
+  @Post(':uuid/pegawai/refresh')
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = req.cookies['token-pegawai-refresh'];
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token tidak ditemukan');
+    }
+
+    const result = await this.authPegawaiService.refreshToken(refreshToken);
+
+    const uri = result.url ? `.${result.url}` : undefined;
+
+    res.cookie('token-pegawai', result.access_token, {
+      httpOnly: true,
+      secure: false, // Set to true in production with HTTPS
+      sameSite: 'lax',
+      domain: uri,
+      path: '/',
+    });
+
+    res.cookie('token-pegawai-refresh', result.refresh_token, {
+      httpOnly: true,
+      secure: false, // Set to true in production with HTTPS
+      sameSite: 'lax',
+      domain: uri,
+      path: '/',
+    });
+
+    return { data: result.data };
   }
 }

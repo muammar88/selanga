@@ -63,6 +63,8 @@
               :class="
                 submitVariant === 'danger'
                   ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
+                  : submitVariant === 'pegawai'
+                  ? 'bg-[#0d4f82] hover:bg-[#0b426e] focus:ring-[#0d4f82]'
                   : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary'
               "
             >
@@ -93,7 +95,7 @@ const props = defineProps<{
   title: string;
   size?: string;
   submitLabel?: string;
-  submitVariant?: 'primary' | 'danger';
+  submitVariant?: 'primary' | 'danger' | 'pegawai';
   cancelLabel?: string;
   loading?: boolean;
   id?: string;
