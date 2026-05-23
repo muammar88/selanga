@@ -59,4 +59,24 @@ export class PresensiPegawaiService {
 
     return history;
   }
+
+  async create(sekolah_id: number, data: any) {
+    try {
+      const checkIn = new Date(`${data.date_presensi}T${data.check_in_time}:00`);
+      const checkOut = new Date(`${data.date_presensi}T${data.check_out_time}:00`);
+
+      await this.prisma.presensi.create({
+        data: {
+          sekolah_id,
+          pegawai_id: data.pegawai_id,
+          presensi_date: new Date(data.date_presensi),
+          check_in_time: checkIn,
+          check_out_time: checkOut,
+        },
+      });
+      return { error: null, message: 'Success' };
+    } catch (error) {
+      throw error;
+    }
+  }
 }

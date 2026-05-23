@@ -68,7 +68,7 @@ const handlePresensi = async () => {
     const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
     const checkOutStr = checkOutTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
 
-    await api.post(`/presensi`, {
+    await api.post(`/pegawai/presensi`, {
       pegawai_id: props.pegawai.id,
       date_presensi: dateStr,
       check_in_time: timeStr,
@@ -92,7 +92,7 @@ onMounted(async () => {
     // 1. Fetch Dashboard Stats
     const dashboardRes = await api.get(`/pegawai/dashboard`);
     const dbData = dashboardRes.data?.data || {};
-    
+  
     totalHadir.value = dbData.stats?.presensiBulanIni || 0;
     totalIzinSakit.value = dbData.stats?.izinBulanIni || 0;
     statusAkun.value = props.pegawai.status_aktif === 'aktif' ? 'Aktif' : 'Nonaktif';
@@ -115,56 +115,28 @@ onMounted(async () => {
         }
       }
     }
-    
+
     totalJadwalHariIni.value = todayJadwal.length;
+
+    // 4. Map actual recent activities from the backend
+    const activities: any[] = [];
+   
+    if (dbData.recentActivities && Array.isArray(dbData.recentActivities)) {
+      dbData.recentActivities.forEach((act: any) => {
+        activities.push({
+          time: act.waktu,
+          activity: act.label,
+          info: act.tipe === 'presensi' ? `${act.tgl} - Area Sekolah` : `Status: ${act.status} - ${act.tgl}`,
+          status: act.status === 'Hadir' ? 'Success' : 'Done'
+        });
+      });
+    }
+
+    recentActivity.value = activities;
 
     // 3. Fetch Announcements
     const pengumumanRes = await api.get(`/pengumuman?status=PUBLISHED&limit=3&page=1`);
     pengumumanList.value = pengumumanRes.data?.data?.list || [];
-
-    // 4. Build recent activity timeline dynamically
-    const activities: any[] = [];
-    
-    // Use recent activity checkin history if available in dbData
-    const hasCheckedInToday = dbData.stats?.kehadiranHariIni === 'Presensi Lengkap' || dbData.stats?.kehadiranHariIni === 'Sudah Masuk';
-    
-    if (hasCheckedInToday) {
-      activities.push({
-        time: '07:30',
-        activity: 'Presensi Masuk',
-        info: 'SMAN 9 ABDYA - Area Lobby',
-        status: 'Success'
-      });
-    } else {
-      activities.push({
-        time: '07:30',
-        activity: 'Presensi Masuk',
-        info: 'SMAN 9 ABDYA - Area Lobby',
-        status: 'Upcoming'
-      });
-    }
-
-    // Add schedules to timeline
-    todayJadwal.forEach((j: any) => {
-      activities.push({
-        time: j.start_time,
-        activity: `Mengajar: ${j.subject?.name || 'Mata Pelajaran'}`,
-        info: `${j.kelas?.name || 'Kelas'} - ${j.room?.name || 'Ruangan'}`,
-        status: 'Done'
-      });
-    });
-
-    // Add ISHOMA
-    activities.push({
-      time: '12:00',
-      activity: 'Istirahat / ISHOMA',
-      info: 'Area Sekolah',
-      status: 'Upcoming'
-    });
-
-    // Sort activities by time
-    activities.sort((a, b) => a.time.localeCompare(b.time));
-    recentActivity.value = activities;
 
   } catch (error) {
     console.error('Error fetching dashboard data:', error);

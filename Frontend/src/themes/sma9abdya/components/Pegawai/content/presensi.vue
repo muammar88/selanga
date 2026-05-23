@@ -67,7 +67,7 @@ const handlePresensi = async () => {
     const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
     const checkOutStr = checkOutTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
 
-    await api.post(`/presensi`, {
+    await api.post(`/pegawai/presensi`, {
       pegawai_id: props.pegawai.id,
       date_presensi: dateStr,
       check_in_time: timeStr,
@@ -88,7 +88,7 @@ const handlePresensi = async () => {
 
 onMounted(async () => {
   try {
-    const res = await api.get(`/pegawai/presensi`);
+    const res = await api.get(`/pegawai/list_presensi`);
     const rawList = res.data?.data || [];
     
     // Map to frontend properties
