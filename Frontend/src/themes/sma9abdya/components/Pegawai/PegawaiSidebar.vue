@@ -37,10 +37,7 @@ const isActive = (path: string) => {
     :class="isOpen ? 'translate-x-0' : '-translate-x-full'"
   >
     <!-- Sidebar Header -->
-    <div class="px-6 pt-3 pb-3 border-b bg-black/10 backdrop-blur-sm border-white/5 relative overflow-hidden flex justify-between items-center text-white">
-      <div
-        class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-white/5 rounded-full blur-[120px] pointer-events-none"
-      ></div>
+    <div class="px-6 pt-3 pb-3 border-b border-white/5 bg-black/10 backdrop-blur-sm  relative overflow-hidden flex justify-between items-center text-white">
       <div class="flex items-center gap-2">
         <div
           class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden"
@@ -90,7 +87,7 @@ const isActive = (path: string) => {
         >
           <div class="flex items-center gap-3">
             <component :is="item.icon" class="text-sm w-5" size="18" />
-            <span class="text-[13px] font-semibold">{{ item.name }}</span>
+            <span class="text-[13px] font-medium">{{ item.name }}</span>
           </div>
         </router-link>
       </div>

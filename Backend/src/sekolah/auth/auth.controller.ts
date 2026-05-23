@@ -26,7 +26,13 @@ export class AuthController {
     }
     const result = await this.authService.login(uuid, dto);
 
-    const uri =  result.url ? `.${result.url}` : undefined
+    const uri = result.url ? `.${result.url}` : undefined;
+
+    // Bersihkan cookie lama untuk mencegah duplikat
+    res.clearCookie('token-sekolah', { path: '/', domain: uri });
+    res.clearCookie('token-sekolah-refresh', { path: '/', domain: uri });
+    res.clearCookie('token-sekolah', { path: '/' });
+    res.clearCookie('token-sekolah-refresh', { path: '/' });
 
     res.cookie('token-sekolah', result.access_token, {
       httpOnly: true,
@@ -57,10 +63,15 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+
+    console.log("-----Refresh --1");
     const refreshToken = req.cookies['token-sekolah-refresh'];
     if (!refreshToken) {
+      console.log("-----Refresh --2");
       throw new BadRequestException('Refresh token tidak ditemukan');
     }
+
+    console.log("-----Refresh --3");
 
     const result = await this.authService.refreshToken(refreshToken);
 

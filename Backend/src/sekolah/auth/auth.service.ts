@@ -190,6 +190,10 @@ export class AuthService {
         include: { site: true },
       });
 
+      console.log("**********Refresh 1");
+      console.log(sekolah);
+      console.log("**********Refresh 1");
+
       if (!sekolah) {
         throw new UnauthorizedException('Sekolah not found');
       }
@@ -204,6 +208,7 @@ export class AuthService {
       const payload = {
         id: payloadVerify.id,
         sekolah_id: payloadVerify.sekolah_id,
+        uuid: payloadVerify.uuid,
         role: payloadVerify.role,
         username: payloadVerify.username,
         name: payloadVerify.name,

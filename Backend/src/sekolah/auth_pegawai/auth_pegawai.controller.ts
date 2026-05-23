@@ -17,9 +17,15 @@ export class AuthPegawaiController {
 
     const uri = result.url ? `.${result.url}` : undefined;
 
+    // Bersihkan cookie lama untuk mencegah duplikat
+    res.clearCookie('token-pegawai', { path: '/', domain: uri });
+    res.clearCookie('token-pegawai-refresh', { path: '/', domain: uri });
+    res.clearCookie('token-pegawai', { path: '/' });
+    res.clearCookie('token-pegawai-refresh', { path: '/' });
+
     res.cookie('token-pegawai', result.access_token, {
       httpOnly: true,
-      secure: false, // Set to true in production with HTTPS
+      secure: false,
       sameSite: 'lax',
       domain: uri,
       path: '/',

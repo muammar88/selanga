@@ -47,14 +47,17 @@ import { ProfilPegawaiModule } from './profil_pegawai/profil_pegawai.module';
 import { DashboardPegawaiModule } from './dashboard_pegawai/dashboard_pegawai.module';
 import { PresensiPegawaiModule } from './presensi_pegawai/presensi_pegawai.module';
 import { JadwalMengajarPegawaiModule } from './jadwal_mengajar_pegawai/jadwal_mengajar_pegawai.module';
+import { PengumumanPegawaiModule } from './pengumuman_pegawai/pengumuman_pegawai.module';
 
 @Module({
   imports: [
     AuthModule,
+    AuthPegawaiModule,
     DashboardPegawaiModule,
     PresensiPegawaiModule,
     ProfilPegawaiModule,
     JadwalMengajarPegawaiModule,
+    PengumumanPegawaiModule,
     PegawaiModule,
     MataPelajaranModule,
     JabatanModule,
@@ -93,7 +96,6 @@ import { JadwalMengajarPegawaiModule } from './jadwal_mengajar_pegawai/jadwal_me
     LaporanUmumModule,
     SettingTelegramModule,
     PengumumanModule,
-    AuthPegawaiModule,
   ],
   controllers: [SekolahController],
   providers: [

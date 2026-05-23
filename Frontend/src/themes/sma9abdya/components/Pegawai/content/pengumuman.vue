@@ -40,7 +40,7 @@ const closeModal = () => {
 const fetchPengumuman = async () => {
   try {
     isDataLoading.value = true;
-    const response = await api.get(`/pengumuman?status=PUBLISHED&limit=50&page=1`);
+    const response = await api.get(`/pegawai/pengumuman?status=PUBLISHED&limit=50&page=1`);
     pengumumanList.value = response.data?.data?.list || [];
   } catch (error) {
     console.error('Error fetching pengumuman:', error);

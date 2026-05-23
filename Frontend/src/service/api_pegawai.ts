@@ -14,6 +14,7 @@ const api = axios.create({
   },
 });
 
+
 // Interceptor untuk request: tambahkan /sekolah/{uuid} otomatis
 api.interceptors.request.use(
   (config) => {

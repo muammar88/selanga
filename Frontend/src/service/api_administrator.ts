@@ -17,6 +17,7 @@ const api = axios.create({
 let isRefreshing = false;
 let failedRequestsQueue = [];
 
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -54,8 +55,10 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         console.error('Refresh token gagal, harap login ulang');
-        // window.location.href = '/login';
-        return Promise.reject(refreshError);
+        window.location.href = '/login-pegawai';
+        // return Promise.reject(refreshError);
+
+        
       } finally {
         isRefreshing = false;
       }

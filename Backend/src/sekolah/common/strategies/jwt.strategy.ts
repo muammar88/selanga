@@ -67,6 +67,7 @@ export class JwtSekolahStrategy extends PassportStrategy(
 
   async validate(payload: JwtPayload) {
     if (!payload.uuid || !payload.username) {
+      console.log('------1');
       throw new UnauthorizedException();
     }
 
@@ -77,10 +78,12 @@ export class JwtSekolahStrategy extends PassportStrategy(
     } else if (payload.role === 'admin') {
       q = await this.authService.findOneSekolah(payload.uuid, payload.username);
     } else {
+      console.log('------2');
       throw new UnauthorizedException();
     }
 
     if (!q) {
+      console.log('------3');
       throw new UnauthorizedException();
     }
 

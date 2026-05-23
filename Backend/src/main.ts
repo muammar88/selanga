@@ -73,7 +73,7 @@ async function bootstrap() {
     allowedHeaders: [
       'Content-Type',
       'Authorization',
-      'Access-Control-Allow-Private-Network', // ← TAMBAH INI
+      'Access-Control-Allow-Private-Network'
     ],
   });
 

@@ -87,12 +87,14 @@ const activeContentComponent = computed(() => {
       />
 
       <!-- Render the dynamic content component -->
-      <main class="flex-1">
-        <component 
-          :is="activeContentComponent" 
-          v-if="activeContentComponent" 
-          :pegawai="pegawai" 
-        />
+      <main class="flex-1 relative">
+        <transition name="page-fade" mode="out-in">
+          <component 
+            :is="activeContentComponent" 
+            v-if="activeContentComponent" 
+            :pegawai="pegawai" 
+          />
+        </transition>
       </main>
     </div>
   </div>
@@ -118,5 +120,21 @@ const activeContentComponent = computed(() => {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #cbd5e1;
+}
+
+/* Page Transition Animation */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(15px) scale(0.99);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-15px) scale(0.99);
 }
 </style>
