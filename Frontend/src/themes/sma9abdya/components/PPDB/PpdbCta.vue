@@ -1,5 +1,6 @@
 <script setup>
 import { usePpdbData } from './usePpdbData'
+import { IconPencil, IconLock, IconClock, IconPhone, IconSchool } from '@tabler/icons-vue'
 
 const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
 </script>
@@ -14,7 +15,9 @@ const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = us
     <div class="absolute -bottom-16 -left-10 w-64 h-64 rounded-full bg-white opacity-[0.06]" />
 
     <div class="max-w-[640px] mx-auto px-5 text-center relative z-10">
-      <div class="text-4xl mb-5">🎓</div>
+      <div class="mb-5 flex justify-center">
+        <IconSchool class="w-12 h-12 text-white/90" />
+      </div>
       <h2 class="font-bold text-white mb-4" style="font-size:clamp(22px,3vw,34px)">
         Siap Bergabung Bersama Kami?
       </h2>
@@ -27,26 +30,26 @@ const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = us
           <a href="#daftar"
              class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:-translate-y-0.5"
              style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
-            <i class="ti ti-pencil" /> Daftar Sekarang
+            <IconPencil class="w-5 h-5" /> Daftar Sekarang
           </a>
         </template>
         <template v-else-if="isRegistrationEnded">
           <div class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
                style="border:1px solid rgba(255,255,255,0.2)">
-            <i class="ti ti-lock" /> Pendaftaran Ditutup
+            <IconLock class="w-5 h-5" /> Pendaftaran Ditutup
           </div>
         </template>
         <template v-else-if="isRegistrationNotStarted">
           <div class="inline-flex items-center justify-center gap-2 font-bold text-sm px-8 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
                style="border:1px solid rgba(255,255,255,0.2)">
-            <i class="ti ti-clock" /> Belum Dibuka
+            <IconClock class="w-5 h-5" /> Belum Dibuka
           </div>
         </template>
 
         <a href="tel:06511234567"
            class="inline-flex items-center justify-center gap-2 font-semibold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:bg-white/15"
            style="border:2px solid rgba(255,255,255,0.5)">
-          <i class="ti ti-phone" /> Hubungi Kami
+          <IconPhone class="w-5 h-5" /> Hubungi Kami
         </a>
       </div>
     </div>

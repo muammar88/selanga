@@ -3,7 +3,9 @@
     <div class="max-w-[1200px] mx-auto px-4 md:px-6">
 
       <div class="text-center mb-12">
-        <span class="block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">📋 Prosedur</span>
+        <span class="flex items-center justify-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">
+          <IconClipboardList class="w-3.5 h-3.5" /> Prosedur
+        </span>
         <h2 class="font-bold text-sma-teks" style="font-size:clamp(22px,3vw,32px)">
           Alur <span class="text-sma-biru">Pendaftaran</span>
         </h2>
@@ -61,6 +63,7 @@
 <script setup>
 import { computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconClipboardList } from '@tabler/icons-vue'
 
 const { ppdbData } = usePpdbData()
 

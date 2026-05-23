@@ -19,10 +19,10 @@
             Sekolah Menengah Atas Negeri 1 Selanga — lembaga pendidikan unggulan di Kabupaten Aceh Barat.
           </p>
           <ul class="space-y-2.5 text-[12.5px] text-white/50 list-none p-0 m-0">
-            <li class="flex items-start gap-2"><span class="shrink-0 mt-0.5">📍</span><span>Jl. Pendidikan No. 1, Selanga, Aceh Barat 23611</span></li>
-            <li class="flex items-center gap-2"><span class="shrink-0">📞</span><span>(0651) 123-4567</span></li>
-            <li class="flex items-center gap-2"><span class="shrink-0">✉</span><span>ppdb@selanga.sch.id</span></li>
-            <li class="flex items-center gap-2"><span class="shrink-0">⏰</span><span>Senin–Jumat, 08.00–15.00 WIB</span></li>
+            <li class="flex items-start gap-2"><span class="shrink-0 mt-0.5"><IconMapPin class="w-4 h-4" /></span><span>Jl. Pendidikan No. 1, Selanga, Aceh Barat 23611</span></li>
+            <li class="flex items-center gap-2"><span class="shrink-0"><IconPhone class="w-4 h-4" /></span><span>(0651) 123-4567</span></li>
+            <li class="flex items-center gap-2"><span class="shrink-0"><IconMail class="w-4 h-4" /></span><span>ppdb@selanga.sch.id</span></li>
+            <li class="flex items-center gap-2"><span class="shrink-0"><IconClock class="w-4 h-4" /></span><span>Senin–Jumat, 08.00–15.00 WIB</span></li>
           </ul>
         </div>
 
@@ -57,11 +57,13 @@
           <div class="mt-6 rounded-xl p-4"
                style="background:rgba(26,122,191,0.18);border:1px solid rgba(58,174,224,0.2)">
             <div class="text-[11px] text-white/50 mb-1">Hotline PPDB</div>
-            <div class="text-white font-bold text-sm mb-3">📞 (0651) 123-4567</div>
+            <div class="flex items-center gap-2 text-white font-bold text-sm mb-3">
+              <IconPhone class="w-5 h-5" /> (0651) 123-4567
+            </div>
             <a href="https://wa.me/6281234567890"
                class="flex items-center justify-center gap-2 text-[12px] font-bold py-2 px-3 rounded-lg no-underline transition-all hover:opacity-90"
                style="background:#25d366;color:white">
-              💬 Chat WhatsApp
+              <IconBrandWhatsapp class="w-5 h-5" /> Chat WhatsApp
             </a>
           </div>
         </div>
@@ -82,6 +84,8 @@
 </template>
 
 <script setup>
+import { IconMapPin, IconPhone, IconMail, IconClock, IconBrandWhatsapp } from '@tabler/icons-vue'
+
 const ppdbLinks = [
   { label: 'Jalur Pendaftaran', href: '#jalur'   },
   { label: 'Jadwal PPDB',       href: '#jadwal'  },

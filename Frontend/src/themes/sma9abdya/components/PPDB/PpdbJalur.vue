@@ -1,8 +1,16 @@
 <script setup>
 import { computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconCheck, IconArrowRight, IconSchool, IconHome, IconTrophy, IconHeart } from '@tabler/icons-vue'
 
 const { ppdbData, isRegistrationOpen } = usePpdbData()
+
+const getIconComponent = (iconStr) => {
+  if (iconStr === '🏠') return IconHome;
+  if (iconStr === '🏆') return IconTrophy;
+  if (iconStr === '💛') return IconHeart;
+  return null;
+}
 
 const jalurList = computed(() => {
   return ppdbData.value?.ppdbJalur?.map(j => ({
@@ -26,8 +34,8 @@ const jalurList = computed(() => {
 
       <!-- Header -->
       <div class="mb-10">
-        <span class="block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">
-          🏫 Jalur Penerimaan
+        <span class="flex items-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">
+          <IconSchool class="w-3.5 h-3.5" /> Jalur Penerimaan
         </span>
         <h2 class="font-bold text-sma-teks" style="font-size:clamp(22px,3vw,32px)">
           Pilih <span class="text-sma-biru">Jalur Masuk</span> Anda
@@ -59,7 +67,10 @@ const jalurList = computed(() => {
             {{ j.tag }}
           </span>
 
-          <div class="text-4xl mb-3">{{ j.icon }}</div>
+          <div class="mb-3" :class="j.featured ? 'text-sma-aksen' : 'text-sma-biru'">
+            <component v-if="getIconComponent(j.icon)" :is="getIconComponent(j.icon)" class="w-10 h-10" />
+            <span v-else class="text-4xl">{{ j.icon }}</span>
+          </div>
           <h3 class="font-bold text-[17px] text-sma-teks mb-2">{{ j.title }}</h3>
           <p class="text-sma-teks-abu text-[13px] leading-relaxed mb-4">{{ j.desc }}</p>
 
@@ -67,7 +78,7 @@ const jalurList = computed(() => {
           <ul class="space-y-2 mb-5">
             <li v-for="s in j.syarat" :key="s"
                 class="flex items-start gap-2 text-[12.5px] text-sma-teks-abu">
-              <i class="ti ti-check mt-0.5 shrink-0"
+              <IconCheck class="mt-0.5 shrink-0"
                  :class="j.featured ? 'text-sma-aksen' : 'text-sma-biru'" />
               {{ s }}
             </li>
@@ -92,7 +103,7 @@ const jalurList = computed(() => {
                :class="j.featured
                  ? 'bg-sma-aksen text-white hover:bg-sma-aksen-muda'
                  : 'bg-sma-biru/10 text-sma-biru hover:bg-sma-biru hover:text-white'">
-              Daftar Jalur Ini <i class="ti ti-arrow-right text-sm" />
+              Daftar Jalur Ini <IconArrowRight class="text-sm" />
             </a>
           </template>
           <template v-else>

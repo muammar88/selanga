@@ -4,6 +4,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue'
 import { LandingService } from '@/service/public/landing';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { IconArrowUp } from '@tabler/icons-vue';
 
 import Topbar  from './components/TopBar.vue'
 import HeaderNav  from './components/HeaderNav.vue'
@@ -51,8 +52,6 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
   
   <div v-if="!isPageLoading">
     <div v-if="isPpdbActive" class="min-h-screen bg-sma-abu-terang font-sans">
-      <!-- <PpdbTopbar />
-      <PpdbHeader /> -->
       <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
       <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
       <PpdbHero />
@@ -60,7 +59,6 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <PpdbAlur />
       <PpdbJadwal />
       <PpdbSyarat />
-      <!-- <PpdbForm /> -->
       <PpdbFaq />
       <PpdbCta />
       <PpdbFooter />
@@ -72,7 +70,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
                 style="background:linear-gradient(135deg,#1a7abf,#0d4f82)"
                 @click="scrollTop"
                 aria-label="Kembali ke atas">
-          <i class="ti ti-arrow-up text-lg" />
+          <IconArrowUp class="text-lg" />
         </button>
       </Transition>
     </div>

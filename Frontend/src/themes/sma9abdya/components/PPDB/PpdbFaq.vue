@@ -3,7 +3,9 @@
     <div class="max-w-[1200px] mx-auto px-4 md:px-6">
 
       <div class="text-center mb-10">
-        <span class="block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">❓ Pertanyaan Umum</span>
+        <span class="flex items-center justify-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">
+          <IconQuestionMark class="w-3.5 h-3.5" /> Pertanyaan Umum
+        </span>
         <h2 class="font-bold text-sma-teks" style="font-size:clamp(22px,3vw,32px)">
           FAQ <span class="text-sma-biru">PPDB</span>
         </h2>
@@ -22,7 +24,7 @@
                   :class="openIndex === i ? 'bg-sma-abu-terang' : ''"
                   @click="toggle(i)">
             <span class="font-semibold text-[14px] text-sma-teks flex-1">{{ f.q }}</span>
-            <i class="ti ti-chevron-down text-lg transition-transform shrink-0"
+            <IconChevronDown class="text-lg transition-transform shrink-0"
                :class="openIndex === i ? 'rotate-180 text-sma-biru' : 'text-sma-teks-abu'" />
           </button>
 
@@ -39,7 +41,7 @@
       <div class="max-w-[800px] mx-auto mt-8 flex flex-col sm:flex-row items-center gap-4 bg-sma-abu-terang rounded-2xl px-6 py-5">
         <div class="flex items-center gap-3 flex-1">
           <div class="w-11 h-11 rounded-xl bg-sma-biru/10 flex items-center justify-center shrink-0">
-            <i class="ti ti-headset text-sma-biru text-xl" />
+            <IconHeadset class="text-sma-biru text-xl" />
           </div>
           <div>
             <div class="font-bold text-sm text-sma-teks">Masih ada pertanyaan?</div>
@@ -49,12 +51,12 @@
         <div class="flex gap-3 flex-wrap justify-center sm:justify-end">
           <a href="tel:06511234567"
              class="inline-flex items-center gap-2 text-[13px] font-semibold px-4 py-2 rounded-xl no-underline transition-all bg-sma-biru/10 text-sma-biru hover:bg-sma-biru hover:text-white">
-            <i class="ti ti-phone" /> (0651) 123-4567
+            <IconPhone class="w-5 h-5" /> (0651) 123-4567
           </a>
           <a href="https://wa.me/6281234567890"
              class="inline-flex items-center gap-2 text-[13px] font-semibold px-4 py-2 rounded-xl no-underline transition-all text-white"
              style="background:#25d366">
-            <i class="ti ti-brand-whatsapp" /> WhatsApp
+            <IconBrandWhatsapp class="w-5 h-5" /> WhatsApp
           </a>
         </div>
       </div>
@@ -66,6 +68,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconChevronDown, IconHeadset, IconPhone, IconBrandWhatsapp, IconQuestionMark } from '@tabler/icons-vue'
 
 const { faqData } = usePpdbData()
 

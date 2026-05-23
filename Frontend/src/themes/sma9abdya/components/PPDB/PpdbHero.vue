@@ -18,7 +18,7 @@
           <!-- Badge -->
           <div class="inline-flex items-center gap-2 text-white text-xs font-semibold px-4 py-1.5 rounded-full mb-5"
                style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);backdrop-filter:blur(4px)">
-            <i class="ti ti-calendar-event text-sm" />
+            <IconCalendarEvent class="text-sm" />
             {{ ppdbData?.name || 'Tahun Ajaran 2025/2026' }}
           </div>
 
@@ -37,26 +37,26 @@
               <a href="#daftar"
                  class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:-translate-y-0.5 no-underline"
                  style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
-                <i class="ti ti-pencil" /> Daftar Sekarang
+                <IconPencil class="w-5 h-5" /> Daftar Sekarang
               </a>
             </template>
             <template v-else-if="isRegistrationEnded">
               <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
                    style="border:1px solid rgba(255,255,255,0.2)">
-                <i class="ti ti-lock" /> Pendaftaran Ditutup
+                <IconLock class="w-5 h-5" /> Pendaftaran Ditutup
               </div>
             </template>
             <template v-else-if="isRegistrationNotStarted">
               <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
                    style="border:1px solid rgba(255,255,255,0.2)">
-                <i class="ti ti-clock" /> Belum Dibuka
+                <IconClock class="w-5 h-5" /> Belum Dibuka
               </div>
             </template>
 
             <a href="#jalur"
                class="inline-flex items-center gap-2 font-semibold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:bg-white/15 no-underline"
                style="border:2px solid rgba(255,255,255,0.5)">
-              <i class="ti ti-info-circle" /> Info Selengkapnya
+              <IconInfoCircle class="w-5 h-5" /> Info Selengkapnya
             </a>
           </div>
 
@@ -74,8 +74,10 @@
         <!-- Right: Countdown -->
         <div class="rounded-2xl p-6 md:p-8"
              style="background:rgba(255,255,255,0.13);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22)">
-          <div class="text-white/70 text-xs font-bold tracking-widest uppercase text-center mb-5">
-            {{ isRegistrationEnded ? '⌛ Pendaftaran Telah Ditutup' : '⏳ Penutupan Pendaftaran dalam' }}
+          <div class="flex items-center justify-center gap-1.5 text-white/70 text-xs font-bold tracking-widest uppercase text-center mb-5">
+            <IconHourglass class="w-4 h-4 mb-0.5" v-if="isRegistrationEnded" />
+            <IconHourglassHigh class="w-4 h-4 mb-0.5" v-else />
+            {{ isRegistrationEnded ? 'Pendaftaran Telah Ditutup' : 'Penutupan Pendaftaran dalam' }}
           </div>
 
           <div class="grid grid-cols-4 gap-2 md:gap-3 mb-6">
@@ -93,8 +95,10 @@
           <div class="space-y-3">
             <div class="flex items-center gap-3 rounded-xl p-3.5"
                  style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-base"
-                   style="background:rgba(240,123,26,0.35)">📋</div>
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
+                   style="background:rgba(240,123,26,0.35)">
+                <IconClipboardList class="w-5 h-5" />
+              </div>
               <div>
                 <div class="text-white text-xs font-semibold">Total Kuota Tersedia</div>
                 <div class="text-white/55 text-[11px]">{{ stats[0].val }} kursi untuk {{ stats[1].val }} jalur penerimaan</div>
@@ -102,8 +106,10 @@
             </div>
             <div class="flex items-center gap-3 rounded-xl p-3.5"
                  style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-base"
-                   style="background:rgba(240,123,26,0.35)">🎓</div>
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
+                   style="background:rgba(240,123,26,0.35)">
+                <IconSchool class="w-5 h-5" />
+              </div>
               <div>
                 <div class="text-white text-xs font-semibold">Akreditasi A — Unggul</div>
                 <div class="text-white/55 text-[11px]">Diakui oleh BAN-SM selama 3 periode</div>
@@ -111,8 +117,10 @@
             </div>
             <div class="flex items-center gap-3 rounded-xl p-3.5"
                  style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-base"
-                   style="background:rgba(240,123,26,0.35)">💰</div>
+              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
+                   style="background:rgba(240,123,26,0.35)">
+                <IconCoin class="w-5 h-5" />
+              </div>
               <div>
                 <div class="text-white text-xs font-semibold">Pendaftaran Gratis</div>
                 <div class="text-white/55 text-[11px]">Tidak ada biaya pendaftaran apapun</div>
@@ -129,6 +137,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconCalendarEvent, IconPencil, IconLock, IconClock, IconInfoCircle, IconClipboardList, IconSchool, IconCoin, IconHourglass, IconHourglassHigh } from '@tabler/icons-vue'
 
 const { ppdbData, isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
 

@@ -3,7 +3,9 @@
     <div class="max-w-[1200px] mx-auto px-4 md:px-6">
 
       <div class="mb-10">
-        <span class="block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">📅 Kalender PPDB</span>
+        <span class="flex items-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2">
+          <IconCalendar class="w-3.5 h-3.5" /> Kalender PPDB
+        </span>
         <h2 class="font-bold text-sma-teks" style="font-size:clamp(22px,3vw,32px)">
           Jadwal <span class="text-sma-biru">Pelaksanaan</span>
         </h2>
@@ -18,7 +20,7 @@
         <div class="bg-white rounded-2xl overflow-hidden shadow-card">
           <div class="flex items-center gap-3 px-5 py-4 text-white"
                style="background:linear-gradient(90deg,#0d4f82,#1a7abf)">
-            <i class="ti ti-flag text-xl" />
+            <IconFlag class="text-xl" />
             <h3 class="font-bold text-sm">Jalur Zonasi &amp; Afirmasi</h3>
           </div>
           <div>
@@ -42,7 +44,7 @@
         <div class="bg-white rounded-2xl overflow-hidden shadow-card">
           <div class="flex items-center gap-3 px-5 py-4 text-white"
                style="background:linear-gradient(90deg,#a05200,#f07b1a)">
-            <i class="ti ti-trophy text-xl" />
+            <IconTrophy class="text-xl" />
             <h3 class="font-bold text-sm">Jalur Prestasi</h3>
           </div>
           <div>
@@ -66,7 +68,7 @@
 
       <!-- Note -->
       <div class="mt-5 flex items-start gap-3 bg-sma-biru/[0.06] border border-sma-biru/20 rounded-xl px-5 py-4">
-        <i class="ti ti-info-circle text-sma-biru text-lg shrink-0 mt-0.5" />
+        <IconInfoCircle class="text-sma-biru text-lg shrink-0 mt-0.5" />
         <p class="text-sm text-sma-teks-abu leading-relaxed">
           <strong class="text-sma-teks">Catatan:</strong> Jadwal dapat berubah sewaktu-waktu mengikuti kebijakan Dinas Pendidikan Kabupaten Aceh Barat.
           Pantau terus website resmi sekolah dan akun media sosial kami untuk informasi terbaru.
@@ -79,6 +81,7 @@
 <script setup>
 import { computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconFlag, IconTrophy, IconInfoCircle, IconCalendar } from '@tabler/icons-vue'
 
 const { ppdbData } = usePpdbData()
 

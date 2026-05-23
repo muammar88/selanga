@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { IconSchool, IconX } from '@tabler/icons-vue'
 
 const { ppdbData, isRegistrationOpen } = usePpdbData()
 
@@ -17,7 +18,7 @@ const navItems = computed(() => {
   
   if (isRegistrationOpen.value) {
     items.splice(4, 0, { label: 'Daftar Online', href: '#daftar' })
-    items.push({ label: '🎓 Daftar Sekarang', href: '#daftar', cta: true })
+    items.push({ label: 'Daftar Sekarang', href: '#daftar', cta: true })
   }
   
   return items
@@ -59,6 +60,7 @@ const navItems = computed(() => {
                ? 'text-white rounded-full px-5 font-semibold ml-2'
                : 'text-sma-teks hover:bg-sma-abu-terang hover:text-sma-biru'"
              :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);box-shadow:0 2px 10px rgba(240,123,26,0.35)' : ''">
+            <IconSchool v-if="item.cta" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" />
             {{ item.label }}
           </router-link>
           <a v-else :href="item.href"
@@ -67,6 +69,7 @@ const navItems = computed(() => {
                ? 'text-white rounded-full px-5 font-semibold ml-2'
                : 'text-sma-teks hover:bg-sma-abu-terang hover:text-sma-biru'"
              :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);box-shadow:0 2px 10px rgba(240,123,26,0.35)' : ''">
+            <IconSchool v-if="item.cta" class="w-4 h-4 inline-block mr-1.5 -mt-0.5" />
             {{ item.label }}
           </a>
         </template>
@@ -112,7 +115,7 @@ const navItems = computed(() => {
         </div>
         <button class="w-8 h-8 rounded-full flex items-center justify-center text-white cursor-pointer border transition-colors hover:bg-white/25"
                 style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2)"
-                @click="open = false">✕</button>
+                @click="open = false"><IconX class="w-5 h-5" /></button>
       </div>
 
       <!-- Links -->
@@ -125,6 +128,7 @@ const navItems = computed(() => {
                : 'text-white/85 hover:bg-white/10 hover:text-white'"
              :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);border-radius:12px' : ''">
             <span v-if="!item.cta" class="w-1.5 h-1.5 rounded-full bg-white/30 shrink-0" />
+            <IconSchool v-if="item.cta" class="w-5 h-5 inline-block mr-1" />
             {{ item.label }}
           </router-link>
           <a v-else :href="item.href" @click="open = false"
@@ -134,6 +138,7 @@ const navItems = computed(() => {
                : 'text-white/85 hover:bg-white/10 hover:text-white'"
              :style="item.cta ? 'background:linear-gradient(90deg,#f07b1a,#f5a94a);border-radius:12px' : ''">
             <span v-if="!item.cta" class="w-1.5 h-1.5 rounded-full bg-white/30 shrink-0" />
+            <IconSchool v-if="item.cta" class="w-5 h-5 inline-block mr-1" />
             {{ item.label }}
           </a>
         </li>
