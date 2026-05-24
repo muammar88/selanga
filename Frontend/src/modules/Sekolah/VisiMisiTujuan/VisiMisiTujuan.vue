@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconLoader2, IconDeviceFloppy } from '@tabler/icons-vue';
+
 import { useNotification } from '@/composables/useNotification';
 import { onMounted, ref } from 'vue';
 import { visiMisiTujuanService } from '@/service/sekolah/visi_misi_tujuan';
@@ -180,8 +182,8 @@ onMounted(() => {
             :disabled="isSubmitting"
             class="w-full py-3 px-4 bg-[#0f2155] hover:bg-blue-800 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-70"
           >
-            <font-awesome-icon v-if="isSubmitting" :icon="['fas', 'circle-notch']" spin />
-            <font-awesome-icon v-else :icon="['fas', 'save']" />
+            <IconLoader2 v-if="isSubmitting" class="animate-spin" />
+            <IconDeviceFloppy v-else />
             <span>{{ isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan' }}</span>
           </button>
         </div>

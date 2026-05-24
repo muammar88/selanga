@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import * as Icons from '@tabler/icons-vue';
+
 import BaseFormModal from '@/components/Modal/Form.vue';
 import InputText from '@/components/Form/InputText.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
@@ -35,6 +37,18 @@ const isLoading = ref(false);
 const availablePegawai = ref<any[]>([]);
 const availableGrup = ref<any[]>([]);
 const availableMenus = ref<any[]>([]); // Detailed menu metadata
+const getIcon = (iconName: string) => {
+  if (!iconName) return Icons.IconQuestionMark;
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
+
+// Lifecycle
 const selectedGrupAccess = ref<any>(null);
 
 const defaultForm = () => ({
@@ -310,7 +324,7 @@ const getActiveMenus = () => {
                     <tr class="bg-white hover:bg-gray-50/50">
                       <td colspan="5" class="py-2 px-4 border-b border-gray-100 bg-gray-50">
                         <div class="flex items-center gap-2">
-                          <font-awesome-icon v-if="menu.icon" :icon="['fas', menu.icon]" class="text-gray-400 w-4 h-4 text-xs" />
+                          <component v-if="menu.icon" :is="getIcon(menu.icon)" class="text-gray-400 w-4 h-4" />
                           <span class="font-bold text-sm text-gray-800">{{ menu.name }}</span>
                         </div>
                       </td>
@@ -342,7 +356,7 @@ const getActiveMenus = () => {
                       <template v-for="sub in menu.submenus" :key="`c-sub-${sub.id}`">
                         <tr class="bg-white">
                           <td colspan="5" class="py-2 px-4 pl-8 border-b border-gray-50 border-t border-gray-50">
-                            <span class="text-sm font-semibold text-gray-700 flex items-center gap-1.5"><font-awesome-icon :icon="['fas', 'angle-right']" class="text-gray-400 text-[10px]" /> {{ sub.name }}</span>
+                            <span class="text-sm font-semibold text-gray-700 flex items-center gap-1.5"><Icons.IconChevronRight class="text-gray-400 w-3 h-3" /> {{ sub.name }}</span>
                           </td>
                         </tr>
                         <template v-if="sub.tabs && sub.tabs.length > 0">

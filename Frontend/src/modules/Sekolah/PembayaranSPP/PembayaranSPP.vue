@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconEye } from '@tabler/icons-vue';
+
 import { useNotification } from '@/composables/useNotification';
 import { pembayaranSppService } from '@/service/sekolah/pembayaran_spp';
 import { onMounted, ref } from 'vue';
@@ -197,7 +199,7 @@ onMounted(() => {
       <!-- Kolom Aksi -->
       <template #row-actions="{ row }">
         <LightButton @click="openDetailModal(row)" title="Detail Transaksi">
-          <font-awesome-icon icon="fa-solid fa-eye" class="text-xs" />
+          <IconEye class="text-xs" />
         </LightButton>
       </template>
     </BaseTable>

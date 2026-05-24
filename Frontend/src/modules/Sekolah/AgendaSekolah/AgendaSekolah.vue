@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconHourglassHigh, IconBan, IconCheck } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -275,14 +277,15 @@ onMounted(() => {
             @click="handleToggleStatus(row)"
             :title="row.is_active ? 'Nonaktifkan' : 'Aktifkan'"
           >
-            <font-awesome-icon :icon="row.is_active ? 'fa-solid fa-ban' : 'fa-solid fa-check'" />
+            <IconBan v-if="row.is_active" />
+            <IconCheck v-else />
           </LightButton>
           <LightButton
             @click="handleEndAgenda(row)"
             title="Akhiri Agenda"
             v-if="row.is_active && (!row.end_date || new Date(row.end_date) > new Date())"
           >
-            <font-awesome-icon icon="fa-solid fa-hourglass-end" />
+            <IconHourglassHigh />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Agenda">
             <EditIcon></EditIcon>

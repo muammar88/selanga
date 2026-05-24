@@ -34,7 +34,7 @@
               :disabled="loading"
               class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
-              <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
+              <IconX class="w-5 h-5" />
             </button>
           </div>
 
@@ -70,7 +70,7 @@
                     : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100'
                 "
               >
-                <font-awesome-icon v-if="tab.icon" :icon="tab.icon" class="text-sm" />
+                <component v-if="tab.icon" :is="tab.icon" class="w-4 h-4" />
                 {{ tab.label }}
               </button>
             </div>
@@ -101,7 +101,7 @@
               >
                 <template v-if="!loading">
                   <slot name="submit-icon">
-                    <font-awesome-icon icon="fa-solid fa-floppy-disk" />
+                    <IconDeviceFloppy class="w-4 h-4" />
                   </slot>
                   {{ submitLabel.toUpperCase() }}
                 </template>
@@ -120,10 +120,12 @@
 </template>
 
 <script setup lang="ts">
+import { IconX, IconDeviceFloppy } from '@tabler/icons-vue';
+
 export interface TabItem {
   id: string;
   label: string;
-  icon?: string;
+  icon?: any;
 }
 
 const props = defineProps<{

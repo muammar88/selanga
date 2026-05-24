@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconMap, IconArrowBackUp, IconSearch, IconCloudUpload } from '@tabler/icons-vue';
+
 import { useNotification } from '@/composables/useNotification';
 import { pengaturanUmumService } from '@/service/sekolah/pengaturan_umum';
 import { useSekolahStore } from '@/stores/sekolahStore';
@@ -560,7 +562,7 @@ onMounted(async () => {
                 class="px-3 py-1.5 bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-800 font-bold text-[11px] rounded-lg transition select-none flex items-center justify-center gap-1.5 border border-gray-200"
                 title="Arahkan kembali ke titik peta saat ini"
               >
-                <font-awesome-icon :icon="['fas', 'map']" />
+                <IconMap />
                 <span>Pan to Pin</span>
               </button>
               <button
@@ -569,7 +571,7 @@ onMounted(async () => {
                 class="px-3 py-1.5 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:text-rose-700 font-bold text-[11px] rounded-lg transition select-none flex items-center justify-center gap-1.5 border border-rose-100"
                 title="Kembalikan posisi pin ke awal (sesuai data tersimpan)"
               >
-                <font-awesome-icon :icon="['fas', 'undo-alt']" />
+                <IconArrowBackUp />
                 <span>Reset</span>
               </button>
             </div>
@@ -592,7 +594,7 @@ onMounted(async () => {
                 @click="handleSearchLocation"
                 class="px-5 py-3 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 font-bold text-sm rounded-xl transition select-none flex items-center justify-center gap-1.5"
               >
-                <font-awesome-icon :icon="['fas', 'magnifying-glass']" class="text-xs" />
+                <IconSearch class="text-xs" />
                 Cari
               </button>
             </div>
@@ -608,7 +610,7 @@ onMounted(async () => {
                 @click="selectSuggestion(item)"
                 class="px-4 py-3 text-xs text-gray-700 hover:bg-indigo-50 transition cursor-pointer select-none flex items-center gap-2 font-medium"
               >
-                <font-awesome-icon :icon="['fas', 'map']" class="text-indigo-500 flex-shrink-0" />
+                <IconMap class="text-indigo-500 flex-shrink-0" />
                 <span>{{ item.display_name }}</span>
               </li>
             </ul>
@@ -921,10 +923,7 @@ onMounted(async () => {
                 </div>
               </div>
               <div v-else class="text-center text-gray-400">
-                <font-awesome-icon
-                  :icon="['fas', 'cloud-arrow-up']"
-                  class="mx-auto h-10 w-10 mb-2 text-gray-300 text-3xl"
-                />
+                <IconCloudUpload class="mx-auto h-10 w-10 mb-2 text-gray-300" />
                 <p class="text-xs font-semibold">Klik atau drag logo ke sini</p>
               </div>
               <input
@@ -963,10 +962,7 @@ onMounted(async () => {
                 </div>
               </div>
               <div v-else class="text-center text-gray-400">
-                <font-awesome-icon
-                  :icon="['fas', 'cloud-arrow-up']"
-                  class="mx-auto mb-2 text-gray-300 text-3xl"
-                />
+                <IconCloudUpload class="mx-auto h-10 w-10 mb-2 text-gray-300" />
                 <p class="text-xs font-semibold">Klik atau drag icon ke sini</p>
               </div>
               <input

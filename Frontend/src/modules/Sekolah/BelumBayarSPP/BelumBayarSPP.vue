@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconUsers, IconWallet } from '@tabler/icons-vue';
+
 import { useNotification } from '@/composables/useNotification';
 import { belumBayarSppService } from '@/service/sekolah/belum_bayar_spp';
 import { computed, onMounted, ref } from 'vue';
@@ -128,7 +130,7 @@ onMounted(() => {
         <div
           class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center border border-rose-100 shadow-sm"
         >
-          <font-awesome-icon icon="fa-solid fa-users" class="text-lg" />
+          <IconUsers class="text-lg" />
         </div>
       </div>
 
@@ -149,7 +151,7 @@ onMounted(() => {
         <div
           class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center border border-indigo-100 shadow-sm"
         >
-          <font-awesome-icon icon="fa-solid fa-wallet" class="text-lg" />
+          <IconWallet class="text-lg" />
         </div>
       </div>
     </div>

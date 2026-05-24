@@ -44,6 +44,7 @@ export class PpdbPublicController {
           },
         },
         ppdbSyarat: true,
+        ppdbSyaratUmum: true,
         ppdbAlur: {
           orderBy: { num: 'asc' },
         },

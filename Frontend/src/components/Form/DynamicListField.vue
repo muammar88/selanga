@@ -8,7 +8,7 @@
         @click="$emit('add')"
         class="inline-flex items-center gap-1.5 text-xs font-bold text-seulanga-primary border border-seulanga-primary/30 bg-seulanga-primary/5 hover:bg-seulanga-primary/10 px-3 py-1.5 rounded-lg transition-colors"
       >
-        <font-awesome-icon icon="fa-solid fa-plus" class="text-[10px]" />
+        <IconPlus class="w-3 h-3" />
         {{ addLabel || 'Tambah' }}
       </button>
     </div>
@@ -28,7 +28,7 @@
           title="Naik"
           class="w-6 h-6 flex items-center justify-center rounded-md bg-white border border-gray-200 text-gray-400 hover:bg-blue-50 hover:text-seulanga-primary hover:border-blue-200 transition disabled:opacity-30 disabled:cursor-not-allowed text-[10px]"
         >
-          <font-awesome-icon icon="fa-solid fa-chevron-up" />
+          <IconChevronUp class="w-4 h-4" />
         </button>
         <button
           type="button"
@@ -37,7 +37,7 @@
           title="Turun"
           class="w-6 h-6 flex items-center justify-center rounded-md bg-white border border-gray-200 text-gray-400 hover:bg-blue-50 hover:text-seulanga-primary hover:border-blue-200 transition disabled:opacity-30 disabled:cursor-not-allowed text-[10px]"
         >
-          <font-awesome-icon icon="fa-solid fa-chevron-down" />
+          <IconChevronDown class="w-4 h-4" />
         </button>
       </div>
 
@@ -53,7 +53,7 @@
         title="Hapus"
         class="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-lg bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-600 transition mt-0.5"
       >
-        <font-awesome-icon icon="fa-solid fa-trash-can" class="text-xs" />
+        <IconTrash class="w-4 h-4" />
       </button>
     </div>
 
@@ -62,9 +62,9 @@
       v-if="items.length === 0"
       class="text-center py-8 border-2 border-dashed border-gray-200 rounded-xl"
     >
-      <font-awesome-icon
-        :icon="emptyIcon || 'fa-solid fa-inbox'"
-        class="text-2xl text-gray-300 mb-2"
+      <component
+        :is="emptyIcon || IconInbox"
+        class="w-8 h-8 text-gray-300 mb-2"
       />
       <p class="text-sm text-gray-400 font-medium">
         {{ emptyLabel || 'Belum ada data. Klik "+ Tambah" untuk menambahkan.' }}
@@ -74,12 +74,14 @@
 </template>
 
 <script setup lang="ts">
+import { IconPlus, IconChevronUp, IconChevronDown, IconTrash, IconInbox } from '@tabler/icons-vue';
+
 const props = defineProps<{
   items: any[];
   description?: string;
   addLabel?: string;
   emptyLabel?: string;
-  emptyIcon?: string;
+  emptyIcon?: any;
 }>();
 
 const emit = defineEmits<{

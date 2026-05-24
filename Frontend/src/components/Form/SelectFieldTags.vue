@@ -27,7 +27,7 @@
           class="hover:text-red-500 transition-colors"
           :disabled="disabled"
         >
-          <font-awesome-icon icon="fa-solid fa-xmark" />
+          <IconX class="w-4 h-4" />
         </button>
       </div>
 
@@ -61,7 +61,7 @@
           >
             <span>{{ option.name }}</span>
             <span v-if="isAlreadySelected(option.value)" class="text-blue-500 text-xs">
-              <font-awesome-icon icon="fa-solid fa-check" />
+              <IconCheck class="w-4 h-4" />
             </span>
           </div>
         </div>
@@ -82,6 +82,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { IconX, IconCheck } from '@tabler/icons-vue';
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] }, // Array of (number | string)

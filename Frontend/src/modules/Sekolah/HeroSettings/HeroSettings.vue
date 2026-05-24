@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconPhoto, IconSchool, IconList, IconLoader2, IconInfoCircle, IconBulb } from '@tabler/icons-vue';
+
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
@@ -129,7 +131,7 @@ onMounted(fetchData);
             <span
               class="w-6 h-6 bg-purple-50 text-purple-600 rounded-md flex items-center justify-center text-xs"
             >
-              <font-awesome-icon icon="fa-solid fa-image" />
+              <IconPhoto />
             </span>
             Gambar Hero
           </h2>
@@ -148,7 +150,7 @@ onMounted(fetchData);
               v-else
               class="absolute inset-0 flex flex-col items-center justify-center text-gray-400"
             >
-              <font-awesome-icon icon="fa-solid fa-image" class="text-3xl mb-2" />
+              <IconPhoto class="text-3xl mb-2" />
               <span class="text-xs">Klik untuk upload gambar hero</span>
             </div>
             <div
@@ -183,7 +185,7 @@ onMounted(fetchData);
             <span
               class="w-6 h-6 bg-blue-50 text-blue-600 rounded-md flex items-center justify-center text-xs"
             >
-              <font-awesome-icon icon="fa-solid fa-school" />
+              <IconSchool />
             </span>
             Deskripsi Umum Sekolah
           </h2>
@@ -209,7 +211,7 @@ onMounted(fetchData);
             <span
               class="w-6 h-6 bg-blue-50 text-blue-600 rounded-md flex items-center justify-center text-xs"
             >
-              <font-awesome-icon icon="fa-solid fa-list" />
+              <IconList />
             </span>
             Badge & Headline
           </h2>
@@ -267,7 +269,7 @@ onMounted(fetchData);
           :disabled="isSaving"
           class="w-full py-3 bg-[#0f2155] text-white font-bold rounded-xl hover:bg-[#1a3478] transition-all shadow-md disabled:opacity-60 flex items-center justify-center gap-2"
         >
-          <font-awesome-icon v-if="isSaving" icon="fa-solid fa-spinner" class="animate-spin" />
+          <IconLoader2 v-if="isSaving" class="animate-spin animate-" />
           {{ isSaving ? 'Menyimpan...' : 'Simpan Pengaturan Hero' }}
         </button>
       </div>
@@ -351,7 +353,7 @@ onMounted(fetchData);
             <div class="p-4 bg-slate-50 border-t border-gray-100">
               <div class="flex items-center gap-3">
                 <div class="p-2 bg-blue-100 rounded-lg">
-                  <font-awesome-icon icon="fa-solid fa-circle-info" class="text-blue-600 text-xs" />
+                  <IconInfoCircle class="text-blue-600 text-xs" />
                 </div>
                 <p class="text-[10px] text-slate-500 leading-tight">
                   Tampilan di atas adalah simulasi area hero. Hasil akhir mungkin sedikit berbeda
@@ -364,7 +366,7 @@ onMounted(fetchData);
           <!-- Tips Card -->
           <div class="mt-6 bg-gradient-to-br from-indigo-600 to-blue-700 p-5 rounded-3xl shadow-lg">
             <div class="flex items-center gap-2 mb-3">
-              <font-awesome-icon icon="fa-solid fa-lightbulb" class="text-yellow-300" />
+              <IconBulb class="text-yellow-300" />
               <p class="text-xs font-black text-white uppercase tracking-wider">Tips Menarik</p>
             </div>
             <ul class="space-y-2">

@@ -8,6 +8,11 @@ import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { tahunAjaranService } from '@/service/sekolah/tahun_ajaran';
 
+import PrimaryButtonLight from '@/components/Button/PrimaryButtonLight.vue';
+import DangerButton from '@/components/Button/DangerButton.vue';
+import IconPlus from '@/components/Icons/IconPlus.vue';
+import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
+
 import { ref, watch } from 'vue';
 import { ppdbService } from '@/service/sekolah/ppdb';
 
@@ -40,7 +45,14 @@ const defaultForm = () => ({
   tahun_ajaran_id: 0,
   start_date: '',
   end_date: '',
+  alur: [{ title: '', description: '', status: 'active', icon: '' }] as any[],
 });
+
+const statusOptions = ref([
+  { id: 'active', name: 'Aktif' },
+  { id: 'process', name: 'Proses' },
+  { id: 'done', name: 'Selesai' },
+]);
 
 const form = ref(defaultForm());
 const isLoadingData = ref(false);
@@ -68,6 +80,12 @@ watch(
             tahun_ajaran_id: data.tahun_ajaran_id ?? 0,
             start_date: data.start_date ? data.start_date.split('T')[0] : '',
             end_date: data.end_date ? data.end_date.split('T')[0] : '',
+            alur: data.ppdbAlur && data.ppdbAlur.length > 0 ? data.ppdbAlur.map((a: any) => ({
+              title: a.title,
+              description: a.description,
+              status: a.status,
+              icon: a.icon || ''
+            })) : [{ title: '', description: '', status: 'active', icon: '' }],
           };
         } catch {
           resetForm();
@@ -90,6 +108,17 @@ const validateForm = () => {
     isValid = false;
   }
 
+  form.value.alur.forEach((item, index) => {
+    if (!item.title || item.title.trim() === '') {
+      errors.value[`alur_${index}_title`] = 'Judul tahapan wajib diisi';
+      isValid = false;
+    }
+    if (!item.description || item.description.trim() === '') {
+      errors.value[`alur_${index}_description`] = 'Deskripsi tahapan wajib diisi';
+      isValid = false;
+    }
+  });
+
   return isValid;
 };
 
@@ -102,6 +131,13 @@ const handleSubmit = async () => {
     tahun_ajaran_id: form.value.tahun_ajaran_id,
     start_date: form.value.start_date,
     end_date: form.value.end_date,
+    alur: form.value.alur.map((item, index) => ({
+      num: index + 1,
+      title: item.title,
+      description: item.description,
+      status: item.status,
+      icon: item.icon || undefined
+    })),
   };
 
   try {
@@ -132,6 +168,14 @@ const fetchOptions = async () => {
   } finally {
     isLoadingOptions.value = false;
   }
+};
+
+const addAlur = () => {
+  form.value.alur.push({ title: '', description: '', status: 'active', icon: '' });
+};
+
+const removeAlur = (index: number) => {
+  form.value.alur.splice(index, 1);
 };
 </script>
 
@@ -199,6 +243,75 @@ const fetchOptions = async () => {
             required
             :errorMessage="errors?.end_date"
           />
+        </div>
+
+        <div class="mt-6 border-t border-gray-100 pt-6">
+          <div class="flex justify-between items-center mb-4">
+            <label class="block text-sm font-semibold text-[#0f2155]">
+              Alur Pendaftaran
+            </label>
+            <PrimaryButtonLight @click="addAlur" class="text-xs flex items-center gap-1 py-1.5 px-3">
+              <IconPlus class="w-3 h-3" /> Tambah Tahapan
+            </PrimaryButtonLight>
+          </div>
+
+          <div class="space-y-4">
+            <div
+              v-for="(item, index) in form.alur"
+              :key="index"
+              class="relative bg-gray-50 border border-gray-200 rounded-xl p-4"
+            >
+              <div class="absolute -left-3 -top-3 w-6 h-6 bg-[#0f2155] text-white rounded-full flex items-center justify-center text-xs font-bold shadow-md">
+                {{ index + 1 }}
+              </div>
+              <div
+                v-if="form.alur.length > 1"
+                class="absolute -right-3 -top-3"
+              >
+                <DangerButton
+                  @click="removeAlur(index)"
+                  title="Hapus Tahapan"
+                  class="!w-8 !h-8 !rounded-full shadow-sm !p-0"
+                >
+                  <DeleteIcon class="w-4 h-4" />
+                </DangerButton>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InputText
+                  v-model="item.title"
+                  :id="`alur-title-${index}`"
+                  label="Judul Tahapan"
+                  placeholder="Misal: Pendaftaran Online"
+                  required
+                  :errorMessage="errors?.[`alur_${index}_title`]"
+                />
+                
+                <SelectFieldCustom
+                  v-model="item.status"
+                  :id="`alur-status-${index}`"
+                  label="Status"
+                  :options="statusOptions"
+                  placeholder="Pilih Status"
+                />
+              </div>
+
+              <div class="mt-4">
+                <TextArea
+                  v-model="item.description"
+                  :id="`alur-description-${index}`"
+                  label="Deskripsi"
+                  placeholder="Penjelasan tahapan ini..."
+                  required
+                  :errorMessage="errors?.[`alur_${index}_description`]"
+                  rows="2"
+                />
+              </div>
+            </div>
+            <div v-if="form.alur.length === 0" class="text-center py-6 text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-xl">
+              Belum ada tahapan alur yang ditambahkan.
+            </div>
+          </div>
         </div>
       </div>
     </div>

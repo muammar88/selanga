@@ -22,7 +22,8 @@
         class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-seulanga-primary focus:outline-none transition-colors"
         tabindex="-1"
       >
-        <font-awesome-icon :icon="isVisible ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" />
+        <IconEyeOff v-if="isVisible" class="w-4 h-4" />
+        <IconEye v-else class="w-4 h-4" />
       </button>
     </div>
     <p v-if="error" class="text-red-500 text-sm mt-1">{{ error }}</p>
@@ -32,6 +33,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { IconEye, IconEyeOff } from '@tabler/icons-vue';
 
 const model = defineModel<string | number>();
 

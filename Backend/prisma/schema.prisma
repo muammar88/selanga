@@ -526,6 +526,7 @@ model Ppdb {
   ppdbJadwal      PpdbJadwal[]
   ppdbJalur       PpdbJalur[]
   ppdbSyarat      PpdbSyarat[]
+  ppdbSyaratUmum  PpdbSyaratUmum[]
 }
 
 model PendaftarPpdb {
@@ -718,6 +719,15 @@ model PpdbSyarat {
   updated_at  DateTime   @updatedAt
   jalur       PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
   ppdb        Ppdb?      @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+}
+
+model PpdbSyaratUmum {
+  id          Int      @id @default(autoincrement())
+  ppdb_id     Int
+  description String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+  ppdb        Ppdb     @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
 }
 
 model PpdbAlur {

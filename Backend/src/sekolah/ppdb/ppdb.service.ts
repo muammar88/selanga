@@ -98,6 +98,14 @@ export class PpdbService {
 
       const ppdbs = await this.prisma.ppdb.findFirst({
         where: { id, sekolah_id },
+        include: {
+          ppdbAlur: {
+            orderBy: { num: 'asc' },
+          },
+          ppdbSyaratUmum: {
+            orderBy: { id: 'asc' },
+          },
+        },
       });
 
       if (!ppdbs) {
@@ -132,6 +140,17 @@ export class PpdbService {
             start_date: new Date(dto.start_date),
             end_date: new Date(dto.end_date),
             active: true,
+            ...(dto.alur && dto.alur.length > 0 && {
+              ppdbAlur: {
+                create: dto.alur.map(a => ({
+                  num: a.num,
+                  icon: a.icon,
+                  title: a.title,
+                  description: a.description,
+                  status: a.status,
+                }))
+              }
+            }),
           },
         }),
       ]);
@@ -215,22 +234,127 @@ export class PpdbService {
         throw new NotFoundException('PPDB tidak ditemukan');
       }
 
-      await this.prisma.ppdb.update({
-        where: {
-          id,
-        },
-        data: {
-          name: dto.name,
-          description: dto.description,
-          tahun_ajaran_id: dto.tahun_ajaran_id,
-          ...(dto.start_date && { start_date: new Date(dto.start_date) }),
-          ...(dto.end_date && { end_date: new Date(dto.end_date) }),
-        },
-      });
+      await this.prisma.$transaction([
+        this.prisma.ppdbAlur.deleteMany({
+          where: { ppdb_id: id },
+        }),
+        this.prisma.ppdb.update({
+          where: {
+            id,
+          },
+          data: {
+            name: dto.name,
+            description: dto.description,
+            tahun_ajaran_id: dto.tahun_ajaran_id,
+            ...(dto.start_date && { start_date: new Date(dto.start_date) }),
+            ...(dto.end_date && { end_date: new Date(dto.end_date) }),
+            ...(dto.alur && {
+              ppdbAlur: {
+                create: dto.alur.map(a => ({
+                  num: a.num,
+                  icon: a.icon,
+                  title: a.title,
+                  description: a.description,
+                  status: a.status,
+                }))
+              }
+            }),
+          },
+        })
+      ]);
 
       return { success: true };
     } catch {
       throw new InternalServerErrorException('Gagal memperbarui data ppdb');
+    }
+  }
+
+  async updateAlurStatus(uuid: string, ppdb_id: number, alur_id: number) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const existingPpdb = await this.prisma.ppdb.findFirst({
+      where: { id: ppdb_id, sekolah_id },
+    });
+
+    if (!existingPpdb) {
+      throw new NotFoundException('PPDB tidak ditemukan');
+    }
+
+    const targetAlur = await this.prisma.ppdbAlur.findFirst({
+      where: { id: alur_id, ppdb_id },
+    });
+
+    if (!targetAlur) {
+      throw new NotFoundException('Alur Pendaftaran tidak ditemukan');
+    }
+
+    try {
+      await this.prisma.$transaction([
+        // Update previous steps to 'done'
+        this.prisma.ppdbAlur.updateMany({
+          where: { ppdb_id, num: { lt: targetAlur.num } },
+          data: { status: 'done' },
+        }),
+        // Update target step to 'active'
+        this.prisma.ppdbAlur.updateMany({
+          where: { ppdb_id, num: targetAlur.num },
+          data: { status: 'active' },
+        }),
+        // Update next steps to 'process'
+        this.prisma.ppdbAlur.updateMany({
+          where: { ppdb_id, num: { gt: targetAlur.num } },
+          data: { status: 'process' },
+        }),
+      ]);
+
+      return { success: true, message: 'Status alur pendaftaran berhasil diperbarui' };
+    } catch {
+      throw new InternalServerErrorException('Gagal memperbarui status alur');
+    }
+  }
+
+  async updateSyaratUmum(
+    uuid: string,
+    id: number,
+    dto: { descriptions: string[] },
+  ) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const existing = await this.prisma.ppdb.findFirst({
+      where: { id, sekolah_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(`Ppdb dengan ID ${id} tidak ditemukan`);
+    }
+
+    console.log("------1");
+
+    try {
+      console.log("------2");
+      await this.prisma.$transaction(async (prisma) => {
+        // Delete all existing SyaratUmum for this PPDB
+        await prisma.ppdbSyaratUmum.deleteMany({
+          where: { ppdb_id: id },
+        });
+        console.log("------3");
+
+        // Create new SyaratUmum from descriptions
+        if (dto.descriptions && dto.descriptions.length > 0) {
+          await prisma.ppdbSyaratUmum.createMany({
+            data: dto.descriptions.map((desc) => ({
+              ppdb_id: id,
+              description: desc,
+            })),
+          });
+        }
+        console.log("------4");
+      });
+
+      return { success: true, message: 'Syarat Umum berhasil diperbarui' };
+    } catch (error) {
+      console.error(error);
+      throw new InternalServerErrorException('Gagal memperbarui Syarat Umum');
     }
   }
 

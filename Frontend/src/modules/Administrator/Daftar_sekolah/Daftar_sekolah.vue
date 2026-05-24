@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconPhoto } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -212,7 +214,7 @@ onMounted(() => {
             v-else
             class="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200"
           >
-            <font-awesome-icon icon="fa-solid fa-image" class="text-gray-400" />
+            <IconPhoto class="text-gray-400" />
           </div>
         </div>
       </template>

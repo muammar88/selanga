@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconPlus } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { waktuKerjaService } from '@/service/sekolah/waktu_kerja';
@@ -205,10 +207,7 @@ onMounted(() => {
               title="Aktifkan Waktu Kerja"
               class="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg hover:bg-emerald-100 hover:border-emerald-200 transition-all duration-300 group"
             >
-              <font-awesome-icon
-                icon="fa-solid fa-plus"
-                class="text-[10px] group-hover:scale-110 transition-transform"
-              />
+              <IconPlus class="text-[10px] group-hover:scale-110 transition-transform" />
               <span class="text-[10px] font-black font-semibold uppercase tracking-wider">Aktifkan</span>
             </button>
           </template>

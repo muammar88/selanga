@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconBrandWhatsapp } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -293,7 +295,7 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <LightButton @click="handleEdit(row)" title="Kirim Pesan Telegram">
-            <font-awesome-icon icon="fa-brands fa-whatsapp" title="Kirim pesan ke pegawai" />
+            <IconBrandWhatsapp title="Kirim pesan ke pegawai" />
           </LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Pegawai"
             ><EditIcon></EditIcon

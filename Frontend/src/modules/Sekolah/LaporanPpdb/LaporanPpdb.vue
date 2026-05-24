@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconUsers, IconUserCheck, IconClock, IconUserX, IconChartPie, IconFolderOpen } from '@tabler/icons-vue';
+
 import { ref, onMounted, watch } from 'vue';
 import { get_ppdb_summary, get_ppdb_periods } from '@/service/sekolah/laporan_ppdb';
 import { useTabStore } from '@/stores/useTabStore';
@@ -80,11 +82,11 @@ watch(selectedPeriod, () => {
       <!-- Total Pendaftar -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'users']" class="text-8xl text-seulanga-navy" />
+          <IconUsers class="text-8xl text-seulanga-navy" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'users']" class="text-xl text-blue-600 dark:text-blue-400" />
+            <IconUsers class="text-xl text-blue-600 dark:text-blue-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Pendaftar</span>
         </div>
@@ -97,11 +99,11 @@ watch(selectedPeriod, () => {
       <!-- Diterima -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'user-check']" class="text-8xl text-green-600" />
+          <IconUserCheck class="text-8xl text-green-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-green-50 dark:bg-green-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'user-check']" class="text-xl text-green-600 dark:text-green-400" />
+            <IconUserCheck class="text-xl text-green-600 dark:text-green-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Diterima</span>
         </div>
@@ -114,11 +116,11 @@ watch(selectedPeriod, () => {
       <!-- Pending -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'user-clock']" class="text-8xl text-amber-600" />
+          <IconClock class="text-8xl text-amber-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-amber-50 dark:bg-amber-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'user-clock']" class="text-xl text-amber-600 dark:text-amber-400" />
+            <IconClock class="text-xl text-amber-600 dark:text-amber-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Pending</span>
         </div>
@@ -131,11 +133,11 @@ watch(selectedPeriod, () => {
       <!-- Ditolak -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform duration-500">
-          <font-awesome-icon :icon="['fas', 'user-times']" class="text-8xl text-red-600" />
+          <IconUserX class="text-8xl text-red-600" />
         </div>
         <div class="flex items-center gap-4 mb-4">
           <div class="p-3 bg-red-50 dark:bg-red-900/30 rounded-xl">
-            <font-awesome-icon :icon="['fas', 'user-times']" class="text-xl text-red-600 dark:text-red-400" />
+            <IconUserX class="text-xl text-red-600 dark:text-red-400" />
           </div>
           <span class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ditolak</span>
         </div>
@@ -150,7 +152,7 @@ watch(selectedPeriod, () => {
     <div class="bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-sm border border-gray-100 dark:border-gray-700">
       <div class="flex items-center justify-between mb-8">
         <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <font-awesome-icon :icon="['fas', 'chart-pie']" class="text-seulanga-navy" />
+          <IconChartPie class="text-seulanga-navy" />
           Persentase Kelulusan
         </h3>
       </div>
@@ -186,7 +188,7 @@ watch(selectedPeriod, () => {
         </div>
       </div>
       <div v-else class="flex flex-col items-center justify-center py-12 text-gray-400">
-        <font-awesome-icon :icon="['fas', 'folder-open']" class="text-5xl mb-4 opacity-20" />
+        <IconFolderOpen class="text-5xl mb-4 opacity-20" />
         <p>Tidak ada data untuk periode ini</p>
       </div>
     </div>

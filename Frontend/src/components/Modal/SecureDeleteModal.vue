@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BaseFormModal from '@/components/Modal/Form.vue';
 import { computed, ref, watch } from 'vue';
+import { IconAlertTriangle, IconTrash } from '@tabler/icons-vue';
 
 const props = defineProps<{
   show: boolean;
@@ -56,7 +57,7 @@ const handleSubmit = () => {
       <div
         class="bg-red-50 text-red-600 p-4 rounded-lg border border-red-200 flex gap-3 items-start"
       >
-        <font-awesome-icon icon="fa-solid fa-triangle-exclamation" class="text-xl mt-0.5" />
+        <IconAlertTriangle class="w-6 h-6 mt-0.5" />
         <div>
           <p class="text-sm font-bold mb-1">Peringatan Penghapusan!</p>
           <p class="text-xs leading-relaxed" v-html="warningMessageHtml"></p>
@@ -88,7 +89,7 @@ const handleSubmit = () => {
 
     <!-- Override Submit Button Icon -->
     <template #submit-icon>
-      <font-awesome-icon icon="fa-solid fa-trash" />
+      <IconTrash class="w-4 h-4" />
     </template>
   </BaseFormModal>
 </template>

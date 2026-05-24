@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconFilter, IconChevronDown, IconSend, IconArchive } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -214,7 +216,7 @@ onMounted(() => {
             <div
               class="absolute left-3 text-gray-400 group-focus-within:text-seulanga-navy pointer-events-none transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-filter" class="text-sm" />
+              <IconFilter class="text-sm" />
             </div>
             <select
               v-model="selectedStatus"
@@ -227,7 +229,7 @@ onMounted(() => {
               <option value="ARCHIVED">Archived</option>
             </select>
             <div class="absolute right-3 text-gray-400 pointer-events-none">
-              <font-awesome-icon icon="fa-solid fa-chevron-down" class="text-[10px]" />
+              <IconChevronDown class="text-[10px]" />
             </div>
           </div>
         </div>
@@ -269,14 +271,14 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <SuccessButton v-if="row.status === 'DRAFT'" @click="handlePublish(row)" title="Publish">
-            <font-awesome-icon icon="fa-solid fa-paper-plane" size="xs" />
+            <IconSend size="xs" />
           </SuccessButton>
           <LightButton
             v-if="row.status === 'PUBLISHED'"
             @click="handleArchive(row)"
             title="Arsipkan"
           >
-            <font-awesome-icon icon="fa-solid fa-box-archive" size="xs" />
+            <IconArchive size="xs" />
           </LightButton>
 
           <LightButton @click="handleEdit(row)" title="Edit">

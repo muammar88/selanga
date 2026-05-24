@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconPlus, IconLoader2, IconEdit } from '@tabler/icons-vue';
+
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useConfirmation } from '@/composables/useConfirmation';
@@ -124,14 +126,14 @@ onMounted(fetchData);
         @click="openAdd"
         class="flex items-center gap-2 px-4 py-2.5 bg-[#0f2155] text-white text-sm font-semibold rounded-xl hover:bg-[#1a3478] transition-all shadow-md"
       >
-        <font-awesome-icon icon="fa-solid fa-plus" class="text-xs" />
+        <IconPlus class="text-xs" />
         Tambah Prestasi
       </button>
     </div>
 
     <!-- Loading -->
     <div v-if="isLoading" class="flex justify-center py-20 text-gray-400">
-      <font-awesome-icon icon="fa-solid fa-spinner" class="animate-spin text-2xl" />
+      <IconLoader2 class="animate-spin animate- text-2xl" />
     </div>
 
     <!-- Empty State -->
@@ -161,7 +163,7 @@ onMounted(fetchData);
               class="w-8 h-8 flex items-center justify-center rounded-lg bg-amber-50 text-amber-500 hover:bg-amber-100 transition-colors"
               title="Edit"
             >
-              <font-awesome-icon icon="fa-solid fa-pen" class="text-xs" />
+              <IconEdit class="text-xs" />
             </button>
             <DangerButton @click="handleDelete(idx)"><DeleteIcon></DeleteIcon> </DangerButton>
           </div>
@@ -238,11 +240,7 @@ onMounted(fetchData);
             :disabled="isSaving"
             class="px-5 py-2 text-sm font-semibold bg-[#0f2155] text-white rounded-xl hover:bg-[#1a3478] transition disabled:opacity-60"
           >
-            <font-awesome-icon
-              v-if="isSaving"
-              icon="fa-solid fa-spinner"
-              class="animate-spin mr-1"
-            />
+            <IconLoader2 v-if="isSaving" class="animate-spin animate- mr-1" />
             {{ isSaving ? 'Menyimpan...' : 'Simpan' }}
           </button>
         </div>

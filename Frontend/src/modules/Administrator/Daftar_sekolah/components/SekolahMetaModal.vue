@@ -20,6 +20,27 @@ import type {
   SekolahMetaTestimonial,
 } from '@/stores/sekolahStore';
 import { computed, ref, watch } from 'vue';
+import {
+  IconHome,
+  IconChartBar,
+  IconInfoCircle,
+  IconUsers,
+  IconSchool,
+  IconMessageCircle,
+  IconPhone,
+  IconLink,
+  IconTrophy,
+  IconBallBasketball,
+  IconSettings,
+  IconX,
+  IconPhoto,
+  IconUpload,
+  IconClock,
+  IconPlus,
+  IconTrash,
+  IconShare,
+  IconList
+} from '@tabler/icons-vue';
 
 // Props & emits
 const props = defineProps<{
@@ -42,17 +63,17 @@ const {
 
 // Tab config
 const tabs: TabItem[] = [
-  { id: 'hero', label: 'Hero', icon: 'fa-solid fa-house' },
-  { id: 'stats', label: 'Statistik', icon: 'fa-solid fa-chart-bar' },
-  { id: 'about', label: 'Tentang', icon: 'fa-solid fa-circle-info' },
-  { id: 'gurus', label: 'Guru', icon: 'fa-solid fa-chalkboard-user' },
-  { id: 'facilities', label: 'Fasilitas', icon: 'fa-solid fa-school' },
-  { id: 'testimonials', label: 'Testimoni', icon: 'fa-solid fa-comments' },
-  { id: 'contact', label: 'Kontak', icon: 'fa-solid fa-phone' },
-  { id: 'footer', label: 'Footer & Sosmed', icon: 'fa-solid fa-link' },
-  { id: 'prestasi', label: 'Prestasi', icon: 'fa-solid fa-trophy' },
-  { id: 'ekskul', label: 'Ekskul', icon: 'fa-solid fa-basketball' },
-  { id: 'custom_fields', label: 'Custom Fields', icon: 'fa-solid fa-sliders' },
+  { id: 'hero', label: 'Hero', icon: IconHome },
+  { id: 'stats', label: 'Statistik', icon: IconChartBar },
+  { id: 'about', label: 'Tentang', icon: IconInfoCircle },
+  { id: 'gurus', label: 'Guru', icon: IconUsers },
+  { id: 'facilities', label: 'Fasilitas', icon: IconSchool },
+  { id: 'testimonials', label: 'Testimoni', icon: IconMessageCircle },
+  { id: 'contact', label: 'Kontak', icon: IconPhone },
+  { id: 'footer', label: 'Footer & Sosmed', icon: IconLink },
+  { id: 'prestasi', label: 'Prestasi', icon: IconTrophy },
+  { id: 'ekskul', label: 'Ekskul', icon: IconBallBasketball },
+  { id: 'custom_fields', label: 'Custom Fields', icon: IconSettings },
 ];
 
 const activeTab = ref('hero');
@@ -379,7 +400,7 @@ const handleSubmit = async () => {
               title="Hapus gambar"
               @click="clearHeroImage"
             >
-              <i class="fa-solid fa-xmark text-xs"></i>
+              <IconX class="w-3 h-3" />
             </button>
           </div>
 
@@ -389,7 +410,7 @@ const handleSubmit = async () => {
             class="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 mb-3"
             style="height: 130px"
           >
-            <i class="fa-solid fa-image text-3xl text-gray-300 mb-2"></i>
+            <IconPhoto class="w-8 h-8 text-gray-300 mb-2" />
             <span class="text-xs text-gray-400">Belum ada gambar hero</span>
           </div>
 
@@ -400,7 +421,7 @@ const handleSubmit = async () => {
               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition disabled:opacity-60"
               @click="triggerHeroImageUpload"
             >
-              <i class="fa-solid fa-upload"></i>
+              <IconUpload class="w-4 h-4" />
               Pilih Gambar
             </button>
             <span class="text-gray-300 text-xs">atau</span>
@@ -426,7 +447,7 @@ const handleSubmit = async () => {
             v-if="heroImageFile"
             class="mt-2 inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-700 border border-amber-200 rounded-lg px-2.5 py-1"
           >
-            <i class="fa-solid fa-clock"></i>
+            <IconClock class="w-4 h-4" />
             File dipilih: <span class="font-medium">{{ heroImageFile.name }}</span> — akan diupload
             saat menyimpan.
           </div>
@@ -435,7 +456,7 @@ const handleSubmit = async () => {
             v-else-if="heroImageDisplayUrl"
             class="mt-2 flex items-center gap-1.5 text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1 break-all"
           >
-            <i class="fa-solid fa-link text-blue-400"></i>
+            <IconLink class="w-4 h-4 text-blue-400" />
             <a
               :href="heroImageDisplayUrl"
               target="_blank"
@@ -464,7 +485,7 @@ const handleSubmit = async () => {
         description="Angka-angka statistik yang tampil di hero dan halaman login."
         add-label="Tambah Statistik"
         empty-label="Belum ada statistik. Klik '+ Tambah Statistik' untuk menambahkan."
-        empty-icon="fa-solid fa-chart-bar"
+        :empty-icon="IconChartBar"
         @add="stats.push({ value: '', label: '' })"
         @remove="stats.splice($event, 1)"
       >
@@ -504,7 +525,7 @@ const handleSubmit = async () => {
             @click="addParagraph"
             class="inline-flex items-center gap-1.5 text-xs font-bold text-seulanga-primary border border-seulanga-primary/30 bg-seulanga-primary/5 hover:bg-seulanga-primary/10 px-3 py-1.5 rounded-lg transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-plus" class="text-[10px]" />
+            <IconPlus class="w-3 h-3" />
             Tambah Paragraf
           </button>
         </div>
@@ -522,7 +543,7 @@ const handleSubmit = async () => {
             @click="removeParagraph(i)"
             class="mt-8 w-7 h-7 flex items-center justify-center rounded-lg bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-600 transition flex-shrink-0"
           >
-            <font-awesome-icon icon="fa-solid fa-trash-can" class="text-xs" />
+            <IconTrash class="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -535,7 +556,7 @@ const handleSubmit = async () => {
         description="Data tim pengajar yang tampil di landing page."
         add-label="Tambah Guru"
         empty-label="Belum ada data guru. Klik '+ Tambah Guru' untuk menambahkan."
-        empty-icon="fa-solid fa-chalkboard-user"
+        :empty-icon="IconUsers"
         @add="gurus.push({ name: '', role: '', img: '' })"
         @remove="gurus.splice($event, 1)"
       >
@@ -571,7 +592,7 @@ const handleSubmit = async () => {
         description="Foto-foto fasilitas sekolah yang ditampilkan di landing page."
         add-label="Tambah Fasilitas"
         empty-label="Belum ada fasilitas. Klik '+ Tambah Fasilitas' untuk menambahkan."
-        empty-icon="fa-solid fa-school"
+        :empty-icon="IconSchool"
         @add="facilities.push({ name: '', img: '', span: '' })"
         @remove="facilities.splice($event, 1)"
       >
@@ -623,7 +644,7 @@ const handleSubmit = async () => {
           v-model:items="testimonials.data"
           add-label="Tambah Testimoni"
           empty-label="Belum ada testimoni. Klik '+ Tambah Testimoni' untuk menambahkan."
-          empty-icon="fa-solid fa-comments"
+          :empty-icon="IconMessageCircle"
           @add="testimonials.data.push({ name: '', role: '', content: '', img: '', dark: false })"
           @remove="testimonials.data.splice($event, 1)"
         >
@@ -716,7 +737,7 @@ const handleSubmit = async () => {
       />
       <div class="border-t border-gray-100 pt-5">
         <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
-          <font-awesome-icon icon="fa-solid fa-share-nodes" class="mr-1.5" />
+          <IconShare class="w-4 h-4 mr-1.5" />
           Media Sosial - Link Cepat
         </p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -743,14 +764,14 @@ const handleSubmit = async () => {
 
       <div class="border-t border-gray-100 pt-5">
         <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">
-          <font-awesome-icon icon="fa-solid fa-list" class="mr-1.5" />
+          <IconList class="w-4 h-4 mr-1.5" />
           Daftar Sosial Media (tampil di Landing Page)
         </p>
         <DynamicListField
           v-model:items="sosmed"
           add-label="Tambah Akun Sosmed"
           empty-label="Belum ada sosial media. Klik '+ Tambah Akun Sosmed' untuk menambahkan."
-          empty-icon="fa-solid fa-share-nodes"
+          :empty-icon="IconShare"
           @add="
             sosmed.push({ name: '', handle: '', url: '', icon: '', bgClass: '', followers: '' })
           "
@@ -809,7 +830,7 @@ const handleSubmit = async () => {
         description="Daftar prestasi unggulan sekolah yang ditampilkan di landing page."
         add-label="Tambah Prestasi"
         empty-label="Belum ada prestasi. Klik '+ Tambah Prestasi' untuk menambahkan."
-        empty-icon="fa-solid fa-trophy"
+        :empty-icon="IconTrophy"
         @add="prestasi.push({ icon: '🏆', title: '', desc: '', year: '' })"
         @remove="prestasi.splice($event, 1)"
       >
@@ -856,7 +877,7 @@ const handleSubmit = async () => {
         description="Daftar ekstrakurikuler yang aktif di sekolah."
         add-label="Tambah Ekskul"
         empty-label="Belum ada ekskul. Klik '+ Tambah Ekskul' untuk menambahkan."
-        empty-icon="fa-solid fa-basketball"
+        :empty-icon="IconBallBasketball"
         @add="ekstrakurikuler.push({ name: '', icon: '🏀' })"
         @remove="ekstrakurikuler.splice($event, 1)"
       >
@@ -882,10 +903,7 @@ const handleSubmit = async () => {
     <!-- CUSTOM FIELDS -->
     <div v-else-if="activeTab === 'custom_fields'" class="space-y-4">
       <div class="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 flex gap-3">
-        <font-awesome-icon
-          icon="fa-solid fa-circle-info"
-          class="text-blue-400 mt-0.5 flex-shrink-0"
-        />
+        <IconInfoCircle class="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
         <div class="text-xs text-blue-600 leading-relaxed">
           <p class="font-bold mb-1">Tentang Custom Fields</p>
           <p>
@@ -900,7 +918,7 @@ const handleSubmit = async () => {
         v-model:items="customFields"
         add-label="Tambah Field"
         empty-label="Belum ada custom field. Klik '+ Tambah Field' untuk menambahkan."
-        empty-icon="fa-solid fa-sliders"
+        :empty-icon="IconSettings"
         @add="customFields.push({ key: '', value: '' })"
         @remove="customFields.splice($event, 1)"
       >

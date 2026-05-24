@@ -31,7 +31,7 @@
               :disabled="loading"
               class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
-              <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
+              <IconX class="w-6 h-6" />
             </button>
           </div>
 
@@ -70,7 +70,7 @@
             >
               <template v-if="!loading">
                 <slot name="submit-icon">
-                  <font-awesome-icon icon="fa-solid fa-plus" />
+                  <IconPlus class="w-4 h-4" />
                 </slot>
                 {{ submitLabel.toUpperCase() }}
               </template>
@@ -89,6 +89,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { IconX, IconPlus } from '@tabler/icons-vue';
 
 const props = defineProps<{
   show: boolean;

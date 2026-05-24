@@ -22,44 +22,48 @@
             <IconCertificate class="text-[18px] text-sma-biru" />
             Dokumen Wajib Semua Jalur
           </h3>
-          <ul class="space-y-3">
+          <ul v-if="syaratUmum.length > 0" class="space-y-3">
             <li v-for="s in syaratUmum" :key="s"
                 class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
               <IconCircleCheck class="text-sma-biru text-[15px] mt-0.5 shrink-0" />
               {{ s }}
             </li>
           </ul>
+          <p v-else class="text-[13px] text-sma-teks-abu/60 italic text-center py-4">
+            Dokumen Wajib Semua Jalur Tidak Ditemukan
+          </p>
         </div>
 
         <!-- Dokumen Tambahan -->
         <div class="flex flex-col gap-5">
-
-          <!-- Prestasi -->
-          <div class="bg-orange-50 border-2 border-sma-aksen/30 rounded-2xl p-6 hover:border-sma-aksen hover:shadow-card transition-all">
-            <h3 class="font-bold text-[15px] text-sma-aksen mb-4 flex items-center gap-2.5">
-              <IconTrophy class="text-[18px]" />
-              Tambahan Jalur Prestasi
+          <div v-for="jalur in jalurDenganSyarat" :key="jalur.id"
+               class="bg-gray-50 border-2 border-gray-200/50 rounded-2xl p-6 hover:border-gray-400 hover:shadow-card transition-all"
+               :class="{
+                 '!bg-orange-50 !border-sma-aksen/30 hover:!border-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
+                 '!bg-yellow-50 !border-yellow-300/50 hover:!border-yellow-400': jalur.name.toLowerCase().includes('afirmasi'),
+                 '!bg-blue-50 !border-blue-200/50 hover:!border-blue-400': jalur.name.toLowerCase().includes('zonasi')
+               }">
+            <h3 class="font-bold text-[15px] mb-4 flex items-center gap-2.5"
+                :class="{
+                  'text-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
+                  'text-yellow-700': jalur.name.toLowerCase().includes('afirmasi'),
+                  'text-blue-700': jalur.name.toLowerCase().includes('zonasi'),
+                  'text-gray-700': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
+                }">
+              <span class="text-[18px]">{{ jalur.icon || '📌' }}</span>
+              Tambahan Jalur {{ jalur.name }}
             </h3>
             <ul class="space-y-3">
-              <li v-for="s in syaratPrestasi" :key="s"
+              <li v-for="s in jalur.syarat" :key="s.id"
                   class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
-                <IconCircleCheck class="text-sma-aksen text-[15px] mt-0.5 shrink-0" />
-                {{ s }}
-              </li>
-            </ul>
-          </div>
-
-          <!-- Afirmasi -->
-          <div class="bg-yellow-50 border-2 border-yellow-300/50 rounded-2xl p-6 hover:border-yellow-400 hover:shadow-card transition-all">
-            <h3 class="font-bold text-[15px] text-yellow-700 mb-4 flex items-center gap-2.5">
-              <IconHeart class="text-[18px]" />
-              Tambahan Jalur Afirmasi
-            </h3>
-            <ul class="space-y-3">
-              <li v-for="s in syaratAfirmasi" :key="s"
-                  class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
-                <IconCircleCheck class="text-yellow-600 text-[15px] mt-0.5 shrink-0" />
-                {{ s }}
+                <IconCircleCheck class="text-[15px] mt-0.5 shrink-0" 
+                  :class="{
+                    'text-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
+                    'text-yellow-600': jalur.name.toLowerCase().includes('afirmasi'),
+                    'text-blue-600': jalur.name.toLowerCase().includes('zonasi'),
+                    'text-gray-600': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
+                  }" />
+                {{ s.description }}
               </li>
             </ul>
           </div>
@@ -96,18 +100,12 @@ const { ppdbData } = usePpdbData()
 
 const syaratUmum = computed(() => {
   if (!ppdbData.value) return []
-  return ppdbData.value.ppdbSyarat?.filter(s => !s.jalur_id).map(s => s.description) || []
+  return ppdbData.value.ppdbSyaratUmum?.map(s => s.description) || []
 })
 
-const syaratPrestasi = computed(() => {
-  if (!ppdbData.value) return []
-  const prestasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('prestasi'))?.id
-  return ppdbData.value.ppdbSyarat?.filter(s => s.jalur_id === prestasiId).map(s => s.description) || []
-})
-
-const syaratAfirmasi = computed(() => {
-  if (!ppdbData.value) return []
-  const afirmasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('afirmasi'))?.id
-  return ppdbData.value.ppdbSyarat?.filter(s => s.jalur_id === afirmasiId).map(s => s.description) || []
+const jalurDenganSyarat = computed(() => {
+  if (!ppdbData.value || !ppdbData.value.ppdbJalur) return []
+  // Mengambil semua jalur yang memiliki dokumen tambahan (syarat array tidak kosong)
+  return ppdbData.value.ppdbJalur.filter(j => j.syarat && j.syarat.length > 0)
 })
 </script>

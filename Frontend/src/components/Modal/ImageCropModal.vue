@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { IconPhoto, IconX, IconAlertTriangle, IconLoader2, IconArrowBackUp, IconCheck } from '@tabler/icons-vue';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Props & Emits
@@ -458,7 +459,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
             class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
           >
             <div class="flex items-center gap-3">
-              <font-awesome-icon :icon="['fas', 'image']" class="text-[#0f2155] text-lg" />
+              <IconPhoto class="text-[#0f2155] w-6 h-6" />
               <div>
                 <h3 class="text-xl font-bold text-gray-800">Crop &amp; Sesuaikan Gambar</h3>
                 <p class="text-xs text-gray-400 font-medium mt-0.5">
@@ -471,7 +472,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
               @click="emit('close')"
               class="text-gray-400 hover:text-gray-600 transition-colors"
             >
-              <font-awesome-icon icon="fa-solid fa-xmark" class="text-xl" />
+              <IconX class="w-6 h-6" />
             </button>
           </div>
 
@@ -482,10 +483,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
               v-if="error"
               class="mx-6 mt-5 flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm font-medium"
             >
-              <font-awesome-icon
-                :icon="['fas', 'triangle-exclamation']"
-                class="mt-0.5 flex-shrink-0"
-              />
+              <IconAlertTriangle class="mt-0.5 flex-shrink-0 w-5 h-5" />
               <span>{{ error }}</span>
             </div>
 
@@ -571,10 +569,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
             <!-- Empty / loading state -->
             <div v-if="!error && !loadedImage" class="flex items-center justify-center py-20">
               <div class="flex flex-col items-center gap-3 text-gray-400">
-                <font-awesome-icon
-                  :icon="['fas', 'spinner']"
-                  class="text-3xl animate-spin text-[#0f2155]"
-                />
+                <IconLoader2 class="w-8 h-8 animate-spin text-[#0f2155]" />
                 <p class="text-sm font-medium">Memuat gambar...</p>
               </div>
             </div>
@@ -590,7 +585,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
               @click="applyDefaultCrop"
               class="flex items-center gap-2 px-4 py-2 text-sm font-bold text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-all"
             >
-              <font-awesome-icon :icon="['fas', 'undo-alt']" class="text-xs" />
+              <IconArrowBackUp class="w-4 h-4" />
               Reset Crop
             </button>
             <div v-else />
@@ -609,7 +604,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                 @click="applyCrop"
                 class="relative px-6 py-2 text-sm font-bold text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0f2155] bg-[#0f2155] hover:bg-[#0f2155]/85 disabled:opacity-70 transition-all min-w-[140px] flex items-center justify-center gap-2"
               >
-                <font-awesome-icon :icon="['fas', 'check']" />
+                <IconCheck class="w-4 h-4" />
                 CROP &amp; GUNAKAN
               </button>
             </div>

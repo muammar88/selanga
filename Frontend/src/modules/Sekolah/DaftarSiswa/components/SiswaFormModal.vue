@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconUser, IconCamera } from '@tabler/icons-vue';
+
 import InputDate from '@/components/Form/InputDate.vue';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
@@ -263,14 +265,14 @@ const handleSubmit = async () => {
           >
             <img v-if="photoPreview" :src="photoPreview" class="w-full h-full object-cover" />
             <div v-else class="flex flex-col items-center text-indigo-300">
-              <font-awesome-icon icon="fa-solid fa-user" class="text-4xl mb-2" />
+              <IconUser class="text-4xl mb-2" />
               <span class="text-[10px] font-bold uppercase tracking-widest">No Photo</span>
             </div>
           </div>
           <div
             class="absolute -bottom-2 -right-2 w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg border-2 border-white cursor-pointer hover:bg-indigo-700 transition-colors"
           >
-            <font-awesome-icon icon="fa-solid fa-camera" class="text-sm" />
+            <IconCamera class="text-sm" />
             <input
               type="file"
               class="absolute inset-0 opacity-0 cursor-pointer"

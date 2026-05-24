@@ -37,4 +37,10 @@ export class FindOne {
 
   @Expose()
   end_date!: Date;
+
+  @Expose()
+  ppdbAlur?: any[];
+
+  @Expose()
+  ppdbSyaratUmum?: any[];
 }

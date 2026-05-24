@@ -43,9 +43,27 @@ export const ppdbService = {
       throw error;
     }
   },
+  activateAlur: async (id: string, alur_id: string) => {
+    try {
+      const response = await api.patch(`/ppdb/${id}/alur/${alur_id}/activate`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
   update: async (id: string, data: any) => {
     try {
       const response = await api.put(`/ppdb/${id}`, data);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+  updateSyaratUmum: async (id: string, descriptions: string[]) => {
+    try {
+      const response = await api.put(`/ppdb/${id}/syarat-umum`, { descriptions });
       return response.data;
     } catch (error) {
       console.error(error);

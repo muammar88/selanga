@@ -1,4 +1,6 @@
-import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { PpdbAlurDto } from './alur.dto';
 
 export class CreateDto {
   uuid?: string;
@@ -22,4 +24,10 @@ export class CreateDto {
   @IsString({ message: '$property harus berupa teks' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   end_date!: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PpdbAlurDto)
+  @IsOptional()
+  alur?: PpdbAlurDto[];
 }

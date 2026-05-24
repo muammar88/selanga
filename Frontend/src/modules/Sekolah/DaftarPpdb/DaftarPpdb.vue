@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconChecks } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -7,6 +9,8 @@ import { onMounted, ref } from 'vue';
 
 // Modal Page
 import DaftarPpdbFormModal from './components/DaftarPpdbFormModal.vue';
+import DaftarPpdbAlurStatusModal from './components/DaftarPpdbAlurStatusModal.vue';
+import DaftarPpdbSyaratUmumModal from './components/DaftarPpdbSyaratUmumModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -19,6 +23,8 @@ import LightButton from '@/components/Button/LightButton.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
+import IconDetail from '@/components/Icons/IconDetail.vue';
+import ForwardIcon from '@/components/Icons/ForwardIcon.vue';
 
 const {
   showNotification,
@@ -113,6 +119,12 @@ const formMode = ref<'add' | 'edit'>('add');
 const selected = ref<Ppdb | null>(null);
 const isSubmitting = ref(false);
 
+const showAlurModal = ref(false);
+const selectedPpdbId = ref<number | null>(null);
+
+const showSyaratUmumModal = ref(false);
+const selectedSyaratPpdbId = ref<number | null>(null);
+
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
   () => fetchData(),
@@ -157,6 +169,16 @@ const handleEdit = (row: any) => {
   formMode.value = 'edit';
   selected.value = { ...row };
   showFormModal.value = true;
+};
+
+const handleStatusAlur = (row: any) => {
+  selectedPpdbId.value = row.id;
+  showAlurModal.value = true;
+};
+
+const handleSyaratUmum = (row: any) => {
+  selectedSyaratPpdbId.value = row.id;
+  showSyaratUmumModal.value = true;
 };
 
 const handleDelete = (row: any) => {
@@ -229,8 +251,14 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <LightButton @click="handleActivation(row)" title="Aktifkan PPDB" v-if="!row.active">
-            <font-awesome-icon icon="fa-solid fa-check-double" />
+            <IconChecks />
           </LightButton>
+          <LightButton @click="handleStatusAlur(row)" title="Update Status Alur"
+            ><ForwardIcon></ForwardIcon
+          ></LightButton>
+          <LightButton @click="handleSyaratUmum(row)" title="Add / Update Syarat Umum"
+            ><IconDetail></IconDetail
+          ></LightButton>
           <LightButton @click="handleEdit(row)" title="Edit Data PPDB"
             ><EditIcon></EditIcon
           ></LightButton>
@@ -307,6 +335,19 @@ onMounted(() => {
         fetchData();
         selected = null;
       "
+    />
+
+    <DaftarPpdbAlurStatusModal
+      :show="showAlurModal"
+      :ppdbId="selectedPpdbId"
+      @close="showAlurModal = false"
+    />
+
+    <DaftarPpdbSyaratUmumModal
+      :show="showSyaratUmumModal"
+      :ppdbId="selectedSyaratPpdbId"
+      @close="showSyaratUmumModal = false"
+      @success="fetchData"
     />
   </div>
 </template>

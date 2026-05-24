@@ -6,6 +6,7 @@ import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { grupService } from '@/service/sekolah/grup';
 import { get_main_data } from '@/service/sekolah';
+import * as Icons from '@tabler/icons-vue';
 import { ref, watch } from 'vue';
 
 const props = defineProps<{
@@ -31,6 +32,17 @@ const errors = ref<Record<string, string>>({});
 const isLoading = ref(false);
 
 const availableMenus = ref<any[]>([]);
+
+const getIcon = (iconName: string) => {
+  if (!iconName) return Icons.IconQuestionMark;
+  const pascalName =
+    'Icon' +
+    iconName
+      .split('-')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('');
+  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+};
 
 interface AccessType {
   menus: number[];
@@ -278,7 +290,7 @@ const handleTabCheck = (tab: any, parent: any, isSubmenu: boolean, parentMenu: a
                   class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300"
                 />
                 <div class="flex items-center gap-2">
-                  <font-awesome-icon v-if="menu.icon" :icon="['fas', menu.icon]" class="text-gray-400 w-4 h-4 text-xs" />
+                  <component v-if="menu.icon" :is="getIcon(menu.icon)" class="text-gray-400 w-4 h-4" />
                   <span class="font-bold text-sm text-gray-800">{{ menu.name }}</span>
                 </div>
               </label>

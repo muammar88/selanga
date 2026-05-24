@@ -18,6 +18,7 @@ import { UpdateDto } from './dto/update.dto';
 import { CreatePipe } from './pipes/create.pipe';
 import { FindIdPipe } from './pipes/find-id.pipe';
 import { UpdatePipe } from './pipes/update.pipe';
+import { UpdateSyaratUmumDto } from './dto/syarat-umum.dto';
 import { PpdbService } from './ppdb.service';
 
 @Controller('sekolah/:uuid/ppdb')
@@ -76,6 +77,38 @@ export class PpdbController {
     @Param('id', FindIdPipe) id: number,
   ) {
     return await this.ppdbService.activate(uuid, id);
+  }
+
+  @Patch(':id/alur/:alur_id/activate')
+  @LogActivity({
+    description: (req, res) => {
+      return `Status Alur Pendaftaran diperbarui`;
+    },
+    module: 'ppdb',
+    action: 'activate',
+  })
+  async activateAlur(
+    @Param('uuid') uuid: string,
+    @Param('id', FindIdPipe) id: number,
+    @Param('alur_id', ParseIntPipe) alur_id: number,
+  ) {
+    return await this.ppdbService.updateAlurStatus(uuid, id, alur_id);
+  }
+
+  @Put(':id/syarat-umum')
+  @LogActivity({
+    description: (req, res) => {
+      return `Syarat Umum PPDB diperbarui`;
+    },
+    module: 'ppdb',
+    action: 'update',
+  })
+  async updateSyaratUmum(
+    @Param('uuid') uuid: string,
+    @Param('id', FindIdPipe) id: number,
+    @Body() dto: UpdateSyaratUmumDto,
+  ) {
+    return await this.ppdbService.updateSyaratUmum(uuid, id, dto);
   }
 
   @Delete(':id')

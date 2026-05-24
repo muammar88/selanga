@@ -26,9 +26,9 @@ export default async function ppdbLandingSeed(prisma: PrismaClient) {
     const sekolahId = sekolah.id;
 
     // Bersihkan data landing PPDB sebelumnya jika ada (karena on cascade delete, 
-    // jika kita hapus jalur, maka syarat & jadwal terkait juga akan terhapus)
     await prisma.ppdbJalur.deleteMany({ where: { ppdb_id: ppdbId } });
     await prisma.ppdbSyarat.deleteMany({ where: { ppdb_id: ppdbId } });
+    await prisma.ppdbSyaratUmum.deleteMany({ where: { ppdb_id: ppdbId } });
     await prisma.ppdbAlur.deleteMany({ where: { ppdb_id: ppdbId } });
     await prisma.ppdbJadwal.deleteMany({ where: { ppdb_id: ppdbId } });
     await prisma.ppdbFaq.deleteMany({ where: { sekolah_id: sekolahId } });
@@ -80,7 +80,7 @@ export default async function ppdbLandingSeed(prisma: PrismaClient) {
       },
     });
 
-    // Syarat Umum (tanpa jalur_id)
+    // Syarat Umum (menggunakan model baru PpdbSyaratUmum)
     const syaratUmum = [
       'Ijazah / Surat Keterangan Lulus dari SMP/MTs',
       'Kartu Keluarga (asli & fotokopi)',
@@ -91,7 +91,7 @@ export default async function ppdbLandingSeed(prisma: PrismaClient) {
     ];
 
     for (const s of syaratUmum) {
-      await prisma.ppdbSyarat.create({
+      await prisma.ppdbSyaratUmum.create({
         data: {
           ppdb_id: ppdbId,
           description: s,
@@ -157,8 +157,8 @@ export default async function ppdbLandingSeed(prisma: PrismaClient) {
       { num: 1, icon: 'ti-file-text',   title: 'Buat Akun',     description: 'Daftar akun dengan email & nomor HP aktif di portal PPDB', status: 'done'   },
       { num: 2, icon: 'ti-forms',       title: 'Isi Formulir',  description: 'Lengkapi data diri, data orang tua, dan pilih jalur pendaftaran', status: 'done'   },
       { num: 3, icon: 'ti-upload',      title: 'Upload Berkas', description: 'Upload dokumen persyaratan sesuai jalur yang dipilih', status: 'active' },
-      { num: 4, icon: 'ti-search',      title: 'Verifikasi',    description: 'Panitia memverifikasi berkas. Pantau status via dashboard', status: ''      },
-      { num: 5, icon: 'ti-speakerphone',title: 'Pengumuman',    description: 'Hasil seleksi diumumkan & lakukan daftar ulang jika diterima', status: ''      },
+      { num: 4, icon: 'ti-search',      title: 'Verifikasi',    description: 'Panitia memverifikasi berkas. Pantau status via dashboard', status: 'process'      },
+      { num: 5, icon: 'ti-speakerphone',title: 'Pengumuman',    description: 'Hasil seleksi diumumkan & lakukan daftar ulang jika diterima', status: 'process'      },
     ];
 
     for (const a of alurList) {

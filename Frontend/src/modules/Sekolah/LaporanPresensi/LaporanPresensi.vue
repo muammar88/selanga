@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconUserCheck, IconFileText, IconBuildingHospital, IconBriefcase, IconUserX, IconListCheck, IconCalendarX } from '@tabler/icons-vue';
+
 import { ref, onMounted, watch } from 'vue';
 import { get_laporan_presensi, get_laporan_presensi_pegawai } from '@/service/sekolah/laporan_presensi';
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -159,7 +161,7 @@ watch(
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-            <font-awesome-icon :icon="['fas', 'user-check']" class="text-lg text-blue-600 dark:text-blue-400" />
+            <IconUserCheck class="text-lg text-blue-600 dark:text-blue-400" />
           </div>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Hadir</span>
         </div>
@@ -173,7 +175,7 @@ watch(
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-amber-50 dark:bg-amber-900/30 rounded-lg">
-            <font-awesome-icon :icon="['fas', 'file-lines']" class="text-lg text-amber-600 dark:text-amber-400" />
+            <IconFileText class="text-lg text-amber-600 dark:text-amber-400" />
           </div>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Izin</span>
         </div>
@@ -187,7 +189,7 @@ watch(
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-rose-50 dark:bg-rose-900/30 rounded-lg">
-            <font-awesome-icon :icon="['fas', 'hospital']" class="text-lg text-rose-600 dark:text-rose-400" />
+            <IconBuildingHospital class="text-lg text-rose-600 dark:text-rose-400" />
           </div>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sakit</span>
         </div>
@@ -201,7 +203,7 @@ watch(
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-teal-50 dark:bg-teal-900/30 rounded-lg">
-            <font-awesome-icon :icon="['fas', 'briefcase']" class="text-lg text-teal-600 dark:text-teal-400" />
+            <IconBriefcase class="text-lg text-teal-600 dark:text-teal-400" />
           </div>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dinas Luar</span>
         </div>
@@ -215,7 +217,7 @@ watch(
       <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group opacity-60">
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-gray-50 dark:bg-gray-900/30 rounded-lg">
-            <font-awesome-icon :icon="['fas', 'user-xmark']" class="text-lg text-gray-600 dark:text-gray-400" />
+            <IconUserX class="text-lg text-gray-600 dark:text-gray-400" />
           </div>
           <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Alpha</span>
         </div>
@@ -230,7 +232,7 @@ watch(
     <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
       <div class="p-5 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between">
         <h3 class="text-lg font-bold text-[#0f2155] dark:text-white flex items-center gap-2">
-          <font-awesome-icon :icon="['fas', 'list-check']" class="text-seulanga-navy" />
+          <IconListCheck class="text-seulanga-navy" />
           Detail Riwayat Presensi
         </h3>
         <div v-if="list.length > 0" class="flex gap-2">
@@ -267,7 +269,7 @@ watch(
       </BaseTable>
 
       <div v-if="!isLoading && list.length === 0" class="flex flex-col items-center justify-center py-20 text-gray-400">
-        <font-awesome-icon :icon="['fas', 'calendar-xmark']" class="text-6xl mb-4 opacity-10" />
+        <IconCalendarX class="text-6xl mb-4 opacity-10" />
         <p class="font-bold uppercase tracking-widest text-xs">Data tidak ditemukan</p>
         <p class="text-[10px] mt-1">Silakan sesuaikan filter tanggal atau pegawai</p>
       </div>

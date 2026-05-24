@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { IconPhoto, IconStarFilled } from '@tabler/icons-vue';
+
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
@@ -194,7 +196,7 @@ onMounted(() => {
             alt="thumbnail"
             class="w-full h-full object-cover"
           />
-          <font-awesome-icon v-else icon="fa-solid fa-image" class="text-gray-400" />
+          <IconPhoto v-else class="text-gray-400" />
         </div>
       </template>
       <template #cell-title="{ row }">
@@ -208,7 +210,7 @@ onMounted(() => {
             <span
               class="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-50 text-amber-600 border border-amber-200 flex items-center gap-1 leading-none"
             >
-              <font-awesome-icon icon="fa-solid fa-star" class="text-[8px]" />
+              <IconStarFilled class="text-[8px]" />
               UNGGULAN
             </span>
           </div>
