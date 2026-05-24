@@ -509,22 +509,22 @@ model TahunAjaran {
 }
 
 model Ppdb {
-  id              Int             @id @default(autoincrement())
+  id              Int              @id @default(autoincrement())
   sekolah_id      Int
   tahun_ajaran_id Int
   name            String?
-  active          Boolean         @default(false)
+  active          Boolean          @default(false)
   description     String?
   syarat_pdf      String?
   jadwal_note     String?
   whatsapp        String?
-  start_date      DateTime        @db.Date
-  end_date        DateTime        @db.Date
-  created_at      DateTime        @default(now())
-  updated_at      DateTime        @default(now()) @updatedAt
+  start_date      DateTime         @db.Date
+  end_date        DateTime         @db.Date
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @default(now()) @updatedAt
   pendaftarPpdb   PendaftarPpdb[]
-  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id])
-  tahunAjaran     TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id])
+  sekolah         Sekolah          @relation(fields: [sekolah_id], references: [id])
+  tahunAjaran     TahunAjaran      @relation(fields: [tahun_ajaran_id], references: [id])
   ppdbAlur        PpdbAlur[]
   ppdbJadwal      PpdbJadwal[]
   ppdbJalur       PpdbJalur[]
@@ -533,18 +533,21 @@ model Ppdb {
 }
 
 model PendaftarPpdb {
-  id           Int         @id @default(autoincrement())
-  sekolah_id   Int
-  ppdb_id      Int
-  name         String?
-  status_lulus StatusLulus
-  siswa_id     Int?        @unique
-  created_at   DateTime    @default(now())
-  updated_at   DateTime    @default(now()) @updatedAt
-  nem          String?
-  ppdb         Ppdb        @relation(fields: [ppdb_id], references: [id])
-  sekolah      Sekolah     @relation(fields: [sekolah_id], references: [id])
-  siswa        Siswa?      @relation(fields: [siswa_id], references: [id])
+  id            Int         @id @default(autoincrement())
+  sekolah_id    Int
+  ppdb_id       Int
+  ppdb_jalur_id Int?
+  name          String?
+  status_lulus  StatusLulus
+  siswa_id      Int?        @unique
+  created_at    DateTime    @default(now())
+  updated_at    DateTime    @default(now()) @updatedAt
+  nem           String?
+  ppdb          Ppdb        @relation(fields: [ppdb_id], references: [id])
+  sekolah       Sekolah     @relation(fields: [sekolah_id], references: [id])
+  siswa         Siswa?      @relation(fields: [siswa_id], references: [id])
+
+  ppdbJalur PpdbJalur? @relation(fields: [ppdb_jalur_id], references: [id])
 }
 
 model Gallery {
@@ -696,21 +699,22 @@ model Logs {
 }
 
 model PpdbJalur {
-  id          Int          @id @default(autoincrement())
-  ppdb_id     Int
-  name        String
-  tag         String?
-  tag_type    String?
-  icon        String?
-  description String?
-  kuota       Int?
-  persen      String?
-  featured    Boolean      @default(false)
-  created_at  DateTime     @default(now())
-  updated_at  DateTime     @updatedAt
-  jadwal      PpdbJadwal[]
-  ppdb        Ppdb         @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
-  syarat      PpdbSyarat[]
+  id            Int             @id @default(autoincrement())
+  ppdb_id       Int
+  name          String
+  tag           String?
+  tag_type      String?
+  icon          String?
+  description   String?
+  kuota         Int?
+  persen        String?
+  featured      Boolean         @default(false)
+  created_at    DateTime        @default(now())
+  updated_at    DateTime        @updatedAt
+  jadwal        PpdbJadwal[]
+  ppdb          Ppdb            @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+  syarat        PpdbSyarat[]
+  pendaftarPpdb PendaftarPpdb[]
 }
 
 model PpdbSyarat {

@@ -49,4 +49,7 @@ export class FindOne {
 
   @Expose()
   jadwal_note!: string | null;
+
+  @Expose()
+  whatsapp!: string | null;
 }
