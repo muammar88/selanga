@@ -38,7 +38,7 @@
       </div>
 
       <!-- Contact note -->
-      <div class="max-w-[800px] mx-auto mt-8 flex flex-col sm:flex-row items-center gap-4 bg-sma-abu-terang rounded-2xl px-6 py-5">
+      <div v-if="whatsappNumber" class="max-w-[800px] mx-auto mt-8 flex flex-col sm:flex-row items-center gap-4 bg-sma-abu-terang rounded-2xl px-6 py-5">
         <div class="flex items-center gap-3 flex-1">
           <div class="w-11 h-11 rounded-xl bg-sma-biru/10 flex items-center justify-center shrink-0">
             <IconHeadset class="text-sma-biru text-xl" />
@@ -49,13 +49,10 @@
           </div>
         </div>
         <div class="flex gap-3 flex-wrap justify-center sm:justify-end">
-          <a href="tel:06511234567"
-             class="inline-flex items-center gap-2 text-[13px] font-semibold px-4 py-2 rounded-xl no-underline transition-all bg-sma-biru/10 text-sma-biru hover:bg-sma-biru hover:text-white">
-            <IconPhone class="w-5 h-5" /> (0651) 123-4567
-          </a>
-          <a href="https://wa.me/6281234567890"
+          <a :href="'https://wa.me/' + whatsappNumber"
              class="inline-flex items-center gap-2 text-[13px] font-semibold px-4 py-2 rounded-xl no-underline transition-all text-white"
-             style="background:#25d366">
+             style="background:#25d366"
+             target="_blank" rel="noopener noreferrer">
             <IconBrandWhatsapp class="w-5 h-5" /> WhatsApp
           </a>
         </div>
@@ -70,7 +67,17 @@ import { ref, computed, watch } from 'vue'
 import { usePpdbData } from './usePpdbData'
 import { IconChevronDown, IconHeadset, IconPhone, IconBrandWhatsapp, IconQuestionMark } from '@tabler/icons-vue'
 
-const { faqData } = usePpdbData()
+const { faqData, ppdbData } = usePpdbData()
+
+const whatsappNumber = computed(() => {
+  const wa = ppdbData.value?.whatsapp
+  if (!wa) return null
+  
+  // Format: strip non-digits, replace leading 0 with 62
+  let clean = wa.replace(/\D/g, '')
+  if (clean.startsWith('0')) clean = '62' + clean.substring(1)
+  return clean
+})
 
 const faqs = computed(() => {
   return faqData.value?.map(f => ({

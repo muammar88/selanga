@@ -46,6 +46,7 @@ const defaultForm = () => ({
   start_date: '',
   end_date: '',
   jadwal_note: '',
+  whatsapp: '',
   alur: [{ title: '', description: '', status: 'active', icon: '' }] as any[],
 });
 
@@ -82,6 +83,7 @@ watch(
             start_date: data.start_date ? data.start_date.split('T')[0] : '',
             end_date: data.end_date ? data.end_date.split('T')[0] : '',
             jadwal_note: data.jadwal_note ?? '',
+            whatsapp: data.whatsapp ?? '',
             alur: data.ppdbAlur && data.ppdbAlur.length > 0 ? data.ppdbAlur.map((a: any) => ({
               title: a.title,
               description: a.description,
@@ -134,6 +136,7 @@ const handleSubmit = async () => {
     start_date: form.value.start_date,
     end_date: form.value.end_date,
     jadwal_note: form.value.jadwal_note,
+    whatsapp: form.value.whatsapp,
     alur: form.value.alur.map((item, index) => ({
       num: index + 1,
       title: item.title,
@@ -235,6 +238,12 @@ const removeAlur = (index: number) => {
           label="Catatan Jadwal (Opsional)"
           placeholder="Jadwal dapat berubah sewaktu-waktu..."
           :rows="2"
+        />
+        <InputText
+          v-model="form.whatsapp"
+          id="ppdb-whatsapp"
+          label="Nomor WhatsApp (Opsional)"
+          placeholder="Contoh: 6281234567890"
         />
         <div class="grid grid-cols-2 gap-5">
           <InputText

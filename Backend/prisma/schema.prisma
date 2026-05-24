@@ -517,6 +517,7 @@ model Ppdb {
   description     String?
   syarat_pdf      String?
   jadwal_note     String?
+  whatsapp        String?
   start_date      DateTime        @db.Date
   end_date        DateTime        @db.Date
   created_at      DateTime        @default(now())

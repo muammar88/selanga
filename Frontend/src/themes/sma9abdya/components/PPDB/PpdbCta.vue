@@ -21,7 +21,7 @@ const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = us
       <h2 class="font-bold text-white mb-4" style="font-size:clamp(22px,3vw,34px)">
         Siap Bergabung Bersama Kami?
       </h2>
-      <p class="text-white/72 text-sm md:text-base leading-relaxed mb-8 max-w-md mx-auto">
+      <p class="text-white/72 text-sm text-gray md:text-base leading-relaxed mb-8 max-w-md mx-auto">
         Jangan lewatkan kesempatan belajar di sekolah terbaik di Selanga.
         Daftarkan diri Anda sekarang sebelum kuota penuh!
       </p>

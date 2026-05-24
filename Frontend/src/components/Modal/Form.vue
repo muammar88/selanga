@@ -44,9 +44,11 @@
 
           <!-- Footer -->
           <div
+            v-if="!hideFooter"
             class="relative z-0 px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3"
           >
             <button
+              v-if="!hideCancel"
               type="button"
               @click="handleCancel"
               :disabled="loading"
@@ -98,6 +100,8 @@ const props = defineProps<{
   submitLabel?: string;
   submitVariant?: 'primary' | 'danger' | 'pegawai';
   cancelLabel?: string;
+  hideCancel?: boolean;
+  hideFooter?: boolean;
   loading?: boolean;
   id?: string;
 }>();

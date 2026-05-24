@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconChecks, IconBan, IconFileDownload } from '@tabler/icons-vue';
+import { IconChecks, IconBan, IconFileDownload, IconMessageQuestion } from '@tabler/icons-vue';
 
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
@@ -14,6 +14,7 @@ import DaftarPpdbAlurStatusModal from './components/DaftarPpdbAlurStatusModal.vu
 import DaftarPpdbSyaratUmumModal from './components/DaftarPpdbSyaratUmumModal.vue';
 import DaftarPpdbSyaratPdfModal from './components/DaftarPpdbSyaratPdfModal.vue';
 import DaftarPpdbPdfPreviewModal from './components/DaftarPpdbPdfPreviewModal.vue';
+import DaftarPpdbFaqModal from './components/DaftarPpdbFaqModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -21,6 +22,7 @@ import BaseTable from '@/components/Table/BaseTable.vue';
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 // Button
+import BaseButton from '@/components/Button/BaseButton.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
 // Icon
@@ -141,6 +143,8 @@ const selectedPdfUrl = ref<string | null>(null);
 
 const showPdfPreviewModal = ref(false);
 const selectedPdfPreviewUrl = ref<string | null>(null);
+
+const showFaqModal = ref(false);
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -295,6 +299,20 @@ onMounted(() => {
       :showNumbering="false"
       :showActions="false"
     >
+      <template #custom-actions>
+        <BaseButton
+          @click="showFaqModal = true"
+          variant="primary"
+          size="md"
+          class="bg-[#1a7abf] hover:bg-[#156096] border-none flex items-center justify-center h-full rounded-xl"
+        >
+          <template #icon-left>
+            <IconMessageQuestion class="w-4 h-4" />
+          </template>
+          Kelola FAQ
+        </BaseButton>
+      </template>
+
       <template #cell-syarat_pdf="{ row }">
         <div class="flex justify-center">
           <LightButton 
@@ -431,23 +449,29 @@ onMounted(() => {
 
     <DaftarPpdbSyaratPdfModal
       :show="showPdfModal"
-      :ppdbId="selectedSyaratPpdbId"
+      :ppdbId="selectedSyaratPpdbId!"
       :existingPdfUrl="selectedPdfUrl"
-      @close="
-        showPdfModal = false;
-        selectedSyaratPpdbId = null;
-        selectedPdfUrl = null;
-      "
-      @success="fetchData"
+      @close="showPdfModal = false"
+      @refresh="fetchData"
     />
 
     <DaftarPpdbPdfPreviewModal
       :show="showPdfPreviewModal"
       :pdfUrl="selectedPdfPreviewUrl"
-      @close="
-        showPdfPreviewModal = false;
-        selectedPdfPreviewUrl = null;
-      "
+      @close="showPdfPreviewModal = false"
+    />
+
+    <DaftarPpdbFaqModal
+      :show="showFaqModal"
+      @close="showFaqModal = false"
+    />
+
+    <!-- Notification -->
+    <Notification
+      :show="showNotification"
+      :type="notificationType"
+      :message="notificationMessage"
+      @close="hideNotification"
     />
   </div>
 </template>
