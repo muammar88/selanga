@@ -88,5 +88,14 @@ export const tabComponents: Record<string, any> = {
     () => import('@modules/Sekolah/HeroSettings/HeroSettings.vue'),
   ),
   daftar_prestasi: defineAsyncComponent(() => import('@modules/Sekolah/Prestasi/Prestasi.vue')),
+  visi_misi_tujuan: defineAsyncComponent(
+    () => import('@modules/Sekolah/VisiMisiTujuan/VisiMisiTujuan.vue'),
+  ),
+  ekstrakulikuler: defineAsyncComponent(
+    () => import('@modules/Sekolah/Ekstrakulikuler/Ekstrakulikuler.vue'),
+  ),
+  struktur_organisasi: defineAsyncComponent(
+    () => import('@modules/Sekolah/StrukturOrganisasi/StrukturOrganisasi.vue'),
+  ),
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

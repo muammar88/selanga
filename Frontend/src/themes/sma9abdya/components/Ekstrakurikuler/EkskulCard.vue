@@ -13,7 +13,7 @@ defineProps<{
 
 <template>
   <div
-    class="ekskul-card bg-white rounded-3xl p-6 md:p-8 transition-all duration-300 border border-sma-abu shadow-card hover:-translate-y-2 hover:border-sma-biru-muda group"
+    class="ekskul-card bg-white rounded-3xl px-6 pt-6 pb-10 md:p-8 transition-all duration-300 border border-sma-abu shadow-card hover:-translate-y-2 hover:border-sma-biru-muda group"
   >
     <div
       class="w-16 h-16 bg-sma-abu-terang rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform duration-300 overflow-hidden"
@@ -42,8 +42,6 @@ defineProps<{
     </div>
     
     <div class="mt-6 pt-6 border-t border-sma-abu-terang flex items-center gap-2 text-[12px] font-bold text-sma-biru-muda">
-      <span>Selengkapnya</span>
-      <i class="ti ti-arrow-narrow-right text-lg"></i>
     </div>
   </div>
 </template>

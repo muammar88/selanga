@@ -48,6 +48,9 @@ import { DashboardPegawaiModule } from './dashboard_pegawai/dashboard_pegawai.mo
 import { PresensiPegawaiModule } from './presensi_pegawai/presensi_pegawai.module';
 import { JadwalMengajarPegawaiModule } from './jadwal_mengajar_pegawai/jadwal_mengajar_pegawai.module';
 import { PengumumanPegawaiModule } from './pengumuman_pegawai/pengumuman_pegawai.module';
+import { VisimisitujuanModule } from './visimisitujuan/visimisitujuan.module';
+import { EkstrakulikulerModule } from './ekstrakulikuler/ekstrakulikuler.module';
+import { StrukturOrganisasiModule } from './struktur_organisasi/struktur-organisasi.module';
 
 @Module({
   imports: [
@@ -96,6 +99,9 @@ import { PengumumanPegawaiModule } from './pengumuman_pegawai/pengumuman_pegawai
     LaporanUmumModule,
     SettingTelegramModule,
     PengumumanModule,
+    VisimisitujuanModule,
+    EkstrakulikulerModule,
+    StrukturOrganisasiModule,
   ],
   controllers: [SekolahController],
   providers: [
