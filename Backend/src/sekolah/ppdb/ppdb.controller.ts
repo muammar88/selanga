@@ -10,7 +10,14 @@ import {
   Put,
   Query,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateDto } from './dto/create.dto';
@@ -63,6 +70,27 @@ export class PpdbController {
     return await this.ppdbService.update(id, uuid, updateDto);
   }
 
+  @Post(':id/syarat-pdf')
+  @UseInterceptors(
+    FileInterceptor('file', { storage: memoryStorage() })
+  )
+  async uploadSyaratPdf(
+    @Param('uuid') uuid: string,
+    @Param('id', FindIdPipe) id: number,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: 1 * 1024 * 1024 }), // 1 MB
+          new FileTypeValidator({ fileType: '.(pdf)' }),
+        ],
+        fileIsRequired: true,
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return await this.ppdbService.uploadSyaratPdf(uuid, id, file);
+  }
+
   @Patch(':id/activate')
   @LogActivity({
     description: (req, res) => {
@@ -77,6 +105,22 @@ export class PpdbController {
     @Param('id', FindIdPipe) id: number,
   ) {
     return await this.ppdbService.activate(uuid, id);
+  }
+
+  @Patch(':id/deactivate')
+  @LogActivity({
+    description: (req, res) => {
+      const name = res?.data?.name ?? res?.name ?? `ID: ${req.params?.id}`;
+      return `Periode PPDB "${name}" dinonaktifkan`;
+    },
+    module: 'ppdb',
+    action: 'deactivate',
+  })
+  async deactivate(
+    @Param('uuid') uuid: string,
+    @Param('id', FindIdPipe) id: number,
+  ) {
+    return await this.ppdbService.deactivate(uuid, id);
   }
 
   @Patch(':id/alur/:alur_id/activate')

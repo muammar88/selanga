@@ -72,11 +72,17 @@
           class="flex-shrink-0 w-full sm:w-32 h-32 bg-gray-200 rounded overflow-hidden relative group"
         >
           <img
-            v-if="item.previewUrl"
+            v-if="item.previewUrl && !imageErrors[index]"
             :src="item.previewUrl"
             class="w-full h-full object-cover"
             loading="lazy"
+            @error="handleImageError(index)"
           />
+          <div v-else-if="item.previewUrl && imageErrors[index]" class="w-full h-full flex flex-col items-center justify-center bg-blue-50 text-blue-500" title="Image Not Found">
+            <svg class="w-8 h-8 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18M15 8h.01M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm0 10l5-5c.928-.893 2.072-.893 3 0l3 3M14 14l1-1" />
+            </svg>
+          </div>
           <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -135,6 +141,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+
+const imageErrors = ref<Record<number, boolean>>({});
+
+const handleImageError = (index: number) => {
+  imageErrors.value[index] = true;
+};
 
 export interface GalleryPhotoItem {
   id?: number;

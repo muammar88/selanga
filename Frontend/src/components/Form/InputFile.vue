@@ -72,10 +72,18 @@
       <p class="text-sm text-gray-500 mb-2 font-semibold">Preview:</p>
       <div class="relative inline-block">
         <img
+          v-if="!isImageError"
           :src="previewUrl"
           alt="Preview"
           class="h-32 rounded-md border border-gray-300 object-contain bg-gray-50"
+          @error="isImageError = true"
         />
+        <div v-else class="h-32 min-w-[128px] px-8 rounded-md border border-gray-300 bg-blue-50 text-blue-500 flex flex-col items-center justify-center">
+          <svg class="w-8 h-8 opacity-60 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18M15 8h.01M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm0 10l5-5c.928-.893 2.072-.893 3 0l3 3M14 14l1-1" />
+          </svg>
+          <span class="text-xs font-semibold">Image Not Found</span>
+        </div>
         <!-- Remove preview button -->
         <button
           @click="clearFile"
@@ -130,6 +138,7 @@ const fileName = ref(props.initialFileName);
 const internalError = ref('');
 const previewUrl = ref(props.initialPreview);
 const currentFile = ref<File | null>(null);
+const isImageError = ref(false);
 
 // Combine parent + internal error
 const errorMessage = computed(() => {
@@ -152,6 +161,7 @@ watch(
       URL.revokeObjectURL(previewUrl.value);
     }
     previewUrl.value = val || '';
+    isImageError.value = false;
   },
 );
 
@@ -206,6 +216,7 @@ function onFileChange(e: Event) {
 
   // Create new preview URL
   previewUrl.value = URL.createObjectURL(file);
+  isImageError.value = false;
 
   emit('file-selected', file);
 }
@@ -221,6 +232,7 @@ function clearFile() {
     URL.revokeObjectURL(previewUrl.value);
   }
   previewUrl.value = props.initialPreview || '';
+  isImageError.value = false;
 
   // Reset input element
   if (fileInput.value) {

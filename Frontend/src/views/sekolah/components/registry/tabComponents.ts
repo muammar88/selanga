@@ -97,5 +97,9 @@ export const tabComponents: Record<string, any> = {
   struktur_organisasi: defineAsyncComponent(
     () => import('@modules/Sekolah/StrukturOrganisasi/StrukturOrganisasi.vue'),
   ),
+  jalur_ppdb: defineAsyncComponent(
+    () => import('@modules/Sekolah/JalurPpdb/JalurPpdb.vue'),
+  ),
+
   notFound: defineAsyncComponent(() => import('@modules/Sekolah/NotFound.vue')),
 };

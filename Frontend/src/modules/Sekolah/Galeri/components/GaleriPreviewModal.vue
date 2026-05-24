@@ -22,6 +22,12 @@ const emit = defineEmits<{
 
 const API_URL = import.meta.env.VITE_API_URL;
 const selectedImageIndex = ref(0);
+const mainImageError = ref(false);
+const thumbErrors = ref<Record<number, boolean>>({});
+
+const handleThumbError = (index: number) => {
+  thumbErrors.value[index] = true;
+};
 
 // Reset image index when modal opens
 watch(
@@ -29,9 +35,15 @@ watch(
   (isShow) => {
     if (isShow) {
       selectedImageIndex.value = 0;
+      mainImageError.value = false;
+      thumbErrors.value = {};
     }
   },
 );
+
+watch(selectedImageIndex, () => {
+  mainImageError.value = false;
+});
 </script>
 
 <template>
@@ -59,11 +71,19 @@ watch(
         >
           <template v-if="(data?.imagePhoto?.length || 0) > 0">
             <img
+              v-if="!mainImageError"
               :src="`${API_URL}${data?.imagePhoto?.[selectedImageIndex].file_path}`"
               class="max-w-full max-h-[60vh] object-contain rounded-lg"
               :alt="data?.imagePhoto?.[selectedImageIndex].name"
               loading="lazy"
+              @error="mainImageError = true"
             />
+            <div v-else class="flex flex-col items-center justify-center text-blue-500 w-full h-full min-h-[300px]">
+              <svg class="w-16 h-16 opacity-60 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18M15 8h.01M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm0 10l5-5c.928-.893 2.072-.893 3 0l3 3M14 14l1-1" />
+              </svg>
+              <span class="text-sm font-semibold tracking-wide">Image Not Found</span>
+            </div>
 
             <!-- Navigation Buttons -->
             <button
@@ -137,10 +157,17 @@ watch(
           "
         >
           <img
+            v-if="!thumbErrors[index]"
             :src="`${API_URL}${photo.file_path}`"
             class="w-full h-full object-cover"
             loading="lazy"
+            @error="handleThumbError(index)"
           />
+          <div v-else class="w-full h-full flex items-center justify-center bg-blue-50 text-blue-500" title="Image Not Found">
+            <svg class="w-6 h-6 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18M15 8h.01M3 6a3 3 0 013-3h12a3 3 0 013 3v12a3 3 0 01-3 3H6a3 3 0 01-3-3V6zm0 10l5-5c.928-.893 2.072-.893 3 0l3 3M14 14l1-1" />
+            </svg>
+          </div>
         </div>
       </div>
     </div>

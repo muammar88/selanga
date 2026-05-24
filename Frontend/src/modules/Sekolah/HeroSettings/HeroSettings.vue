@@ -5,7 +5,7 @@ import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { pengaturanUmumService } from '@/service/sekolah/pengaturan_umum';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -33,6 +33,11 @@ const form = ref({
 const heroImageFile = ref<File | null>(null);
 const heroImagePreview = ref<string | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
+const isImageError = ref(false);
+
+watch(() => form.value.hero_image, () => {
+  isImageError.value = false;
+});
 
 const fetchData = async () => {
   isLoading.value = true;
@@ -60,6 +65,7 @@ const onImageChange = (e: Event) => {
   if (!file) return;
   heroImageFile.value = file;
   heroImagePreview.value = URL.createObjectURL(file);
+  isImageError.value = false;
 };
 
 const handleSubmit = async () => {
@@ -141,11 +147,19 @@ onMounted(fetchData);
             @click="fileInputRef?.click()"
           >
             <img
-              v-if="heroImageDisplayUrl()"
+              v-if="heroImageDisplayUrl() && !isImageError"
               :src="heroImageDisplayUrl()!"
               class="w-full h-full object-cover"
               alt="Hero Preview"
+              @error="isImageError = true"
             />
+            <div
+              v-else-if="heroImageDisplayUrl() && isImageError"
+              class="absolute inset-0 flex flex-col items-center justify-center bg-blue-50 text-blue-500"
+            >
+              <IconPhoto class="text-3xl mb-2 opacity-50" />
+              <span class="text-xs font-semibold">Image Not Found</span>
+            </div>
             <div
               v-else
               class="absolute inset-0 flex flex-col items-center justify-center text-gray-400"
@@ -298,11 +312,19 @@ onMounted(fetchData);
               <!-- Background Image with Overlay -->
               <div class="absolute inset-0 z-0">
                 <img
-                  v-if="heroImageDisplayUrl()"
+                  v-if="heroImageDisplayUrl() && !isImageError"
                   :src="heroImageDisplayUrl()!"
                   class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                   alt="Hero BG"
+                  @error="isImageError = true"
                 />
+                <div
+                  v-else-if="heroImageDisplayUrl() && isImageError"
+                  class="w-full h-full flex flex-col items-center justify-center bg-slate-800 text-blue-400"
+                >
+                  <IconPhoto class="text-4xl mb-2 opacity-50" />
+                  <span class="text-sm font-semibold tracking-wide">Image Not Found</span>
+                </div>
                 <div
                   v-else
                   class="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900"

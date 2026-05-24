@@ -71,17 +71,18 @@
       </div>
 
       <!-- Download box -->
-      <div class="mt-8 bg-sma-abu-terang rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div v-if="ppdbData?.syarat_pdf" class="mt-8 bg-sma-abu-terang rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-xl bg-sma-biru/10 flex items-center justify-center shrink-0">
             <IconDownload class="text-sma-biru text-2xl" />
           </div>
           <div>
             <div class="font-bold text-sm text-sma-teks">Unduh Checklist Dokumen</div>
-            <div class="text-[12px] text-sma-teks-abu mt-0.5">PDF panduan lengkap persyaratan semua jalur PPDB 2025/2026</div>
+            <div class="text-[12px] text-sma-teks-abu mt-0.5">PDF panduan lengkap persyaratan pendaftaran PPDB</div>
           </div>
         </div>
-        <a href="#"
+        <a :href="API_URL + ppdbData.syarat_pdf"
+           target="_blank"
            class="inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl no-underline transition-all whitespace-nowrap"
            style="background:linear-gradient(90deg,#1a7abf,#3aaee0);color:white;box-shadow:0 3px 12px rgba(26,122,191,0.3)">
           <IconFileDownload class="w-5 h-5" /> Unduh PDF
@@ -94,6 +95,7 @@
 <script setup>
 import { computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
+import { API_URL } from '@/config/config'
 import { IconCertificate, IconCircleCheck, IconTrophy, IconHeart, IconDownload, IconFileDownload, IconFile } from '@tabler/icons-vue'
 
 const { ppdbData } = usePpdbData()

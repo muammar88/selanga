@@ -51,6 +51,7 @@ import { PengumumanPegawaiModule } from './pengumuman_pegawai/pengumuman_pegawai
 import { VisimisitujuanModule } from './visimisitujuan/visimisitujuan.module';
 import { EkstrakulikulerModule } from './ekstrakulikuler/ekstrakulikuler.module';
 import { StrukturOrganisasiModule } from './struktur_organisasi/struktur-organisasi.module';
+import { JalurPpdbModule } from './jalur_ppdb/jalur-ppdb.module';
 
 @Module({
   imports: [
@@ -102,6 +103,7 @@ import { StrukturOrganisasiModule } from './struktur_organisasi/struktur-organis
     VisimisitujuanModule,
     EkstrakulikulerModule,
     StrukturOrganisasiModule,
+    JalurPpdbModule,
   ],
   controllers: [SekolahController],
   providers: [

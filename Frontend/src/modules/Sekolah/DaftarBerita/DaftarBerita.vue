@@ -9,6 +9,12 @@ import { formatDate } from '@/libs/dateFormatter';
 import { daftarBeritaService } from '@/service/sekolah/daftar_berita';
 import { onMounted, ref } from 'vue';
 
+const imageErrors = ref<Record<number, boolean>>({});
+
+const handleImageError = (id: number) => {
+  imageErrors.value[id] = true;
+};
+
 // Modal Page
 import DaftarBeritaFormModal from './components/DaftarBeritaFormModal.vue';
 
@@ -189,14 +195,18 @@ onMounted(() => {
       :showActions="false"
     >
       <template #cell-thumbnail="{ row }">
-        <div class="w-16 h-10 bg-gray-200 rounded overflow-hidden flex items-center justify-center">
+        <div class="w-16 h-10 bg-gray-200 rounded overflow-hidden flex items-center justify-center relative">
           <img
-            v-if="row.thumbnail_url"
+            v-if="row.thumbnail_url && !imageErrors[row.id]"
             :src="`${API_URL}${row.thumbnail_url}`"
             alt="thumbnail"
             class="w-full h-full object-cover"
+            @error="handleImageError(row.id)"
           />
-          <IconPhoto v-else class="text-gray-400" />
+          <div v-else-if="row.thumbnail_url && imageErrors[row.id]" class="w-full h-full flex items-center justify-center bg-blue-50 text-blue-500" title="Image Not Found">
+            <IconPhoto class="w-4 h-4 opacity-60" />
+          </div>
+          <IconPhoto v-else class="text-gray-400 w-4 h-4" />
         </div>
       </template>
       <template #cell-title="{ row }">

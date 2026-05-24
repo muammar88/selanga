@@ -40,6 +40,10 @@ const props = defineProps({
     type: String,
     default: 'Tambah Baru',
   },
+  addDisabled: {
+    type: Boolean,
+    default: false,
+  },
   showEdit: {
     type: Boolean,
     default: true,
@@ -156,6 +160,7 @@ defineExpose({ resetSearch });
             @click="$emit('add')"
             variant="primary"
             size="md"
+            :disabled="addDisabled"
             class="base-table-add-btn"
           >
             <template #icon-left>

@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { IconChecks } from '@tabler/icons-vue';
+import { IconChecks, IconBan, IconFileDownload } from '@tabler/icons-vue';
 
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { ppdbService } from '@/service/sekolah/ppdb';
 import { onMounted, ref } from 'vue';
+import { API_URL } from '@/config/config';
 
 // Modal Page
 import DaftarPpdbFormModal from './components/DaftarPpdbFormModal.vue';
 import DaftarPpdbAlurStatusModal from './components/DaftarPpdbAlurStatusModal.vue';
 import DaftarPpdbSyaratUmumModal from './components/DaftarPpdbSyaratUmumModal.vue';
+import DaftarPpdbSyaratPdfModal from './components/DaftarPpdbSyaratPdfModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -25,6 +27,7 @@ import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
 import IconDetail from '@/components/Icons/IconDetail.vue';
 import ForwardIcon from '@/components/Icons/ForwardIcon.vue';
+import IconUpload from '@/components/Icons/IconUpload.vue';
 
 const {
   showNotification,
@@ -45,7 +48,7 @@ const tableColumns = [
   {
     key: 'name',
     label: 'Nama PPDB',
-    headerClass: 'text-center w-[17%] pl-4',
+    headerClass: 'text-center w-[15%] pl-4',
     cellClass: 'text-center',
   },
   {
@@ -57,7 +60,7 @@ const tableColumns = [
   {
     key: 'status',
     label: 'Status',
-    headerClass: 'text-center w-[8%] pl-4',
+    headerClass: 'text-center w-[10%] pl-4',
     cellClass: 'text-center',
   },
   {
@@ -75,6 +78,12 @@ const tableColumns = [
   {
     key: 'updated_at',
     label: 'Tanggal Diperbarui',
+    headerClass: 'text-center w-[15%] pl-4',
+    cellClass: 'text-center pl-4',
+  },
+  {
+    key: 'syarat_pdf',
+    label: 'File Syarat PDF',
     headerClass: 'text-center w-[15%] pl-4',
     cellClass: 'text-center pl-4',
   },
@@ -107,6 +116,7 @@ interface Ppdb {
   updated_at: string;
   sekolah: Sekolah;
   tahunAjaran: TahunAjaran;
+  syarat_pdf?: string;
 }
 
 const data = ref<Ppdb[]>([]);
@@ -124,6 +134,9 @@ const selectedPpdbId = ref<number | null>(null);
 
 const showSyaratUmumModal = ref(false);
 const selectedSyaratPpdbId = ref<number | null>(null);
+
+const showPdfModal = ref(false);
+const selectedPdfUrl = ref<string | null>(null);
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -181,6 +194,16 @@ const handleSyaratUmum = (row: any) => {
   showSyaratUmumModal.value = true;
 };
 
+const handleSyaratPdf = (row: any) => {
+  selectedSyaratPpdbId.value = row.id;
+  selectedPdfUrl.value = row.syarat_pdf || null;
+  showPdfModal.value = true;
+};
+
+const openPdf = (url: string) => {
+  window.open(API_URL + url, '_blank');
+};
+
 const handleDelete = (row: any) => {
   confirmButtonsType.value = 'delete';
   displayConfirmation(
@@ -217,6 +240,25 @@ const handleActivation = async (row: any) => {
   );
 };
 
+const handleDeactivation = async (row: any) => {
+  confirmButtonsType.value = 'deactivate';
+  displayConfirmation(
+    'Konfirmasi Nonaktifkan',
+    `Apakah Anda yakin ingin menonaktifkan PPDB <strong>${row.name}</strong>? PPDB tidak akan dapat menerima pendaftar baru.`,
+    async () => {
+      try {
+        await ppdbService.deactivate(row.id.toString());
+        displayNotification('PPDB berhasil dinonaktifkan', 'success');
+        fetchData();
+      } catch (error: any) {
+        const msg = error.response?.data?.message || 'Gagal menonaktifkan PPDB';
+        displayNotification(msg, 'error');
+        console.error('Error saat menonaktifkan PPDB:', error);
+      }
+    },
+  );
+};
+
 onMounted(() => {
   fetchData();
 });
@@ -248,10 +290,40 @@ onMounted(() => {
       :showNumbering="false"
       :showActions="false"
     >
+      <template #cell-syarat_pdf="{ row }">
+        <div class="flex justify-center">
+          <LightButton 
+            v-if="row.syarat_pdf" 
+            @click="openPdf(row.syarat_pdf)" 
+            title="Lihat Dokumen PDF"
+          >
+            <IconFileDownload class="w-4 h-4 text-green-600" />
+          </LightButton>
+          <LightButton 
+            v-else 
+            disabled 
+            title="Belum Diunggah" 
+            class="opacity-50 cursor-not-allowed"
+          >
+            <IconBan class="w-4 h-4 text-red-400" />
+          </LightButton>
+        </div>
+      </template>
+
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
+          <LightButton @click="handleSyaratPdf(row)" title="Upload File Persyaratan PDF">
+            <IconUpload class="w-4 h-4" />
+          </LightButton>
           <LightButton @click="handleActivation(row)" title="Aktifkan PPDB" v-if="!row.active">
-            <IconChecks />
+            <IconChecks class="w-4 h-4" />
+          </LightButton>
+          <LightButton
+            @click="handleDeactivation(row)"
+            title="Nonaktifkan PPDB"
+            v-if="row.active"
+          >
+            <IconBan class="w-4 h-4" />
           </LightButton>
           <LightButton @click="handleStatusAlur(row)" title="Update Status Alur"
             ><ForwardIcon></ForwardIcon
@@ -259,6 +331,7 @@ onMounted(() => {
           <LightButton @click="handleSyaratUmum(row)" title="Add / Update Syarat Umum"
             ><IconDetail></IconDetail
           ></LightButton>
+          
           <LightButton @click="handleEdit(row)" title="Edit Data PPDB"
             ><EditIcon></EditIcon
           ></LightButton>
@@ -317,10 +390,11 @@ onMounted(() => {
           'bg-rose-600 hover:bg-rose-700 shadow-[0_0_15px_rgba(225,29,72,0.5)]':
             confirmButtonsType === 'delete',
           'bg-green-600 hover:bg-green-700': confirmButtonsType === 'activate',
+          'bg-amber-500 hover:bg-amber-600': confirmButtonsType === 'deactivate',
         }"
         class="rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none"
       >
-        {{ confirmButtonsType === 'delete' ? 'Hapus' : 'Aktifkan' }}
+        {{ confirmButtonsType === 'delete' ? 'Hapus' : confirmButtonsType === 'deactivate' ? 'Nonaktifkan' : 'Aktifkan' }}
       </button>
     </Confirmation>
 
@@ -347,6 +421,18 @@ onMounted(() => {
       :show="showSyaratUmumModal"
       :ppdbId="selectedSyaratPpdbId"
       @close="showSyaratUmumModal = false"
+      @success="fetchData"
+    />
+
+    <DaftarPpdbSyaratPdfModal
+      :show="showPdfModal"
+      :ppdbId="selectedSyaratPpdbId"
+      :existingPdfUrl="selectedPdfUrl"
+      @close="
+        showPdfModal = false;
+        selectedSyaratPpdbId = null;
+        selectedPdfUrl = null;
+      "
       @success="fetchData"
     />
   </div>

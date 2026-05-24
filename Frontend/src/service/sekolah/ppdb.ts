@@ -43,6 +43,15 @@ export const ppdbService = {
       throw error;
     }
   },
+  deactivate: async (id: string) => {
+    try {
+      const response = await api.patch(`/ppdb/${id}/deactivate`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
   activateAlur: async (id: string, alur_id: string) => {
     try {
       const response = await api.patch(`/ppdb/${id}/alur/${alur_id}/activate`);
@@ -66,7 +75,23 @@ export const ppdbService = {
       const response = await api.put(`/ppdb/${id}/syarat-umum`, { descriptions });
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error('Failed to update syarat umum:', error);
+      throw error;
+    }
+  },
+  uploadSyaratPdf: async (id: number, file: File) => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await api.post(`/ppdb/${id}/syarat-pdf`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Failed to upload syarat pdf:', error);
       throw error;
     }
   },

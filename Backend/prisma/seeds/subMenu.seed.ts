@@ -110,6 +110,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       path: 'ppdb',
       tab: JSON.stringify([
         { id: tabs[19].id },
+        { id: tabs[45].id },
         { id: tabs[20].id },
         { id: tabs[22].id },
         { id: tabs[21].id },

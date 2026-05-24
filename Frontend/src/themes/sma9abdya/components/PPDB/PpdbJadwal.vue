@@ -15,18 +15,20 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-        <!-- Zonasi & Afirmasi -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-card">
+        <div v-for="(jalur, index) in activeJalurWithJadwal" :key="jalur.id" class="bg-white rounded-2xl overflow-hidden shadow-card">
           <div class="flex items-center gap-3 px-5 py-4 text-white"
-               style="background:linear-gradient(90deg,#0d4f82,#1a7abf)">
-            <IconFlag class="text-xl" />
-            <h3 class="font-bold text-sm">Jalur Zonasi &amp; Afirmasi</h3>
+               :style="{ background: getGradientForIndex(index) }">
+            <!-- Icon could be mapped, but for now let's use IconFlag as default -->
+            <component :is="getIconForIndex(index)" class="text-xl" />
+            <h3 class="font-bold text-sm">Jalur {{ jalur.name }}</h3>
           </div>
           <div>
-            <div v-for="(row, i) in jadwalZonasi" :key="i"
+            <div v-if="!jalur.jadwal.length" class="px-5 py-6 text-center text-sm text-gray-500 italic">
+              Belum ada jadwal untuk jalur ini.
+            </div>
+            <div v-else v-for="(row, i) in jalur.jadwal" :key="i"
                  class="flex items-center justify-between px-5 py-3.5 gap-3"
-                 :class="i < jadwalZonasi.length - 1 ? 'border-b border-sma-abu' : ''">
+                 :class="i < jalur.jadwal.length - 1 ? 'border-b border-sma-abu' : ''">
               <span class="text-[13px] font-medium text-sma-teks flex-1">{{ row.kegiatan }}</span>
               <span class="text-[12px] font-semibold text-white px-3 py-1 rounded-lg whitespace-nowrap"
                     :class="{
@@ -39,38 +41,13 @@
             </div>
           </div>
         </div>
-
-        <!-- Prestasi -->
-        <div class="bg-white rounded-2xl overflow-hidden shadow-card">
-          <div class="flex items-center gap-3 px-5 py-4 text-white"
-               style="background:linear-gradient(90deg,#a05200,#f07b1a)">
-            <IconTrophy class="text-xl" />
-            <h3 class="font-bold text-sm">Jalur Prestasi</h3>
-          </div>
-          <div>
-            <div v-for="(row, i) in jadwalPrestasi" :key="i"
-                 class="flex items-center justify-between px-5 py-3.5 gap-3"
-                 :class="i < jadwalPrestasi.length - 1 ? 'border-b border-sma-abu' : ''">
-              <span class="text-[13px] font-medium text-sma-teks flex-1">{{ row.kegiatan }}</span>
-              <span class="text-[12px] font-semibold text-white px-3 py-1 rounded-lg whitespace-nowrap"
-                    :class="{
-                      'bg-sma-teks-abu':   row.type === 'muted',
-                      'bg-sma-aksen':  row.type === 'accent',
-                      'bg-sma-biru': !row.type,
-                    }">
-                {{ row.tgl }}
-              </span>
-            </div>
-          </div>
-        </div>
-
       </div>
 
       <!-- Note -->
       <div class="mt-5 flex items-start gap-3 bg-sma-biru/[0.06] border border-sma-biru/20 rounded-xl px-5 py-4">
         <IconInfoCircle class="text-sma-biru text-lg shrink-0 mt-0.5" />
         <p class="text-sm text-sma-teks-abu leading-relaxed">
-          <strong class="text-sma-teks">Catatan:</strong> Jadwal dapat berubah sewaktu-waktu mengikuti kebijakan Dinas Pendidikan Kabupaten Aceh Barat.
+          <strong class="text-sma-teks">Catatan:</strong> Jadwal dapat berubah sewaktu-waktu mengikuti kebijakan Dinas Pendidikan Kabupaten.
           Pantau terus website resmi sekolah dan akun media sosial kami untuk informasi terbaru.
         </p>
       </div>
@@ -81,20 +58,34 @@
 <script setup>
 import { computed } from 'vue'
 import { usePpdbData } from './usePpdbData'
-import { IconFlag, IconTrophy, IconInfoCircle, IconCalendar } from '@tabler/icons-vue'
+import { IconFlag, IconTrophy, IconInfoCircle, IconCalendar, IconStar } from '@tabler/icons-vue'
 
 const { ppdbData } = usePpdbData()
 
-const jadwalZonasi = computed(() => {
-  if (!ppdbData.value) return []
-  // Find zonasi and afirmasi jalur IDs (often they share schedule, or just Zonasi)
-  const zonasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('zonasi'))?.id
-  return ppdbData.value.ppdbJadwal?.filter(j => j.jalur_id === zonasiId) || []
+const activeJalurWithJadwal = computed(() => {
+  if (!ppdbData.value || !ppdbData.value.ppdbJalur) return []
+  
+  return ppdbData.value.ppdbJalur.map(jalur => {
+    return {
+      ...jalur,
+      jadwal: ppdbData.value.ppdbJadwal?.filter(j => j.jalur_id === jalur.id) || []
+    }
+  })
 })
 
-const jadwalPrestasi = computed(() => {
-  if (!ppdbData.value) return []
-  const prestasiId = ppdbData.value.ppdbJalur?.find(j => j.name.toLowerCase().includes('prestasi'))?.id
-  return ppdbData.value.ppdbJadwal?.filter(j => j.jalur_id === prestasiId) || []
-})
+const getGradientForIndex = (index) => {
+  const gradients = [
+    'linear-gradient(90deg,#0d4f82,#1a7abf)',
+    'linear-gradient(90deg,#a05200,#f07b1a)',
+    'linear-gradient(90deg,#047857,#10b981)',
+    'linear-gradient(90deg,#be123c,#f43f5e)',
+    'linear-gradient(90deg,#4338ca,#6366f1)',
+  ];
+  return gradients[index % gradients.length];
+}
+
+const getIconForIndex = (index) => {
+  const icons = [IconFlag, IconTrophy, IconStar, IconCalendar];
+  return icons[index % icons.length];
+}
 </script>

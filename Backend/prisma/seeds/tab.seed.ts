@@ -364,7 +364,14 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
-
+      {
+        name: 'Jalur PPDB',
+        icon: 'list-details',
+        path: 'jalur_ppdb',
+        desc: 'Halaman yang menampilkan Jalur PPDB sekolah.',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
     ],
     skipDuplicates: true,
   });

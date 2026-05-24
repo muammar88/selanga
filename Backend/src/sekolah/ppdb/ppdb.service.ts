@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -16,6 +17,9 @@ import { UpdateDto } from './dto/update.dto';
 
 import moment from 'moment';
 moment.locale('id');
+
+import * as fs from 'fs';
+import * as path from 'path';
 
 import { CreateDto } from './dto/create.dto';
 
@@ -194,6 +198,33 @@ export class PpdbService {
       throw new NotFoundException(
         `Tahun Ajaran dengan ID ${id} tidak ditemukan2`,
       );
+    }
+  }
+
+  async deactivate(uuid: string, id: number): Promise<{ success: boolean }> {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const existing = await this.prisma.ppdb.findFirst({
+      where: { id, sekolah_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('PPDB tidak ditemukan');
+    }
+
+    if (!existing.active) {
+      throw new BadRequestException('PPDB ini sudah dalam keadaan tidak aktif');
+    }
+
+    try {
+      await this.prisma.ppdb.update({
+        where: { id },
+        data: { active: false },
+      });
+
+      return { success: true };
+    } catch {
+      throw new InternalServerErrorException('Gagal menonaktifkan PPDB');
     }
   }
 
@@ -379,6 +410,60 @@ export class PpdbService {
       };
     } catch {
       throw new InternalServerErrorException('Gagal menghapus Ppdb');
+    }
+  }
+
+  async uploadSyaratPdf(uuid: string, id: number, file: Express.Multer.File) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+
+    const existing = await this.prisma.ppdb.findFirst({
+      where: { id, sekolah_id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(`Ppdb dengan ID ${id} tidak ditemukan`);
+    }
+
+    try {
+      const uploadDir = path.join(process.cwd(), 'uploads', 'sekolah', sekolah_id.toString(), 'syarat');
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+
+      // Delete existing pdf if any
+      if (existing.syarat_pdf) {
+        const oldFilePath = path.join(
+          process.cwd(),
+          'uploads',
+          existing.syarat_pdf.replace('/public/', '')
+        );
+        if (fs.existsSync(oldFilePath)) {
+          await fs.promises.unlink(oldFilePath);
+        }
+      }
+
+      const ext = path.extname(file.originalname) || '.pdf';
+      const filename = `syarat-${Date.now()}${ext}`;
+      const filePath = path.join(uploadDir, filename);
+
+      await fs.promises.writeFile(filePath, file.buffer);
+      const fileUrl = `/public/sekolah/${sekolah_id}/syarat/${filename}`;
+
+      await this.prisma.ppdb.update({
+        where: { id },
+        data: { syarat_pdf: fileUrl },
+      });
+
+      return {
+        success: true,
+        message: 'File PDF persyaratan berhasil diunggah',
+        data: {
+          syarat_pdf: fileUrl
+        }
+      };
+    } catch (error) {
+      console.error('Error uploading PDF:', error);
+      throw new InternalServerErrorException('Gagal mengunggah file PDF');
     }
   }
 }

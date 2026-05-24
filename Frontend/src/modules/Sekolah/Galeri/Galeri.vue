@@ -5,6 +5,7 @@ import { usePagination } from '@/composables/usePaginations';
 import { formatDate } from '@/libs/dateFormatter';
 import { galeriService } from '@/service/sekolah/galeri';
 import { onMounted, ref } from 'vue';
+import { IconPhoto } from '@tabler/icons-vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -78,6 +79,12 @@ const searchQuery = ref('');
 const showDeleteModal = ref(false);
 const galeriToDelete = ref<any>(null);
 const isDeleting = ref(false);
+
+const imageErrors = ref<Record<number, boolean>>({});
+
+const handleImageError = (id: number) => {
+  imageErrors.value[id] = true;
+};
 
 // Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -209,14 +216,23 @@ onMounted(() => {
           <div
             v-for="(photo, index) in row.imagePhoto?.slice(0, 4) || []"
             :key="photo.id"
-            class="w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shadow-sm relative group-hover:shadow-md transition-all bg-gray-100"
+            class="w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shadow-sm relative group-hover:shadow-md transition-all bg-gray-100 flex items-center justify-center"
           >
             <img
+              v-if="!imageErrors[photo.id]"
               :src="API_URL + photo.file_path"
               :alt="photo.name"
               class="w-full h-full object-cover"
               loading="lazy"
+              @error="handleImageError(photo.id)"
             />
+            <div
+              v-else
+              class="w-full h-full flex items-center justify-center bg-blue-50 text-blue-500"
+              title="Image Not Found"
+            >
+              <IconPhoto class="w-6 h-6 opacity-60" />
+            </div>
           </div>
 
           <div

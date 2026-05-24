@@ -515,6 +515,7 @@ model Ppdb {
   name            String?
   active          Boolean         @default(false)
   description     String?
+  syarat_pdf      String?
   start_date      DateTime        @db.Date
   end_date        DateTime        @db.Date
   created_at      DateTime        @default(now())
