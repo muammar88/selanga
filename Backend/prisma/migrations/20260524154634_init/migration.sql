@@ -513,6 +513,9 @@ CREATE TABLE "Ppdb" (
     "name" TEXT,
     "active" BOOLEAN NOT NULL DEFAULT false,
     "description" TEXT,
+    "syarat_pdf" TEXT,
+    "jadwal_note" TEXT,
+    "whatsapp" TEXT,
     "start_date" DATE NOT NULL,
     "end_date" DATE NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -526,6 +529,7 @@ CREATE TABLE "PendaftarPpdb" (
     "id" SERIAL NOT NULL,
     "sekolah_id" INTEGER NOT NULL,
     "ppdb_id" INTEGER NOT NULL,
+    "ppdb_jalur_id" INTEGER,
     "name" TEXT,
     "status_lulus" "StatusLulus" NOT NULL,
     "siswa_id" INTEGER,
@@ -702,6 +706,17 @@ CREATE TABLE "PpdbSyarat" (
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "PpdbSyarat_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PpdbSyaratUmum" (
+    "id" SERIAL NOT NULL,
+    "ppdb_id" INTEGER NOT NULL,
+    "description" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "PpdbSyaratUmum_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -1026,6 +1041,9 @@ ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_sekolah_id_fkey" FOREI
 ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_siswa_id_fkey" FOREIGN KEY ("siswa_id") REFERENCES "Siswa"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "PendaftarPpdb" ADD CONSTRAINT "PendaftarPpdb_ppdb_jalur_id_fkey" FOREIGN KEY ("ppdb_jalur_id") REFERENCES "PpdbJalur"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Gallery" ADD CONSTRAINT "Gallery_sekolah_id_fkey" FOREIGN KEY ("sekolah_id") REFERENCES "Sekolah"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1075,6 +1093,9 @@ ALTER TABLE "PpdbSyarat" ADD CONSTRAINT "PpdbSyarat_jalur_id_fkey" FOREIGN KEY (
 
 -- AddForeignKey
 ALTER TABLE "PpdbSyarat" ADD CONSTRAINT "PpdbSyarat_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "PpdbSyaratUmum" ADD CONSTRAINT "PpdbSyaratUmum_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "PpdbAlur" ADD CONSTRAINT "PpdbAlur_ppdb_id_fkey" FOREIGN KEY ("ppdb_id") REFERENCES "Ppdb"("id") ON DELETE CASCADE ON UPDATE CASCADE;
