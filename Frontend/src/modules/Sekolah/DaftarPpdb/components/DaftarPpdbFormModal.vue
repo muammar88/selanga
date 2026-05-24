@@ -45,6 +45,7 @@ const defaultForm = () => ({
   tahun_ajaran_id: 0,
   start_date: '',
   end_date: '',
+  jadwal_note: '',
   alur: [{ title: '', description: '', status: 'active', icon: '' }] as any[],
 });
 
@@ -80,6 +81,7 @@ watch(
             tahun_ajaran_id: data.tahun_ajaran_id ?? 0,
             start_date: data.start_date ? data.start_date.split('T')[0] : '',
             end_date: data.end_date ? data.end_date.split('T')[0] : '',
+            jadwal_note: data.jadwal_note ?? '',
             alur: data.ppdbAlur && data.ppdbAlur.length > 0 ? data.ppdbAlur.map((a: any) => ({
               title: a.title,
               description: a.description,
@@ -131,6 +133,7 @@ const handleSubmit = async () => {
     tahun_ajaran_id: form.value.tahun_ajaran_id,
     start_date: form.value.start_date,
     end_date: form.value.end_date,
+    jadwal_note: form.value.jadwal_note,
     alur: form.value.alur.map((item, index) => ({
       num: index + 1,
       title: item.title,
@@ -225,6 +228,13 @@ const removeAlur = (index: number) => {
           placeholder="Masukkan deskripsi ppdb"
           required
           :errorMessage="errors?.description"
+        />
+        <TextArea
+          v-model="form.jadwal_note"
+          id="ppdb-jadwal-note"
+          label="Catatan Jadwal (Opsional)"
+          placeholder="Jadwal dapat berubah sewaktu-waktu..."
+          :rows="2"
         />
         <div class="grid grid-cols-2 gap-5">
           <InputText

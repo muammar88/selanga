@@ -13,6 +13,10 @@ export class CreateDto {
   @IsOptional()
   description?: string | null;
 
+  @IsString({ message: '$property harus berupa teks' })
+  @IsOptional()
+  jadwal_note?: string | null;
+
   @IsNumber({}, { message: '$property harus berupa angka' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   tahun_ajaran_id!: number;

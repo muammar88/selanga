@@ -44,11 +44,10 @@
       </div>
 
       <!-- Note -->
-      <div class="mt-5 flex items-start gap-3 bg-sma-biru/[0.06] border border-sma-biru/20 rounded-xl px-5 py-4">
+      <div v-if="ppdbData?.jadwal_note" class="mt-5 flex items-start gap-3 bg-sma-biru/[0.06] border border-sma-biru/20 rounded-xl px-5 py-4">
         <IconInfoCircle class="text-sma-biru text-lg shrink-0 mt-0.5" />
-        <p class="text-sm text-sma-teks-abu leading-relaxed">
-          <strong class="text-sma-teks">Catatan:</strong> Jadwal dapat berubah sewaktu-waktu mengikuti kebijakan Dinas Pendidikan Kabupaten.
-          Pantau terus website resmi sekolah dan akun media sosial kami untuk informasi terbaru.
+        <p class="text-sm text-sma-teks-abu leading-relaxed whitespace-pre-line">
+          <strong class="text-sma-teks">Catatan:</strong> {{ ppdbData.jadwal_note }}
         </p>
       </div>
     </div>

@@ -91,12 +91,11 @@ const handleSubmit = async () => {
     @submit="handleSubmit"
   >
     <div class="space-y-4">
-      <div v-if="existingPdfUrl" class="bg-blue-50 text-blue-800 text-sm p-3 rounded-lg flex justify-between items-center border border-blue-100">
+      <div v-if="existingPdfUrl" class="bg-blue-50 text-blue-800 text-sm p-3 rounded-lg flex items-center border border-blue-100">
         <div>
           <span class="font-semibold block">File Saat Ini:</span>
           Terdapat file PDF yang sudah diunggah sebelumnya.
         </div>
-        <a :href="existingPdfUrl" target="_blank" class="text-xs bg-blue-600 text-white px-3 py-1.5 rounded hover:bg-blue-700 transition">Lihat PDF</a>
       </div>
 
       <div>

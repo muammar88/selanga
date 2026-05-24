@@ -44,6 +44,12 @@ export class FindAllPPDB {
   updated_at!: Date;
 
   @Expose()
+  syarat_pdf!: string | null;
+
+  @Expose()
+  jadwal_note!: string | null;
+
+  @Expose()
   @Type(() => SekolahEntity)
   sekolah?: SekolahEntity;
 

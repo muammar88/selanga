@@ -140,6 +140,7 @@ export class PpdbService {
             sekolah_id,
             name: dto.name,
             description: dto.description,
+            jadwal_note: dto.jadwal_note,
             tahun_ajaran_id: dto.tahun_ajaran_id,
             start_date: new Date(dto.start_date),
             end_date: new Date(dto.end_date),
@@ -276,6 +277,7 @@ export class PpdbService {
           data: {
             name: dto.name,
             description: dto.description,
+            jadwal_note: dto.jadwal_note,
             tahun_ajaran_id: dto.tahun_ajaran_id,
             ...(dto.start_date && { start_date: new Date(dto.start_date) }),
             ...(dto.end_date && { end_date: new Date(dto.end_date) }),

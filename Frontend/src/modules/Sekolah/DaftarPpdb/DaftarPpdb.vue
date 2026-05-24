@@ -13,6 +13,7 @@ import DaftarPpdbFormModal from './components/DaftarPpdbFormModal.vue';
 import DaftarPpdbAlurStatusModal from './components/DaftarPpdbAlurStatusModal.vue';
 import DaftarPpdbSyaratUmumModal from './components/DaftarPpdbSyaratUmumModal.vue';
 import DaftarPpdbSyaratPdfModal from './components/DaftarPpdbSyaratPdfModal.vue';
+import DaftarPpdbPdfPreviewModal from './components/DaftarPpdbPdfPreviewModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -48,7 +49,7 @@ const tableColumns = [
   {
     key: 'name',
     label: 'Nama PPDB',
-    headerClass: 'text-center w-[15%] pl-4',
+    headerClass: 'text-center w-[20%] pl-4',
     cellClass: 'text-center',
   },
   {
@@ -83,8 +84,8 @@ const tableColumns = [
   },
   {
     key: 'syarat_pdf',
-    label: 'File Syarat PDF',
-    headerClass: 'text-center w-[15%] pl-4',
+    label: 'File Syarat',
+    headerClass: 'text-center w-[10%] pl-4',
     cellClass: 'text-center pl-4',
   },
   {
@@ -137,6 +138,9 @@ const selectedSyaratPpdbId = ref<number | null>(null);
 
 const showPdfModal = ref(false);
 const selectedPdfUrl = ref<string | null>(null);
+
+const showPdfPreviewModal = ref(false);
+const selectedPdfPreviewUrl = ref<string | null>(null);
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -201,7 +205,8 @@ const handleSyaratPdf = (row: any) => {
 };
 
 const openPdf = (url: string) => {
-  window.open(API_URL + url, '_blank');
+  selectedPdfPreviewUrl.value = url;
+  showPdfPreviewModal.value = true;
 };
 
 const handleDelete = (row: any) => {
@@ -434,6 +439,15 @@ onMounted(() => {
         selectedPdfUrl = null;
       "
       @success="fetchData"
+    />
+
+    <DaftarPpdbPdfPreviewModal
+      :show="showPdfPreviewModal"
+      :pdfUrl="selectedPdfPreviewUrl"
+      @close="
+        showPdfPreviewModal = false;
+        selectedPdfPreviewUrl = null;
+      "
     />
   </div>
 </template>

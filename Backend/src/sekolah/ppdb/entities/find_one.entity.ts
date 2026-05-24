@@ -43,4 +43,10 @@ export class FindOne {
 
   @Expose()
   ppdbSyaratUmum?: any[];
+
+  @Expose()
+  syarat_pdf!: string | null;
+
+  @Expose()
+  jadwal_note!: string | null;
 }

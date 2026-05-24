@@ -14,59 +14,59 @@
         </p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
 
         <!-- Dokumen Wajib -->
-        <div class="bg-white border-2 border-sma-abu rounded-2xl p-6 hover:border-sma-biru-muda hover:shadow-card transition-all">
+        <div class="bg-white border-2 border-sma-abu rounded-2xl p-6 hover:border-sma-biru-muda hover:shadow-card transition-all flex flex-col h-full">
           <h3 class="font-bold text-[15px] text-sma-biru-tua mb-5 flex items-center gap-2.5">
-            <IconCertificate class="text-[18px] text-sma-biru" />
+            <IconCertificate class="text-[18px] text-sma-biru shrink-0" />
             Dokumen Wajib Semua Jalur
           </h3>
-          <ul v-if="syaratUmum.length > 0" class="space-y-3">
+          <ul v-if="syaratUmum.length > 0" class="space-y-3 flex-1">
             <li v-for="s in syaratUmum" :key="s"
                 class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
               <IconCircleCheck class="text-sma-biru text-[15px] mt-0.5 shrink-0" />
               {{ s }}
             </li>
           </ul>
-          <p v-else class="text-[13px] text-sma-teks-abu/60 italic text-center py-4">
-            Dokumen Wajib Semua Jalur Tidak Ditemukan
-          </p>
+          <div v-else class="flex-1 flex items-center justify-center py-4">
+            <p class="text-[13px] text-sma-teks-abu/60 italic text-center">
+              Dokumen Wajib Semua Jalur Tidak Ditemukan
+            </p>
+          </div>
         </div>
 
         <!-- Dokumen Tambahan -->
-        <div class="flex flex-col gap-5">
-          <div v-for="jalur in jalurDenganSyarat" :key="jalur.id"
-               class="bg-gray-50 border-2 border-gray-200/50 rounded-2xl p-6 hover:border-gray-400 hover:shadow-card transition-all"
-               :class="{
-                 '!bg-orange-50 !border-sma-aksen/30 hover:!border-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
-                 '!bg-yellow-50 !border-yellow-300/50 hover:!border-yellow-400': jalur.name.toLowerCase().includes('afirmasi'),
-                 '!bg-blue-50 !border-blue-200/50 hover:!border-blue-400': jalur.name.toLowerCase().includes('zonasi')
-               }">
-            <h3 class="font-bold text-[15px] mb-4 flex items-center gap-2.5"
+        <div v-for="jalur in jalurDenganSyarat" :key="jalur.id"
+             class="bg-gray-50 border-2 border-gray-200/50 rounded-2xl p-6 hover:border-gray-400 hover:shadow-card transition-all flex flex-col h-full"
+             :class="{
+               '!bg-orange-50 !border-sma-aksen/30 hover:!border-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
+               '!bg-yellow-50 !border-yellow-300/50 hover:!border-yellow-400': jalur.name.toLowerCase().includes('afirmasi'),
+               '!bg-blue-50 !border-blue-200/50 hover:!border-blue-400': jalur.name.toLowerCase().includes('zonasi')
+             }">
+          <h3 class="font-bold text-[15px] mb-4 flex items-center gap-2.5"
+              :class="{
+                'text-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
+                'text-yellow-700': jalur.name.toLowerCase().includes('afirmasi'),
+                'text-blue-700': jalur.name.toLowerCase().includes('zonasi'),
+                'text-gray-700': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
+              }">
+            <span class="text-[18px]">{{ jalur.icon || '📌' }}</span>
+            Tambahan Jalur {{ jalur.name }}
+          </h3>
+          <ul class="space-y-3 flex-1">
+            <li v-for="s in jalur.syarat" :key="s.id"
+                class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
+              <IconCircleCheck class="text-[15px] mt-0.5 shrink-0" 
                 :class="{
                   'text-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
-                  'text-yellow-700': jalur.name.toLowerCase().includes('afirmasi'),
-                  'text-blue-700': jalur.name.toLowerCase().includes('zonasi'),
-                  'text-gray-700': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
-                }">
-              <span class="text-[18px]">{{ jalur.icon || '📌' }}</span>
-              Tambahan Jalur {{ jalur.name }}
-            </h3>
-            <ul class="space-y-3">
-              <li v-for="s in jalur.syarat" :key="s.id"
-                  class="flex items-start gap-3 text-[13px] text-sma-teks-abu leading-relaxed">
-                <IconCircleCheck class="text-[15px] mt-0.5 shrink-0" 
-                  :class="{
-                    'text-sma-aksen': jalur.name.toLowerCase().includes('prestasi'),
-                    'text-yellow-600': jalur.name.toLowerCase().includes('afirmasi'),
-                    'text-blue-600': jalur.name.toLowerCase().includes('zonasi'),
-                    'text-gray-600': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
-                  }" />
-                {{ s.description }}
-              </li>
-            </ul>
-          </div>
+                  'text-yellow-600': jalur.name.toLowerCase().includes('afirmasi'),
+                  'text-blue-600': jalur.name.toLowerCase().includes('zonasi'),
+                  'text-gray-600': !jalur.name.toLowerCase().includes('prestasi') && !jalur.name.toLowerCase().includes('afirmasi') && !jalur.name.toLowerCase().includes('zonasi')
+                }" />
+              {{ s.description }}
+            </li>
+          </ul>
         </div>
       </div>
 
@@ -81,12 +81,11 @@
             <div class="text-[12px] text-sma-teks-abu mt-0.5">PDF panduan lengkap persyaratan pendaftaran PPDB</div>
           </div>
         </div>
-        <a :href="API_URL + ppdbData.syarat_pdf"
-           target="_blank"
-           class="inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl no-underline transition-all whitespace-nowrap"
+        <button @click="downloadPdf(API_URL + ppdbData.syarat_pdf)"
+           class="inline-flex items-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl no-underline transition-all whitespace-nowrap cursor-pointer border-none"
            style="background:linear-gradient(90deg,#1a7abf,#3aaee0);color:white;box-shadow:0 3px 12px rgba(26,122,191,0.3)">
           <IconFileDownload class="w-5 h-5" /> Unduh PDF
-        </a>
+        </button>
       </div>
     </div>
   </section>
@@ -110,4 +109,21 @@ const jalurDenganSyarat = computed(() => {
   // Mengambil semua jalur yang memiliki dokumen tambahan (syarat array tidak kosong)
   return ppdbData.value.ppdbJalur.filter(j => j.syarat && j.syarat.length > 0)
 })
+
+const downloadPdf = async (url) => {
+  try {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = url.split('/').pop() || 'Syarat_PPDB.pdf';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (error) {
+    console.error('Download failed:', error);
+  }
+};
 </script>
