@@ -543,6 +543,8 @@ model PendaftarPpdb {
   created_at    DateTime    @default(now())
   updated_at    DateTime    @default(now()) @updatedAt
   nem           String?
+  data          Json?
+  files         Json?
   ppdb          Ppdb        @relation(fields: [ppdb_id], references: [id])
   sekolah       Sekolah     @relation(fields: [sekolah_id], references: [id])
   siswa         Siswa?      @relation(fields: [siswa_id], references: [id])

@@ -24,7 +24,7 @@ export default defineConfig({
             if (id.includes('@fortawesome')) return 'vendor-icons';
             if (id.includes('primevue')) return 'vendor-primevue';
             if (id.includes('flowbite')) return 'vendor-flowbite';
-            return 'vendor'; // Semua node_modules lainnya masuk ke vendor.js
+            // return 'vendor'; // Semua node_modules lainnya masuk ke vendor.js
           }
         },
       },

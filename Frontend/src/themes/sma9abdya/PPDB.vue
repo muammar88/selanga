@@ -10,6 +10,7 @@ import Topbar  from './components/TopBar.vue'
 import HeaderNav  from './components/HeaderNav.vue'
 import PpdbHero    from './components/PPDB/PpdbHero.vue'
 import PpdbJalur   from './components/PPDB/PpdbJalur.vue'
+import PpdbCekStatus from './components/PPDB/PpdbCekStatus.vue'
 import PpdbAlur    from './components/PPDB/PpdbAlur.vue'
 import PpdbJadwal  from './components/PPDB/PpdbJadwal.vue'
 import PpdbSyarat  from './components/PPDB/PpdbSyarat.vue'
@@ -56,6 +57,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
       <PpdbHero />
       <PpdbJalur />
+      <PpdbCekStatus />
       <PpdbAlur />
       <PpdbJadwal />
       <PpdbSyarat />

@@ -1,8 +1,8 @@
 <script setup>
 import { usePpdbData } from './usePpdbData'
-import { IconPencil, IconLock, IconClock, IconPhone, IconSchool } from '@tabler/icons-vue'
+import { IconPencil, IconLock, IconClock, IconBrandWhatsapp, IconSchool } from '@tabler/icons-vue'
 
-const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
+const { ppdbData, isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
 </script>
 
 <template>
@@ -46,10 +46,12 @@ const { isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = us
           </div>
         </template>
 
-        <a href="tel:06511234567"
+        <a :href="`https://wa.me/${ppdbData?.whatsapp || ''}?text=Halo%20panitia%20PPDB%2C%20saya%20ingin%20bertanya%20seputar%20pendaftaran.`"
+           target="_blank"
+           rel="noopener noreferrer"
            class="inline-flex items-center justify-center gap-2 font-semibold text-sm px-8 py-3.5 rounded-full text-white no-underline transition-all hover:bg-white/15"
            style="border:2px solid rgba(255,255,255,0.5)">
-          <IconPhone class="w-5 h-5" /> Hubungi Kami
+          <IconBrandWhatsapp class="w-5 h-5" /> Hubungi Kami
         </a>
       </div>
     </div>
