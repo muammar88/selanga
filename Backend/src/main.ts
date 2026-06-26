@@ -49,10 +49,10 @@ async function bootstrap() {
   // 🔥 load awal (WAJIB)
   await corsService.loadOrigins();
 
-  // 🔁 auto refresh tiap 30 detik
+  // 🔁 auto refresh tiap 5 menit
   setInterval(() => {
     corsService.loadOrigins();
-  }, 30000);
+  }, 5 * 60 * 1000);
 
   // 🚀 CORS tanpa query DB
   app.enableCors({
@@ -65,8 +65,9 @@ async function bootstrap() {
         }
 
         return callback(new Error('Not allowed by CORS'), false);
-      } catch {
-        return callback(null, true);
+      } catch (err) {
+        console.error('[CORS] Error saat pengecekan origin, request ditolak:', err);
+        return callback(new Error('CORS validation failed'), false);
       }
     },
     credentials: true,

@@ -137,14 +137,7 @@ export class SekolahService {
         subscription_end_at: resultSekolah.subscription_end_at
           ? moment(resultSekolah.subscription_end_at).format('DD MMMM YYYY')
           : null,
-      };
-
-      console.log("------");
-        console.log(result);
-        // console.log(menuTabs);
-        // console.log(mappedSubMenus);
-        console.log("------");
-
+      };
       return {
         message: 'Success',
         data: {

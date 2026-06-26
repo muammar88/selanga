@@ -361,19 +361,12 @@ export class PpdbService {
 
     if (!existing) {
       throw new NotFoundException(`Ppdb dengan ID ${id} tidak ditemukan`);
-    }
-
-    console.log("------1");
-
-    try {
-      console.log("------2");
-      await this.prisma.$transaction(async (prisma) => {
+    }
+    try {      await this.prisma.$transaction(async (prisma) => {
         // Delete all existing SyaratUmum for this PPDB
         await prisma.ppdbSyaratUmum.deleteMany({
           where: { ppdb_id: id },
-        });
-        console.log("------3");
-
+        });
         // Create new SyaratUmum from descriptions
         if (dto.descriptions && dto.descriptions.length > 0) {
           await prisma.ppdbSyaratUmum.createMany({
@@ -382,9 +375,7 @@ export class PpdbService {
               description: desc,
             })),
           });
-        }
-        console.log("------4");
-      });
+        }      });
 
       return { success: true, message: 'Syarat Umum berhasil diperbarui' };
     } catch (error) {

@@ -275,10 +275,6 @@ router.beforeEach(async (to, from, next) => {
 });
 
 router.afterEach((to) => {
-  if (to.meta.title) {
-    document.title = to.meta.title as string;
-  }
-
   document.querySelectorAll('[data-vue-router-controlled]').forEach((el) => el.remove());
 
   if (to.meta.meta) {

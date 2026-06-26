@@ -52,10 +52,7 @@ export class PengaturanUmumService {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
     const filename = `${uniqueSuffix}${ext}`;
-    const filePath = path.join(dirPath, filename);
-
-    console.log(`Menyimpan file ke: ${filePath}`);
-    fs.writeFileSync(filePath, file.buffer);
+    const filePath = path.join(dirPath, filename);    fs.writeFileSync(filePath, file.buffer);
     return { filename };
   }
 
@@ -267,10 +264,7 @@ export class PengaturanUmumService {
         file,
         sekolah_id,
       );
-      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
-
-      console.log(`Berhasil upload hero. URL: ${fileUrl}`);
-
+      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
       // Update meta in DB
       await this.prisma.sekolah.update({
         where: { id: sekolah_id },

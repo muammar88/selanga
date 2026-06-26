@@ -3,15 +3,15 @@ import { AgendaService } from '@/service/public/agenda';
 import { LandingService } from '@/service/public/landing';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { computed, onMounted, ref, watch } from 'vue';
-import moment from 'moment';
-import 'moment/locale/id';
+import dayjs from 'dayjs';
+import 'dayjs/locale/id';
 
 import FooterSection from './components/FooterSection.vue';
 import HeaderNav from './components/HeaderNav.vue';
 import Topbar from './components/TopBar.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
 
-moment.locale('id');
+dayjs.locale('id');
 
 const props = defineProps<{ uuid: string }>();
 const sekolahStore = useSekolahStore();
@@ -82,9 +82,9 @@ onMounted(async () => {
 });
 
 const getStatus = (item: any) => {
-  const now = moment();
-  const start = moment(item.start_date);
-  const end = item.end_date ? moment(item.end_date) : null;
+  const now = dayjs();
+  const start = dayjs(item.start_date);
+  const end = item.end_date ? dayjs(item.end_date) : null;
 
   if (end && now.isAfter(end)) return 'selesai';
   if (now.isBefore(start)) return 'mendatang';
@@ -92,15 +92,15 @@ const getStatus = (item: any) => {
 };
 
 const getDaysUntil = (item: any) => {
-  const now = moment().startOf('day');
-  const start = moment(item.start_date).startOf('day');
+  const now = dayjs().startOf('day');
+  const start = dayjs(item.start_date).startOf('day');
   return start.diff(now, 'days');
 };
 
 const getDuration = (item: any) => {
   if (!item.end_date) return null;
-  const start = moment(item.start_date);
-  const end = moment(item.end_date);
+  const start = dayjs(item.start_date);
+  const end = dayjs(item.end_date);
   const hours = end.diff(start, 'hours');
   if (hours >= 24) return `${end.diff(start, 'days')} hari`;
   return `${hours} jam`;
@@ -125,7 +125,7 @@ const filteredList = computed(() => {
 const nextAgenda = computed(() =>
   agendaList.value
     .filter((a) => getStatus(a) === 'mendatang')
-    .sort((a, b) => moment(a.start_date).diff(moment(b.start_date)))[0],
+    .sort((a, b) => dayjs(a.start_date).diff(dayjs(b.start_date)))[0],
 );
 
 const countdown = computed(() => {
@@ -240,15 +240,15 @@ const resetFilter = () => {
                   style="border-color:#f2f6fb; min-width:72px">
                   <span class="text-[11px] font-bold uppercase tracking-wider"
                     style="color:#1a7abf">
-                    {{ moment(item.start_date).format('MMM') }}
+                    {{ dayjs(item.start_date).format('MMM') }}
                   </span>
                   <span class="text-[28px] font-black leading-none mt-0.5"
                     style="color:#0d4f82">
-                    {{ moment(item.start_date).format('D') }}
+                    {{ dayjs(item.start_date).format('D') }}
                   </span>
                   <span class="text-[10px] font-medium mt-0.5"
                     style="color:#4a6078">
-                    {{ moment(item.start_date).format('YYYY') }}
+                    {{ dayjs(item.start_date).format('YYYY') }}
                   </span>
                 </div>
 
@@ -299,17 +299,17 @@ const resetFilter = () => {
                     </span>
                     <span v-else class="flex items-center gap-1.5">
                       <i class="ti ti-clock text-sm" style="color:#1a7abf"></i>
-                      {{ moment(item.start_date).format('HH:mm') }}
+                      {{ dayjs(item.start_date).format('HH:mm') }}
                       <template v-if="item.end_date">
-                        — {{ moment(item.end_date).format('HH:mm') }} WIB
+                        — {{ dayjs(item.end_date).format('HH:mm') }} WIB
                       </template>
                     </span>
 
                     <!-- End date if multi-day -->
-                    <span v-if="item.end_date && moment(item.end_date).diff(moment(item.start_date), 'days') > 0"
+                    <span v-if="item.end_date && dayjs(item.end_date).diff(dayjs(item.start_date), 'days') > 0"
                       class="flex items-center gap-1.5">
                       <i class="ti ti-calendar-due text-sm" style="color:#1a7abf"></i>
-                      s/d {{ moment(item.end_date).format('D MMM YYYY') }}
+                      s/d {{ dayjs(item.end_date).format('D MMM YYYY') }}
                     </span>
 
                     <!-- Duration -->
@@ -351,7 +351,7 @@ const resetFilter = () => {
                 Bulan Ini
               </div>
               <div class="text-[20px] font-black" style="color:#0d4f82">
-                {{ moment().format('MMMM YYYY') }}
+                {{ dayjs().format('MMMM YYYY') }}
               </div>
             </div>
             <div class="border-t px-5 py-4 flex flex-col gap-3" style="border-color:#f2f6fb">
@@ -384,7 +384,7 @@ const resetFilter = () => {
             <div class="font-bold text-[14px] leading-snug mb-2">{{ nextAgenda.title }}</div>
             <div class="text-white/70 text-[12px] flex items-center gap-1.5 mb-3">
               <i class="ti ti-calendar-event text-sm"></i>
-              {{ moment(nextAgenda.start_date).format('D MMMM YYYY') }}
+              {{ dayjs(nextAgenda.start_date).format('D MMMM YYYY') }}
             </div>
             <div class="inline-flex items-center gap-1.5 text-[12px] font-bold px-3 py-1.5 rounded-full"
               style="background:#f5a94a; color:#0d4f82">

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import * as Icons from '@tabler/icons-vue';
 import type { Navigation } from '@/types/navigation';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, defineAsyncComponent } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
 
@@ -22,7 +21,9 @@ const getIcon = (iconName: string) => {
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join('');
 
-  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
+  return defineAsyncComponent(() =>
+    import('@tabler/icons-vue').then((module: any) => module[pascalName] || module.IconQuestionMark)
+  );
 };
 
 const setActiveTab = (tabPath: string) => {

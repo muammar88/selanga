@@ -191,6 +191,8 @@ model JabatanSekolah {
   updated_at DateTime  @default(now()) @updatedAt
   sekolah    Sekolah   @relation(fields: [sekolah_id], references: [id])
   pegawai    Pegawai[]
+
+  @@index([sekolah_id])
 }
 
 model Pegawai {
@@ -217,6 +219,8 @@ model Pegawai {
   struktur        StrukturOrganisasi[]
   subjectSchedule SubjectSchedule[]
   userSekolah     UserSekolah[]
+
+  @@index([sekolah_id])
 }
 
 model GroupSekolah {
@@ -228,6 +232,8 @@ model GroupSekolah {
   updated_at  DateTime      @default(now()) @updatedAt
   sekolah     Sekolah       @relation(fields: [sekolah_id], references: [id])
   userSekolah UserSekolah[]
+
+  @@index([sekolah_id])
 }
 
 model UserSekolah {
@@ -241,6 +247,8 @@ model UserSekolah {
   groupSekolah GroupSekolah @relation(fields: [group_id], references: [id])
   pegawai      Pegawai      @relation(fields: [pegawai_id], references: [id])
   sekolah      Sekolah      @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
 }
 
 model Presensi {
@@ -278,6 +286,7 @@ model WorkTime {
   workDay         WorkDay  @relation(fields: [work_day_id], references: [id])
 
   @@unique([sekolah_id, work_day_id])
+  @@index([sekolah_id])
 }
 
 model AnnualHolliday {
@@ -322,6 +331,8 @@ model Subject {
   updated_at      DateTime          @default(now()) @updatedAt
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
   subjectSchedule SubjectSchedule[]
+
+  @@index([sekolah_id])
 }
 
 model Room {
@@ -332,6 +343,8 @@ model Room {
   updated_at      DateTime          @default(now()) @updatedAt
   sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
   subjectSchedule SubjectSchedule[]
+
+  @@index([sekolah_id])
 }
 
 model Stream {
@@ -356,6 +369,8 @@ model Kelas {
   stream          Stream            @relation(fields: [stream_id], references: [id])
   siswa           Siswa[]
   subjectSchedule SubjectSchedule[]
+
+  @@index([sekolah_id])
 }
 
 model SubjectSchedule {
@@ -388,6 +403,8 @@ model Parent {
   updated_at DateTime @default(now()) @updatedAt
   sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
   siswa      Siswa[]
+
+  @@index([sekolah_id])
 }
 
 model Siswa {
@@ -416,6 +433,10 @@ model Siswa {
   spp             Spp?            @relation(fields: [spp_id], references: [id])
   tahunAjaran     TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id])
   sppSiswa        SppSiswa[]
+
+  @@index([sekolah_id])
+  @@index([tahun_ajaran_id])
+  @@index([spp_id])
 }
 
 model Spp {
@@ -429,6 +450,8 @@ model Spp {
   siswa      Siswa[]
   sekolah    Sekolah    @relation(fields: [sekolah_id], references: [id])
   sppSiswa   SppSiswa[]
+
+  @@index([sekolah_id])
 }
 
 model SppSiswa {
@@ -506,6 +529,8 @@ model TahunAjaran {
   ppdb       Ppdb[]
   siswa      Siswa[]
   sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+
+  @@index([sekolah_id])
 }
 
 model Ppdb {
@@ -530,6 +555,9 @@ model Ppdb {
   ppdbJalur       PpdbJalur[]
   ppdbSyarat      PpdbSyarat[]
   ppdbSyaratUmum  PpdbSyaratUmum[]
+
+  @@index([sekolah_id])
+  @@index([tahun_ajaran_id])
 }
 
 model PendaftarPpdb {
@@ -550,6 +578,10 @@ model PendaftarPpdb {
   siswa         Siswa?      @relation(fields: [siswa_id], references: [id])
 
   ppdbJalur PpdbJalur? @relation(fields: [ppdb_jalur_id], references: [id])
+
+  @@index([sekolah_id])
+  @@index([ppdb_id])
+  @@index([ppdb_jalur_id])
 }
 
 model Gallery {
@@ -717,6 +749,8 @@ model PpdbJalur {
   ppdb          Ppdb            @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
   syarat        PpdbSyarat[]
   pendaftarPpdb PendaftarPpdb[]
+
+  @@index([ppdb_id])
 }
 
 model PpdbSyarat {
@@ -728,6 +762,9 @@ model PpdbSyarat {
   updated_at  DateTime   @updatedAt
   jalur       PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
   ppdb        Ppdb?      @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+
+  @@index([jalur_id])
+  @@index([ppdb_id])
 }
 
 model PpdbSyaratUmum {
@@ -737,6 +774,8 @@ model PpdbSyaratUmum {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
   ppdb        Ppdb     @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+
+  @@index([ppdb_id])
 }
 
 model PpdbAlur {
@@ -750,6 +789,8 @@ model PpdbAlur {
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
   ppdb        Ppdb     @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+
+  @@index([ppdb_id])
 }
 
 model PpdbJadwal {
@@ -763,6 +804,9 @@ model PpdbJadwal {
   updated_at DateTime   @updatedAt
   jalur      PpdbJalur? @relation(fields: [jalur_id], references: [id], onDelete: Cascade)
   ppdb       Ppdb       @relation(fields: [ppdb_id], references: [id], onDelete: Cascade)
+
+  @@index([jalur_id])
+  @@index([ppdb_id])
 }
 
 model PpdbFaq {
@@ -774,6 +818,8 @@ model PpdbFaq {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
+
+  @@index([sekolah_id])
 }
 
 model StrukturOrganisasi {

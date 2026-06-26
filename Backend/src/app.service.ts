@@ -58,10 +58,7 @@ export class AppService {
     if (site.type === 'sekolah' && site.sekolah.length > 0) {
       data.uuid = site.sekolah[0].uuid;
       data.type = 'sekolah';
-    }
-
-    console.log('Domain ditemukan:', site);
-
+    }
     return { data };
   }
 }

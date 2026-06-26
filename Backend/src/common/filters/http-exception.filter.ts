@@ -3,25 +3,37 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
+  HttpStatus,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
-@Catch(HttpException)
+@Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse();
 
-    const status =
-      exception instanceof HttpException ? exception.getStatus() : 500;
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message: any = 'Internal server error';
+    let errorStr = 'Internal Server Error';
 
-    const exceptionResponse =
-      exception instanceof HttpException
-        ? (exception.getResponse() as any)
-        : {};
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      const exceptionResponse: any = exception.getResponse();
+      message = exceptionResponse.message || exception.message;
+      errorStr = exceptionResponse.error || exception.name;
+    } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      status = HttpStatus.BAD_REQUEST;
+      message = `Database Error: ${exception.message.split('\n').pop()}`;
+      errorStr = exception.code;
+    } else if (exception instanceof Error) {
+      message = exception.message;
+      errorStr = exception.name;
+    }
 
     response.status(status).json({
-      message: exceptionResponse.message || 'Error',
-      error: exceptionResponse.error || 'Error',
+      message,
+      error: errorStr,
     });
   }
 }

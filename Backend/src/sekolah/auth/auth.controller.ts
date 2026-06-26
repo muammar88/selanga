@@ -34,20 +34,24 @@ export class AuthController {
     res.clearCookie('token-sekolah', { path: '/' });
     res.clearCookie('token-sekolah-refresh', { path: '/' });
 
+    const isProduction = process.env.NODE_ENV === 'production';
+
     res.cookie('token-sekolah', result.access_token, {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax',
       domain: uri,
       path: '/',
+      maxAge: 24 * 60 * 60 * 1000,
     });
 
     res.cookie('token-sekolah-refresh', result.refresh_token, {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax',
       domain: uri,
       path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
 
@@ -64,31 +68,31 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
 
-    console.log("-----Refresh --1");
     const refreshToken = req.cookies['token-sekolah-refresh'];
     if (!refreshToken) {
-      console.log("-----Refresh --2");
       throw new BadRequestException('Refresh token tidak ditemukan');
     }
 
-    console.log("-----Refresh --3");
-
     const result = await this.authService.refreshToken(refreshToken);
+
+    const isProduction = process.env.NODE_ENV === 'production';
 
     res.cookie('token-sekolah', result.access_token, {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax',
       domain: result.url ? `.${result.url}` : undefined,
       path: '/',
+      maxAge: 24 * 60 * 60 * 1000,
     });
 
     res.cookie('token-sekolah-refresh', result.refresh_token, {
       httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax',
       domain: result.url ? `.${result.url}` : undefined,
       path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     return { data: result.data };

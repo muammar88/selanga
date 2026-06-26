@@ -221,11 +221,7 @@ export class PresensiService {
       await this.prisma.presensi.delete({
         where: { id: presensi_id },
       });
-    } catch (error) {
-      console.log('Error deleting presensi:-------');
-      console.log(error);
-      console.log('Error deleting presensi:-------');
-      if (error instanceof ConflictException) throw error;
+    } catch (error) {      if (error instanceof ConflictException) throw error;
       throw new InternalServerErrorException('Gagal menghapus presensi');
     }
   }

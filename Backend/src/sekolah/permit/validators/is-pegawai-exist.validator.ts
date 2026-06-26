@@ -24,10 +24,7 @@ export class IsPegawaiExist implements ValidatorConstraintInterface {
       throw new NotFoundException(
         `Pegawai dengan ID ${pegawai_id} tidak ditemukan`,
       );
-    }
-
-    console.log('pegawai result:', pegawai);
-
+    }
     return !!pegawai;
   }
 

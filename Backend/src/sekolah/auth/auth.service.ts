@@ -1,5 +1,6 @@
 import {
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -114,13 +115,27 @@ export class AuthService {
           name: r.name,
         };
 
+        const jwtSecret = r.sekolah.jwt_secret_sekolah;
+        const jwtRefreshSecret = r.sekolah.jwt_refresh_secret_sekolah;
+
+        if (!jwtSecret || jwtSecret.trim().length < 16) {
+          throw new InternalServerErrorException(
+            'Konfigurasi JWT sekolah belum diatur. Hubungi administrator.'
+          );
+        }
+        if (!jwtRefreshSecret || jwtRefreshSecret.trim().length < 16) {
+          throw new InternalServerErrorException(
+            'Konfigurasi JWT refresh sekolah belum diatur. Hubungi administrator.'
+          );
+        }
+
         const access_token = await this.jwtService.signAsync(payload, {
-          secret: r.sekolah.jwt_secret_sekolah as string,
-          expiresIn: r.sekolah.jwt_secret_expires_sekolah as any,
+          secret: jwtSecret,
+          expiresIn: r.sekolah.jwt_secret_expires_sekolah ?? '1d',
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
-          secret: r.sekolah.jwt_refresh_secret_sekolah as string,
-          expiresIn: r.sekolah.jwt_refresh_secret_expires_sekolah as any,
+          secret: jwtRefreshSecret,
+          expiresIn: r.sekolah.jwt_refresh_secret_expires_sekolah ?? '7d',
         });
 
         return {
@@ -154,13 +169,27 @@ export class AuthService {
           name: q.name,
         };
 
+        const adminJwtSecret = q.jwt_secret_sekolah;
+        const adminJwtRefreshSecret = q.jwt_refresh_secret_sekolah;
+
+        if (!adminJwtSecret || adminJwtSecret.trim().length < 16) {
+          throw new InternalServerErrorException(
+            'Konfigurasi JWT admin sekolah belum diatur.'
+          );
+        }
+        if (!adminJwtRefreshSecret || adminJwtRefreshSecret.trim().length < 16) {
+          throw new InternalServerErrorException(
+            'Konfigurasi JWT refresh admin sekolah belum diatur.'
+          );
+        }
+
         const access_token = await this.jwtService.signAsync(payload, {
-          secret: q.jwt_secret_sekolah as string,
-          expiresIn: q.jwt_secret_expires_sekolah as any,
+          secret: adminJwtSecret,
+          expiresIn: q.jwt_secret_expires_sekolah ?? '1d',
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
-          secret: q.jwt_refresh_secret_sekolah as string,
-          expiresIn: q.jwt_refresh_secret_expires_sekolah as any,
+          secret: adminJwtRefreshSecret,
+          expiresIn: q.jwt_refresh_secret_expires_sekolah ?? '7d',
         });
 
         return {
@@ -190,9 +219,7 @@ export class AuthService {
         include: { site: true },
       });
 
-      console.log("**********Refresh 1");
-      console.log(sekolah);
-      console.log("**********Refresh 1");
+
 
       if (!sekolah) {
         throw new UnauthorizedException('Sekolah not found');

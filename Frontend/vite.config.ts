@@ -6,13 +6,13 @@ import vueDevTools from 'vite-plugin-vue-devtools';
 import prefetch from 'vite-plugin-prefetch';
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     vue(), 
     vueJsx(), 
-    vueDevTools(), 
+    mode === 'development' ? vueDevTools() : null,
     (typeof prefetch === 'function' ? prefetch : (prefetch as any).default)([])
-  ],
+  ].filter(Boolean),
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
@@ -36,12 +36,15 @@ export default defineConfig({
       '@modules': fileURLToPath(new URL('./src/modules', import.meta.url)),
     },
   },
+  optimizeDeps: {
+    include: [],
+  },
   server: {
     host: '0.0.0.0', // Agar bisa diakses dari luar container
     port: 5173, // Port default Vite dev server
     watch: {
-      usePolling: true, // Penting agar perubahan file terdeteksi dalam Docker
-      interval: 1000, // Biar pollingnya gak seberat itu
+      // usePolling: true, // Penting agar perubahan file terdeteksi dalam Docker (buka komen ini jika pakai Docker di Windows)
+      // interval: 1000, // Biar pollingnya gak seberat itu
       ignored: ['**/node_modules/**', '**/.git/**', '**/dist/**'],
     },
     allowedHosts: true,

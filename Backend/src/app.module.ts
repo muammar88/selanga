@@ -9,6 +9,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { CorsService } from './common/service/cors.service';
+import { MemoryCacheService } from './common/service/memory-cache.service';
 import { MobileModule } from './mobile/mobile.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { PublicModule } from './public/public.module';
@@ -40,6 +41,7 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
   ],
   providers: [
     CorsService,
+    MemoryCacheService,
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
@@ -47,6 +49,6 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
     AppService,
   ],
   controllers: [AppController],
-  exports: [CorsService],
+  exports: [CorsService, MemoryCacheService],
 })
 export class AppModule {}

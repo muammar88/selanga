@@ -40,9 +40,7 @@ export class PendaftarPpdbService {
         },
       });
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-      console.log('error',error);
-      throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
+      if (error instanceof NotFoundException) throw error;      throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
     }
   }
 

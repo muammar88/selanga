@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import moment from 'moment';
+import dayjs from 'dayjs';
+import 'dayjs/locale/id';
+dayjs.locale('id');
 
 const props = defineProps<{
   pengumuman: any;
@@ -19,7 +21,7 @@ const getStyle = (k: string) => {
 };
 
 const style = computed(() => getStyle(props.pengumuman.kategori || 'Akademik'));
-const formattedDate = computed(() => moment(props.pengumuman.created_at).format('D MMMM YYYY'));
+const formattedDate = computed(() => dayjs(props.pengumuman.created_at).format('D MMMM YYYY'));
 
 const shareWA = () => {
   const url = encodeURIComponent(window.location.href);

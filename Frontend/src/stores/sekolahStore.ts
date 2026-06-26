@@ -169,4 +169,5 @@ export const useSekolahStore = defineStore('sekolah', {
     getPageMeta: (state) => state.pageMeta,
     getUuid: (state) => state.uuid,
   },
+  persist: true,
 });

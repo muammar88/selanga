@@ -48,7 +48,7 @@ export class GaleriService {
     const filename = `${uniqueSuffix}${ext}`;
     const filePath = path.join(dirPath, filename);
 
-    fs.writeFileSync(filePath, file.buffer);
+    await fs.promises.writeFile(filePath, file.buffer);
 
     return { filename, size: file.size };
   }
@@ -234,9 +234,11 @@ export class GaleriService {
           },
         });
 
-        for (const photo of photosToDelete) {
-          await this.deleteFile(photo.file_name, sekolah_id);
-        }
+        await Promise.all(
+          photosToDelete.map((photo) =>
+            this.deleteFile(photo.file_name, sekolah_id)
+          )
+        );
 
         await this.prisma.imagePhoto.deleteMany({
           where: {
@@ -297,9 +299,9 @@ export class GaleriService {
         where: { gallery_id: rec.id },
       });
 
-      for (const photo of photos) {
-        await this.deleteFile(photo.file_name, sekolah_id);
-      }
+      await Promise.all(
+        photos.map((photo) => this.deleteFile(photo.file_name, sekolah_id))
+      );
 
       // Hapus photos (cascade seharusnya bisa, tapi kita hapus manual untuk aman)
       await this.prisma.imagePhoto.deleteMany({

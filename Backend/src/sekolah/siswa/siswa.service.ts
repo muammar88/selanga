@@ -52,7 +52,7 @@ export class SiswaService {
     const filename = `${uniqueSuffix}${ext}`;
     const filePath = path.join(dirPath, filename);
 
-    fs.writeFileSync(filePath, file.buffer);
+    await fs.promises.writeFile(filePath, file.buffer);
 
     return { filename };
   }

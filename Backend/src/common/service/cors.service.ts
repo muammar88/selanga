@@ -28,12 +28,7 @@ export class CorsService {
               normalized.port ? `api.${normalized.origin}:${process.env.PORT}` : `api.${normalized.origin}` ,
             ];
           });
-        });
-
-        console.log(":::::::XXXXXXXXX::::::::");
-        console.log(origins);
-        console.log(":::::::XXXXXXXXX::::::::");
-
+        });
       this.allowedOrigins = new Set(origins);
       this.logger.log(`CORS loaded: ${this.allowedOrigins.size} origins`);
     } catch (err) {
