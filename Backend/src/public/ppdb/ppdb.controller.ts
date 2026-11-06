@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Body,
+  Param,
   UseInterceptors,
   UploadedFiles,
 } from '@nestjs/common';
@@ -28,10 +29,11 @@ export class PpdbPublicController {
   @Post('register')
   @UseInterceptors(AnyFilesInterceptor({ storage }))
   async register(
+    @Param('uuid') uuid: string,
     @Body() registerDto: RegisterPpdbDto,
     @UploadedFiles() files: Array<Express.Multer.File>,
   ) {
-    return this.ppdbService.register(registerDto, files);
+    return this.ppdbService.register(uuid, registerDto, files);
   }
 
   @Post('check-status')

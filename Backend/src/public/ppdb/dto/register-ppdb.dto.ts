@@ -1,12 +1,7 @@
-import { IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class RegisterPpdbDto {
-  @Type(() => Number)
-  @IsInt()
-  @IsNotEmpty()
-  sekolah_id: number;
-
   @Type(() => Number)
   @IsInt()
   @IsNotEmpty()
@@ -24,6 +19,14 @@ export class RegisterPpdbDto {
   @IsString()
   @IsNotEmpty()
   nem: string;
+
+  @IsString()
+  @IsNotEmpty()
+  nisn: string;
+
+  @IsEmail()
+  @IsNotEmpty()
+  email: string;
 
   @IsString()
   @IsOptional()
