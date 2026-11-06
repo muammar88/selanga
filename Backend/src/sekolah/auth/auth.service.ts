@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthDto } from './dto/auth.dto';
@@ -131,11 +131,11 @@ export class AuthService {
 
         const access_token = await this.jwtService.signAsync(payload, {
           secret: jwtSecret,
-          expiresIn: r.sekolah.jwt_secret_expires_sekolah ?? '1d',
+          expiresIn: (r.sekolah.jwt_secret_expires_sekolah ?? '1d') as JwtSignOptions['expiresIn'],
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
           secret: jwtRefreshSecret,
-          expiresIn: r.sekolah.jwt_refresh_secret_expires_sekolah ?? '7d',
+          expiresIn: (r.sekolah.jwt_refresh_secret_expires_sekolah ?? '7d') as JwtSignOptions['expiresIn'],
         });
 
         return {
@@ -185,11 +185,11 @@ export class AuthService {
 
         const access_token = await this.jwtService.signAsync(payload, {
           secret: adminJwtSecret,
-          expiresIn: q.jwt_secret_expires_sekolah ?? '1d',
+          expiresIn: (q.jwt_secret_expires_sekolah ?? '1d') as JwtSignOptions['expiresIn'],
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
           secret: adminJwtRefreshSecret,
-          expiresIn: q.jwt_refresh_secret_expires_sekolah ?? '7d',
+          expiresIn: (q.jwt_refresh_secret_expires_sekolah ?? '7d') as JwtSignOptions['expiresIn'],
         });
 
         return {

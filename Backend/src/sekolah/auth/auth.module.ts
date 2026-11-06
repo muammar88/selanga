@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtSekolahStrategy } from '../common/strategies/jwt.strategy';
 import { PrismaModule } from 'src/prisma/prisma.module';
+import { MemoryCacheService } from 'src/common/service/memory-cache.service';
 
 @Module({
   imports: [
@@ -23,7 +24,7 @@ import { PrismaModule } from 'src/prisma/prisma.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtSekolahStrategy],
+  providers: [AuthService, JwtSekolahStrategy, MemoryCacheService],
   exports: [JwtModule, PassportModule],
 })
 export class AuthModule {}

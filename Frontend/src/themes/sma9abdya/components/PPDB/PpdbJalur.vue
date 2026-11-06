@@ -16,6 +16,8 @@ const submitError = ref('')
 const formData = reactive({
   name: '',
   nem: '',
+  nisn: '',
+  email: '',
   phone: '',
   address: '',
   asal_sekolah: '',
@@ -30,6 +32,8 @@ const openRegistrationModal = (jalur) => {
   selectedJalur.value = jalur
   formData.name = ''
   formData.nem = ''
+  formData.nisn = ''
+  formData.email = ''
   formData.phone = ''
   formData.address = ''
   formData.asal_sekolah = ''
@@ -50,11 +54,12 @@ const submitRegistration = async () => {
 
   try {
     const payload = new FormData()
-    payload.append('sekolah_id', ppdbData.value.sekolah_id)
     payload.append('ppdb_id', ppdbData.value.id)
     payload.append('ppdb_jalur_id', selectedJalur.value.id)
     payload.append('name', formData.name)
     payload.append('nem', formData.nem)
+    payload.append('nisn', formData.nisn)
+    payload.append('email', formData.email)
     
     const dataObj = {
       phone: formData.phone,
@@ -233,6 +238,17 @@ const jalurList = computed(() => {
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
           <input v-model="formData.name" type="text" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sma-biru focus:border-sma-biru transition-colors" placeholder="Masukkan nama lengkap Anda">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">NISN</label>
+            <input v-model="formData.nisn" type="text" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sma-biru focus:border-sma-biru transition-colors" placeholder="Masukkan NISN">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input v-model="formData.email" type="email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-sma-biru focus:border-sma-biru transition-colors" placeholder="nama@email.com">
+          </div>
         </div>
         
         <div class="grid grid-cols-2 gap-4">

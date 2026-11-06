@@ -1,4 +1,12 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Injectable,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RegisterPpdbDto } from './dto/register-ppdb.dto';
 import { CheckStatusDto } from './dto/check-status.dto';
@@ -8,32 +16,74 @@ export class PpdbPublicService {
   constructor(private readonly prisma: PrismaService) {}
 
   async register(
+    uuid: string,
     registerDto: RegisterPpdbDto,
     files: Array<Express.Multer.File>,
   ) {
     try {
-      const { sekolah_id, ppdb_id, ppdb_jalur_id, name, nem, data } = registerDto;
+      const { ppdb_id, ppdb_jalur_id, name, nem, nisn, email, data } = registerDto;
 
-      // Ensure PPDB is active
-      const ppdb = await this.prisma.ppdb.findUnique({
-        where: { id: Number(ppdb_id) },
+      // Identitas sekolah diambil dari uuid pada URL, bukan dari body request.
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { uuid },
+        select: { id: true },
+      });
+
+      if (!sekolah) {
+        throw new BadRequestException('Sekolah tidak ditemukan.');
+      }
+
+      const sekolahId = sekolah.id;
+
+      // Ensure PPDB is active and belongs to the school
+      const ppdb = await this.prisma.ppdb.findFirst({
+        where: { id: Number(ppdb_id), sekolah_id: sekolahId },
       });
 
       if (!ppdb || !ppdb.active) {
         throw new BadRequestException('PPDB period is not active or not found.');
       }
 
-      // Check for duplicate NEM in the same PPDB period
-      const existingPendaftar = await this.prisma.pendaftarPpdb.findFirst({
+      const nisnNormalized = nisn.trim();
+      const emailNormalized = email.trim().toLowerCase();
+
+      // Pemeriksaan dini untuk memberi pesan yang jelas. Race condition ditutup
+      // oleh unique index di database.
+      const existingNisn = await this.prisma.pendaftarPpdb.findFirst({
         where: {
-          sekolah_id: Number(sekolah_id),
+          sekolah_id: sekolahId,
+          ppdb_id: Number(ppdb_id),
+          nisn: nisnNormalized,
+        },
+      });
+
+      if (existingNisn) {
+        throw new ConflictException('NISN sudah terdaftar pada periode PPDB ini.');
+      }
+
+      const existingEmail = await this.prisma.pendaftarPpdb.findFirst({
+        where: {
+          sekolah_id: sekolahId,
+          ppdb_id: Number(ppdb_id),
+          email: emailNormalized,
+        },
+      });
+
+      if (existingEmail) {
+        throw new ConflictException('Email sudah terdaftar pada periode PPDB ini.');
+      }
+
+      // Pertahankan pemeriksaan duplikat NEM yang sudah ada.
+      const existingNem = await this.prisma.pendaftarPpdb.findFirst({
+        where: {
+          sekolah_id: sekolahId,
           ppdb_id: Number(ppdb_id),
           nem: nem,
         },
       });
 
-      if (existingPendaftar) {
-        throw new BadRequestException(
+      if (existingNem) {
+        throw new ConflictException(
           'Anda sudah pernah mendaftar pada periode PPDB ini menggunakan NEM tersebut.',
         );
       }
@@ -49,11 +99,13 @@ export class PpdbPublicService {
       // Create Pendaftar
       const pendaftar = await this.prisma.pendaftarPpdb.create({
         data: {
-          sekolah_id: Number(sekolah_id),
+          sekolah_id: sekolahId,
           ppdb_id: Number(ppdb_id),
           ppdb_jalur_id: ppdb_jalur_id ? Number(ppdb_jalur_id) : null,
           name,
           nem,
+          nisn: nisnNormalized,
+          email: emailNormalized,
           status_lulus: 'pending',
           data: data ? JSON.parse(data) : undefined,
           files: Object.keys(uploadedFiles).length > 0 ? uploadedFiles : undefined,
@@ -65,6 +117,19 @@ export class PpdbPublicService {
         data: pendaftar,
       };
     } catch (error) {
+      await this.removeUploadedFiles(files);
+
+      if (error instanceof HttpException) throw error;
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'NISN atau email sudah terdaftar pada periode PPDB ini.',
+        );
+      }
+
       throw new BadRequestException(error.message || 'Registration failed');
     }
   }
@@ -97,5 +162,19 @@ export class PpdbPublicService {
         jalur: pendaftar.ppdbJalur?.name || 'Umum',
       },
     };
+  }
+
+  private async removeUploadedFiles(files?: Array<Express.Multer.File>) {
+    if (!files || files.length === 0) return;
+
+    await Promise.all(
+      files.map(async (file) => {
+        try {
+          await unlink(join(process.cwd(), file.path));
+        } catch {
+          // Best-effort cleanup; abaikan bila file sudah tidak ada.
+        }
+      }),
+    );
   }
 }
