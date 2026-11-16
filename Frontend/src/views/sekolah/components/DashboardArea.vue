@@ -19,7 +19,7 @@ const showEditProfile = ref(false);
 const showLogoutModal = ref(false);
 </script>
 <template>
-  <div class="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden font-poppins">
+  <div class="flex h-screen bg-gray-50 dark:bg-gray-950 overflow-hidden font-satoshi">
     <!-- Sidebar -->
     <SidebarArea :navigation="navigation" :sekolah="sekolah" />
 

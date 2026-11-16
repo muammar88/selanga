@@ -1,0 +1,147 @@
+{
+  "timestamp": "2026-11-16T08:13:10.329Z",
+  "viewports": [
+    {
+      "viewport": "320x640",
+      "innerWidth": 320,
+      "horizontalOverflow": false,
+      "cardWidth": 304,
+      "pageScrollHeight": 921,
+      "viewportHeight": 640,
+      "submitTop": 723.765625,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "360x740",
+      "innerWidth": 360,
+      "horizontalOverflow": false,
+      "cardWidth": 344,
+      "pageScrollHeight": 921,
+      "viewportHeight": 740,
+      "submitTop": 723.765625,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "390x844",
+      "innerWidth": 390,
+      "horizontalOverflow": false,
+      "cardWidth": 374,
+      "pageScrollHeight": 921,
+      "viewportHeight": 844,
+      "submitTop": 723.765625,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "430x860",
+      "innerWidth": 430,
+      "horizontalOverflow": false,
+      "cardWidth": 414,
+      "pageScrollHeight": 897,
+      "viewportHeight": 860,
+      "submitTop": 699.453125,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "768x900",
+      "innerWidth": 768,
+      "horizontalOverflow": false,
+      "cardWidth": 680,
+      "pageScrollHeight": 1038,
+      "viewportHeight": 900,
+      "submitTop": 839.5625,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "1024x900",
+      "innerWidth": 1024,
+      "horizontalOverflow": false,
+      "cardWidth": 962.5625,
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "submitTop": 580.8125,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "1280x900",
+      "innerWidth": 1280,
+      "horizontalOverflow": false,
+      "cardWidth": 1120,
+      "pageScrollHeight": 900,
+      "viewportHeight": 900,
+      "submitTop": 584.265625,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    },
+    {
+      "viewport": "1440x1000",
+      "innerWidth": 1440,
+      "horizontalOverflow": false,
+      "cardWidth": 1120,
+      "pageScrollHeight": 1000,
+      "viewportHeight": 1000,
+      "submitTop": 636.421875,
+      "submitHeight": 54.78125,
+      "identityVisible": true
+    }
+  ],
+  "loading": {
+    "role": "status",
+    "ariaLive": "polite",
+    "ariaLabel": "Memuat Selanga",
+    "progressNow": "19",
+    "progressbarLabel": "Indikator waktu tampilan"
+  },
+  "login": {
+    "bodyFont": "Satoshi, sans-serif",
+    "headingFont": "Satoshi, sans-serif",
+    "inputFont": "Satoshi, sans-serif",
+    "usernameLabel": "Username",
+    "passwordLabel": "Password",
+    "usernameAutocomplete": "username",
+    "passwordAutocomplete": "current-password",
+    "rememberControlPresent": false,
+    "emptyHashLinks": 0,
+    "passwordToggle": {
+      "ariaLabel": "Sembunyikan password",
+      "ariaPressed": "true",
+      "inputType": "text"
+    }
+  },
+  "validation": {
+    "usernameInvalid": "true",
+    "usernameDescribedBy": "admin-username-error",
+    "passwordInvalid": "true",
+    "passwordDescribedBy": "admin-password-error",
+    "focusId": "admin-username"
+  },
+  "submitting": {
+    "disabled": true,
+    "label": "Memverifikasi...",
+    "requestCount": 1,
+    "requestCountAfterRepeatedSubmit": 1
+  },
+  "error": {
+    "passwordCleared": true,
+    "focusId": "admin-password",
+    "submitDisabled": false,
+    "notificationVisible": true
+  },
+  "reducedMotion": {
+    "orbitAnimationDuration": "1e-05s",
+    "progressTransitionDuration": "1e-05s",
+    "loginCardAnimationDuration": "1e-05s"
+  },
+  "schoolLoading": {
+    "background": "rgb(255, 255, 255)",
+    "appName": "SMKN 1 Karang Baru",
+    "subLabel": "Portal Sekolah",
+    "logoSrc": "/src/assets/images/brand/selanga-logo.png",
+    "logoAlt": "Logo Selanga"
+  }
+}

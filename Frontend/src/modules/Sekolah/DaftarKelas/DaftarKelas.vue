@@ -154,12 +154,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Kelas
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Kelas
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data Kelas
-      </p>
+          Manajemen Data Kelas
+        </p>
       </div>
     </div>
 
@@ -251,6 +253,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

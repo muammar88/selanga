@@ -2,14 +2,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { AuthService } from 'src/mobile/auth/auth.service';
-
-interface JwtPayload {
-  id: number;
-  uuid: string;
-  username: string;
-  name: string;
-}
+import { AuthService, MobileJwtPayload } from 'src/mobile/auth/auth.service';
+import { loadMobileJwtConfig } from 'src/mobile/auth/mobile-auth.config';
 
 @Injectable()
 export class JwtMobileStrategy extends PassportStrategy(
@@ -23,29 +17,44 @@ export class JwtMobileStrategy extends PassportStrategy(
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET_MOBILE'),
+      secretOrKey: loadMobileJwtConfig(configService).accessSecret,
     });
   }
 
-  async validate(payload: JwtPayload) {
-    if (!payload.uuid || !payload.username) {
+  async validate(payload: MobileJwtPayload) {
+    if (
+      payload.token_type !== 'access' ||
+      !(await this.authService.isAccessSessionActive(payload))
+    ) {
       throw new UnauthorizedException();
     }
 
-    const pegawai = await this.authService.findOnePegawai(
-      payload.uuid,
-      payload.username,
-    );
-
-    if (!pegawai) {
+    const pegawai = await this.authService.findPegawaiByTokenIdentity(payload);
+    if (!pegawai || pegawai.status_aktif !== 'aktif') {
       throw new UnauthorizedException();
     }
 
     return {
       id: pegawai.id,
-      uuid: payload.uuid,
+      uuid: pegawai.uuid,
       username: pegawai.username,
       name: pegawai.name,
+      sekolah_id: pegawai.sekolah_id,
+      sekolah_uuid: pegawai.sekolah.uuid,
+      user: {
+        id: pegawai.id,
+        uuid: pegawai.uuid,
+        username: pegawai.username,
+        name: pegawai.name,
+      },
+      school: {
+        id: pegawai.sekolah.id,
+        uuid: pegawai.sekolah.uuid,
+        name: pegawai.sekolah.name,
+        logo: pegawai.sekolah.logo,
+        primary_color: pegawai.sekolah.primary_color,
+        secondary_color: pegawai.sekolah.secondary_color,
+      },
     };
   }
 }

@@ -106,11 +106,7 @@ const fetchData = async (keyword?: string | Event) => {
 
   isLoading.value = true;
   try {
-    const response = await grupService.getAll(
-      searchQuery.value,
-      perPage.value,
-      currentPage.value,
-    );
+    const response = await grupService.getAll(searchQuery.value, perPage.value, currentPage.value);
     dataGrup.value = response.data.list;
     totalRow.value = response.data.total;
   } catch (error) {
@@ -168,12 +164,14 @@ onMounted(async () => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Grup
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Grup
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data Grup Akses
-      </p>
+          Manajemen Data Grup Akses
+        </p>
       </div>
     </div>
 
@@ -203,9 +201,9 @@ onMounted(async () => {
       <template #cell-grup_access="{ row }">
         <div class="flex items-center gap-1.5 py-2 flex-wrap">
           <template v-if="row.access?.menus && row.access.menus.length > 0">
-            <span 
-              v-for="menuId in row.access.menus" 
-              :key="menuId" 
+            <span
+              v-for="menuId in row.access.menus"
+              :key="menuId"
               class="px-2 py-0.5 bg-seulanga-blue/10 text-seulanga-blue text-[10px] font-bold rounded shadow-sm border border-seulanga-blue/20"
             >
               {{ menusMap[menuId] || 'Menu ' + menuId }}
@@ -230,9 +228,7 @@ onMounted(async () => {
           <LightButton @click="handleEdit(row)" title="Edit Grup"
             ><EditIcon></EditIcon
           ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Grup"
-            ><DeleteIcon
-          /></DangerButton>
+          <DangerButton @click="handleDelete(row)" title="Hapus Grup"><DeleteIcon /></DangerButton>
         </div>
       </template>
     </BaseTable>
@@ -283,6 +279,6 @@ onMounted(async () => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

@@ -52,7 +52,7 @@ async function loadComponent(uuid: string) {
         {
           rel: 'icon',
           type: 'image/png',
-          href: API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta.icon}`,
+          href: sekolahStore.faviconUrl,
         },
       ],
     });

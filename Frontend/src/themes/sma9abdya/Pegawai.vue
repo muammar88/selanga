@@ -25,7 +25,7 @@ onMounted(() => {
   }
 
   pegawai.value = JSON.parse(storedPegawai);
-  
+
   setTimeout(() => {
     isPageLoading.value = false;
   }, 800);
@@ -63,36 +63,32 @@ const activeContentComponent = computed(() => {
 
 <template>
   <FullScreenLoader :show="isPageLoading" />
-  
-  <div v-if="pegawai" class="min-h-screen bg-[#f8faff] font-poppins relative flex overflow-x-hidden">
+
+  <div
+    v-if="pegawai"
+    class="min-h-screen bg-[#f8faff] font-poppins relative flex overflow-x-hidden"
+  >
     <!-- Sidebar -->
-    <PegawaiSidebar 
-      :isOpen="isSidebarOpen" 
-      @close="isSidebarOpen = false" 
-      @logout="handleLogout" 
-    />
+    <PegawaiSidebar :isOpen="isSidebarOpen" @close="isSidebarOpen = false" @logout="handleLogout" />
 
     <!-- Overlay backdrop for mobile -->
-    <div 
-      v-if="isSidebarOpen" 
-      @click="isSidebarOpen = false" 
+    <div
+      v-if="isSidebarOpen"
+      @click="isSidebarOpen = false"
       class="fixed inset-0 bg-black/40 z-40 lg:hidden transition-opacity duration-300"
     ></div>
 
     <!-- Main Content Wrapper -->
     <div class="flex-1 lg:pl-64 min-h-screen w-full transition-all duration-300 flex flex-col">
-      <PegawaiHeader 
-        :pegawaiName="pegawai.name" 
-        @toggle-sidebar="toggleSidebar" 
-      />
+      <PegawaiHeader :pegawaiName="pegawai.name" @toggle-sidebar="toggleSidebar" />
 
       <!-- Render the dynamic content component -->
       <main class="flex-1 relative">
         <transition name="page-fade" mode="out-in">
-          <component 
-            :is="activeContentComponent" 
-            v-if="activeContentComponent" 
-            :pegawai="pegawai" 
+          <component
+            :is="activeContentComponent"
+            v-if="activeContentComponent"
+            :pegawai="pegawai"
           />
         </transition>
       </main>
@@ -102,7 +98,7 @@ const activeContentComponent = computed(() => {
 
 <style scoped>
 .font-poppins {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 ::-webkit-scrollbar {

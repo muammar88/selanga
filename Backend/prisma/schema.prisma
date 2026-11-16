@@ -125,6 +125,7 @@ model Sekolah {
   subscription_start_at              DateTime?
   subscription_end_at                DateTime?
   meta                               Json?
+  mobileSessions                     MobileSession[]
   latitude                           Float?
   longitude                          Float?
   attendance_radius                  Float?
@@ -212,6 +213,7 @@ model Pegawai {
   created_at      DateTime             @default(now())
   updated_at      DateTime             @default(now()) @updatedAt
   jabatanSekolah  JabatanSekolah       @relation(fields: [jabatan_id], references: [id])
+  mobileSessions  MobileSession[]
   sekolah         Sekolah              @relation(fields: [sekolah_id], references: [id])
   permit          Permit[]
   presensi        Presensi[]
@@ -221,6 +223,24 @@ model Pegawai {
   userSekolah     UserSekolah[]
 
   @@index([sekolah_id])
+}
+
+model MobileSession {
+  id                 Int       @id @default(autoincrement())
+  pegawai_id         Int
+  sekolah_id         Int
+  jti                String    @unique @db.Uuid
+  refresh_token_hash String    @db.VarChar(64)
+  expires_at         DateTime
+  revoked_at         DateTime?
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @default(now()) @updatedAt
+  pegawai            Pegawai   @relation(fields: [pegawai_id], references: [id], onDelete: Cascade)
+  sekolah            Sekolah   @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
+
+  @@index([pegawai_id, sekolah_id])
+  @@index([expires_at])
+  @@index([revoked_at])
 }
 
 model GroupSekolah {

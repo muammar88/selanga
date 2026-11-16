@@ -226,12 +226,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Pendaftar PPDB
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Pendaftar PPDB
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data Pendaftar PPDB
-      </p>
+          Manajemen Data Pendaftar PPDB
+        </p>
       </div>
     </div>
 
@@ -342,7 +344,9 @@ onMounted(() => {
         @click="confirm"
         :class="[
           'rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none transition-colors shadow-sm',
-          confirmVariant === 'danger' ? 'bg-red-600 hover:bg-red-700 shadow-red-100' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100',
+          confirmVariant === 'danger'
+            ? 'bg-red-600 hover:bg-red-700 shadow-red-100'
+            : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100',
         ]"
       >
         {{ confirmLabel }}
@@ -366,6 +370,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

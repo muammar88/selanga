@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
@@ -109,7 +108,7 @@ const togglePassword = () => {
             class="w-16 h-16 bg-seulanga-bg-light rounded-xl shadow-sm flex items-center justify-center mb-5 p-3 border border-seulanga-blue-soft/30 transition-transform hover:scale-105"
           >
             <img
-              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :src="sekolahStore.iconUrl"
               :alt="sekolahStore.pageMeta?.title"
               class="w-full h-full object-contain"
             />
@@ -224,7 +223,7 @@ const togglePassword = () => {
 
 <style scoped>
 .font-body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .animate-fade-in {

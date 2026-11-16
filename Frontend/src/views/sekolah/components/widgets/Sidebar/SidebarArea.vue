@@ -7,6 +7,7 @@ import type { Navigation } from '@/types/navigation';
 import type { Sekolah } from '@/types/sekolah';
 import { ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
+import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 
 const props = defineProps<{
   navigation: Navigation[];
@@ -112,26 +113,26 @@ watch(
       ></div>
 
       <div class="flex items-center gap-2">
-        <div
-          class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden"
-        >
+        <div class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden">
           <img
             :src="
               sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
                 ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
-                : `/logo-blue.png`
+                : selangaLogo
             "
-            :alt="`${sekolahStore.pageMeta?.title}`"
-            class="w-8 h-8 object-contain "
+            :alt="
+              sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
+                ? `Logo ${sekolahStore.pageMeta?.title}`
+                : 'Logo Selanga'
+            "
+            class="w-10 h-10 object-contain"
           />
         </div>
         <div class="flex flex-col min-w-0">
           <h1 class="text-white font-semibold text-sm tracking-tight truncate">
             {{ sekolah?.name ?? '-' }}
           </h1>
-          <p
-            class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate"
-          >
+          <p class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate">
             Sistem Sekolah
           </p>
         </div>
@@ -207,9 +208,7 @@ watch(
         </div>
 
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] font-medium text-white truncate">
-            Administrator
-          </p>
+          <p class="text-[11px] font-medium text-white truncate">Administrator</p>
 
           <p
             class="text-[9px] text-blue-200/40 truncate uppercase tracking-widest font-medium font-black"

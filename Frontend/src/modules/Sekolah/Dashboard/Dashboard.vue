@@ -4,7 +4,9 @@ defineProps<{ subTab?: string | number }>();
 <template>
   <div class="p-8">
     <div class="mb-10">
-      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1
+        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
         Dashboard Overview
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -27,6 +29,6 @@ defineProps<{ subTab?: string | number }>();
 </template>
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

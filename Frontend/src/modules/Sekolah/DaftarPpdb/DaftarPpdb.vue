@@ -277,12 +277,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar PPDB
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar PPDB
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data PPDB
-      </p>
+          Manajemen Data PPDB
+        </p>
       </div>
     </div>
 
@@ -315,19 +317,14 @@ onMounted(() => {
 
       <template #cell-syarat_pdf="{ row }">
         <div class="flex justify-center">
-          <LightButton 
-            v-if="row.syarat_pdf" 
-            @click="openPdf(row.syarat_pdf)" 
+          <LightButton
+            v-if="row.syarat_pdf"
+            @click="openPdf(row.syarat_pdf)"
             title="Lihat Dokumen PDF"
           >
             <IconFileDownload class="w-4 h-4 text-green-600" />
           </LightButton>
-          <LightButton 
-            v-else 
-            disabled 
-            title="Belum Diunggah" 
-            class="opacity-50 cursor-not-allowed"
-          >
+          <LightButton v-else disabled title="Belum Diunggah" class="opacity-50 cursor-not-allowed">
             <IconBan class="w-4 h-4 text-red-400" />
           </LightButton>
         </div>
@@ -341,11 +338,7 @@ onMounted(() => {
           <LightButton @click="handleActivation(row)" title="Aktifkan PPDB" v-if="!row.active">
             <IconChecks class="w-4 h-4" />
           </LightButton>
-          <LightButton
-            @click="handleDeactivation(row)"
-            title="Nonaktifkan PPDB"
-            v-if="row.active"
-          >
+          <LightButton @click="handleDeactivation(row)" title="Nonaktifkan PPDB" v-if="row.active">
             <IconBan class="w-4 h-4" />
           </LightButton>
           <LightButton @click="handleStatusAlur(row)" title="Update Status Alur"
@@ -354,7 +347,7 @@ onMounted(() => {
           <LightButton @click="handleSyaratUmum(row)" title="Add / Update Syarat Umum"
             ><IconDetail></IconDetail
           ></LightButton>
-          
+
           <LightButton @click="handleEdit(row)" title="Edit Data PPDB"
             ><EditIcon></EditIcon
           ></LightButton>
@@ -417,7 +410,13 @@ onMounted(() => {
         }"
         class="rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none"
       >
-        {{ confirmButtonsType === 'delete' ? 'Hapus' : confirmButtonsType === 'deactivate' ? 'Nonaktifkan' : 'Aktifkan' }}
+        {{
+          confirmButtonsType === 'delete'
+            ? 'Hapus'
+            : confirmButtonsType === 'deactivate'
+              ? 'Nonaktifkan'
+              : 'Aktifkan'
+        }}
       </button>
     </Confirmation>
 
@@ -461,10 +460,7 @@ onMounted(() => {
       @close="showPdfPreviewModal = false"
     />
 
-    <DaftarPpdbFaqModal
-      :show="showFaqModal"
-      @close="showFaqModal = false"
-    />
+    <DaftarPpdbFaqModal :show="showFaqModal" @close="showFaqModal = false" />
 
     <!-- Notification -->
     <Notification
@@ -478,6 +474,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

@@ -4,6 +4,7 @@ import { watch, ref } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
 import { useSidebarStore } from '@/stores/sidebarStore';
+import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 
 const props = defineProps<{
   navigation: Navigation;
@@ -101,7 +102,7 @@ watch(
         class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
       ></div>
       <div class="flex items-center gap-3">
-        <img src="/logo-blue.png" alt="Logo" class="w-8 h-8 object-contain brightness-200" />
+        <img :src="selangaLogo" alt="Logo Selanga" class="w-11 h-11 object-contain" />
         <span class="text-seulanga-navy font-black text-lg tracking-tight">Selanga-Panel</span>
       </div>
     </div>

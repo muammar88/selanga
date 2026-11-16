@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { API_URL } from '@/config/config';
 import { get_main_data } from '@/service/sekolah';
 import { useAuthStore } from '@/stores/authStore';
 import { useSekolahStore } from '@/stores/sekolahStore';
@@ -53,7 +52,7 @@ async function fetchData() {
         {
           rel: 'icon',
           type: 'image/png',
-          href: API_URL + `/public/sekolah/icon/${sekolah.value?.icon || 'favicon.ico'}`,
+          href: sekolahStore.faviconUrl,
         },
       ],
     });

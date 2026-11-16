@@ -13,8 +13,9 @@ export default {
   darkMode: 'class',
   theme: {
     fontFamily: {
+      sans: ['Satoshi', 'sans-serif'],
       satoshi: ['Satoshi', 'sans-serif'],
-      poppins: ['Poppins', 'sans-serif'],
+      poppins: ['Satoshi', 'sans-serif'],
     },
     screens: {
       '2xsm': '375px',

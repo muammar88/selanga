@@ -185,7 +185,9 @@ onMounted(() => {
   <div class="px-8 py-6">
     <!-- Header -->
     <div class="mb-10">
-      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1
+        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
         Riwayat Absensi Pegawai
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -356,7 +358,7 @@ onMounted(() => {
 </template>
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 .base-table-search-input {
   width: 100%;

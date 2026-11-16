@@ -146,12 +146,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Hari Libur
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Hari Libur
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Tanggal Libur Non-Reguler / Tahunan
-      </p>
+          Manajemen Tanggal Libur Non-Reguler / Tahunan
+        </p>
       </div>
     </div>
 
@@ -173,12 +175,12 @@ onMounted(() => {
       <!-- Kolom Tanggal -->
       <template #cell-holiday="{ row }">
         <div class="flex items-center gap-3 py-1 text-center">
-           <div class="flex-shrink-0">
+          <div class="flex-shrink-0">
             <div
               class="agenda-tgl text-center min-w-full md:min-w-[52px] bg-seulanga-navy text-white rounded-lg md:rounded-[10px] p-[8px_12px] md:p-[10px_8px] shrink-0 h-fit flex md:flex-col items-center md:justify-start gap-2 md:gap-0"
             >
-              <div class="angka font-poppins text-lg md:text-[26px] font-bold leading-none">
-              {{ row.holiday ? row.holiday.split('-')[2] : '?' }}
+              <div class="angka font-satoshi text-lg md:text-[26px] font-bold leading-none">
+                {{ row.holiday ? row.holiday.split('-')[2] : '?' }}
               </div>
               <div class="bln text-[11px] uppercase tracking-[.5px] opacity-80">
                 {{ row.holiday ? dayjs(row.holiday).format('MMM') : '-' }}
@@ -264,6 +266,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

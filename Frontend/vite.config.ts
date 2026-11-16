@@ -8,10 +8,10 @@ import prefetch from 'vite-plugin-prefetch';
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
-    vue(), 
-    vueJsx(), 
+    vue(),
+    vueJsx(),
     mode === 'development' ? vueDevTools() : null,
-    (typeof prefetch === 'function' ? prefetch : (prefetch as any).default)([])
+    (typeof prefetch === 'function' ? prefetch : (prefetch as any).default)([]),
   ].filter(Boolean),
   build: {
     chunkSizeWarningLimit: 1000,
@@ -49,4 +49,4 @@ export default defineConfig(({ mode }) => ({
     },
     allowedHosts: true,
   },
-});
+}));

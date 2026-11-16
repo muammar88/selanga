@@ -4,11 +4,24 @@ import {
   Controller,
   Post,
   Req,
+  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
+import { JwtMobileAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
-import { AuthDto } from './dto/auth.dto';
+import { AuthDto, LogoutDto, RefreshTokenDto } from './dto/auth.dto';
+
+interface MobileRequestUser {
+  id: number;
+}
 
 @ApiTags('Mobile Auth')
 @ApiParam({ name: 'uuid', description: 'UUID Sekolah', type: String })
@@ -19,23 +32,40 @@ export class AuthController {
   @ApiOperation({ summary: 'Login Pegawai via Mobile' })
   @ApiBody({ type: AuthDto })
   @Post('login')
-  async login(@Req() req: Request, @Body() dto: AuthDto) {
-    const uuid = req.params['uuid'] as string;
-    if (!uuid) {
-      throw new BadRequestException('UUID sekolah tidak valid');
-    }
-    return this.authService.login(uuid, dto);
+  login(@Req() req: Request, @Body() dto: AuthDto) {
+    return this.authService.login(this.readSchoolUuid(req), dto);
   }
 
-  @ApiOperation({ summary: 'Refresh Token for Mobile' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: { refresh_token: { type: 'string' } },
-    },
-  })
+  @ApiOperation({ summary: 'Rotasi refresh token sesi mobile' })
+  @ApiBody({ type: RefreshTokenDto })
   @Post('refresh')
-  async refresh(@Body('refresh_token') refreshToken: string) {
-    return this.authService.refreshToken(refreshToken);
+  refresh(@Req() req: Request, @Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(
+      this.readSchoolUuid(req),
+      dto.refresh_token,
+    );
+  }
+
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Logout dan cabut sesi mobile' })
+  @ApiBody({ type: LogoutDto })
+  @UseGuards(JwtMobileAuthGuard)
+  @Post('logout')
+  logout(@Req() req: Request, @Body() dto: LogoutDto) {
+    const user = (req as Request & { user?: MobileRequestUser }).user;
+    if (!user) throw new UnauthorizedException('Sesi tidak valid');
+    return this.authService.logout(
+      this.readSchoolUuid(req),
+      user.id,
+      dto.refresh_token,
+    );
+  }
+
+  private readSchoolUuid(req: Request): string {
+    const uuid = req.params['uuid'];
+    if (typeof uuid !== 'string' || uuid.trim().length === 0) {
+      throw new BadRequestException('UUID sekolah tidak valid');
+    }
+    return uuid;
   }
 }

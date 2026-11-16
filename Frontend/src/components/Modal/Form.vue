@@ -8,7 +8,10 @@
       leave-from-class="opacity-100 translate-y-0 sm:scale-100"
       leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
     >
-      <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 font-poppins">
+      <div
+        v-if="show"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 font-satoshi"
+      >
         <!-- Overlay Backdrop -->
         <div
           class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
@@ -66,8 +69,8 @@
                 submitVariant === 'danger'
                   ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
                   : submitVariant === 'pegawai'
-                  ? 'bg-[#0d4f82] hover:bg-[#0b426e] focus:ring-[#0d4f82]'
-                  : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary'
+                    ? 'bg-[#0d4f82] hover:bg-[#0b426e] focus:ring-[#0d4f82]'
+                    : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary'
               "
             >
               <template v-if="!loading">
@@ -132,10 +135,6 @@ const handleSubmit = () => {
 </script>
 
 <style scoped>
-/* .font-display {
-  font-family: 'Playfair Display', serif;
-} */
-
 /* Custom Scrollbar for form body */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;

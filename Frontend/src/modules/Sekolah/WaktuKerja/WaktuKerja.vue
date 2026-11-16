@@ -132,12 +132,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Pengaturan Waktu Kerja
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Pengaturan Waktu Kerja
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Jam Masuk & Pulang Sekolah
-      </p>
+          Manajemen Jam Masuk & Pulang Sekolah
+        </p>
       </div>
     </div>
 
@@ -208,7 +210,9 @@ onMounted(() => {
               class="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg hover:bg-emerald-100 hover:border-emerald-200 transition-all duration-300 group"
             >
               <IconPlus class="text-[10px] group-hover:scale-110 transition-transform" />
-              <span class="text-[10px] font-black font-semibold uppercase tracking-wider">Aktifkan</span>
+              <span class="text-[10px] font-black font-semibold uppercase tracking-wider"
+                >Aktifkan</span
+              >
             </button>
           </template>
         </div>
@@ -260,6 +264,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
-import { API_URL } from '@/config/config';
 import type { SekolahMeta } from '@/stores/sekolahStore';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
@@ -104,6 +103,7 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
       subLabel="Portal Sekolah"
       :logo="`${sekolahStore.pageMeta.logo}`"
       :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
+      variant="school"
     />
     <!-- NAVBAR -->
     <nav
@@ -116,7 +116,7 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
         <a class="flex items-center gap-2 group">
           <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-all">
             <img
-              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :src="sekolahStore.iconUrl"
               :alt="`${sekolahStore.pageMeta?.title}`"
               class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
@@ -999,11 +999,11 @@ const facilitiesData = computed(() => meta.value.facilities ?? []);
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .font-body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .hero-bg {

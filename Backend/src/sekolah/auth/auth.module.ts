@@ -6,11 +6,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtSekolahStrategy } from '../common/strategies/jwt.strategy';
 import { PrismaModule } from 'src/prisma/prisma.module';
+import { MemoryCacheModule } from 'src/common/memory-cache.module';
 
 @Module({
   imports: [
     PrismaModule,
     PassportModule,
+    MemoryCacheModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

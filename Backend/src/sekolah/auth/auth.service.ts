@@ -131,11 +131,12 @@ export class AuthService {
 
         const access_token = await this.jwtService.signAsync(payload, {
           secret: jwtSecret,
-          expiresIn: r.sekolah.jwt_secret_expires_sekolah ?? '1d',
+          expiresIn: (r.sekolah.jwt_secret_expires_sekolah ?? '1d') as any,
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
           secret: jwtRefreshSecret,
-          expiresIn: r.sekolah.jwt_refresh_secret_expires_sekolah ?? '7d',
+          expiresIn: (r.sekolah.jwt_refresh_secret_expires_sekolah ??
+            '7d') as any,
         });
 
         return {
@@ -185,11 +186,11 @@ export class AuthService {
 
         const access_token = await this.jwtService.signAsync(payload, {
           secret: adminJwtSecret,
-          expiresIn: q.jwt_secret_expires_sekolah ?? '1d',
+          expiresIn: (q.jwt_secret_expires_sekolah ?? '1d') as any,
         });
         const refresh_token = await this.jwtService.signAsync(payload, {
           secret: adminJwtRefreshSecret,
-          expiresIn: q.jwt_refresh_secret_expires_sekolah ?? '7d',
+          expiresIn: (q.jwt_refresh_secret_expires_sekolah ?? '7d') as any,
         });
 
         return {

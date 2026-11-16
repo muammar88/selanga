@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 import superadminDashboard from '@/assets/images/modules/administrator/superadmin_dashboard.png';
 import LoadingScreen from '@/components/LoadingScreen.vue';
 import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
@@ -32,6 +33,7 @@ useScrollReveal();
 // Stats counter animation via IntersectionObserver
 const statsRow = ref<HTMLElement | null>(null);
 let statsAnimated = false;
+let statsObserver: IntersectionObserver | null = null;
 
 useHead({
   title: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
@@ -50,12 +52,12 @@ useHead({
     {
       name: 'description',
       content:
-        'Selanga adalah aplikasi SaaS manajemen sekolah untuk membantu administrasi sekolah, pengelolaan siswa, guru, akademik, dan laporan secara digital.',
+        'Selanga adalah platform SaaS manajemen sekolah dengan panel web dan aplikasi mobile Flutter untuk membantu administrasi sekolah secara digital.',
     },
     {
       name: 'keywords',
       content:
-        'Selanga, aplikasi sekolah, sistem informasi sekolah, manajemen sekolah, aplikasi pendidikan, software sekolah, SaaS sekolah, sistem akademik',
+        'Selanga, aplikasi sekolah, aplikasi mobile sekolah, Flutter, sistem informasi sekolah, manajemen sekolah, software sekolah, SaaS sekolah',
     },
     {
       name: 'author',
@@ -71,7 +73,7 @@ useHead({
     },
     {
       name: 'theme-color',
-      content: '#1b45bd',
+      content: '#082d78',
     },
     {
       property: 'og:title',
@@ -80,7 +82,7 @@ useHead({
     {
       property: 'og:description',
       content:
-        'Platform SaaS untuk membantu sekolah mengelola data siswa, guru, akademik, dan administrasi secara modern dan efisien.',
+        'Platform SaaS dengan panel web dan aplikasi mobile Flutter untuk membantu sekolah bekerja secara modern, aman, dan efisien.',
     },
     {
       property: 'og:type',
@@ -109,7 +111,7 @@ useHead({
     {
       name: 'twitter:description',
       content:
-        'Aplikasi SaaS untuk manajemen sekolah modern: siswa, guru, akademik, dan administrasi dalam satu platform.',
+        'Platform manajemen sekolah modern yang menghubungkan panel web dan aplikasi mobile dalam satu ekosistem.',
     },
     {
       name: 'twitter:image',
@@ -120,12 +122,12 @@ useHead({
 
 onMounted(() => {
   sekolahStore.adminPageMeta();
-  window.addEventListener('scroll', handleScroll);
+  window.addEventListener('scroll', handleScroll, { passive: true });
 
   // Observe stats row for counter animation
   nextTick(() => {
     if (statsRow.value) {
-      const observer = new IntersectionObserver(
+      statsObserver = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting && !statsAnimated) {
@@ -135,19 +137,22 @@ onMounted(() => {
                 const target = (el as HTMLElement).dataset.counter || '';
                 animateCounter(el as HTMLElement, target, 2000);
               });
-              observer.disconnect();
+              statsObserver?.disconnect();
+              statsObserver = null;
             }
           });
         },
         { threshold: 0.3 },
       );
-      observer.observe(statsRow.value);
+      statsObserver.observe(statsRow.value);
     }
   });
 });
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll);
+  statsObserver?.disconnect();
+  statsObserver = null;
 });
 
 const features = [
@@ -191,6 +196,10 @@ const faqs = [
     q: 'Apakah Selanga bisa digunakan banyak sekolah sekaligus?',
     a: 'Tentu. Selanga dirancang dengan arsitektur multisite sehingga dapat melayani banyak sekolah sekaligus dalam satu sistem yang terintegrasi.',
   },
+  {
+    q: 'Apakah Selanga memiliki aplikasi mobile?',
+    a: 'Ya. Selanga memiliki aplikasi mobile berbasis Flutter untuk pegawai sekolah. Setiap build dikonfigurasi khusus untuk satu sekolah agar identitas, branding, dan sesi pengguna tetap terikat pada tenant yang benar.',
+  },
 ];
 
 const stats = [
@@ -214,95 +223,74 @@ const schoolLogos = [
 </script>
 
 <template>
-  <div class="bg-white text-gray-800 font-body transition-all duration-500 overflow-x-hidden">
+  <div class="landing-page font-body">
     <!-- LOADING SCREEN -->
-    <LoadingScreen appName="Selanga" subLabel="Administrator Panel" />
+    <LoadingScreen
+      appName="Selanga"
+      subLabel="Administrator Panel"
+      variant="administrator"
+      :minDuration="1300"
+    />
     <!-- NAVBAR -->
     <nav
       id="navbar"
-      class="fixed top-0 w-full z-50 transition-all duration-300 py-4 px-6 lg:px-16"
-      :class="{ 'nav-scrolled !py-3': isScrolled }"
+      class="landing-nav fixed top-0 z-50 w-full px-4 sm:px-6 lg:px-10"
+      :class="{ 'is-scrolled': isScrolled }"
+      aria-label="Navigasi utama"
     >
-      <div class="max-w-7xl mx-auto flex items-center justify-between">
-        <router-link to="/" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center transition-all">
+      <div class="mx-auto flex max-w-7xl items-center justify-between py-3">
+        <router-link to="/" class="brand-link group flex items-center gap-3">
+          <span class="brand-logo-surface">
             <img
-              :src="isScrolled ? '/logo-blue.png' : '/logo.png'"
+              :src="selangaLogo"
               alt="Logo Selanga"
-              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+              class="brand-logo object-contain transition-transform duration-300 group-hover:scale-105"
             />
-          </div>
+          </span>
           <div>
             <span
-              class="font-display font-black text-xl tracking-tight transition-colors block leading-none"
-              :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
+              class="brand-name font-display block text-xl font-black leading-none tracking-tight"
             >
               Selanga
             </span>
             <span
-              class="text-[9px] font-black uppercase tracking-[0.2em] transition-colors"
-              :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
+              class="brand-caption mt-1 block text-[9px] font-black uppercase tracking-[0.22em]"
             >
               Main Area
             </span>
           </div>
         </router-link>
 
-        <div class="hidden lg:flex items-center gap-8">
-          <a
-            href="#beranda"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
-            "
-            >Beranda</a
-          >
-          <a
-            href="#fitur"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
-            "
-            >Fitur</a
-          >
-          <a
-            href="#hubungi"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
-            "
-            >Hubungi Kami</a
-          >
-          <a
-            href="#tentang"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
-            "
-            >Tentang</a
-          >
-          <a
-            href="#faq"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-500 hover:text-[#0f2155]' : 'text-white/80 hover:text-white'
-            "
-            >FAQ</a
-          >
+        <div class="hidden items-center gap-7 lg:flex">
+          <a href="#beranda" class="nav-link text-sm font-bold">Beranda</a>
+          <a href="#fitur" class="nav-link text-sm font-bold">Fitur</a>
+          <a href="#hubungi" class="nav-link text-sm font-bold">Hubungi Kami</a>
+          <a href="#tentang" class="nav-link text-sm font-bold">Tentang</a>
+          <a href="#faq" class="nav-link text-sm font-bold">FAQ</a>
         </div>
 
         <button
+          type="button"
+          class="mobile-menu-toggle flex h-11 w-11 items-center justify-center rounded-xl lg:hidden"
+          :aria-label="isMobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+          :aria-expanded="isMobileMenuOpen"
+          aria-controls="mobile-menu"
           @click="toggleMenu"
-          class="lg:hidden p-2 transition-colors"
-          :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
-          aria-label="Toggle menu"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
+              v-if="!isMobileMenuOpen"
               stroke-linecap="round"
               stroke-linejoin="round"
               stroke-width="2"
               d="M4 6h16M4 12h16M4 18h16"
+            />
+            <path
+              v-else
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
             />
           </svg>
         </button>
@@ -310,38 +298,17 @@ const schoolLogos = [
 
       <div
         v-if="isMobileMenuOpen"
-        class="lg:hidden mt-4 bg-white rounded-2xl shadow-2xl p-6 mx-0 border border-gray-100"
+        id="mobile-menu"
+        class="mobile-menu mx-auto mt-2 max-w-7xl rounded-2xl p-5 lg:hidden"
       >
-        <a
-          href="#beranda"
-          class="block py-3 text-[#0f2155] font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Beranda</a
-        >
-        <a
-          href="#fitur"
-          class="block py-3 text-[#0f2155] font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Fitur</a
-        >
-        <a
-          href="#hubungi"
-          class="block py-3 text-[#0f2155] font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Hubungi Kami</a
-        >
-        <a
-          href="#tentang"
-          class="block py-3 text-[#0f2155] font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Tentang</a
-        >
-        <a href="#faq" class="block py-3 text-[#0f2155] font-bold text-sm" @click="toggleMenu"
-          >FAQ</a
-        >
+        <a href="#beranda" class="mobile-nav-link" @click="toggleMenu">Beranda</a>
+        <a href="#fitur" class="mobile-nav-link" @click="toggleMenu">Fitur</a>
+        <a href="#hubungi" class="mobile-nav-link" @click="toggleMenu">Hubungi Kami</a>
+        <a href="#tentang" class="mobile-nav-link" @click="toggleMenu">Tentang</a>
+        <a href="#faq" class="mobile-nav-link" @click="toggleMenu">FAQ</a>
         <router-link
           to="/login"
-          class="mt-5 block bg-blue-600 text-white text-center font-black text-sm px-5 py-4 rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+          class="cta-gold mt-4 flex min-h-12 items-center justify-center rounded-xl px-5 py-3 text-center text-sm font-black"
           @click="toggleMenu"
         >
           Masuk Portal →
@@ -352,53 +319,45 @@ const schoolLogos = [
     <!-- HERO -->
     <section
       id="beranda"
-      class="hero-bg min-h-screen flex items-center relative overflow-hidden pt-20"
+      class="hero-bg relative isolate flex min-h-screen items-center overflow-hidden pt-24 sm:pt-28"
     >
       <!-- Background decorations -->
-      <div class="absolute inset-0 dot-pattern opacity-10"></div>
-      <div
-        class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
-      ></div>
-      <div
-        class="absolute bottom-0 -left-40 w-[500px] h-[500px] bg-blue-900/40 rounded-full blur-[100px] pointer-events-none"
-      ></div>
-      <div
-        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-blue-700/10 rounded-full blur-[150px] pointer-events-none"
-      ></div>
+      <div class="digital-grid absolute inset-0 pointer-events-none"></div>
+      <div class="hero-glow hero-glow--cyan pointer-events-none"></div>
+      <div class="hero-glow hero-glow--blue pointer-events-none"></div>
+      <div class="hero-petal hero-petal--one pointer-events-none"></div>
+      <div class="hero-petal hero-petal--two pointer-events-none"></div>
+      <div class="hero-petal hero-petal--three pointer-events-none"></div>
 
-      <div class="max-w-7xl mx-auto px-6 lg:px-16 w-full py-24 relative z-10">
-        <div class="grid lg:grid-cols-2 gap-20 items-center">
+      <div class="relative z-10 mx-auto w-full max-w-7xl px-5 py-20 sm:px-6 sm:py-24 lg:px-10">
+        <div class="grid items-center gap-14 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16 xl:gap-20">
           <!-- Text Side -->
-          <div>
+          <div class="min-w-0">
             <div
-              class="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/25 text-white text-xs font-black px-5 py-2.5 rounded-full mb-8 fade-up shadow-sm"
+              class="hero-eyebrow fade-up mb-8 inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-black text-white backdrop-blur-md sm:px-5"
             >
-              <span
-                class="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.6)]"
-              ></span>
+              <span class="status-dot h-2.5 w-2.5 flex-shrink-0 rounded-full"></span>
               Tersedia untuk Seluruh Sekolah di Indonesia
             </div>
             <h1
-              class="font-display text-5xl lg:text-7xl text-white leading-[1.1] mb-8 fade-up-2 font-black"
+              class="fade-up-2 font-display mb-7 text-4xl font-black leading-[1.08] text-white sm:text-5xl lg:text-6xl xl:text-7xl"
             >
               Modernkan<br />
-              <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-200 to-cyan-200"
-                >Platform Manajemen Sekolahmu </span
-              ><br />
+              <span class="headline-accent">Platform Manajemen Sekolahmu </span><br />
               Dalam Satu Server.
             </h1>
             <p
-              class="text-blue-100/90 text-lg lg:text-xl leading-relaxed mb-10 max-w-lg fade-up-3 font-medium"
+              class="fade-up-3 mb-9 max-w-xl text-base font-medium leading-relaxed text-white/80 sm:text-lg lg:text-xl"
             >
               <strong class="text-white">Selanga</strong> adalah Platform SaaS manajemen sekolah
               berbasis multisite yang membantu sekolah mengelola siswa, guru, dan absensi secara
               digital, terpusat, dan efisien.
               <strong class="text-white">Satu pusat data, ribuan sekolah terhubung.</strong>
             </p>
-            <div class="flex flex-wrap gap-4 fade-up-4">
+            <div class="fade-up-4 flex flex-wrap gap-3 sm:gap-4">
               <router-link
                 to="/login"
-                class="bg-white text-blue-700 font-black px-8 py-4 rounded-2xl hover:bg-blue-50 transition-all shadow-2xl shadow-black/20 hover:-translate-y-1 flex items-center gap-3 group"
+                class="cta-gold group flex min-h-14 items-center gap-3 rounded-2xl px-6 py-4 font-black sm:px-8"
               >
                 Masuk ke Panel
                 <svg
@@ -417,7 +376,7 @@ const schoolLogos = [
               </router-link>
               <a
                 href="#fitur"
-                class="border-2 border-white/30 text-white font-bold px-8 py-4 rounded-2xl hover:border-white hover:bg-white/10 transition-all backdrop-blur-sm flex items-center gap-2"
+                class="cta-outline flex min-h-14 items-center gap-2 rounded-2xl px-6 py-4 font-bold backdrop-blur-sm sm:px-8"
               >
                 Pelajari Fitur
               </a>
@@ -426,13 +385,16 @@ const schoolLogos = [
             <!-- Stats Row -->
             <div
               ref="statsRow"
-              class="grid grid-cols-4 gap-6 mt-14 pt-10 border-t border-white/15 fade-up-4"
+              class="fade-up-4 mt-12 grid grid-cols-2 gap-x-5 gap-y-7 border-t border-white/15 pt-8 sm:mt-14 sm:grid-cols-4 sm:pt-10"
             >
-              <div v-for="s in stats" :key="s.label">
-                <div class="font-display text-2xl text-white font-black" :data-counter="s.value">
+              <div v-for="s in stats" :key="s.label" class="min-w-0">
+                <div
+                  class="font-display text-2xl font-black text-white sm:text-[1.7rem]"
+                  :data-counter="s.value"
+                >
                   0
                 </div>
-                <div class="text-blue-300/80 text-xs mt-1 font-bold leading-tight">
+                <div class="mt-1 text-xs font-bold leading-tight text-cyan-100/75">
                   {{ s.label }}
                 </div>
               </div>
@@ -440,28 +402,28 @@ const schoolLogos = [
           </div>
 
           <!-- Dashboard Preview -->
-          <div class="relative fade-up-4">
+          <div class="fade-up-4 relative min-w-0">
             <!-- Glow -->
-            <div class="absolute -inset-4 bg-blue-500/20 rounded-[3rem] blur-2xl"></div>
             <div
-              class="relative rounded-[2rem] overflow-hidden shadow-[0_40px_80px_-16px_rgba(0,0,0,0.4)] border border-white/15 group"
+              class="dashboard-glow pointer-events-none absolute -inset-4 rounded-[3rem] blur-2xl"
+            ></div>
+            <div
+              class="dashboard-frame group relative overflow-hidden rounded-[1.75rem] border border-white/20 sm:rounded-[2rem]"
             >
               <img
                 :src="superadminDashboard"
                 alt="Dashboard selanga"
-                class="w-full h-[540px] object-cover object-top group-hover:scale-105 transition-transform duration-1000"
+                class="h-[380px] w-full object-cover object-top transition-transform duration-1000 group-hover:scale-105 sm:h-[480px] lg:h-[540px]"
               />
-              <div
-                class="absolute inset-0 bg-gradient-to-t from-[#0f2155]/70 via-[#0f2155]/20 to-transparent"
-              ></div>
+              <div class="dashboard-overlay absolute inset-0"></div>
 
               <!-- Floating badge - top -->
               <div
-                class="absolute top-6 right-6 glass-card p-4 rounded-2xl shadow-2xl animate-bounce-slow"
+                class="glass-card dashboard-badge dashboard-badge--top animate-bounce-slow absolute right-4 top-4 rounded-2xl p-3 shadow-2xl sm:right-6 sm:top-6 sm:p-4"
               >
                 <div class="flex items-center gap-3">
                   <div
-                    class="w-9 h-9 bg-green-500 rounded-full flex items-center justify-center text-white font-black text-sm shadow-lg shadow-green-500/30"
+                    class="status-check flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-black shadow-lg"
                   >
                     ✓
                   </div>
@@ -475,9 +437,13 @@ const schoolLogos = [
               </div>
 
               <!-- Floating badge - bottom -->
-              <div class="absolute bottom-6 left-6 glass-card px-6 py-5 rounded-3xl shadow-2xl">
-                <div class="text-white font-display font-black text-4xl mb-0.5">98.5%</div>
-                <div class="text-blue-200/80 text-xs font-bold leading-tight">
+              <div
+                class="glass-card dashboard-badge absolute bottom-4 left-4 rounded-3xl px-5 py-4 shadow-2xl sm:bottom-6 sm:left-6 sm:px-6 sm:py-5"
+              >
+                <div class="font-display mb-0.5 text-3xl font-black text-white sm:text-4xl">
+                  98.5%
+                </div>
+                <div class="text-xs font-bold leading-tight text-cyan-100/80">
                   Rata-rata Kehadiran Global
                 </div>
                 <div class="mt-2 flex gap-1">
@@ -485,7 +451,7 @@ const schoolLogos = [
                     v-for="i in 5"
                     :key="i"
                     class="h-1 rounded-full"
-                    :class="i <= 4 ? 'bg-green-400 flex-[2]' : 'bg-white/20 flex-[1]'"
+                    :class="i <= 4 ? 'attendance-bar flex-[2]' : 'bg-white/20 flex-[1]'"
                   ></div>
                 </div>
               </div>
@@ -506,32 +472,33 @@ const schoolLogos = [
     </section>
 
     <!-- LOGO STRIP / TRUSTED BY -->
-    <section class="py-16 px-6 lg:px-16 bg-white border-b border-gray-100" data-reveal>
-      <div class="max-w-7xl mx-auto text-center">
-        <p class="text-gray-400 text-xs font-black uppercase tracking-[0.3em] mb-12">
+    <section class="trusted-section border-b px-5 py-14 sm:px-6 lg:px-10" data-reveal>
+      <div class="mx-auto max-w-7xl text-center">
+        <p class="section-eyebrow mb-10 text-xs font-black uppercase tracking-[0.3em]">
           Dipercaya oleh banyak lembaga pendidikan
         </p>
-        <div class="flex flex-wrap justify-center items-center gap-10 lg:gap-16">
-          <div class="school-marquee overflow-hidden w-full">
+        <div class="flex flex-wrap items-center justify-center gap-10 lg:gap-16">
+          <div class="school-marquee w-full overflow-hidden">
             <div class="school-marquee-inner flex gap-6">
-              <div class="relative w-full overflow-hidden">
+              <div class="relative w-full min-w-0 overflow-hidden">
                 <!-- Marquee Text -->
                 <marquee-text :duration="60" :loop="true" :pause-on-hover="true" class="w-full">
                   <div class="flex gap-4">
                     <a
                       v-for="school in schoolLogos"
                       :key="school.name"
-                      class="school-logo-item flex flex-row items-center gap-3 mr-8"
+                      class="school-logo-item group mr-8 flex flex-row items-center gap-3 rounded-xl px-2 py-2"
                       :href="school.url"
                       target="_blank"
+                      rel="noopener noreferrer"
                     >
                       <img
                         :src="school.logo"
                         :alt="school.name"
-                        class="h-7 w-auto object-contain transition-all duration-500 school-logo group-hover:filter-none"
+                        class="school-logo h-7 w-auto object-contain transition-all duration-500"
                       />
                       <span
-                        class="text-xl font-display font-normal text-gray-300 tracking-widest group-hover:text-gray-700 transition-colors"
+                        class="school-logo-name font-display text-xl font-normal tracking-widest"
                       >
                         {{ school.name }}
                       </span>
@@ -541,11 +508,11 @@ const schoolLogos = [
 
                 <!-- Fade overlay kiri -->
                 <div
-                  class="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-white/100 to-white/0"
+                  class="school-fade school-fade--left pointer-events-none absolute inset-y-0 left-0 w-16"
                 ></div>
                 <!-- Fade overlay kanan -->
                 <div
-                  class="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-white/100 to-white/0"
+                  class="school-fade school-fade--right pointer-events-none absolute inset-y-0 right-0 w-16"
                 ></div>
               </div>
             </div>
@@ -555,54 +522,44 @@ const schoolLogos = [
     </section>
 
     <!-- FITUR / KEUNGGULAN -->
-    <section id="fitur" class="py-28 px-6 lg:px-16 bg-blue-50/40" data-reveal>
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-20">
+    <section id="fitur" class="features-section px-5 py-24 sm:px-6 sm:py-28 lg:px-10" data-reveal>
+      <div class="mx-auto max-w-7xl">
+        <div class="mb-16 text-center sm:mb-20">
           <div
-            class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-5 py-2 rounded-full mb-5 uppercase tracking-widest"
+            class="section-badge mb-5 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
           >
             Keunggulan Kami
           </div>
-          <h2
-            class="font-display text-4xl lg:text-6xl text-[#0f2155] mb-6 font-black leading-tight"
-          >
-            Satu Platform,<br /><span class="text-blue-600">Ribuan Sekolah</span>
+          <h2 class="section-title font-display mb-6 text-4xl font-black leading-tight lg:text-6xl">
+            Satu Platform,<br /><span class="title-accent">Ribuan Sekolah</span>
           </h2>
-          <p class="text-gray-500 text-lg max-w-2xl mx-auto font-medium">
+          <p class="section-copy mx-auto max-w-2xl text-base font-medium sm:text-lg">
             Dirancang untuk skalabilitas masif dengan kontrol sentralisasi penuh bagi administrator
             masing-masing sekolah.
           </p>
         </div>
 
-        <div class="grid md:grid-cols-3 gap-8">
+        <div class="grid gap-6 md:grid-cols-3 lg:gap-8">
           <div
             v-for="feat in features"
             :key="feat.title"
-            class="p-10 rounded-[2.5rem] card-hover relative overflow-hidden group"
-            :class="
-              feat.dark
-                ? 'bg-[#0f2155] shadow-2xl shadow-blue-900/30'
-                : 'bg-white border border-gray-100 shadow-sm'
-            "
+            class="feature-card card-hover group relative overflow-hidden rounded-[2rem] p-7 sm:p-9"
+            :class="{ 'feature-card--featured': feat.dark }"
           >
             <div
-              class="absolute top-0 right-0 w-36 h-36 rounded-bl-full -mr-10 -mt-10 transition-all group-hover:scale-125"
-              :class="feat.dark ? 'bg-white/5' : 'bg-blue-50'"
+              class="feature-decoration absolute -mr-10 -mt-10 right-0 top-0 h-36 w-36 rounded-bl-full transition-transform duration-300 group-hover:scale-125"
             ></div>
             <div
-              class="w-16 h-16 rounded-2xl flex items-center justify-center text-white mb-8 shadow-lg relative"
-              :class="feat.dark ? 'bg-blue-500 shadow-blue-500/20' : 'bg-blue-600 shadow-blue-200'"
+              class="feature-icon relative mb-8 flex h-16 w-16 items-center justify-center rounded-2xl"
+              :class="{ 'feature-icon--featured': feat.dark }"
               v-html="feat.icon"
             ></div>
-            <h3
-              class="text-2xl font-black mb-4"
-              :class="feat.dark ? 'text-white' : 'text-[#0f2155]'"
-            >
+            <h3 class="mb-4 text-2xl font-black" :class="feat.dark ? 'text-white' : 'card-title'">
               {{ feat.title }}
             </h3>
             <p
               class="font-medium leading-relaxed"
-              :class="feat.dark ? 'text-blue-100/70' : 'text-gray-500'"
+              :class="feat.dark ? 'text-cyan-50/75' : 'card-copy'"
             >
               {{ feat.description }}
             </p>
@@ -610,12 +567,12 @@ const schoolLogos = [
         </div>
 
         <!-- Extra feature grid -->
-        <div class="grid md:grid-cols-2 gap-8 mt-8">
+        <div class="mt-6 grid gap-6 md:grid-cols-2 lg:mt-8 lg:gap-8">
           <div
-            class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-10 card-hover flex items-start gap-6 group"
+            class="feature-extra card-hover group flex flex-col items-start gap-5 rounded-[2rem] p-7 sm:flex-row sm:p-9"
           >
             <div
-              class="w-14 h-14 bg-blue-50 group-hover:bg-blue-600 rounded-2xl flex items-center justify-center text-blue-600 group-hover:text-white transition-all flex-shrink-0"
+              class="feature-extra-icon flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl transition-all"
             >
               <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -627,18 +584,18 @@ const schoolLogos = [
               </svg>
             </div>
             <div>
-              <h4 class="font-black text-[#0f2155] text-xl mb-3">Manajemen Role Berlapis</h4>
-              <p class="text-gray-500 font-medium leading-relaxed">
+              <h4 class="card-title mb-3 text-xl font-black">Manajemen Role Berlapis</h4>
+              <p class="card-copy font-medium leading-relaxed">
                 Superadmin, Admin Wilayah, Admin Sekolah, Guru, dan Siswa — masing-masing dengan hak
                 akses yang presisi dan terstruktur.
               </p>
             </div>
           </div>
           <div
-            class="bg-white rounded-[2.5rem] border border-gray-100 shadow-sm p-10 card-hover flex items-start gap-6 group"
+            class="feature-extra card-hover group flex flex-col items-start gap-5 rounded-[2rem] p-7 sm:flex-row sm:p-9"
           >
             <div
-              class="w-14 h-14 bg-blue-50 group-hover:bg-blue-600 rounded-2xl flex items-center justify-center text-blue-600 group-hover:text-white transition-all flex-shrink-0"
+              class="feature-extra-icon flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl transition-all"
             >
               <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -650,10 +607,10 @@ const schoolLogos = [
               </svg>
             </div>
             <div>
-              <h4 class="font-black text-[#0f2155] text-xl mb-3">Akses via Mobile</h4>
-              <p class="text-gray-500 font-medium leading-relaxed">
-                Panel yang fully responsive. Guru bisa mencatat absensi kelas langsung dari
-                smartphone tanpa perlu install aplikasi tambahan.
+              <h4 class="card-title mb-3 text-xl font-black">Aplikasi Mobile Flutter</h4>
+              <p class="card-copy font-medium leading-relaxed">
+                Aplikasi mobile khusus pegawai dengan konfigurasi per sekolah, autentikasi aman,
+                pemulihan sesi, dan dashboard identitas pengguna.
               </p>
             </div>
           </div>
@@ -661,93 +618,223 @@ const schoolLogos = [
       </div>
     </section>
 
+    <!-- APLIKASI MOBILE -->
+    <section
+      id="aplikasi-mobile"
+      class="mobile-product-section overflow-hidden px-5 py-24 sm:px-6 sm:py-28 lg:px-10"
+      data-reveal
+    >
+      <div class="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2 lg:gap-24">
+        <div class="min-w-0">
+          <div
+            class="section-badge mb-6 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
+          >
+            Selanga Mobile
+          </div>
+          <h2 class="section-title font-display mb-7 text-4xl font-black leading-tight lg:text-5xl">
+            Terhubung dengan Sekolah<br />
+            <span class="title-accent">Langsung dari Smartphone</span>
+          </h2>
+          <p class="section-copy mb-9 max-w-xl text-base font-medium leading-relaxed sm:text-lg">
+            Selanga Mobile dibangun dengan Flutter untuk membantu pegawai mengakses ekosistem
+            sekolah melalui aplikasi yang dikonfigurasi khusus bagi sekolahnya. Identitas tenant,
+            pengguna, dan sesi tetap terikat dengan aman.
+          </p>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="mobile-benefit rounded-2xl p-5">
+              <div
+                class="mobile-benefit-icon mb-4 flex h-10 w-10 items-center justify-center rounded-xl"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+              </div>
+              <h3 class="card-title mb-2 font-black">Sesi Tersimpan Aman</h3>
+              <p class="card-copy text-sm font-medium leading-relaxed">
+                Token disimpan di secure storage, diperbarui secara terkontrol, dan dicabut saat
+                pengguna keluar.
+              </p>
+            </div>
+            <div class="mobile-benefit rounded-2xl p-5">
+              <div
+                class="mobile-benefit-icon mb-4 flex h-10 w-10 items-center justify-center rounded-xl"
+              >
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m1-12h6m-6 4h6m-5 10v-4h4v4"
+                  />
+                </svg>
+              </div>
+              <h3 class="card-title mb-2 font-black">Khusus Tiap Sekolah</h3>
+              <p class="card-copy text-sm font-medium leading-relaxed">
+                Satu codebase menghasilkan aplikasi dengan nama, warna, dan UUID tenant yang dikunci
+                untuk sekolah tujuan.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="mobile-showcase relative mx-auto w-full max-w-md"
+          aria-label="Pratinjau Selanga Mobile"
+        >
+          <div
+            class="mobile-showcase-glow pointer-events-none absolute inset-8 rounded-full blur-3xl"
+          ></div>
+          <div class="phone-shell relative mx-auto max-w-[320px] rounded-[3rem] p-3">
+            <div class="phone-screen overflow-hidden rounded-[2.4rem] p-6 sm:p-7">
+              <div class="mx-auto mb-7 h-1.5 w-20 rounded-full bg-white/25"></div>
+              <div class="mb-8 flex items-center gap-3">
+                <img :src="selangaLogo" alt="" class="h-12 w-12 object-contain" />
+                <div>
+                  <div class="text-lg font-black text-white">Selanga Mobile</div>
+                  <div class="text-xs font-bold text-cyan-100/70">Aplikasi Pegawai Sekolah</div>
+                </div>
+              </div>
+              <div class="phone-card mb-4 rounded-2xl p-5">
+                <div class="mb-1 text-[10px] font-black uppercase tracking-widest text-cyan-100/60">
+                  Sekolah Aktif
+                </div>
+                <div class="font-black text-white">Tenant Terverifikasi</div>
+                <div class="mt-3 flex items-center gap-2 text-xs font-bold text-cyan-50/75">
+                  <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                  Sesi terlindungi
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="phone-stat rounded-2xl p-4">
+                  <div class="mb-3 text-brand-gold">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M5.121 17.804A9 9 0 1118.879 17.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                  </div>
+                  <div class="text-xs font-black text-white">Identitas Pegawai</div>
+                </div>
+                <div class="phone-stat rounded-2xl p-4">
+                  <div class="mb-3 text-brand-gold">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12h6m-3-3v6m8-3a8 8 0 11-16 0 8 8 0 0116 0z"
+                      />
+                    </svg>
+                  </div>
+                  <div class="text-xs font-black text-white">Siap Dikembangkan</div>
+                </div>
+              </div>
+              <div
+                class="mt-7 rounded-xl bg-brand-gold px-4 py-3 text-center text-sm font-black text-brand-navy"
+              >
+                Masuk ke Dashboard
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- HIERARKI AKSES -->
-    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
-      <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-24 items-center">
+    <section
+      class="hierarchy-section overflow-hidden px-5 py-24 sm:px-6 sm:py-28 lg:px-10"
+      data-reveal
+    >
+      <div class="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2 lg:gap-24">
         <!-- Cards Visual -->
         <div class="relative">
-          <div class="grid grid-cols-2 gap-6">
+          <div class="grid grid-cols-2 gap-4 sm:gap-6">
             <div
-              class="aspect-square bg-[#0f2155] rounded-[2.5rem] p-8 mt-12 flex flex-col justify-between card-hover shadow-2xl shadow-blue-900/30"
+              class="access-card access-card--navy card-hover mt-8 flex min-h-[240px] flex-col justify-between rounded-[1.75rem] p-5 sm:mt-12 sm:min-h-0 sm:aspect-square sm:rounded-[2.5rem] sm:p-8"
             >
               <div
-                class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-white font-black text-sm border border-white/20"
+                class="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-sm font-black text-white"
               >
                 AS
               </div>
               <div>
-                <div class="text-[10px] text-blue-300/60 font-black uppercase tracking-widest mb-1">
+                <div class="mb-1 text-[10px] font-black uppercase tracking-widest text-cyan-200/65">
                   Level 1
                 </div>
-                <h4 class="font-black text-white text-xl">Admin Sekolah</h4>
-                <p class="text-blue-300/60 text-xs font-bold mt-1">
+                <h4 class="text-lg font-black text-white sm:text-xl">Admin Sekolah</h4>
+                <p class="mt-1 text-xs font-bold text-cyan-100/65">
                   Panel Administrator Masing-masing Sekolah
                 </p>
               </div>
             </div>
             <div
-              class="aspect-square bg-white rounded-[2.5rem] p-8 flex flex-col justify-between card-hover border border-gray-100 shadow-sm -mt-6"
+              class="access-card access-card--light card-hover -mt-4 flex min-h-[240px] flex-col justify-between rounded-[1.75rem] p-5 sm:-mt-6 sm:min-h-0 sm:aspect-square sm:rounded-[2.5rem] sm:p-8"
             >
               <div
-                class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 font-black text-sm"
+                class="access-icon flex h-12 w-12 items-center justify-center rounded-2xl text-sm font-black"
               >
                 GS
               </div>
               <div>
-                <div class="text-[10px] text-blue-400 font-black uppercase tracking-widest mb-1">
+                <div class="mb-1 text-[10px] font-black uppercase tracking-widest text-brand-blue">
                   Level 2
                 </div>
-                <h4 class="font-black text-[#0f2155] text-xl">Guru/Staff</h4>
-                <p class="text-gray-400 text-xs font-bold mt-1">
-                  Catat Absensi Guru/Staf dan Siswa
-                </p>
+                <h4 class="card-title text-lg font-black sm:text-xl">Guru/Staff</h4>
+                <p class="card-copy mt-1 text-xs font-bold">Catat Absensi Guru/Staf dan Siswa</p>
               </div>
             </div>
           </div>
           <div
-            class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[130%] h-[130%] bg-blue-50/50 rounded-full blur-3xl"
+            class="hierarchy-glow pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[130%] w-[130%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
           ></div>
         </div>
 
         <!-- Text -->
-        <div>
+        <div class="min-w-0">
           <div
-            class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-5 py-2 rounded-full mb-6 uppercase tracking-widest"
+            class="section-badge mb-6 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
           >
             Hierarki Akses
           </div>
-          <h2
-            class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-8 font-black leading-tight"
-          >
-            Kontrol yang Terstruktur & <span class="text-blue-600">Aman</span>
+          <h2 class="section-title font-display mb-8 text-4xl font-black leading-tight lg:text-5xl">
+            Kontrol yang Terstruktur & <span class="title-accent">Aman</span>
           </h2>
-          <p class="text-gray-500 text-lg leading-relaxed mb-10 font-medium">
+          <p class="section-copy mb-9 text-base font-medium leading-relaxed sm:text-lg">
             Dari Administrator sekolah hingga guru di kelas — setiap pengguna memiliki ruang akses
             yang presisi berdasarkan level perannya. Tidak ada yang bisa melampaui batasnya.
           </p>
           <div class="space-y-6">
-            <div class="flex gap-5 items-start">
+            <div class="flex items-start gap-4 sm:gap-5">
               <div
-                class="w-10 h-10 rounded-xl bg-blue-100 flex-shrink-0 flex items-center justify-center text-blue-700 font-black"
+                class="access-number flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl font-black"
               >
                 1
               </div>
               <div>
-                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Admin Sekolah</h5>
-                <p class="text-gray-500 font-medium leading-relaxed text-sm">
+                <h5 class="card-title mb-1 text-lg font-black">Panel Admin Sekolah</h5>
+                <p class="card-copy text-sm font-medium leading-relaxed">
                   Admin Sekolah, Guru, dan Siswa beroperasi mandiri di panel sekolah masing-masing.
                 </p>
               </div>
             </div>
-            <div class="flex gap-5 items-start">
+            <div class="flex items-start gap-4 sm:gap-5">
               <div
-                class="w-10 h-10 rounded-xl bg-blue-100 flex-shrink-0 flex items-center justify-center text-blue-700 font-black"
+                class="access-number flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl font-black"
               >
                 2
               </div>
               <div>
-                <h5 class="text-lg font-black text-[#0f2155] mb-1">Panel Guru/Staff</h5>
-                <p class="text-gray-500 font-medium leading-relaxed text-sm">
+                <h5 class="card-title mb-1 text-lg font-black">Panel Guru/Staff</h5>
+                <p class="card-copy text-sm font-medium leading-relaxed">
                   Guru dapat mencatat kehadiran diri sendiri serta melakukan absensi siswa langsung
                   dari kelas.
                 </p>
@@ -761,32 +848,31 @@ const schoolLogos = [
     <!-- HUBUNGI KAMI -->
     <section
       id="hubungi"
-      class="py-28 px-6 lg:px-16 bg-[#0f2155] relative overflow-hidden"
+      class="contact-section relative overflow-hidden px-5 py-24 sm:px-6 sm:py-28 lg:px-10"
       data-reveal
     >
-      <div
-        class="absolute -top-40 -right-40 w-[600px] h-[600px] bg-blue-600/20 rounded-full blur-[100px]"
-      ></div>
-      <div class="absolute bottom-0 left-0 w-80 h-80 bg-blue-900/50 rounded-full blur-[80px]"></div>
+      <div class="contact-orb contact-orb--top pointer-events-none"></div>
+      <div class="contact-orb contact-orb--bottom pointer-events-none"></div>
+      <div class="contact-petal pointer-events-none"></div>
 
-      <div class="max-w-7xl mx-auto relative z-10">
-        <div class="grid lg:grid-cols-2 gap-20 items-center">
+      <div class="relative z-10 mx-auto max-w-7xl">
+        <div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <!-- Left Content -->
-          <div>
+          <div class="min-w-0">
             <div
-              class="inline-block bg-blue-500/20 border border-blue-400/20 text-blue-200 text-xs font-black px-5 py-2 rounded-full mb-6 uppercase tracking-widest"
+              class="contact-badge mb-6 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
             >
               Hubungi Kami
             </div>
-            <h2 class="font-display text-4xl lg:text-5xl text-white mb-6 font-black leading-tight">
-              Tertarik Menggunakan <span class="text-blue-300">Selanga?</span>
+            <h2 class="font-display mb-6 text-4xl font-black leading-tight text-white lg:text-5xl">
+              Tertarik Menggunakan <span class="contact-highlight">Selanga?</span>
             </h2>
-            <p class="text-blue-100/70 text-lg leading-relaxed mb-6 font-medium">
+            <p class="on-dark-copy mb-6 text-base font-medium leading-relaxed sm:text-lg">
               Kami memahami bahwa setiap sekolah memiliki kebutuhan unik. Tim kami siap berdiskusi
               dengan Anda untuk menemukan solusi terbaik — mulai dari fitur yang dibutuhkan,
               kapasitas pengguna, hingga dukungan teknis yang sesuai.
             </p>
-            <p class="text-blue-100/50 leading-relaxed mb-10 font-medium">
+            <p class="on-dark-muted mb-10 font-medium leading-relaxed">
               Tidak perlu khawatir soal biaya di awal. Hubungi kami dulu, ceritakan kebutuhan Anda,
               dan kami akan menyusun penawaran yang paling tepat untuk institusi Anda.
             </p>
@@ -795,14 +881,9 @@ const schoolLogos = [
             <div class="space-y-5 mb-12">
               <div class="flex items-start gap-4">
                 <div
-                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                  class="contact-benefit-icon flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                 >
-                  <svg
-                    class="w-5 h-5 text-blue-300"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -813,21 +894,16 @@ const schoolLogos = [
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Konsultasi Gratis</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">
+                  <p class="on-dark-muted text-sm font-medium">
                     Tim kami dengan senang hati membantu Anda memahami platform Selanga tanpa biaya.
                   </p>
                 </div>
               </div>
               <div class="flex items-start gap-4">
                 <div
-                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                  class="contact-benefit-icon flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                 >
-                  <svg
-                    class="w-5 h-5 text-blue-300"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -838,21 +914,16 @@ const schoolLogos = [
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Penawaran Fleksibel</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">
+                  <p class="on-dark-muted text-sm font-medium">
                     Paket disesuaikan dengan jumlah siswa, dan fitur yang Anda butuhkan.
                   </p>
                 </div>
               </div>
               <div class="flex items-start gap-4">
                 <div
-                  class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0"
+                  class="contact-benefit-icon flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                 >
-                  <svg
-                    class="w-5 h-5 text-blue-300"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -863,7 +934,7 @@ const schoolLogos = [
                 </div>
                 <div>
                   <h4 class="font-black text-white text-sm">Pendampingan Setup</h4>
-                  <p class="text-blue-200/50 text-sm font-medium">
+                  <p class="on-dark-muted text-sm font-medium">
                     Kami bantu proses onboarding, migrasi data, hingga pelatihan penggunaan sistem.
                   </p>
                 </div>
@@ -872,84 +943,95 @@ const schoolLogos = [
           </div>
 
           <!-- Right: Contact Card -->
-          <div
-            class="bg-white rounded-[3rem] p-10 lg:p-12 shadow-[0_40px_80px_-16px_rgba(0,0,0,0.4)]"
-          >
-            <h3 class="font-display text-2xl font-black text-[#0f2155] mb-3">Hubungi Tim Kami</h3>
-            <p class="text-gray-400 text-sm font-medium mb-10">
+          <div class="contact-card rounded-[2rem] p-6 sm:p-9 lg:rounded-[3rem] lg:p-12">
+            <h3 class="card-title font-display mb-3 text-2xl font-black">Hubungi Tim Kami</h3>
+            <p class="card-copy mb-8 text-sm font-medium sm:mb-10">
               Isi formulir di bawah atau hubungi kami langsung melalui kanal yang tersedia.
             </p>
 
             <form class="space-y-5">
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                <label for="contact-name" class="contact-label mb-1.5 block text-sm font-bold"
                   >Nama Lengkap</label
                 >
                 <input
+                  id="contact-name"
+                  name="name"
                   type="text"
+                  autocomplete="name"
                   placeholder="Masukkan nama Anda"
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                  class="contact-input w-full rounded-2xl px-5 py-4 text-sm font-medium"
                 />
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                <label for="contact-school" class="contact-label mb-1.5 block text-sm font-bold"
                   >Nama Sekolah / Instansi</label
                 >
                 <input
+                  id="contact-school"
+                  name="school"
                   type="text"
+                  autocomplete="organization"
                   placeholder="Contoh: SMKN 1 Karang Baru"
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                  class="contact-input w-full rounded-2xl px-5 py-4 text-sm font-medium"
                 />
               </div>
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1">Email</label>
+                  <label for="contact-email" class="contact-label mb-1.5 block text-sm font-bold"
+                    >Email</label
+                  >
                   <input
+                    id="contact-email"
+                    name="email"
                     type="email"
+                    autocomplete="email"
                     placeholder="email@instansi.id"
-                    class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                    class="contact-input w-full rounded-2xl px-5 py-4 text-sm font-medium"
                   />
                 </div>
                 <div>
-                  <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                  <label for="contact-phone" class="contact-label mb-1.5 block text-sm font-bold"
                     >No. WhatsApp</label
                   >
                   <input
+                    id="contact-phone"
+                    name="phone"
                     type="tel"
+                    autocomplete="tel"
                     placeholder="08xxxxxxxxxx"
-                    class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
+                    class="contact-input w-full rounded-2xl px-5 py-4 text-sm font-medium"
                   />
                 </div>
               </div>
               <div>
-                <label class="block text-sm font-bold text-gray-700 mb-1.5 ml-1"
+                <label for="contact-message" class="contact-label mb-1.5 block text-sm font-bold"
                   >Pesan (Opsional)</label
                 >
                 <textarea
+                  id="contact-message"
+                  name="message"
                   rows="3"
                   placeholder="Ceritakan kebutuhan sekolah Anda..."
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium resize-none"
+                  class="contact-input w-full resize-none rounded-2xl px-5 py-4 text-sm font-medium"
                 ></textarea>
               </div>
               <button
                 type="submit"
-                class="w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black py-5 rounded-2xl shadow-xl shadow-blue-300/30 hover:-translate-y-1 hover:shadow-2xl transition-all text-base"
+                class="cta-gold w-full rounded-2xl px-5 py-5 text-base font-black"
               >
                 Kirim Pesan Sekarang →
               </button>
             </form>
 
-            <div class="mt-8 pt-8 border-t border-gray-100 grid grid-cols-2 gap-6">
+            <div
+              class="contact-divider mt-8 grid grid-cols-1 gap-5 border-t pt-8 sm:grid-cols-2 sm:gap-6"
+            >
               <div class="flex items-center gap-3">
                 <div
-                  class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0"
+                  class="contact-info-icon flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                 >
-                  <svg
-                    class="w-5 h-5 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -959,22 +1041,17 @@ const schoolLogos = [
                   </svg>
                 </div>
                 <div>
-                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">
+                  <div class="contact-info-label text-[10px] font-black uppercase tracking-wider">
                     Email
                   </div>
-                  <div class="text-sm font-bold text-[#0f2155]">info@selanga.id</div>
+                  <div class="card-title text-sm font-bold">info@selanga.id</div>
                 </div>
               </div>
               <div class="flex items-center gap-3">
                 <div
-                  class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0"
+                  class="contact-info-icon flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
                 >
-                  <svg
-                    class="w-5 h-5 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       stroke-linecap="round"
                       stroke-linejoin="round"
@@ -984,10 +1061,10 @@ const schoolLogos = [
                   </svg>
                 </div>
                 <div>
-                  <div class="text-[10px] text-gray-400 font-black uppercase tracking-wider">
+                  <div class="contact-info-label text-[10px] font-black uppercase tracking-wider">
                     WhatsApp
                   </div>
-                  <div class="text-sm font-bold text-[#0f2155]">0852-xxxx-xxxx</div>
+                  <div class="card-title text-sm font-bold">0852-xxxx-xxxx</div>
                 </div>
               </div>
             </div>
@@ -997,45 +1074,49 @@ const schoolLogos = [
     </section>
 
     <!-- TENTANG -->
-    <section id="tentang" class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
-      <div class="max-w-7xl mx-auto">
-        <div class="grid lg:grid-cols-2 gap-24 items-center">
-          <div>
+    <section
+      id="tentang"
+      class="about-section overflow-hidden px-5 py-24 sm:px-6 sm:py-28 lg:px-10"
+      data-reveal
+    >
+      <div class="mx-auto max-w-7xl">
+        <div class="grid items-center gap-14 lg:grid-cols-2 lg:gap-24">
+          <div class="min-w-0">
             <div
-              class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-5 py-2 rounded-full mb-6 uppercase tracking-widest"
+              class="section-badge mb-6 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
             >
               Tentang selanga
             </div>
             <h2
-              class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-8 font-black leading-tight"
+              class="section-title font-display mb-8 text-4xl font-black leading-tight lg:text-5xl"
             >
-              Mengapa Memilih <span class="text-blue-600">selanga?</span>
+              Mengapa Memilih <span class="title-accent">selanga?</span>
             </h2>
-            <p class="text-gray-500 text-lg leading-relaxed mb-6 font-medium">
+            <p class="section-copy mb-6 text-base font-medium leading-relaxed sm:text-lg">
               selanga lahir dari kebutuhan nyata — sistem absensi yang mudah, andal, dan bisa
               melayani banyak sekolah sekaligus. Dibangun oleh tim engineer pendidikan Indonesia
               untuk Indonesia.
             </p>
-            <p class="text-gray-500 leading-relaxed mb-10 font-medium">
+            <p class="section-copy mb-10 font-medium leading-relaxed">
               Kami percaya bahwa data kehadiran yang akurat adalah fondasi utama manajemen
               pendidikan yang baik. Dengan selanga, tidak ada lagi absensi manual yang rentan
               manipulasi.
             </p>
-            <div class="grid grid-cols-2 gap-6">
-              <div class="bg-blue-50 rounded-3xl p-7 border border-blue-100">
-                <div class="text-4xl font-display font-black text-[#0f2155] mb-1">2+</div>
-                <div class="text-gray-500 text-sm font-bold">Tahun Pengembangan</div>
+            <div class="grid grid-cols-2 gap-4 sm:gap-6">
+              <div class="about-stat rounded-3xl p-5 sm:p-7">
+                <div class="font-display card-title mb-1 text-4xl font-black">2+</div>
+                <div class="card-copy text-sm font-bold">Tahun Pengembangan</div>
               </div>
-              <div class="bg-blue-600 rounded-3xl p-7">
-                <div class="text-4xl font-display font-black text-white mb-1">100%</div>
-                <div class="text-blue-200/70 text-sm font-bold">Buatan Indonesia</div>
+              <div class="about-stat about-stat--gold rounded-3xl p-5 sm:p-7">
+                <div class="font-display mb-1 text-4xl font-black text-brand-navy">100%</div>
+                <div class="text-sm font-bold text-brand-navy-deep">Buatan Indonesia</div>
               </div>
             </div>
           </div>
 
           <div class="relative">
-            <div class="bg-blue-50 rounded-[3rem] p-10 border border-blue-100">
-              <h3 class="font-display text-2xl font-black text-[#0f2155] mb-8">
+            <div class="tech-card rounded-[2rem] p-6 sm:p-9 lg:rounded-[3rem] lg:p-10">
+              <h3 class="card-title font-display mb-8 text-2xl font-black">
                 Teknologi yang Digunakan
               </h3>
               <div class="space-y-6">
@@ -1045,24 +1126,25 @@ const schoolLogos = [
                     { name: 'Frontend: Vue 3 + TypeScript', pct: 100 },
                     { name: 'Styling: Tailwind CSS', pct: 100 },
                     { name: 'Database: PostgreSQL', pct: 100 },
-                    { name: 'Mobile: Flutter + Firebase', pct: 100 },
+                    { name: 'Mobile: Flutter', pct: 100 },
                   ]"
                   :key="tech.name"
                 >
-                  <div class="flex justify-between items-center mb-2">
-                    <span class="text-sm font-black text-[#0f2155]">{{ tech.name }}</span>
-                    <span class="text-xs font-black text-blue-600">Production Ready</span>
+                  <div class="mb-2 flex items-center justify-between gap-3">
+                    <span class="card-title text-sm font-black">{{ tech.name }}</span>
+                    <span
+                      class="text-brand-blue flex-shrink-0 text-[10px] font-black uppercase tracking-wide sm:text-xs"
+                      >Production Ready</span
+                    >
                   </div>
-                  <div class="h-2 bg-blue-100 rounded-full overflow-hidden">
-                    <div
-                      class="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full w-full animate-pulse-bar"
-                    ></div>
+                  <div class="tech-track h-2 overflow-hidden rounded-full">
+                    <div class="tech-progress animate-pulse-bar h-full w-full rounded-full"></div>
                   </div>
                 </div>
               </div>
             </div>
             <div
-              class="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-blue-50 rounded-full blur-[80px]"
+              class="about-glow pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[120%] w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[80px]"
             ></div>
           </div>
         </div>
@@ -1070,15 +1152,15 @@ const schoolLogos = [
     </section>
 
     <!-- FAQ -->
-    <section id="faq" class="py-28 px-6 lg:px-16 bg-gray-50" data-reveal>
-      <div class="max-w-4xl mx-auto">
-        <div class="text-center mb-16">
+    <section id="faq" class="faq-section px-5 py-24 sm:px-6 sm:py-28 lg:px-10" data-reveal>
+      <div class="mx-auto max-w-4xl">
+        <div class="mb-14 text-center sm:mb-16">
           <div
-            class="inline-block bg-blue-100 text-blue-700 text-xs font-black px-5 py-2 rounded-full mb-5 uppercase tracking-widest"
+            class="section-badge mb-5 inline-block rounded-full px-5 py-2 text-xs font-black uppercase tracking-widest"
           >
             FAQ
           </div>
-          <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] font-black">
+          <h2 class="section-title font-display text-4xl font-black lg:text-5xl">
             Ada Pertanyaan?
           </h2>
         </div>
@@ -1087,40 +1169,42 @@ const schoolLogos = [
           <div
             v-for="(faq, i) in faqs"
             :key="i"
-            class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden transition-all duration-300"
+            class="faq-item overflow-hidden rounded-2xl transition-all duration-300 sm:rounded-3xl"
+            :class="{ 'faq-item--open': activeFaq === i }"
           >
             <button
-              class="w-full flex items-center justify-between gap-6 p-8 text-left group"
+              :id="`faq-question-${i}`"
+              type="button"
+              class="faq-trigger group flex w-full items-center justify-between gap-5 p-5 text-left sm:gap-6 sm:p-7 lg:p-8"
+              :aria-expanded="activeFaq === i"
+              :aria-controls="`faq-answer-${i}`"
               @click="toggleFaq(i)"
             >
+              <span class="card-title text-base font-black transition-colors sm:text-lg">{{
+                faq.q
+              }}</span>
               <span
-                class="font-black text-lg text-[#0f2155] group-hover:text-blue-600 transition-colors"
-                >{{ faq.q }}</span
+                class="faq-icon flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl transition-all"
+                aria-hidden="true"
               >
-              <div class="group cursor-pointer">
-                <div
-                  class="w-8 h-8 rounded-xl bg-blue-50 group-hover:bg-blue-600 flex items-center justify-center flex-shrink-0 transition-all"
-                  :class="activeFaq === i ? 'bg-blue-600 rotate-45' : ''"
-                >
-                  <svg
-                    class="w-5 h-5 transition-colors"
-                    :class="activeFaq === i ? 'text-white' : 'text-blue-600 group-hover:text-white'"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-                    />
-                  </svg>
-                </div>
-              </div>
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2.5"
+                    d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                  />
+                </svg>
+              </span>
             </button>
-            <div v-if="activeFaq === i" class="px-8 pb-8">
-              <p class="text-gray-500 font-medium leading-relaxed">{{ faq.a }}</p>
+            <div
+              v-if="activeFaq === i"
+              :id="`faq-answer-${i}`"
+              class="px-5 pb-5 sm:px-7 sm:pb-7 lg:px-8 lg:pb-8"
+              role="region"
+              :aria-labelledby="`faq-question-${i}`"
+            >
+              <p class="card-copy max-w-3xl pr-10 font-medium leading-relaxed">{{ faq.a }}</p>
             </div>
           </div>
         </div>
@@ -1128,40 +1212,39 @@ const schoolLogos = [
     </section>
 
     <!-- CTA SECTION -->
-    <section class="py-28 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
-      <div class="max-w-5xl mx-auto">
+    <section class="overflow-hidden bg-white px-5 py-24 sm:px-6 sm:py-28 lg:px-10" data-reveal>
+      <div class="mx-auto max-w-5xl">
         <div
-          class="hero-bg rounded-[3rem] p-16 text-center relative overflow-hidden shadow-2xl shadow-blue-200"
+          class="final-cta relative overflow-hidden rounded-[2rem] px-5 py-14 text-center sm:rounded-[3rem] sm:px-10 sm:py-16 lg:px-16"
         >
-          <div class="absolute inset-0 dot-pattern opacity-10"></div>
-          <div
-            class="absolute -top-20 -right-20 w-80 h-80 bg-blue-400/20 rounded-full blur-3xl"
-          ></div>
-          <div
-            class="absolute -bottom-20 -left-20 w-80 h-80 bg-blue-900/40 rounded-full blur-3xl"
-          ></div>
+          <div class="digital-grid absolute inset-0 opacity-60 pointer-events-none"></div>
+          <div class="final-cta-orb final-cta-orb--top pointer-events-none"></div>
+          <div class="final-cta-orb final-cta-orb--bottom pointer-events-none"></div>
+          <div class="final-cta-petal pointer-events-none"></div>
           <div class="relative z-10">
             <div
-              class="inline-block bg-white/10 border border-white/25 text-white text-xs font-black px-5 py-2 rounded-full mb-8 uppercase tracking-widest"
+              class="mb-8 inline-block rounded-full border border-white/25 bg-white/10 px-5 py-2 text-xs font-black uppercase tracking-widest text-white"
             >
               Siap Memulai?
             </div>
-            <h2 class="font-display text-4xl lg:text-6xl text-white font-black mb-6 leading-tight">
-              Bergabunglah dengan<br /><span class="text-blue-200">500+ Sekolah</span>
+            <h2
+              class="font-display mb-6 text-3xl font-black leading-tight text-white sm:text-4xl lg:text-6xl"
+            >
+              Bergabunglah dengan<br /><span class="final-cta-highlight">500+ Sekolah</span>
             </h2>
-            <p class="text-blue-100/80 text-xl mb-10 max-w-2xl mx-auto font-medium">
+            <p class="on-dark-copy mx-auto mb-9 max-w-2xl text-lg font-medium sm:text-xl">
               Transformasi digital manajemen kehadiran sekolah Anda dimulai dari satu langkah.
             </p>
-            <div class="flex flex-wrap gap-4 justify-center">
+            <div class="flex flex-wrap justify-center gap-3 sm:gap-4">
               <router-link
                 to="/login"
-                class="bg-white text-blue-700 font-black px-10 py-5 rounded-2xl hover:bg-blue-50 transition-all shadow-2xl hover:-translate-y-1 text-lg"
+                class="cta-gold inline-flex min-h-14 items-center rounded-2xl px-7 py-4 text-base font-black sm:px-10 sm:py-5 sm:text-lg"
               >
                 Mulai Gratis Sekarang →
               </router-link>
               <a
                 href="#fitur"
-                class="border-2 border-white/40 text-white font-bold px-10 py-5 rounded-2xl hover:bg-white/10 transition-all text-lg"
+                class="cta-outline inline-flex min-h-14 items-center rounded-2xl px-7 py-4 text-base font-bold sm:px-10 sm:py-5 sm:text-lg"
               >
                 Pelajari Lebih Lanjut
               </a>
@@ -1172,151 +1255,147 @@ const schoolLogos = [
     </section>
 
     <!-- FOOTER -->
-    <footer class="bg-[#0f2155] text-white py-20 px-6 lg:px-16 border-t border-white/5">
-      <div class="absolute inset-0 dot-pattern opacity-10 pointer-events-none"></div>
-      <div
-        class="absolute -top-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
-      ></div>
-      <div
-        class="absolute bottom-0 -left-40 w-[500px] h-[500px] bg-blue-900/40 rounded-full blur-[100px] pointer-events-none"
-      ></div>
-      <div
-        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] bg-blue-700/10 rounded-full blur-[150px] pointer-events-none"
-      ></div>
+    <footer
+      class="footer-section relative overflow-hidden px-5 py-16 text-white sm:px-6 sm:py-20 lg:px-10"
+    >
+      <div class="digital-grid absolute inset-0 opacity-50 pointer-events-none"></div>
+      <div class="footer-glow footer-glow--cyan pointer-events-none"></div>
+      <div class="footer-glow footer-glow--blue pointer-events-none"></div>
+      <div class="footer-petal pointer-events-none"></div>
 
-      <div class="max-w-7xl mx-auto">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+      <div class="relative z-10 mx-auto max-w-7xl">
+        <div class="mb-14 grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-4">
           <div class="col-span-2 lg:col-span-1">
             <div class="flex items-center gap-3 mb-6">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center">
-                <img
-                  src="/logo.png"
-                  alt="Logo Selanga"
-                  class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
+              <span class="footer-logo-surface">
+                <img :src="selangaLogo" alt="Logo Selanga" class="footer-logo object-contain" />
+              </span>
               <div>
-                <span class="font-display font-black text-xl tracking-tight block leading-none"
+                <span class="font-display block text-xl font-black leading-none tracking-tight"
                   >Selanga</span
                 >
-                <span class="text-[9px] text-blue-400 font-black uppercase tracking-[0.2em]"
+                <span
+                  class="mt-1 block text-[9px] font-black uppercase tracking-[0.2em] text-cyan-300"
                   >Administrator</span
                 >
               </div>
             </div>
-            <p class="text-blue-200/50 max-w-sm mb-8 font-medium leading-relaxed text-sm">
+            <p class="on-dark-muted mb-8 max-w-sm text-sm font-medium leading-relaxed">
               Sistem manajemen kehadiran sekolah berbasis multisite terbaik untuk efisiensi
               pendidikan di era digital.
             </p>
             <div class="flex gap-3">
               <a
                 href="#"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs border border-white/5"
-                >FB</a
+                aria-label="Facebook Selanga"
+                class="footer-social flex h-11 w-11 items-center justify-center rounded-xl"
               >
+                <svg
+                  class="h-[18px] w-[18px]"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M14 8h3V4h-3c-3.314 0-6 2.686-6 6v2H5v4h3v8h4v-8h3l1-4h-4V9c0-.551.449-1 1-1z"
+                  />
+                </svg>
+              </a>
               <a
                 href="#"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs border border-white/5"
-                >IG</a
+                aria-label="Instagram Selanga"
+                class="footer-social flex h-11 w-11 items-center justify-center rounded-xl"
               >
+                <svg
+                  class="h-[18px] w-[18px]"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
               <a
                 href="#"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs border border-white/5"
-                >X</a
+                aria-label="X Selanga"
+                class="footer-social flex h-11 w-11 items-center justify-center rounded-xl"
               >
+                <svg
+                  class="h-[17px] w-[17px]"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.657l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"
+                  />
+                </svg>
+              </a>
             </div>
           </div>
           <div>
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/40">
+            <h4 class="footer-heading mb-6 text-sm font-black uppercase tracking-widest">
               Navigasi
             </h4>
-            <ul class="space-y-4 text-blue-100 font-bold text-sm">
+            <ul class="on-dark-copy space-y-3 text-sm font-bold">
               <li>
-                <a
-                  href="#beranda"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Beranda</a
-                >
+                <a href="#beranda" class="footer-link">Beranda</a>
               </li>
               <li>
-                <a
-                  href="#fitur"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Fitur Unggulan</a
-                >
+                <a href="#fitur" class="footer-link">Fitur Unggulan</a>
               </li>
               <li>
-                <a
-                  href="#hubungi"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Hubungi Kami</a
-                >
+                <a href="#hubungi" class="footer-link">Hubungi Kami</a>
               </li>
               <li>
-                <a
-                  href="#tentang"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Tentang Kami</a
-                >
+                <a href="#tentang" class="footer-link">Tentang Kami</a>
               </li>
               <li>
-                <a
-                  href="#faq"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >FAQ</a
-                >
+                <a href="#faq" class="footer-link">FAQ</a>
               </li>
             </ul>
           </div>
           <div>
-            <!-- space-y-4 text-blue-100 font-bold text-sm -->
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/40">
-              Produk
-            </h4>
-            <ul class="space-y-4 text-blue-100 font-bold text-sm">
+            <h4 class="footer-heading mb-6 text-sm font-black uppercase tracking-widest">Produk</h4>
+            <ul class="on-dark-copy space-y-3 text-sm font-bold">
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Panel Admin Sekolah</a
-                >
+                <a href="#" class="footer-link">Panel Admin Sekolah</a>
               </li>
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Panel Guru/Staff</a
-                >
+                <a href="#" class="footer-link">Panel Guru/Staff</a>
+              </li>
+              <li>
+                <a href="#aplikasi-mobile" class="footer-link">Aplikasi Mobile Pegawai</a>
               </li>
             </ul>
           </div>
           <div>
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/40">
+            <h4 class="footer-heading mb-6 text-sm font-black uppercase tracking-widest">
               Dukungan
             </h4>
-            <ul class="space-y-4 text-blue-100 font-bold text-sm">
+            <ul class="on-dark-copy space-y-3 text-sm font-bold">
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Dokumentasi API</a
-                >
+                <a href="#" class="footer-link">Dokumentasi API</a>
               </li>
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Pusat Bantuan</a
-                >
+                <a href="#" class="footer-link">Pusat Bantuan</a>
               </li>
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Syarat & Ketentuan</a
-                >
+                <a href="#" class="footer-link">Syarat & Ketentuan</a>
               </li>
               <li>
-                <a href="#" class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Kebijakan Privasi</a
-                >
+                <a href="#" class="footer-link">Kebijakan Privasi</a>
               </li>
             </ul>
           </div>
         </div>
 
         <div
-          class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-[11px] font-black text-blue-200/20 uppercase tracking-[0.2em]"
+          class="footer-bottom flex flex-col items-center justify-between gap-4 border-t pt-8 text-center text-[10px] font-black uppercase tracking-[0.15em] sm:text-[11px] md:flex-row md:text-left"
         >
           <p>© 2026 Selanga App. All Rights Reserved.</p>
           <p>Made with ❤ for Education in Indonesia</p>
@@ -1329,67 +1408,935 @@ const schoolLogos = [
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 .font-body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
+}
+
+.landing-page {
+  --brand-navy: #082d78;
+  --brand-navy-deep: #051e52;
+  --brand-blue: #075bcb;
+  --brand-cyan: #04aeea;
+  --brand-gold: #ffc928;
+  --brand-orange: #f59e0b;
+  --brand-sky-soft: #eff8ff;
+  --brand-warm-soft: #fffcf5;
+  --brand-ink: #10213f;
+  --brand-muted: #5f6f86;
+  --brand-border: rgba(7, 91, 203, 0.12);
+  --brand-card-shadow: 0 18px 45px rgba(8, 45, 120, 0.08);
+  --brand-card-shadow-hover: 0 26px 60px rgba(5, 30, 82, 0.14);
+
+  max-width: 100%;
+  overflow-x: clip;
+  color: var(--brand-ink);
+  background: #ffffff;
+}
+
+.landing-page :where(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--brand-cyan);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--brand-navy);
+}
+
+.landing-nav {
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.landing-nav.is-scrolled {
+  border-color: var(--brand-border);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 36px rgba(5, 30, 82, 0.1);
+  backdrop-filter: blur(20px);
+}
+
+.brand-link {
+  min-width: 0;
+  border-radius: 16px;
+}
+
+.brand-logo-surface,
+.footer-logo-surface {
+  display: flex;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(4, 174, 234, 0.35);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 24px rgba(5, 30, 82, 0.16);
+  transition:
+    width 0.3s ease,
+    height 0.3s ease;
+}
+
+.brand-logo-surface {
+  overflow: visible;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 8px rgba(5, 30, 82, 0.32));
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+}
+
+.brand-name {
+  color: #ffffff;
+  transition: color 0.3s ease;
+}
+
+.brand-caption {
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 0.3s ease;
+}
+
+.landing-nav.is-scrolled .brand-logo-surface {
+  width: 48px;
+  height: 48px;
+}
+
+.landing-nav.is-scrolled .brand-name {
+  color: var(--brand-navy-deep);
+}
+
+.landing-nav.is-scrolled .brand-caption {
+  color: var(--brand-blue);
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  transition: color 0.25s ease;
+}
+
+.nav-link::after {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--brand-gold), var(--brand-orange));
+  content: '';
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.25s ease;
+}
+
+.nav-link:hover,
+.landing-nav.is-scrolled .nav-link:hover {
+  color: #ffffff;
+}
+
+.landing-nav.is-scrolled .nav-link {
+  color: var(--brand-muted);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.mobile-menu-toggle {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  transition:
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.landing-nav.is-scrolled .mobile-menu-toggle {
+  border-color: var(--brand-border);
+  color: var(--brand-navy-deep);
+  background: var(--brand-sky-soft);
+}
+
+.mobile-menu {
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  border: 1px solid var(--brand-border);
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(5, 30, 82, 0.18);
+}
+
+.mobile-nav-link {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  border-bottom: 1px solid var(--brand-border);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  color: var(--brand-navy-deep);
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.mobile-nav-link:hover {
+  color: var(--brand-blue);
+  background: var(--brand-sky-soft);
+}
+
+.cta-gold,
+.cta-outline {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.cta-gold {
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--brand-navy-deep);
+  background: linear-gradient(135deg, var(--brand-gold), #ffdc63 68%, #f7bb25);
+  box-shadow: 0 14px 30px rgba(245, 158, 11, 0.22);
+}
+
+.cta-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 38px rgba(245, 158, 11, 0.3);
+}
+
+.cta-outline {
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cta-outline:hover {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .hero-bg {
-  background: linear-gradient(135deg, #0f2155 0%, #1d4ed8 55%, #2563eb 100%);
+  background:
+    radial-gradient(circle at 78% 28%, rgba(4, 174, 234, 0.2), transparent 28rem),
+    linear-gradient(135deg, var(--brand-navy-deep) 0%, var(--brand-navy) 56%, #0647a8 100%);
 }
 
-.nav-scrolled {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.06);
+.digital-grid {
+  opacity: 0.24;
+  background-image:
+    linear-gradient(rgba(4, 174, 234, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(4, 174, 234, 0.12) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), transparent 92%);
+}
+
+.hero-glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+}
+
+.hero-glow--cyan {
+  top: -15rem;
+  right: -13rem;
+  width: 42rem;
+  height: 42rem;
+  background: rgba(4, 174, 234, 0.22);
+}
+
+.hero-glow--blue {
+  bottom: -17rem;
+  left: -12rem;
+  width: 34rem;
+  height: 34rem;
+  background: rgba(7, 91, 203, 0.34);
+}
+
+.hero-petal {
+  position: absolute;
+  width: 18rem;
+  height: 8rem;
+  border: 1px solid rgba(255, 201, 40, 0.18);
+  border-radius: 68% 18% 65% 24%;
+  background: linear-gradient(120deg, rgba(255, 201, 40, 0.1), rgba(4, 174, 234, 0.04));
+}
+
+.hero-petal--one {
+  top: 14%;
+  left: -7rem;
+  transform: rotate(-24deg);
+}
+
+.hero-petal--two {
+  right: -7rem;
+  bottom: 18%;
+  transform: rotate(152deg);
+}
+
+.hero-petal--three {
+  top: 34%;
+  right: 23%;
+  width: 10rem;
+  height: 4.5rem;
+  opacity: 0.45;
+  transform: rotate(76deg);
+}
+
+.hero-eyebrow {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.status-dot {
+  background: #60e6a0;
+  box-shadow: 0 0 0 5px rgba(96, 230, 160, 0.12);
+  animation: status-pulse 2.4s ease-in-out infinite;
+}
+
+.headline-accent {
+  color: var(--brand-gold);
+  background: linear-gradient(92deg, #ffe77d 0%, var(--brand-gold) 48%, #ffb62e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-eyebrow,
+.hero-bg h1,
+.hero-bg p {
+  overflow-wrap: anywhere;
+}
+
+.dashboard-glow {
+  background: rgba(4, 174, 234, 0.25);
+}
+
+.dashboard-frame {
+  background: rgba(5, 30, 82, 0.9);
+  box-shadow: 0 40px 80px -18px rgba(0, 0, 0, 0.48);
+}
+
+.dashboard-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(5, 30, 82, 0.86) 0%,
+    rgba(5, 30, 82, 0.16) 52%,
+    transparent 100%
+  );
+}
+
+.glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(5, 30, 82, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.status-check {
+  color: var(--brand-navy-deep);
+  background: var(--brand-gold);
+  box-shadow: 0 10px 24px rgba(255, 201, 40, 0.24);
+}
+
+.attendance-bar {
+  background: var(--brand-cyan);
+}
+
+.trusted-section {
+  border-color: var(--brand-border);
+  background: #ffffff;
+}
+
+.section-eyebrow {
+  color: var(--brand-muted);
+}
+
+.school-marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.school-logo-item {
+  min-height: 48px;
+  border-radius: 12px;
+  transition: background-color 0.25s ease;
+}
+
+.school-logo-item:hover {
+  background: var(--brand-sky-soft);
+}
+
+.school-logo {
+  filter: grayscale(100%);
+  opacity: 0.48;
+}
+
+.school-logo-name {
+  color: #b8c3d4;
+  transition: color 0.25s ease;
+}
+
+.school-logo-item:hover .school-logo,
+.school-logo-item:focus-visible .school-logo {
+  filter: grayscale(0%);
+  opacity: 1;
+}
+
+.school-logo-item:hover .school-logo-name,
+.school-logo-item:focus-visible .school-logo-name {
+  color: var(--brand-ink);
+}
+
+.school-fade--left {
+  background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+}
+
+.school-fade--right {
+  background: linear-gradient(to left, #ffffff, rgba(255, 255, 255, 0));
+}
+
+.features-section {
+  border-top: 1px solid rgba(7, 91, 203, 0.05);
+  background:
+    radial-gradient(circle at 12% 12%, rgba(4, 174, 234, 0.09), transparent 24rem),
+    linear-gradient(180deg, #ffffff 0%, var(--brand-sky-soft) 100%);
+}
+
+.section-badge {
+  border: 1px solid rgba(7, 91, 203, 0.12);
+  color: var(--brand-blue);
+  background: rgba(4, 174, 234, 0.1);
+}
+
+.section-title,
+.card-title {
+  color: var(--brand-ink);
+}
+
+.title-accent,
+.text-brand-blue {
+  color: var(--brand-blue);
+}
+
+.text-brand-navy {
+  color: var(--brand-navy);
+}
+
+.text-brand-navy-deep {
+  color: var(--brand-navy-deep);
+}
+
+.text-brand-gold {
+  color: var(--brand-gold);
+}
+
+.bg-brand-gold {
+  background: var(--brand-gold);
+}
+
+.section-copy,
+.card-copy {
+  color: var(--brand-muted);
+}
+
+.on-dark-copy {
+  color: rgba(239, 248, 255, 0.76);
+}
+
+.on-dark-muted {
+  color: rgba(219, 240, 255, 0.62);
+}
+
+.feature-card,
+.feature-extra {
+  border: 1px solid var(--brand-border);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--brand-card-shadow);
+}
+
+.feature-card--featured {
+  border-color: rgba(4, 174, 234, 0.28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(4, 174, 234, 0.17), transparent 16rem),
+    linear-gradient(145deg, var(--brand-navy-deep), var(--brand-navy));
+  box-shadow: 0 22px 50px rgba(5, 30, 82, 0.2);
+}
+
+.feature-decoration {
+  background: rgba(4, 174, 234, 0.08);
+}
+
+.feature-card--featured .feature-decoration {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.feature-icon,
+.feature-extra-icon {
+  color: #ffffff;
+  background: var(--brand-blue);
+  box-shadow: 0 12px 25px rgba(7, 91, 203, 0.22);
+}
+
+.feature-icon--featured {
+  color: var(--brand-navy-deep);
+  background: var(--brand-gold);
+  box-shadow: 0 12px 28px rgba(255, 201, 40, 0.2);
+}
+
+.feature-extra:hover .feature-extra-icon,
+.feature-extra:focus-within .feature-extra-icon {
+  background: var(--brand-navy);
+  transform: translateY(-2px);
+}
+
+.mobile-product-section {
+  border-top: 1px solid var(--brand-border);
+  border-bottom: 1px solid var(--brand-border);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(255, 201, 40, 0.13), transparent 24rem),
+    linear-gradient(145deg, var(--brand-warm-soft), #ffffff 56%, var(--brand-sky-soft));
+}
+
+.mobile-benefit {
+  border: 1px solid var(--brand-border);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 14px 34px rgba(5, 30, 82, 0.08);
+}
+
+.mobile-benefit-icon {
+  color: var(--brand-navy-deep);
+  background: var(--brand-gold);
+}
+
+.mobile-showcase-glow {
+  background: rgba(4, 174, 234, 0.22);
+}
+
+.phone-shell {
+  border: 1px solid rgba(4, 174, 234, 0.28);
+  background: var(--brand-navy-deep);
+  box-shadow: 0 35px 75px rgba(5, 30, 82, 0.3);
+}
+
+.phone-screen {
+  min-height: 540px;
+  background:
+    radial-gradient(circle at 90% 8%, rgba(4, 174, 234, 0.25), transparent 13rem),
+    linear-gradient(155deg, var(--brand-navy), var(--brand-navy-deep));
+}
+
+.phone-card,
+.phone-stat {
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.hierarchy-section {
+  background: #ffffff;
+}
+
+.access-card {
+  border: 1px solid var(--brand-border);
+  box-shadow: var(--brand-card-shadow);
+}
+
+.access-card--navy {
+  border-color: rgba(4, 174, 234, 0.2);
+  background:
+    radial-gradient(circle at 105% 5%, rgba(4, 174, 234, 0.24), transparent 9rem),
+    linear-gradient(145deg, var(--brand-navy-deep), var(--brand-navy));
+  box-shadow: 0 22px 46px rgba(5, 30, 82, 0.18);
+}
+
+.access-card--light {
+  background: var(--brand-sky-soft);
+}
+
+.access-icon,
+.access-number {
+  color: var(--brand-blue);
+  background: rgba(4, 174, 234, 0.13);
+}
+
+.hierarchy-glow {
+  background: rgba(4, 174, 234, 0.1);
+}
+
+.contact-section {
+  background:
+    radial-gradient(circle at 18% 25%, rgba(7, 91, 203, 0.3), transparent 25rem),
+    linear-gradient(135deg, var(--brand-navy-deep) 0%, var(--brand-navy) 65%, #063a86 100%);
+}
+
+.contact-orb,
+.final-cta-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(70px);
+}
+
+.contact-orb--top {
+  top: -18rem;
+  right: -12rem;
+  width: 38rem;
+  height: 38rem;
+  background: rgba(4, 174, 234, 0.18);
+}
+
+.contact-orb--bottom {
+  bottom: -14rem;
+  left: -10rem;
+  width: 28rem;
+  height: 28rem;
+  background: rgba(7, 91, 203, 0.3);
+}
+
+.contact-petal,
+.final-cta-petal,
+.footer-petal {
+  position: absolute;
+  width: 20rem;
+  height: 7rem;
+  border: 1px solid rgba(255, 201, 40, 0.12);
+  border-radius: 65% 12% 62% 20%;
+  background: linear-gradient(135deg, rgba(255, 201, 40, 0.08), transparent);
+  transform: rotate(-32deg);
+}
+
+.contact-petal {
+  right: 4%;
+  bottom: 8%;
+  opacity: 0.7;
+}
+
+.contact-badge {
+  border: 1px solid rgba(4, 174, 234, 0.24);
+  color: #b8efff;
+  background: rgba(4, 174, 234, 0.12);
+}
+
+.contact-highlight {
+  color: var(--brand-gold);
+}
+
+.contact-benefit-icon {
+  border: 1px solid rgba(255, 201, 40, 0.22);
+  color: var(--brand-gold);
+  background: rgba(255, 201, 40, 0.1);
+}
+
+.contact-card {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 201, 40, 0.1), transparent 15rem),
+    var(--brand-warm-soft);
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.45);
+}
+
+.contact-label {
+  color: #34445d;
+}
+
+.contact-input {
+  border: 2px solid rgba(7, 91, 203, 0.1);
+  color: var(--brand-ink);
+  background: #f8fbff;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.contact-input::placeholder {
+  color: #8b98aa;
+}
+
+.contact-input:hover {
+  border-color: rgba(7, 91, 203, 0.24);
+}
+
+.contact-input:focus {
+  border-color: var(--brand-blue);
+  background: #ffffff;
+}
+
+.contact-divider {
+  border-color: rgba(7, 91, 203, 0.1);
+}
+
+.contact-info-icon {
+  color: var(--brand-blue);
+  background: rgba(4, 174, 234, 0.1);
+}
+
+.contact-info-label {
+  color: var(--brand-muted);
+}
+
+.about-section {
+  background:
+    radial-gradient(circle at 85% 40%, rgba(255, 201, 40, 0.1), transparent 20rem),
+    var(--brand-warm-soft);
+}
+
+.about-stat {
+  border: 1px solid var(--brand-border);
+  background: #ffffff;
+  box-shadow: var(--brand-card-shadow);
+}
+
+.about-stat--gold {
+  border-color: rgba(245, 158, 11, 0.25);
+  background: linear-gradient(135deg, var(--brand-gold), #ffdc60 72%, #ffd046);
+  box-shadow: 0 18px 38px rgba(245, 158, 11, 0.16);
+}
+
+.tech-card {
+  border: 1px solid var(--brand-border);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--brand-card-shadow);
+}
+
+.tech-track {
+  background: rgba(7, 91, 203, 0.1);
+}
+
+.tech-progress {
+  background: linear-gradient(90deg, var(--brand-blue), var(--brand-cyan));
+}
+
+.about-glow {
+  background: rgba(255, 201, 40, 0.12);
+}
+
+.faq-section {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(4, 174, 234, 0.1), transparent 26rem),
+    var(--brand-sky-soft);
+}
+
+.faq-item {
+  border: 1px solid var(--brand-border);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 28px rgba(8, 45, 120, 0.05);
+}
+
+.faq-item:hover {
+  border-color: rgba(7, 91, 203, 0.24);
+  box-shadow: 0 14px 34px rgba(8, 45, 120, 0.08);
+}
+
+.faq-item--open {
+  border-color: rgba(7, 91, 203, 0.28);
+  background: #ffffff;
+  box-shadow: 0 16px 38px rgba(8, 45, 120, 0.09);
+}
+
+.faq-trigger {
+  min-height: 72px;
+}
+
+.faq-trigger:hover .card-title,
+.faq-trigger:focus-visible .card-title {
+  color: var(--brand-blue);
+}
+
+.faq-icon {
+  color: var(--brand-blue);
+  background: rgba(4, 174, 234, 0.1);
+}
+
+.faq-item--open .faq-icon {
+  color: var(--brand-navy-deep);
+  background: var(--brand-gold);
+  transform: rotate(45deg);
+}
+
+.final-cta {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(4, 174, 234, 0.2), transparent 18rem),
+    linear-gradient(135deg, var(--brand-navy-deep), var(--brand-navy) 62%, #0750ae);
+  box-shadow: 0 30px 60px rgba(8, 45, 120, 0.18);
+}
+
+.final-cta-orb--top {
+  top: -12rem;
+  right: -9rem;
+  width: 25rem;
+  height: 25rem;
+  background: rgba(4, 174, 234, 0.22);
+}
+
+.final-cta-orb--bottom {
+  bottom: -12rem;
+  left: -8rem;
+  width: 22rem;
+  height: 22rem;
+  background: rgba(7, 91, 203, 0.3);
+}
+
+.final-cta-petal {
+  right: 4%;
+  bottom: -2rem;
+  opacity: 0.62;
+}
+
+.final-cta-highlight {
+  color: var(--brand-gold);
+}
+
+.footer-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(circle at 18% 0%, rgba(7, 91, 203, 0.25), transparent 25rem),
+    var(--brand-navy-deep);
+}
+
+.footer-glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(90px);
+}
+
+.footer-glow--cyan {
+  top: -18rem;
+  right: -12rem;
+  width: 35rem;
+  height: 35rem;
+  background: rgba(4, 174, 234, 0.12);
+}
+
+.footer-glow--blue {
+  bottom: -16rem;
+  left: -12rem;
+  width: 30rem;
+  height: 30rem;
+  background: rgba(7, 91, 203, 0.2);
+}
+
+.footer-petal {
+  top: 24%;
+  right: 7%;
+  opacity: 0.38;
+}
+
+.footer-logo-surface {
+  width: 50px;
+  height: 50px;
+}
+
+.footer-logo {
+  width: 100%;
+  height: 100%;
+}
+
+.footer-social {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.05);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.footer-social:hover {
+  border-color: rgba(4, 174, 234, 0.36);
+  color: #ffffff;
+  background: rgba(7, 91, 203, 0.66);
+}
+
+.footer-heading {
+  color: rgba(184, 239, 255, 0.58);
+}
+
+.footer-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  border-radius: 6px;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.footer-link:hover {
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.footer-bottom {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(239, 248, 255, 0.48);
 }
 
 .card-hover {
   transition:
-    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.card-hover:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 30px 60px rgba(15, 33, 85, 0.12);
+    transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.35s ease;
 }
 
-@keyframes fadeUp {
+.card-hover:hover,
+.card-hover:focus-within {
+  transform: translateY(-5px);
+  box-shadow: var(--brand-card-shadow-hover);
+}
+
+@keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(40px);
+    transform: translateY(36px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
-.fade-up {
-  animation: fadeUp 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-.fade-up-2 {
-  animation: fadeUp 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
-  opacity: 0;
-}
-.fade-up-3 {
-  animation: fadeUp 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
-  opacity: 0;
-}
+
+.fade-up,
+.fade-up-2,
+.fade-up-3,
 .fade-up-4 {
-  animation: fadeUp 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.45s forwards;
-  opacity: 0;
+  animation: fade-up 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-.dot-pattern {
-  background-image: radial-gradient(circle, #bfdbfe 1.5px, transparent 1.5px);
-  background-size: 28px 28px;
+.fade-up-2 {
+  animation-delay: 0.12s;
 }
 
-.glass-card {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+.fade-up-3 {
+  animation-delay: 0.24s;
+}
+
+.fade-up-4 {
+  animation-delay: 0.36s;
+}
+
+@keyframes status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgba(96, 230, 160, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(96, 230, 160, 0.04);
+  }
 }
 
 @keyframes bounce-slow {
@@ -1398,11 +2345,12 @@ const schoolLogos = [
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-14px);
+    transform: translateY(-10px);
   }
 }
+
 .animate-bounce-slow {
-  animation: bounce-slow 4s infinite ease-in-out;
+  animation: bounce-slow 4s ease-in-out infinite;
 }
 
 @keyframes pulse-bar {
@@ -1411,32 +2359,75 @@ const schoolLogos = [
     opacity: 1;
   }
   50% {
-    opacity: 0.7;
+    opacity: 0.72;
   }
 }
+
 .animate-pulse-bar {
-  animation: pulse-bar 2s infinite ease-in-out;
+  animation: pulse-bar 2s ease-in-out infinite;
 }
 
-/* School logos: auto-convert to grayscale, colorize on hover */
-.school-logo {
-  filter: grayscale(100%);
-  opacity: 0.5;
-}
-.school-logo-item:hover .school-logo {
-  filter: grayscale(0%);
-  opacity: 1;
-}
-/* Scroll reveal animations */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(40px);
+  transform: translateY(34px);
   transition:
     opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
     transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
 [data-reveal].revealed {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (max-width: 639px) {
+  .brand-logo-surface {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .hero-petal {
+    opacity: 0.5;
+  }
+
+  .faq-trigger {
+    min-height: 64px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-badge--top {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-page *,
+  .landing-page *::before,
+  .landing-page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .fade-up,
+  .fade-up-2,
+  .fade-up-3,
+  .fade-up-4,
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .card-hover:hover,
+  .card-hover:focus-within,
+  .cta-gold:hover,
+  .footer-link:hover {
+    transform: none;
+  }
 }
 </style>

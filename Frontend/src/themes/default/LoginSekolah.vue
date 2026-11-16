@@ -85,6 +85,7 @@ const handleLogin = async () => {
       subLabel="Portal Sekolah"
       :logo="`${sekolahStore.pageMeta.logo}`"
       :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
+      variant="school"
     />
     <!-- LEFT PANEL -->
     <div
@@ -102,7 +103,7 @@ const handleLogin = async () => {
             class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
           >
             <img
-              :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+              :src="sekolahStore.iconUrl"
               :alt="`${sekolahStore.pageMeta?.title}`"
               class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
@@ -324,14 +325,12 @@ const handleLogin = async () => {
   />
 </template>
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
-
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .font-body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .left-panel::before {

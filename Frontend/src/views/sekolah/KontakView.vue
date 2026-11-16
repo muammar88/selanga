@@ -29,12 +29,8 @@ async function loadComponent(uuid: string) {
 
     useHead({
       title: sekolahStore.pageMeta.title,
-      meta: [
-        { name: 'description', content: sekolahStore.pageMeta.description },
-      ],
-      link: [
-        { rel: 'icon', type: 'image/png', href: `${API_URL}/public/sekolah/icon/${sekolahStore.pageMeta.icon}` },
-      ],
+      meta: [{ name: 'description', content: sekolahStore.pageMeta.description }],
+      link: [{ rel: 'icon', type: 'image/png', href: sekolahStore.faviconUrl }],
     });
 
     const module = await import(`@/themes/${sekolahStore.pageMeta.theme}/Kontak.vue`);

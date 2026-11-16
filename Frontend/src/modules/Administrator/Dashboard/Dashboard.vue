@@ -27,6 +27,6 @@ defineProps<{ subTab?: string | number }>();
 </template>
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

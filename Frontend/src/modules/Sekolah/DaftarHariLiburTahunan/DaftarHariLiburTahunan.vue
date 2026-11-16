@@ -141,12 +141,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Hari Libur Tahunan
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Hari Libur Tahunan
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Tanggal Libur Berulang Setiap Tahun
-      </p>
+          Manajemen Tanggal Libur Berulang Setiap Tahun
+        </p>
       </div>
     </div>
 
@@ -173,11 +175,12 @@ onMounted(() => {
             <div
               class="agenda-tgl text-center min-w-full md:min-w-[52px] bg-seulanga-navy text-white rounded-lg md:rounded-[10px] p-[8px_12px] md:p-[10px_8px] shrink-0 h-fit flex md:flex-col items-center md:justify-start gap-2 md:gap-0"
             >
-              <div class="angka font-poppins text-lg md:text-[26px] font-bold leading-none">
+              <div class="angka font-satoshi text-lg md:text-[26px] font-bold leading-none">
                 {{ row.day }}
               </div>
               <div class="bln text-[11px] uppercase tracking-[.5px] opacity-80">
-                {{  [
+                {{
+                  [
                     'Jan',
                     'Feb',
                     'Mar',
@@ -190,7 +193,8 @@ onMounted(() => {
                     'Okt',
                     'Nov',
                     'Des',
-                  ][row.month - 1] }}
+                  ][row.month - 1]
+                }}
               </div>
             </div>
           </div>
@@ -299,6 +303,6 @@ onMounted(() => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

@@ -160,12 +160,14 @@ onMounted(async () => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Pengguna
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Pengguna
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data Pengguna Sistem Inti
-      </p>
+          Manajemen Data Pengguna Sistem Inti
+        </p>
       </div>
     </div>
 
@@ -194,7 +196,9 @@ onMounted(async () => {
       <!-- Kolom NIP -->
       <template #cell-pegawai_nip="{ row }">
         <div class="flex items-center py-2">
-           <span class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">{{ row.pegawai?.nip || '-' }}</span>
+          <span class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">{{
+            row.pegawai?.nip || '-'
+          }}</span>
         </div>
       </template>
 
@@ -202,7 +206,9 @@ onMounted(async () => {
       <template #cell-grup_info="{ row }">
         <div class="flex items-center gap-4 py-2">
           <div class="flex flex-col flex-1 truncate">
-            <span class="text-sm font-semibold text-gray-800">{{ row.groupSekolah?.name || '-' }}</span>
+            <span class="text-sm font-semibold text-gray-800">{{
+              row.groupSekolah?.name || '-'
+            }}</span>
           </div>
         </div>
       </template>
@@ -275,6 +281,6 @@ onMounted(async () => {
 
 <style scoped>
 .font-display {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Satoshi', sans-serif;
 }
 </style>

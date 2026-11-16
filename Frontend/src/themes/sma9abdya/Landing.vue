@@ -9,10 +9,7 @@
       <BeritaSection :data="landingData.berita" />
       <AgendaSection :data="landingData.agenda" />
       <GallerySection :data="landingData.gallery" />
-      <PengumumanSection
-        :data="landingData.pengumuman"
-        :sosmed="landingData.sekolah.sosmed"
-      />
+      <PengumumanSection :data="landingData.pengumuman" :sosmed="landingData.sekolah.sosmed" />
       <PrestasiSection :data="landingData.sekolah.meta?.prestasi" />
     </main>
     <FooterSection
@@ -79,10 +76,8 @@ onMounted(async () => {
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-
 .font-poppins {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 /* Global Animation Helpers */

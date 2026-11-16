@@ -21,11 +21,7 @@ const emit = defineEmits<{
       :key="tab.id"
       @click="emit('select-tab', tab.id)"
       class="tab-item"
-      :class="[
-        activeTabId === tab.id
-          ? 'tab-item--active'
-          : 'tab-item--default'
-      ]"
+      :class="[activeTabId === tab.id ? 'tab-item--active' : 'tab-item--default']"
     >
       {{ tab.name }}
     </button>
@@ -43,7 +39,7 @@ const emit = defineEmits<{
   position: sticky;
   top: 4.5rem;
   z-index: 25;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .tab-item {

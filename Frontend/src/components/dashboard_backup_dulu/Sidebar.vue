@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 
 interface Tab {
   id: number;
@@ -36,7 +37,7 @@ const expandedMenus = ref<Record<number, boolean>>({});
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
   // Collapse ALL menus first (accordion)
-  Object.keys(expandedMenus.value).forEach(key => {
+  Object.keys(expandedMenus.value).forEach((key) => {
     expandedMenus.value[Number(key)] = false;
   });
   // Then toggle the clicked one
@@ -50,7 +51,7 @@ const handleMenuClick = (menu: MenuItem) => {
     toggleMenu(menu.id);
   } else {
     // Collapse all when clicking a standalone menu
-    Object.keys(expandedMenus.value).forEach(key => {
+    Object.keys(expandedMenus.value).forEach((key) => {
       expandedMenus.value[Number(key)] = false;
     });
     emit('select-menu-without-submenu', menu);
@@ -62,19 +63,23 @@ const handleSubmenuClick = (submenu: Submenu) => {
 };
 
 // Auto-expand menus that contain the active submenu
-watch(() => props.activeSubmenuId, (newId) => {
-  if (newId) {
-    for (const menu of props.navigation) {
-      if (menu.submenus.some(s => s.id === newId)) {
-        expandedMenus.value[menu.id] = true;
+watch(
+  () => props.activeSubmenuId,
+  (newId) => {
+    if (newId) {
+      for (const menu of props.navigation) {
+        if (menu.submenus.some((s) => s.id === newId)) {
+          expandedMenus.value[menu.id] = true;
+        }
       }
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true },
+);
 
 const isMenuActive = (menu: MenuItem) => {
   if (menu.submenus.length === 0) return menu.id === props.activeMenuId;
-  return menu.submenus.some(s => s.id === props.activeSubmenuId);
+  return menu.submenus.some((s) => s.id === props.activeSubmenuId);
 };
 </script>
 
@@ -84,11 +89,20 @@ const isMenuActive = (menu: MenuItem) => {
     <div class="sidebar-header">
       <router-link to="/" class="flex items-center gap-3 group">
         <div class="w-10 h-10 flex-shrink-0 rounded-xl overflow-hidden">
-          <img src="/logo-blue.png" alt="Logo" class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300" />
+          <img
+            :src="selangaLogo"
+            alt="Logo Selanga"
+            class="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
+          />
         </div>
         <div class="min-w-0">
-          <span class="font-display font-black text-lg tracking-tight text-[#0f2155] block leading-none">Selanga</span>
-          <span class="text-[9px] font-black uppercase tracking-[0.2em] text-blue-400/60">Administrator</span>
+          <span
+            class="font-display font-black text-lg tracking-tight text-[#0f2155] block leading-none"
+            >Selanga</span
+          >
+          <span class="text-[9px] font-black uppercase tracking-[0.2em] text-blue-400/60"
+            >Administrator</span
+          >
         </div>
       </router-link>
     </div>
@@ -96,9 +110,11 @@ const isMenuActive = (menu: MenuItem) => {
     <!-- Navigation -->
     <nav class="sidebar-nav">
       <div class="px-5 mb-4">
-        <p class="text-[9px] font-black uppercase tracking-[0.25em] text-gray-300 ml-1">Navigation</p>
+        <p class="text-[9px] font-black uppercase tracking-[0.25em] text-gray-300 ml-1">
+          Navigation
+        </p>
       </div>
-      
+
       <div class="px-3 space-y-1">
         <div v-for="menu in navigation" :key="menu.id">
           <!-- Menu Item -->
@@ -106,23 +122,27 @@ const isMenuActive = (menu: MenuItem) => {
             @click="handleMenuClick(menu)"
             class="menu-item"
             :class="[
-              expandedMenus[menu.id] || isMenuActive(menu) 
-                ? 'menu-item--active' 
-                : 'menu-item--default'
+              expandedMenus[menu.id] || isMenuActive(menu)
+                ? 'menu-item--active'
+                : 'menu-item--default',
             ]"
           >
             <div class="flex items-center gap-3">
-              <div 
+              <div
                 class="menu-icon"
-                :class="expandedMenus[menu.id] || isMenuActive(menu) ? 'menu-icon--active' : 'menu-icon--default'"
+                :class="
+                  expandedMenus[menu.id] || isMenuActive(menu)
+                    ? 'menu-icon--active'
+                    : 'menu-icon--default'
+                "
               >
                 <font-awesome-icon :icon="['fas', menu.icon]" class="text-xs" />
               </div>
               <span class="text-[13px] font-bold">{{ menu.name }}</span>
             </div>
-            <font-awesome-icon 
+            <font-awesome-icon
               v-if="menu.submenus.length > 0"
-              :icon="['fas', 'angle-right']" 
+              :icon="['fas', 'angle-right']"
               class="text-[10px] transition-transform duration-300 text-gray-300"
               :class="{ 'rotate-90 !text-blue-500': expandedMenus[menu.id] }"
             />
@@ -130,22 +150,22 @@ const isMenuActive = (menu: MenuItem) => {
 
           <!-- Submenu Items -->
           <transition name="expand">
-            <div 
-              v-if="menu.submenus.length > 0 && expandedMenus[menu.id]" 
-              class="submenu-list"
-            >
+            <div v-if="menu.submenus.length > 0 && expandedMenus[menu.id]" class="submenu-list">
               <button
                 v-for="sub in menu.submenus"
                 :key="sub.id"
                 @click="handleSubmenuClick(sub)"
                 class="submenu-item"
                 :class="[
-                  activeSubmenuId === sub.id
-                    ? 'submenu-item--active'
-                    : 'submenu-item--default'
+                  activeSubmenuId === sub.id ? 'submenu-item--active' : 'submenu-item--default',
                 ]"
               >
-                <div class="submenu-dot" :class="activeSubmenuId === sub.id ? 'submenu-dot--active' : 'submenu-dot--default'"></div>
+                <div
+                  class="submenu-dot"
+                  :class="
+                    activeSubmenuId === sub.id ? 'submenu-dot--active' : 'submenu-dot--default'
+                  "
+                ></div>
                 <span>{{ sub.name }}</span>
               </button>
             </div>
@@ -157,14 +177,18 @@ const isMenuActive = (menu: MenuItem) => {
     <!-- Sidebar Footer -->
     <div class="sidebar-footer">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center text-white text-xs font-black shadow-md shadow-blue-200/50">
+        <div
+          class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center text-white text-xs font-black shadow-md shadow-blue-200/50"
+        >
           AD
         </div>
         <div class="flex-1 min-w-0">
           <p class="text-xs font-bold text-[#0f2155] truncate">Administrator</p>
           <p class="text-[10px] text-gray-400 truncate">admin@selanga.id</p>
         </div>
-        <button class="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-300 hover:text-red-500 transition-all">
+        <button
+          class="w-8 h-8 rounded-lg hover:bg-red-50 flex items-center justify-center text-gray-300 hover:text-red-500 transition-all"
+        >
           <font-awesome-icon :icon="['fas', 'right-from-bracket']" class="text-xs" />
         </button>
       </div>
@@ -173,9 +197,9 @@ const isMenuActive = (menu: MenuItem) => {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-
-.font-display { font-family: 'Playfair Display', serif; }
+.font-display {
+  font-family: 'Satoshi', sans-serif;
+}
 
 .sidebar-container {
   width: 18rem;
@@ -188,7 +212,7 @@ const isMenuActive = (menu: MenuItem) => {
   flex-direction: column;
   background: #ffffff;
   border-right: 1px solid #f1f5f9;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .sidebar-header {

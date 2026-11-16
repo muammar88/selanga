@@ -17,3 +17,12 @@ export class AuthDto {
   @MinLength(6, { message: 'Password minimal 6 karakter' })
   password!: string;
 }
+
+export class RefreshTokenDto {
+  @ApiProperty({ description: 'Refresh token milik sesi mobile' })
+  @IsNotEmpty({ message: 'Refresh token wajib diisi' })
+  @IsString({ message: 'Refresh token harus berupa string' })
+  refresh_token!: string;
+}
+
+export class LogoutDto extends RefreshTokenDto {}

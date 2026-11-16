@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 
 const sekolahStore = useSekolahStore();
@@ -26,7 +25,7 @@ const tabs = [
         <!-- Logo -->
         <div class="flex-shrink-0 flex items-center">
           <img
-            :src="API_URL + `/public/sekolah/icon/${sekolahStore.pageMeta?.icon}`"
+            :src="sekolahStore.iconUrl"
             :alt="sekolahStore.pageMeta?.title"
             class="h-8 w-auto object-contain"
           />

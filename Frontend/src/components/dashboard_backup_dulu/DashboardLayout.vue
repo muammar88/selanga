@@ -32,14 +32,12 @@ const activeTabId = ref<number | null>(null);
 
 const handleSubmenuSelect = (submenu: Submenu) => {
   // Find the parent menu item for this submenu
-  const parentMenu = props.navigation.find(m => 
-    m.submenus.some(s => s.id === submenu.id)
-  );
-  
+  const parentMenu = props.navigation.find((m) => m.submenus.some((s) => s.id === submenu.id));
+
   if (parentMenu) {
     activeMenu.value = parentMenu;
   }
-  
+
   activeSubmenu.value = submenu;
   if (submenu.tabs && submenu.tabs.length > 0) {
     activeTabId.value = submenu.tabs[0].id;
@@ -70,8 +68,8 @@ const activeTitle = computed(() => {
 <template>
   <div class="dashboard-wrapper">
     <!-- Sidebar -->
-    <Sidebar 
-      :navigation="navigation" 
+    <Sidebar
+      :navigation="navigation"
       :active-menu-id="activeMenu?.id"
       :active-submenu-id="activeSubmenu?.id"
       @select-submenu="handleSubmenuSelect"
@@ -84,16 +82,29 @@ const activeTitle = computed(() => {
       <header class="dashboard-header">
         <div class="flex items-center gap-4">
           <div>
-            <h2 class="font-display font-black text-xl text-[#0f2155] leading-none">{{ activeTitle }}</h2>
-            <p v-if="activeSubmenu" class="text-[10px] font-black text-gray-300 uppercase tracking-[0.2em] mt-1.5">Active Module</p>
+            <h2 class="font-display font-black text-xl text-[#0f2155] leading-none">
+              {{ activeTitle }}
+            </h2>
+            <p
+              v-if="activeSubmenu"
+              class="text-[10px] font-black text-gray-300 uppercase tracking-[0.2em] mt-1.5"
+            >
+              Active Module
+            </p>
           </div>
         </div>
-        
+
         <div class="flex items-center gap-3">
           <!-- Search -->
-          <div class="hidden lg:flex items-center gap-2 bg-gray-50 rounded-xl px-4 py-2.5 border border-gray-100 w-64">
+          <div
+            class="hidden lg:flex items-center gap-2 bg-gray-50 rounded-xl px-4 py-2.5 border border-gray-100 w-64"
+          >
             <font-awesome-icon :icon="['fas', 'magnifying-glass']" class="text-gray-300 text-xs" />
-            <input type="text" placeholder="Search..." class="bg-transparent text-sm text-gray-600 outline-none w-full font-medium placeholder:text-gray-300" />
+            <input
+              type="text"
+              placeholder="Search..."
+              class="bg-transparent text-sm text-gray-600 outline-none w-full font-medium placeholder:text-gray-300"
+            />
           </div>
           <!-- Notifications -->
           <button class="header-action-btn">
@@ -107,27 +118,30 @@ const activeTitle = computed(() => {
       </header>
 
       <!-- Dynamic Tabs -->
-      <Tabs 
-        :tabs="currentTabs" 
-        :active-tab-id="activeTabId"
-        @select-tab="handleTabSelect"
-      />
+      <Tabs :tabs="currentTabs" :active-tab-id="activeTabId" @select-tab="handleTabSelect" />
 
       <!-- Content Area -->
       <div class="dashboard-content">
-        <slot :active-submenu="activeSubmenu" :active-tab-id="activeTabId" :active-menu="activeMenu">
+        <slot
+          :active-submenu="activeSubmenu"
+          :active-tab-id="activeTabId"
+          :active-menu="activeMenu"
+        >
           <!-- Default Placeholder -->
           <div class="content-placeholder">
-            <div class="w-24 h-24 rounded-[2rem] bg-blue-50 flex items-center justify-center text-blue-400 text-3xl mb-6">
+            <div
+              class="w-24 h-24 rounded-[2rem] bg-blue-50 flex items-center justify-center text-blue-400 text-3xl mb-6"
+            >
               <font-awesome-icon :icon="['fas', activeSubmenu?.icon || 'layer-group']" />
             </div>
             <h3 class="font-display font-black text-2xl text-[#0f2155] mb-2">
               {{ activeSubmenu ? activeSubmenu.name : 'Welcome, Admin!' }}
             </h3>
             <p class="text-gray-400 text-sm max-w-sm font-medium leading-relaxed">
-              {{ activeSubmenu 
-                  ? `You are viewing the ${activeSubmenu.name} module.` 
-                  : 'Select a module from the sidebar to start managing.' 
+              {{
+                activeSubmenu
+                  ? `You are viewing the ${activeSubmenu.name} module.`
+                  : 'Select a module from the sidebar to start managing.'
               }}
             </p>
           </div>
@@ -138,15 +152,15 @@ const activeTitle = computed(() => {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-
-.font-display { font-family: 'Playfair Display', serif; }
+.font-display {
+  font-family: 'Satoshi', sans-serif;
+}
 
 .dashboard-wrapper {
   min-height: 100vh;
   background: #f8faff;
   display: flex;
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .dashboard-main {

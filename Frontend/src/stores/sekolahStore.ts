@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { getSchoolIconUrl } from '@/utils/schoolBranding';
 
 // --- Meta Types ---
 export interface SekolahMetaStat {
@@ -168,6 +169,8 @@ export const useSekolahStore = defineStore('sekolah', {
   getters: {
     getPageMeta: (state) => state.pageMeta,
     getUuid: (state) => state.uuid,
+    faviconUrl: (state) => getSchoolIconUrl(state.pageMeta.icon, '/favicon.ico'),
+    iconUrl: (state) => getSchoolIconUrl(state.pageMeta.icon, '/favicon-32x32.png'),
   },
   persist: true,
 });

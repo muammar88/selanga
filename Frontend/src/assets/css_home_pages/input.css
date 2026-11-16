@@ -1,6 +1,7 @@
-body, html {
-    font-family: "Poppins", sans-serif;
-    color: #212529;
-    /* background-color: rgba(38, 158, 64, 0.08); */
-    background-image: url('/images/pattern1.png');
+body,
+html {
+  font-family: 'Satoshi', sans-serif;
+  color: #212529;
+  /* background-color: rgba(38, 158, 64, 0.08); */
+  background-image: url('/images/pattern1.png');
 }

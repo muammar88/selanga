@@ -6,6 +6,7 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { JwtMobileStrategy } from '../common/strategies/jwt.strategy';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { loadMobileJwtConfig } from './mobile-auth.config';
 
 @Module({
   imports: [
@@ -14,12 +15,15 @@ import { AuthService } from './auth.service';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET_MOBILE')!,
-        signOptions: {
-          expiresIn: Number(config.get<string>('JWT_EXPIRES_MOBILE') ?? 60),
-        },
-      }),
+      useFactory: (config: ConfigService) => {
+        const mobileJwt = loadMobileJwtConfig(config);
+        return {
+          secret: mobileJwt.accessSecret,
+          signOptions: {
+            expiresIn: mobileJwt.accessExpiresIn as never,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

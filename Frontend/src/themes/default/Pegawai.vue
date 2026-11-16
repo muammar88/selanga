@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 
 // --- State ---
 const currentTime = ref('');
@@ -106,9 +107,9 @@ const handleAttendance = () => {
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         <div class="flex items-center gap-4">
           <div
-            class="w-10 h-10 bg-white border border-gray-100 rounded-xl flex items-center justify-center p-2 shadow-sm"
+            class="w-12 h-12 bg-white border border-gray-100 rounded-xl flex items-center justify-center p-0.5 shadow-sm"
           >
-            <img src="/logo-blue.png" alt="Logo" class="w-full h-full object-contain" />
+            <img :src="selangaLogo" alt="Logo Selanga" class="w-full h-full object-contain" />
           </div>
           <div class="hidden sm:block">
             <h1 class="font-black text-seulanga-navy tracking-tight leading-none">
@@ -350,10 +351,8 @@ const handleAttendance = () => {
 </template>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Satoshi:wght@400;500;700;900&family=DM+Sans:wght@400;500;700&display=swap');
-
 .font-body {
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Satoshi', sans-serif;
 }
 
 .font-display {
