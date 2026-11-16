@@ -27,8 +27,16 @@ const emit = defineEmits<{
     <div class="flex items-center gap-4">
       <!-- Sidebar Toggle Button -->
       <button
+        type="button"
         @click="sidebarStore.toggleSidebar"
         class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all z-50"
+        aria-controls="administrator-sidebar"
+        :aria-expanded="Boolean(sidebarStore.isSidebarOpen)"
+        :aria-label="
+          sidebarStore.isSidebarOpen
+            ? 'Tutup navigasi administrator'
+            : 'Buka navigasi administrator'
+        "
       >
         <font-awesome-icon :icon="['fas', sidebarStore.isSidebarOpen ? 'xmark' : 'bars']" />
       </button>

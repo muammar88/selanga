@@ -14,20 +14,33 @@ const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
 };
 
+const activeTab = computed(() => {
+  return tabStore.getTab.find((tab) => tab.path === tabStore.activeTabPath);
+});
+
+const activeComponent = computed(() => tabComponents[tabStore.activeTabPath]);
+
+const fallbackProps = computed(() => {
+  if (activeComponent.value) return {};
+
+  return {
+    featureName: activeTab.value?.name ?? 'Modul Administrator',
+    requestedPath: tabStore.activeTabPath,
+  };
+});
+
 const breadcrumb = computed(() => {
   const path = tabStore.activeTabPath;
 
   for (const menu of props.navigation) {
-    console.log('1');
-
-    const menuTab = menu.tabs?.find((t: any) => t.path === path);
+    const menuTab = menu.tabs?.find((tab) => tab.path === path);
 
     if (menuTab) {
       return [menu.name];
     }
 
     for (const sub of menu.submenus ?? []) {
-      const tab = sub.tabs?.find((t: any) => t.path === path);
+      const tab = sub.tabs?.find((item) => item.path === path);
 
       if (tab) {
         return [menu.name, sub.name];
@@ -66,7 +79,7 @@ watch(
     <div
       class="flex bg-gray-200 justify-start gap-2 px-6 py-2 text-xs text-gray-500 dark:bg-gray-900 dark:border-gray-800"
     >
-      <template v-for="(item, index) in breadcrumb" :key="item">
+      <template v-for="(item, index) in breadcrumb" :key="`${item}-${index}`">
         <span
           :class="[
             index === breadcrumb.length - 1 ? 'text-gray-900 dark:text-white font-semibold' : '',
@@ -88,12 +101,17 @@ watch(
     <!-- Main Tab Bar -->
     <div
       class="flex items-center bg-gray gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
+      role="tablist"
+      aria-label="Tab administrator"
     >
       <!-- Breadcrumb -->
-      <div
+      <button
         v-for="tab in tabStore.getTab"
         :key="tab.id"
+        type="button"
         @click="setActiveTab(tab.path)"
+        role="tab"
+        :aria-selected="tabStore.activeTabPath === tab.path"
         class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
         :class="
           tabStore.activeTabPath === tab.path
@@ -108,12 +126,16 @@ watch(
           v-if="tabStore.activeTabPath === tab.path"
           class="absolute bottom-0 left-3 right-3 h-0.5 bg-gray-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"
         ></div>
-      </div>
+      </button>
     </div>
     <!-- Content Area -->
     <div class="flex-1 overflow-y-auto relative no-scrollbar bg-white">
       <transition name="fade" mode="out-in">
-        <component :is="tabComponents[tabStore.activeTabPath] ?? tabComponents['notFound']" />
+        <component
+          :is="activeComponent ?? tabComponents['notFound']"
+          :key="tabStore.activeTabPath || 'administrator-fallback'"
+          v-bind="fallbackProps"
+        />
       </transition>
     </div>
   </div>

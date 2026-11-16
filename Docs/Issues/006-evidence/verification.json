@@ -1,0 +1,220 @@
+{
+  "verifiedAt": "2026-11-16T14:25:48.656Z",
+  "tabGroupChecks": {
+    "dashboardTabs": [
+      "Ringkasan",
+      "Statistik Sekolah"
+    ],
+    "schoolTabs": [
+      "Daftar Sekolah"
+    ],
+    "repeatedSchoolTabs": [
+      "Daftar Sekolah"
+    ],
+    "financeTabs": [
+      "Riwayat Pembayaran Langganan",
+      "Daftar Broker"
+    ],
+    "fallbackTabs": [
+      "Role & Permission"
+    ],
+    "dashboardKeptAsTwoTabGroup": true,
+    "schoolReplacesDashboard": true,
+    "repeatedSchoolHasNoDuplicate": true,
+    "financeReplacesSchool": true,
+    "fallbackReplacesFinance": true
+  },
+  "keyboardFocus": {
+    "focusedText": "Manajemen Keuangan",
+    "focusVisible": true,
+    "outline": "rgba(104, 232, 249, 0.992) solid 2px"
+  },
+  "fallbackCheck": {
+    "featureVisible": true,
+    "professionalMessage": true,
+    "oldMessageAbsent": true
+  },
+  "iconChecks": {
+    "actualValues": [
+      {
+        "value": "chart-pie",
+        "resolved": true
+      },
+      {
+        "value": "building-columns",
+        "resolved": true
+      },
+      {
+        "value": "money-bill-wave",
+        "resolved": true
+      },
+      {
+        "value": "cogs",
+        "resolved": true
+      },
+      {
+        "value": "building",
+        "resolved": true
+      },
+      {
+        "value": "money-bill",
+        "resolved": true
+      },
+      {
+        "value": "computer",
+        "resolved": true
+      },
+      {
+        "value": "screwdriver-wrench",
+        "resolved": true
+      }
+    ],
+    "legacyAliasMatches": true,
+    "unknownUsesFallback": true
+  },
+  "viewportResults": [
+    {
+      "requestedWidth": 1440,
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "sidebar": {
+        "clientWidth": 259,
+        "scrollWidth": 259,
+        "width": 260
+      },
+      "nav": {
+        "clientWidth": 259,
+        "scrollWidth": 259
+      },
+      "pageOverflow": false,
+      "submenuLabel": {
+        "text": "Sekolah",
+        "width": 43,
+        "visible": true
+      },
+      "longLabel": {
+        "clientWidth": 159,
+        "scrollWidth": 409,
+        "sidebarClientWidth": 259,
+        "sidebarScrollWidth": 259
+      }
+    },
+    {
+      "requestedWidth": 1024,
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "sidebar": {
+        "clientWidth": 259,
+        "scrollWidth": 259,
+        "width": 260
+      },
+      "nav": {
+        "clientWidth": 259,
+        "scrollWidth": 259
+      },
+      "pageOverflow": false,
+      "submenuLabel": {
+        "text": "Sekolah",
+        "width": 43,
+        "visible": true
+      },
+      "longLabel": {
+        "clientWidth": 159,
+        "scrollWidth": 409,
+        "sidebarClientWidth": 259,
+        "sidebarScrollWidth": 259
+      }
+    },
+    {
+      "requestedWidth": 768,
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "sidebar": {
+        "clientWidth": 259,
+        "scrollWidth": 259,
+        "width": 260
+      },
+      "nav": {
+        "clientWidth": 259,
+        "scrollWidth": 259
+      },
+      "pageOverflow": false,
+      "submenuLabel": {
+        "text": "Sekolah",
+        "width": 43,
+        "visible": true
+      },
+      "longLabel": {
+        "clientWidth": 159,
+        "scrollWidth": 409,
+        "sidebarClientWidth": 259,
+        "sidebarScrollWidth": 259
+      },
+      "sidebarClosedAfterSubmenu": true
+    },
+    {
+      "requestedWidth": 390,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sidebar": {
+        "clientWidth": 259,
+        "scrollWidth": 259,
+        "width": 260
+      },
+      "nav": {
+        "clientWidth": 259,
+        "scrollWidth": 259
+      },
+      "pageOverflow": false,
+      "submenuLabel": {
+        "text": "Sekolah",
+        "width": 43,
+        "visible": true
+      },
+      "longLabel": {
+        "clientWidth": 159,
+        "scrollWidth": 409,
+        "sidebarClientWidth": 259,
+        "sidebarScrollWidth": 259
+      },
+      "sidebarClosedAfterSubmenu": true
+    },
+    {
+      "requestedWidth": 320,
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "sidebar": {
+        "clientWidth": 259,
+        "scrollWidth": 259,
+        "width": 260
+      },
+      "nav": {
+        "clientWidth": 259,
+        "scrollWidth": 259
+      },
+      "pageOverflow": false,
+      "submenuLabel": {
+        "text": "Sekolah",
+        "width": 43,
+        "visible": true
+      },
+      "longLabel": {
+        "clientWidth": 159,
+        "scrollWidth": 409,
+        "sidebarClientWidth": 259,
+        "sidebarScrollWidth": 259
+      },
+      "sidebarClosedAfterSubmenu": true
+    }
+  ]
+}
