@@ -243,6 +243,8 @@ model MobileSession {
   @@index([revoked_at])
 }
 
+// testing
+
 model GroupSekolah {
   id          Int           @id @default(autoincrement())
   sekolah_id  Int
