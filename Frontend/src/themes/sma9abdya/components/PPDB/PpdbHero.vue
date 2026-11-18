@@ -1,195 +1,211 @@
 <template>
-  <section class="relative overflow-hidden py-16 md:py-20"
-           style="background:linear-gradient(135deg,#0d4f82 0%,#1a7abf 55%,#3aaee0 100%)">
+  <section class="theme-hero relative overflow-hidden py-14 md:py-20">
+    <div
+      class="absolute inset-0 opacity-[0.05]"
+      aria-hidden="true"
+      style="
+        background-image: radial-gradient(#fff 1px, transparent 1px);
+        background-size: 28px 28px;
+      "
+    ></div>
 
-    <!-- Dot pattern overlay -->
-    <div class="absolute inset-0 opacity-[0.04]"
-         style="background-image:radial-gradient(#fff 1px,transparent 1px);background-size:28px 28px" />
-
-    <!-- Blob decorations -->
-    <div class="absolute -top-28 -right-20 w-96 h-96 rounded-full opacity-10 bg-white" />
-    <div class="absolute bottom-[-80px] left-[5%] w-64 h-64 rounded-full opacity-10 bg-white" />
-
-    <div class="max-w-[1200px] mx-auto px-4 md:px-6 relative z-10">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
-
-        <!-- Left: Text -->
+    <div class="mx-auto max-w-[1200px] px-4 md:px-6 relative z-10">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-14">
         <div>
-          <!-- Badge -->
-          <div class="inline-flex items-center gap-2 text-white text-xs font-semibold px-4 py-1.5 rounded-full mb-5"
-               style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);backdrop-filter:blur(4px)">
-            <IconCalendarEvent class="text-sm" />
-            {{ ppdbData?.name || 'Tahun Ajaran 2025/2026' }}
+          <div
+            class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white"
+          >
+            <IconCalendarEvent class="text-sm" aria-hidden="true" />
+            {{ ppdbData?.name || 'Penerimaan Peserta Didik Baru' }}
           </div>
 
-          <h1 class="font-extrabold text-white leading-tight mb-4"
-              style="font-size:clamp(26px,3.8vw,46px)">
-            Penerimaan Peserta<br>
-            <span style="color:#f5a94a">Didik Baru</span>
+          <h1 class="mb-4 text-[clamp(1.75rem,4vw,2.9rem)] font-extrabold leading-tight text-white">
+            Penerimaan Peserta<br />
+            <span class="text-sma-aksen-muda">Didik Baru</span>
           </h1>
 
-          <p class="text-white/75 text-sm md:text-base leading-relaxed mb-8 max-w-md">
-            {{ ppdbData?.description || 'SMAN 1 Selanga membuka pendaftaran siswa baru. Bergabunglah bersama ribuan alumni berprestasi kami.' }}
+          <p
+            v-if="ppdbData?.description"
+            class="mb-8 max-w-xl text-sm leading-7 text-white/75 md:text-base"
+          >
+            {{ ppdbData.description }}
           </p>
 
           <div class="flex flex-wrap gap-3">
-            <template v-if="isRegistrationOpen">
-              <a href="#daftar"
-                 class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:-translate-y-0.5 no-underline"
-                 style="background:#f07b1a;box-shadow:0 4px 16px rgba(240,123,26,0.45)">
-                <IconPencil class="w-5 h-5" /> Daftar Sekarang
-              </a>
-            </template>
-            <template v-else-if="isRegistrationEnded">
-              <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
-                   style="border:1px solid rgba(255,255,255,0.2)">
-                <IconLock class="w-5 h-5" /> Pendaftaran Ditutup
-              </div>
-            </template>
-            <template v-else-if="isRegistrationNotStarted">
-              <div class="inline-flex items-center gap-2 font-bold text-sm px-7 py-3.5 rounded-full text-white/50 bg-white/10 cursor-not-allowed"
-                   style="border:1px solid rgba(255,255,255,0.2)">
-                <IconClock class="w-5 h-5" /> Belum Dibuka
-              </div>
-            </template>
-
-            <a href="#jalur"
-               class="inline-flex items-center gap-2 font-semibold text-sm px-7 py-3.5 rounded-full text-white transition-all hover:bg-white/15 no-underline"
-               style="border:2px solid rgba(255,255,255,0.5)">
-              <IconInfoCircle class="w-5 h-5" /> Info Selengkapnya
+            <a v-if="isRegistrationOpen" href="#jalur" class="theme-button-primary">
+              <IconPencil class="h-5 w-5" aria-hidden="true" /> Daftar Sekarang
+            </a>
+            <div
+              v-else
+              class="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white/55"
+              aria-disabled="true"
+            >
+              <IconLock v-if="isRegistrationEnded" class="h-5 w-5" aria-hidden="true" />
+              <IconClock v-else class="h-5 w-5" aria-hidden="true" />
+              {{ isRegistrationEnded ? 'Pendaftaran Ditutup' : 'Belum Dibuka' }}
+            </div>
+            <a
+              href="#jalur"
+              class="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-white/40 px-6 py-3 text-sm font-semibold text-white no-underline transition hover:bg-white/10"
+            >
+              <IconInfoCircle class="h-5 w-5" aria-hidden="true" /> Info Selengkapnya
             </a>
           </div>
 
-          <!-- Stats row -->
-          <div class="grid grid-cols-3 gap-3 mt-10">
-            <div v-for="s in stats" :key="s.lbl"
-                 class="text-center rounded-xl py-3"
-                 style="background:rgba(255,255,255,0.12)">
-              <div class="font-extrabold text-xl" style="color:#f5a94a">{{ s.val }}</div>
-              <div class="text-white/60 text-[11px] mt-0.5">{{ s.lbl }}</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: Countdown -->
-        <div class="rounded-2xl p-6 md:p-8"
-             style="background:rgba(255,255,255,0.13);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.22)">
-          <div class="flex items-center justify-center gap-1.5 text-white/70 text-xs font-bold tracking-widest uppercase text-center mb-5">
-            <IconHourglass class="w-4 h-4 mb-0.5" v-if="isRegistrationEnded" />
-            <IconHourglassHigh class="w-4 h-4 mb-0.5" v-else />
-            {{ isRegistrationEnded ? 'Pendaftaran Telah Ditutup' : 'Penutupan Pendaftaran dalam' }}
-          </div>
-
-          <div class="grid grid-cols-4 gap-2 md:gap-3 mb-6">
-            <div v-for="(c, i) in countdown" :key="i"
-                 class="rounded-xl py-3 text-center"
-                 style="background:rgba(255,255,255,0.18)">
-              <div class="font-extrabold text-white leading-none" style="font-size:clamp(22px,3vw,32px)">
-                {{ c.val }}
-              </div>
-              <div class="text-white/60 text-[10px] uppercase tracking-wide mt-1">{{ c.lbl }}</div>
-            </div>
-          </div>
-
-          <!-- Info cards -->
-          <div class="space-y-3">
-            <div class="flex items-center gap-3 rounded-xl p-3.5"
-                 style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
-                   style="background:rgba(240,123,26,0.35)">
-                <IconClipboardList class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-white text-xs font-semibold">Total Kuota Tersedia</div>
-                <div class="text-white/55 text-[11px]">{{ stats[0].val }} kursi untuk {{ stats[1].val }} jalur penerimaan</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-3 rounded-xl p-3.5"
-                 style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
-                   style="background:rgba(240,123,26,0.35)">
-                <IconSchool class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-white text-xs font-semibold">Akreditasi A — Unggul</div>
-                <div class="text-white/55 text-[11px]">Diakui oleh BAN-SM selama 3 periode</div>
-              </div>
-            </div>
-            <div class="flex items-center gap-3 rounded-xl p-3.5"
-                 style="background:rgba(255,255,255,0.1)">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white"
-                   style="background:rgba(240,123,26,0.35)">
-                <IconCoin class="w-5 h-5" />
-              </div>
-              <div>
-                <div class="text-white text-xs font-semibold">Pendaftaran Gratis</div>
-                <div class="text-white/55 text-[11px]">Tidak ada biaya pendaftaran apapun</div>
+          <div class="mt-9 grid grid-cols-3 gap-3">
+            <div
+              v-for="item in stats"
+              :key="item.label"
+              class="rounded-xl bg-white/10 p-3 text-center"
+            >
+              <div class="text-lg font-extrabold text-sma-aksen-muda">{{ item.value }}</div>
+              <div class="mt-1 text-[10px] uppercase tracking-wide text-white/60">
+                {{ item.label }}
               </div>
             </div>
           </div>
         </div>
 
+        <div
+          class="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl shadow-black/10 backdrop-blur-md md:p-7"
+        >
+          <div
+            class="mb-5 flex items-center justify-center gap-2 text-center text-xs font-bold uppercase tracking-[0.12em] text-white/70"
+          >
+            <IconHourglass class="h-4 w-4" aria-hidden="true" />
+            {{ isRegistrationEnded ? 'Pendaftaran Telah Ditutup' : 'Waktu Pendaftaran Tersisa' }}
+          </div>
+
+          <div class="mb-6 grid grid-cols-4 gap-2 md:gap-3" aria-label="Hitung mundur pendaftaran">
+            <div
+              v-for="item in countdown"
+              :key="item.label"
+              class="rounded-xl bg-white/10 py-3 text-center"
+            >
+              <div class="text-[clamp(1.25rem,3vw,2rem)] font-extrabold leading-none text-white">
+                {{ item.value }}
+              </div>
+              <div class="mt-1.5 text-[9px] uppercase tracking-wider text-white/60">
+                {{ item.label }}
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-3 rounded-xl bg-white/10 p-3.5">
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sma-aksen/30 text-white"
+              >
+                <IconClipboardList class="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white">Kuota Pendaftaran</div>
+                <div class="mt-0.5 text-[11px] text-white/60">
+                  {{ stats[0].value }} kursi untuk {{ stats[1].value }} jalur
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 rounded-xl bg-white/10 p-3.5">
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sma-aksen/30 text-white"
+              >
+                <IconSchool class="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white">Status Pendaftaran</div>
+                <div class="mt-0.5 text-[11px] text-white/60">{{ registrationStatusText }}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 rounded-xl bg-white/10 p-3.5">
+              <div
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sma-aksen/30 text-white"
+              >
+                <IconCalendarEvent class="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-white">Periode Pendaftaran</div>
+                <div class="mt-0.5 text-[11px] text-white/60">{{ registrationPeriod }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { usePpdbData } from './usePpdbData'
-import { IconCalendarEvent, IconPencil, IconLock, IconClock, IconInfoCircle, IconClipboardList, IconSchool, IconCoin, IconHourglass, IconHourglassHigh } from '@tabler/icons-vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import {
+  IconCalendarEvent,
+  IconClipboardList,
+  IconClock,
+  IconHourglass,
+  IconInfoCircle,
+  IconLock,
+  IconPencil,
+  IconSchool,
+} from '@tabler/icons-vue';
+import { usePpdbData } from './usePpdbData';
 
-const { ppdbData, isRegistrationOpen, isRegistrationEnded, isRegistrationNotStarted } = usePpdbData()
+const { ppdbData, isRegistrationOpen, isRegistrationEnded } = usePpdbData();
+
+const registrationStatusText = computed(() => {
+  if (isRegistrationOpen.value) return 'Dibuka';
+  if (isRegistrationEnded.value) return 'Ditutup';
+  return 'Belum dibuka';
+});
+
+const formatDate = (value) => {
+  if (!value) return '-';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(value));
+};
+
+const registrationPeriod = computed(() => {
+  if (!ppdbData.value?.start_date || !ppdbData.value?.end_date) return 'Jadwal belum tersedia';
+  return `${formatDate(ppdbData.value.start_date)} - ${formatDate(ppdbData.value.end_date)}`;
+});
 
 const stats = computed(() => {
-  const jalurCount = ppdbData.value?.ppdbJalur?.length || 0
-  const totalKuota = ppdbData.value?.ppdbJalur?.reduce((acc, j) => acc + (j.kuota || 0), 0) || 0
-  
+  const paths = ppdbData.value?.ppdbJalur || [];
+  const totalKuota = paths.reduce((total, item) => total + (item.kuota || 0), 0);
   return [
-    { val: totalKuota || '---', lbl: 'Kuota Total'  },
-    { val: jalurCount || '---', lbl: 'Jalur Masuk' },
-    { val: 'A',   lbl: 'Akreditasi'  },
-  ]
-})
+    { value: totalKuota || '---', label: 'Kuota Total' },
+    { value: paths.length || '---', label: 'Jalur Masuk' },
+    { value: registrationStatusText.value, label: 'Status' },
+  ];
+});
 
 const countdown = ref([
-  { val: '00', lbl: 'Hari'   },
-  { val: '00', lbl: 'Jam'    },
-  { val: '00', lbl: 'Menit'  },
-  { val: '00', lbl: 'Detik'  },
-])
+  { value: '00', label: 'Hari' },
+  { value: '00', label: 'Jam' },
+  { value: '00', label: 'Menit' },
+  { value: '00', label: 'Detik' },
+]);
 
-function pad (n) { return String(n).padStart(2, '0') }
+const pad = (value) => String(value).padStart(2, '0');
 
-function tick () {
-  if (!ppdbData.value) return
-  
-  const end = new Date(ppdbData.value.end_date)
-  end.setHours(23, 59, 59, 999)
-  
-  const diff = end - new Date()
-  if (diff <= 0) {
-    countdown.value = [
-      { val: '00', lbl: 'Hari'   },
-      { val: '00', lbl: 'Jam'    },
-      { val: '00', lbl: 'Menit'  },
-      { val: '00', lbl: 'Detik'  },
-    ]
-    return
-  }
-  
+const tick = () => {
+  if (!ppdbData.value?.end_date) return;
+  const end = new Date(ppdbData.value.end_date);
+  end.setHours(23, 59, 59, 999);
+  const difference = Math.max(0, end.getTime() - Date.now());
   countdown.value = [
-    { val: pad(Math.floor(diff / 86400000)),          lbl: 'Hari'  },
-    { val: pad(Math.floor((diff % 86400000) / 3600000)), lbl: 'Jam'   },
-    { val: pad(Math.floor((diff % 3600000) / 60000)), lbl: 'Menit' },
-    { val: pad(Math.floor((diff % 60000) / 1000)),    lbl: 'Detik' },
-  ]
-}
+    { value: pad(Math.floor(difference / 86400000)), label: 'Hari' },
+    { value: pad(Math.floor((difference % 86400000) / 3600000)), label: 'Jam' },
+    { value: pad(Math.floor((difference % 3600000) / 60000)), label: 'Menit' },
+    { value: pad(Math.floor((difference % 60000) / 1000)), label: 'Detik' },
+  ];
+};
 
-let timer
-onMounted(() => { 
-  tick()
-  timer = setInterval(tick, 1000) 
-})
-onUnmounted(() => clearInterval(timer))
+let timer;
+onMounted(() => {
+  tick();
+  timer = window.setInterval(tick, 1000);
+});
+onUnmounted(() => window.clearInterval(timer));
 </script>

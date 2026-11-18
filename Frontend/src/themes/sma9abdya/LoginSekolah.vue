@@ -113,7 +113,7 @@ const handleLogin = async () => {
 <template>
   <FullScreenLoader :show="isPageLoading" />
   <div
-    class="login-page-root min-h-screen bg-[#f2f6fb] flex items-center justify-center p-4 font-poppins text-[#111e2b]"
+    class="sma-theme login-page-root min-h-screen bg-[#f2f6fb] flex items-center justify-center p-4 font-poppins text-[#111e2b]"
   >
     <div
       class="login-wrap flex w-full max-w-[860px] min-h-[580px] rounded-[20px] overflow-hidden shadow-[0_12px_48px_rgba(13,79,130,0.18)] flex-col md:flex-row bg-white"
@@ -151,7 +151,7 @@ const handleLogin = async () => {
             </div>
             <div>
               <div class="brand-name font-bold text-[15px] leading-tight">
-                {{ sekolahStore.pageMeta.title || 'SMAN 1 Selanga' }}
+                {{ sekolahStore.pageMeta.title || 'Sekolah' }}
               </div>
               <div class="brand-sub text-white/50 text-[11px]">
                 {{ sekolahStore.pageMeta.tagline || 'Unggul · Berkarakter · Berprestasi' }}
@@ -292,7 +292,9 @@ const handleLogin = async () => {
           <!-- Form Fields -->
           <div class="space-y-4">
             <div class="field">
-              <label class="block text-xs font-semibold mb-1.5 ml-1">Username / Email</label>
+              <label for="school-login-username" class="block text-xs font-semibold mb-1.5 ml-1"
+                >Username / Email</label
+              >
               <div class="input-wrap relative">
                 <span
                   class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none"
@@ -300,8 +302,10 @@ const handleLogin = async () => {
                   <IconUser stroke="2" class="w-6 h-5" />
                 </span>
                 <input
+                  id="school-login-username"
                   type="text"
                   v-model="username"
+                  autocomplete="username"
                   placeholder="contoh: admin"
                   @keyup.enter="handleLogin"
                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border-[1.5px] border-[#ddeaf5] bg-[#f2f6fb] text-[13px] outline-none transition-all focus:border-[#1a7abf] focus:bg-white focus:ring-4 focus:ring-[#1a7abf]/10"
@@ -313,15 +317,19 @@ const handleLogin = async () => {
             </div>
 
             <div class="field">
-              <label class="block text-xs font-semibold mb-1.5 ml-1">Password</label>
+              <label for="school-login-password" class="block text-xs font-semibold mb-1.5 ml-1"
+                >Password</label
+              >
               <div class="input-wrap relative">
                 <span
                   class="absolute left-3 top-1/2 -translate-y-1/2 text-lg opacity-40 pointer-events-none"
                   ><IconLock stroke="2" class="w-6 h-5"
                 /></span>
                 <input
+                  id="school-login-password"
                   :type="isPasswordVisible ? 'text' : 'password'"
                   v-model="password"
+                  autocomplete="current-password"
                   placeholder="Masukkan password"
                   @keyup.enter="handleLogin"
                   class="w-full pl-10 pr-11 py-2.5 rounded-xl border-[1.5px] border-[#ddeaf5] bg-[#f2f6fb] text-[13px] outline-none transition-all focus:border-[#1a7abf] focus:bg-white focus:ring-4 focus:ring-[#1a7abf]/10"
@@ -329,6 +337,8 @@ const handleLogin = async () => {
                 <button
                   type="button"
                   @click="togglePassword"
+                  :aria-label="isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password'"
+                  :aria-pressed="isPasswordVisible"
                   class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ab0c4] hover:text-[#1a7abf] transition-all"
                 >
                   <IconEyeOff v-if="isPasswordVisible" stroke="2" class="w-6 h-5" />
@@ -341,11 +351,10 @@ const handleLogin = async () => {
             </div>
 
             <div class="flex items-center justify-between mb-5">
-              <label
-                class="flex items-center gap-2 cursor-pointer select-none"
-                @click="chked = !chked"
-              >
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input v-model="chked" type="checkbox" class="sr-only" />
                 <div
+                  aria-hidden="true"
                   class="w-[17px] h-[17px] border-2 rounded-md transition-all flex items-center justify-center"
                   :class="chked ? 'bg-[#1a7abf] border-[#1a7abf]' : 'bg-white border-[#ddeaf5]'"
                 >
@@ -353,9 +362,12 @@ const handleLogin = async () => {
                 </div>
                 <span class="text-xs text-[#4a6078]">Ingat saya</span>
               </label>
-              <a href="#" class="text-xs font-semibold text-[#1a7abf] hover:underline"
-                >Lupa password?</a
+              <router-link
+                to="/kontak"
+                class="text-xs font-semibold text-[#1a7abf] hover:underline"
               >
+                Lupa password?
+              </router-link>
             </div>
 
             <button

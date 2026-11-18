@@ -1,50 +1,48 @@
 <template>
-  <section id="prestasi" class="bg-white py-11 md:py-[72px]" v-if="data && data.length > 0">
-    <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
-      <div
-        class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10"
-      >
+  <section v-if="latestPrestasi.length" id="prestasi" class="theme-section bg-white">
+    <div class="theme-container">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
         <div>
-          <span
-            class="section-label inline-block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2"
-            >🏅 Kebanggaan Kami</span
-          >
-          <h2
-            class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
-          >
-            Prestasi <span class="text-sma-biru">Unggulan</span>
-          </h2>
+          <span class="section-kicker">
+            <i class="ti ti-trophy" aria-hidden="true"></i>
+            Kebanggaan Kami
+          </span>
+          <h2 class="section-title">Prestasi <span class="text-sma-biru">Unggulan</span></h2>
         </div>
-        <!-- <a
-          href="#"
-          class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
-          >Lihat Semua →</a
-        > -->
-        <router-link
-          to="/prestasi"
-          class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
-          >Lihat Semua</router-link>
+        <router-link to="/prestasi" class="theme-button-secondary !min-h-10 !px-4 !py-2">
+          Lihat Semua
+          <i class="ti ti-arrow-right" aria-hidden="true"></i>
+        </router-link>
       </div>
 
-      <div class="prestasi-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
-        <div
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article
           v-for="(prestasi, index) in latestPrestasi"
-          :key="index"
-          class="prestasi-card bg-sma-abu-terang rounded-2xl p-5 md:p-[28px_20px] text-center transition-all duration-300 border-b-3 border-transparent hover:-translate-y-1.5 hover:border-b-sma-aksen hover:shadow-sma-shadow"
+          :key="`${prestasi.title}-${prestasi.year}-${index}`"
+          class="prestasi-card theme-card theme-card-interactive group relative overflow-hidden p-5 text-center md:p-6"
         >
-          <div class="prestasi-ikon text-[32px] md:text-[40px] mb-3">
-            {{ prestasi.icon || '🏅' }}
+          <span
+            class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sma-biru to-sma-biru-muda opacity-40"
+          ></span>
+          <div
+            class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-sma-abu-terang text-sma-biru transition-colors group-hover:bg-sma-biru group-hover:text-white"
+          >
+            <span v-if="prestasi.icon" class="text-3xl" aria-hidden="true">{{
+              prestasi.icon
+            }}</span>
+            <i v-else class="ti ti-trophy text-3xl" aria-hidden="true"></i>
           </div>
-          <h4 class="font-poppins text-sm md:text-base mb-2 text-sma-biru-tua font-bold">
+          <h3 class="line-clamp-2 text-sm font-bold leading-snug text-sma-biru-tua md:text-base">
             {{ prestasi.title }}
-          </h4>
-          <p class="text-[11.5px] md:text-[12.5px] text-sma-teks-abu leading-relaxed">
-            {{ prestasi.desc }}
-          </p>
-          <div class="tahun text-[11px] text-sma-aksen font-bold mt-2.5">
-            🗓 {{ prestasi.year || 'Terbaru' }}
+          </h3>
+          <p class="mt-2 line-clamp-3 text-xs leading-6 text-sma-teks-abu">{{ prestasi.desc }}</p>
+          <div
+            v-if="prestasi.year"
+            class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-sma-aksen/10 px-3 py-1 text-[11px] font-bold text-sma-aksen"
+          >
+            <i class="ti ti-calendar" aria-hidden="true"></i>{{ prestasi.year }}
           </div>
-        </div>
+        </article>
       </div>
     </div>
   </section>
@@ -60,25 +58,9 @@ const props = defineProps({
   },
 });
 
-const latestPrestasi = computed(() => {
-  if (!props.data) return [];
-  // Urutkan berdasarkan tahun descending (asumsi year adalah string/number tahun)
-  // Kemudian ambil 4 teratas
-  return [...props.data]
-    .sort((a, b) => {
-      const yearA = parseInt(a.year) || 0;
-      const yearB = parseInt(b.year) || 0;
-      return yearB - yearA;
-    })
-    .slice(0, 4);
-});
+const latestPrestasi = computed(() =>
+  [...(props.data || [])]
+    .sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0))
+    .slice(0, 4),
+);
 </script>
-
-<style scoped>
-.border-b-3 {
-  border-bottom-width: 3px;
-}
-.shadow-sma-shadow {
-  box-shadow: 0 4px 24px rgba(26, 122, 191, 0.12);
-}
-</style>

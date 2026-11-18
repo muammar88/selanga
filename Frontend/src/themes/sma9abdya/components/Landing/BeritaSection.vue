@@ -1,125 +1,135 @@
 <template>
-  <section id="berita" class="bg-sma-abu-terang py-11 md:py-[72px]">
-    <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
-      <div
-        class="section-header flex flex-wrap md:flex-nowrap gap-3 md:gap-0 items-start md:items-end justify-between mb-10"
-      >
+  <section id="berita" class="theme-section bg-sma-abu-terang">
+    <div class="theme-container">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
         <div>
-          <span
-            class="section-label inline-block text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2"
-            >📰 Informasi Terkini</span
-          >
-          <h2
-            class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
-          >
-            Berita
-          </h2>
+          <span class="section-kicker">
+            <i class="ti ti-news" aria-hidden="true"></i>
+            Informasi Terkini
+          </span>
+          <h2 class="section-title">Berita <span class="text-sma-biru">Sekolah</span></h2>
         </div>
-        <router-link
-          to="/berita"
-          class="lihat-semua text-[13px] text-sma-biru no-underline font-semibold border-[1.5px] border-sma-biru py-2 px-[18px] rounded-[20px] transition-all whitespace-nowrap hover:bg-sma-biru hover:text-white"
-          >Semua Berita</router-link>
+        <router-link to="/berita" class="theme-button-secondary !min-h-10 !px-4 !py-2">
+          Semua Berita
+          <i class="ti ti-arrow-right" aria-hidden="true"></i>
+        </router-link>
       </div>
 
       <div
-        class="berita-grid grid grid-cols-1 md:grid-cols-[1.6fr_1fr] gap-4 md:gap-6"
-        v-if="data && data.length > 0"
+        v-if="data?.length"
+        class="berita-grid grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]"
       >
-        <!-- Berita Utama -->
         <router-link
           v-if="beritaUtama"
-          class="berita-utama block bg-white rounded-2xl overflow-hidden shadow-sma-shadow transition-transform duration-300 hover:-translate-y-1 no-underline text-inherit"
           :to="`/berita/${beritaUtama.slug}`"
+          class="berita-utama theme-card theme-card-interactive group flex min-h-full flex-col overflow-hidden text-inherit no-underline"
         >
-          <div
-            class="gambar h-[180px] md:h-[240px] relative overflow-hidden bg-gradient-to-br from-sma-biru to-sma-biru-muda"
-          >
+          <div class="relative aspect-[16/9] w-full overflow-hidden bg-sma-biru-tua">
             <img
-              v-if="!imageErrors[beritaUtama.id]"
-              :src="
-                beritaUtama.thumbnail_url
-                  ? `${API_URL}${beritaUtama.thumbnail_url}`
-                  : 'https://picsum.photos/seed/placeholder/200/150'
-              "
+              v-if="!imageErrors[beritaUtama.id] && beritaUtama.thumbnail_url"
+              :src="getImageUrl(beritaUtama.thumbnail_url)"
               :alt="beritaUtama.title"
-              class="w-full h-full object-cover block opacity-90"
+              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
               @error="handleImageError(beritaUtama.id)"
             />
             <div
               v-else
-              class="w-full h-full flex items-center justify-center bg-sma-biru-muda/20 text-sma-biru font-bold text-2xl p-4 text-center"
+              class="flex h-full w-full items-center justify-center bg-gradient-to-br from-sma-biru-tua to-sma-biru px-8 text-center text-2xl font-bold text-white/80"
             >
               {{ beritaUtama.title }}
             </div>
+            <div
+              class="absolute inset-0 bg-gradient-to-t from-sma-biru-tua/55 via-transparent to-transparent"
+            ></div>
             <span
-              class="kategori-badge absolute top-4 left-4 bg-sma-aksen text-sma-biru-tua text-[11px] font-bold py-1 px-3 rounded-xl uppercase tracking-[.5px]"
-              >{{ beritaUtama.berita_tags?.[0]?.tag?.name || 'Berita' }}</span
+              class="absolute left-4 top-4 rounded-full bg-sma-aksen px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-sma-teks"
             >
+              {{ beritaUtama.berita_tags?.[0]?.tag?.name || 'Berita' }}
+            </span>
           </div>
-          <div class="isi p-[18px] md:p-6">
-            <div class="meta text-xs text-sma-teks-abu mb-2.5 flex flex-wrap gap-1.5 md:gap-4">
-              <span>📅 {{ formatDate(beritaUtama.published_at) }}</span>
-              <span>👤 {{ beritaUtama.author || 'Admin' }}</span>
-              <span>👁 {{ beritaUtama.views || 0 }} dibaca</span>
+          <div class="flex flex-1 flex-col p-5 md:p-7">
+            <div
+              class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-sma-teks-abu"
+            >
+              <span class="inline-flex items-center gap-1.5">
+                <i class="ti ti-calendar" aria-hidden="true"></i
+                >{{ formatDate(beritaUtama.published_at) }}
+              </span>
+              <span v-if="beritaUtama.author" class="inline-flex items-center gap-1.5">
+                <i class="ti ti-user" aria-hidden="true"></i>{{ beritaUtama.author }}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <i class="ti ti-eye" aria-hidden="true"></i>{{ beritaUtama.views || 0 }} dibaca
+              </span>
             </div>
-            <h3 class="font-poppins text-[17px] md:text-xl text-sma-teks mb-2.5 leading-[1.35]">
+            <h3
+              class="mb-3 text-xl font-bold leading-snug text-sma-teks transition-colors group-hover:text-sma-biru md:text-2xl"
+            >
               {{ beritaUtama.title }}
             </h3>
-            <p class="text-[13.5px] text-sma-teks-abu leading-[1.65]">
+            <p class="line-clamp-3 text-sm leading-7 text-sma-teks-abu">
               {{ beritaUtama.excerpt || beritaUtama.title }}
             </p>
+            <span
+              class="mt-auto inline-flex items-center gap-2 pt-5 text-xs font-bold text-sma-biru"
+            >
+              Baca selengkapnya
+              <i
+                class="ti ti-arrow-right transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              ></i>
+            </span>
           </div>
         </router-link>
 
-        <!-- Berita Kecil -->
-        <div class="berita-list flex flex-col gap-3 md:gap-[14px]">
+        <div class="berita-list flex flex-col gap-3">
           <router-link
             v-for="berita in beritaKecil"
             :key="berita.id"
-            class="berita-kecil bg-white rounded-xl overflow-hidden shadow-sma-shadow flex no-underline text-inherit transition-transform duration-200 hover:translate-x-1"
             :to="`/berita/${berita.slug}`"
+            class="berita-kecil theme-card theme-card-interactive group flex min-h-[112px] overflow-hidden text-inherit no-underline"
           >
-            <div
-              class="thumb w-[72px] md:w-[100px] min-h-[80px] md:min-h-[90px] shrink-0 bg-gradient-to-br from-sma-biru to-sma-biru-muda relative overflow-hidden"
-            >
+            <div class="relative w-24 shrink-0 overflow-hidden bg-sma-biru-tua sm:w-28">
               <img
-                v-if="!imageErrors[berita.id]"
-                :src="
-                  berita.thumbnail_url
-                    ? `${API_URL}${berita.thumbnail_url}`
-                    : 'https://picsum.photos/seed/placeholder/200/150'
-                "
+                v-if="!imageErrors[berita.id] && berita.thumbnail_url"
+                :src="getImageUrl(berita.thumbnail_url)"
                 :alt="berita.title"
-                class="w-full h-full object-cover"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
                 @error="handleImageError(berita.id)"
               />
               <div
                 v-else
-                class="w-full h-full flex items-center justify-center bg-sma-biru-muda/20 text-sma-biru font-bold text-[10px] p-2 text-center"
+                class="flex h-full min-h-[112px] items-center justify-center bg-gradient-to-br from-sma-biru-tua to-sma-biru px-2 text-center text-xs font-bold text-white/75"
               >
-                {{ berita.title.substring(0, 2) }}
+                {{ berita.title }}
               </div>
             </div>
-            <div class="isi p-[10px_12px] md:p-[14px_16px] flex-1">
+            <div class="min-w-0 flex-1 p-4">
               <div
-                class="kategori text-[10px] font-bold text-sma-biru-muda uppercase tracking-[.8px] mb-1"
+                class="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-sma-biru"
               >
                 {{ berita.berita_tags?.[0]?.tag?.name || 'Berita' }}
               </div>
               <h4
-                class="text-[13px] md:text-[13.5px] font-semibold text-sma-teks leading-normal md:leading-[1.4] mb-1.5"
+                class="line-clamp-2 text-[13.5px] font-bold leading-snug text-sma-teks transition-colors group-hover:text-sma-biru"
               >
                 {{ berita.title }}
               </h4>
-              <div class="tgl text-xs md:text-[11px] text-sma-teks-abu">
-                📅 {{ formatDate(berita.published_at) }}
+              <div class="mt-2 flex items-center gap-1.5 text-[11px] text-sma-teks-abu">
+                <i class="ti ti-calendar" aria-hidden="true"></i
+                >{{ formatDate(berita.published_at) }}
               </div>
             </div>
           </router-link>
         </div>
       </div>
-      <div v-else class="text-center py-10 text-gray-500 text-sm">Belum ada berita.</div>
+
+      <div v-else class="theme-empty">
+        <i class="ti ti-news-off mb-3 text-4xl text-sma-teks-abu" aria-hidden="true"></i>
+        <h3 class="font-bold">Belum ada berita</h3>
+        <p class="text-sm text-sma-teks-abu">Informasi terbaru sekolah akan tampil di sini.</p>
+      </div>
     </div>
   </section>
 </template>
@@ -136,6 +146,7 @@ const props = defineProps({
 });
 
 const imageErrors = ref({});
+const API_URL = import.meta.env.VITE_API_URL;
 
 const handleImageError = (id) => {
   imageErrors.value[id] = true;
@@ -144,11 +155,9 @@ const handleImageError = (id) => {
 const beritaUtama = computed(() => props.data[0]);
 const beritaKecil = computed(() => props.data.slice(1));
 
-const API_URL = import.meta.env.VITE_API_URL;
+const getImageUrl = (path) => {
+  if (!path) return '';
+  if (/^https?:\/\//.test(path)) return path;
+  return `${API_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+};
 </script>
-
-<style scoped>
-.shadow-sma-shadow {
-  box-shadow: 0 4px 24px rgba(26, 122, 191, 0.12);
-}
-</style>

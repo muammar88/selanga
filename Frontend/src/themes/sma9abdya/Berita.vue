@@ -1,6 +1,9 @@
 <template>
   <FullScreenLoader :show="isPageLoading" />
-  <div class="berita-page font-poppins text-sma-teks bg-white overflow-x-hidden min-h-screen">
+  <PageUnavailable v-if="!isPageLoading && !landingData" />
+  <div
+    class="sma-theme berita-page font-poppins text-sma-teks bg-white overflow-x-hidden min-h-screen"
+  >
     <Topbar v-if="landingData" :sekolah="landingData.sekolah" />
     <HeaderNav v-if="landingData" :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
 
@@ -36,6 +39,7 @@ import Topbar from './components/TopBar.vue';
 
 import DaftarBerita from './components/Berita/DaftarBerita.vue';
 import DetailBerita from './components/Berita/DetailBerita.vue';
+import PageUnavailable from './components/PageUnavailable.vue';
 
 const isPageLoading = ref(true);
 const sekolahStore = useSekolahStore();
@@ -67,9 +71,3 @@ function kembaliKeDaftar() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 </script>
-
-<style>
-.font-poppins {
-  font-family: 'Satoshi', sans-serif;
-}
-</style>

@@ -7,6 +7,7 @@ import HeaderNav from './components/HeaderNav.vue';
 import FooterSection from './components/FooterSection.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
 import DaftarGallery from './components/Gallery/DaftarGallery.vue';
+import PageUnavailable from './components/PageUnavailable.vue';
 
 const sekolahStore = useSekolahStore();
 const uuid = sekolahStore.uuid;
@@ -27,17 +28,18 @@ onMounted(async () => {
 
 <template>
   <FullScreenLoader :show="isPageLoading" />
-  <div v-if="landingData" class="font-poppins text-sma-teks bg-white overflow-x-hidden min-h-screen">
+  <PageUnavailable v-if="!isPageLoading && !landingData" />
+  <div
+    v-if="landingData"
+    class="sma-theme font-poppins text-sma-teks bg-white overflow-x-hidden min-h-screen"
+  >
     <Topbar :sekolah="landingData.sekolah" />
     <HeaderNav :sekolah="landingData.sekolah" :ppdb="landingData.ppdb" />
-    
+
     <main>
       <DaftarGallery :uuid="uuid" />
     </main>
 
-    <FooterSection
-      :sekolah="landingData?.sekolah"
-      :sosmed="landingData?.sekolah?.meta?.sosmed"
-    />
+    <FooterSection :sekolah="landingData?.sekolah" :sosmed="landingData?.sekolah?.meta?.sosmed" />
   </div>
 </template>

@@ -66,7 +66,7 @@ const activeContentComponent = computed(() => {
 
   <div
     v-if="pegawai"
-    class="min-h-screen bg-[#f8faff] font-poppins relative flex overflow-x-hidden"
+    class="sma-theme min-h-screen bg-[#f8faff] font-poppins relative flex overflow-x-hidden"
   >
     <!-- Sidebar -->
     <PegawaiSidebar :isOpen="isSidebarOpen" @close="isSidebarOpen = false" @logout="handleLogout" />

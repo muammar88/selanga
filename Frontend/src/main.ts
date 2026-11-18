@@ -5,14 +5,14 @@ import './assets/css_home_pages/selanga.css';
 import './assets/css_home_pages/input-login.css';
 import './assets/css_home_pages/input.css';
 import './assets/css_home_pages/login.css';
+import './themes/sma9abdya/theme.css';
 import 'flowbite';
 
 // Vue Core
 import datePlugin from '@/plugins/datePlugin';
 import rupiahPlugin from '@/plugins/rupiahPlugin';
 import terbilangPlugin from '@/plugins/terbilangPlugin';
-import {
-  createHead } from '@vueuse/head';
+import { createHead } from '@vueuse/head';
 import alertify from 'alertifyjs';
 import 'alertifyjs/build/css/alertify.min.css';
 import 'alertifyjs/build/css/themes/default.min.css'; // atau theme lain seperti semantic.min.css
@@ -224,7 +224,7 @@ import {
   faVenus,
   faWallet,
   faWebAwesome,
-  faXmark
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 
 // FontAwesome Icons - Regular
@@ -435,7 +435,7 @@ library.add(
   faWhatsapp,
   faXTwitter,
   faXmark,
-  farUser
+  farUser,
 );
 
 // Buat App Vue
@@ -457,8 +457,6 @@ app.use(PrimeVue, {
 app.use(rupiahPlugin);
 app.use(terbilangPlugin);
 app.use(datePlugin);
-
-
 
 // Register FontAwesome Component
 app.component('font-awesome-icon', FontAwesomeIcon);

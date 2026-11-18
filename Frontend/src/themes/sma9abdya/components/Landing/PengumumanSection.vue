@@ -1,130 +1,145 @@
 <template>
-  <section id="pengumuman" class="bg-sma-abu-terang py-11 md:py-[60px]">
-    <div class="container max-w-[1200px] mx-auto px-4 md:px-6">
+  <section id="pengumuman" class="theme-section bg-sma-abu-terang">
+    <div class="theme-container">
       <div
-        class="pengumuman-grid grid grid-cols-1 gap-6 md:gap-8"
-        :class="displaySosmed.length > 0 ? 'md:grid-cols-[2fr_1fr]' : 'md:grid-cols-1'"
+        class="grid grid-cols-1 gap-8"
+        :class="displaySosmed.length ? 'lg:grid-cols-[minmax(0,1.75fr)_minmax(280px,1fr)]' : ''"
       >
-        <div class="flex flex-col h-full">
-          <div class="mb-7 md:mb-[28px]">
-            <span
-              class="section-label inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[2px] uppercase text-sma-biru-muda mb-2"
-            >
-              <i class="ti ti-info-circle text-[14px]"></i> Informasi Penting
-            </span>
-            <h2
-              class="section-title font-poppins text-2xl md:text-[32px] text-sma-teks leading-tight"
-            >
-              Pengumuman <span class="text-sma-biru">Terbaru</span>
-            </h2>
+        <div class="min-w-0">
+          <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span class="section-kicker">
+                <i class="ti ti-speakerphone" aria-hidden="true"></i>
+                Informasi Penting
+              </span>
+              <h2 class="section-title">Pengumuman <span class="text-sma-biru">Terbaru</span></h2>
+            </div>
+            <router-link to="/pengumuman" class="theme-button-secondary !min-h-10 !px-4 !py-2">
+              Semua Pengumuman
+              <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            </router-link>
           </div>
-          <div
-            class="peng-scroll flex flex-col gap-3 max-h-none md:max-h-[520px] overflow-y-visible md:overflow-y-auto pr-0 md:pr-2 custom-scrollbar"
-            v-if="displayPengumuman.length > 0"
-          >
+
+          <div v-if="displayPengumuman.length" class="flex flex-col gap-3">
             <router-link
-              v-for="(item, index) in displayPengumuman"
-              :key="index"
-              class="peng-item bg-white rounded-xl p-[14px_16px] md:p-[18px_20px] flex gap-3 md:gap-4 items-start shadow-[0_2px_10px_rgba(0,0,0,0.05)] no-underline text-inherit transition-all hover:shadow-sma-shadow hover:translate-x-1"
+              v-for="item in displayPengumuman"
+              :key="item.id || item.slug"
               :to="`/pengumuman/${item.slug}`"
+              class="peng-item theme-card theme-card-interactive group flex items-start gap-3 p-4 text-inherit no-underline md:gap-4 md:p-5"
             >
-              <!-- Icon: Tabler atau fallback speakerphone -->
               <div
-                class="peng-ikon w-[38px] md:w-11 h-[38px] md:h-11 rounded-lg flex items-center justify-center text-lg md:text-xl shrink-0 bg-sma-biru/10"
-                :class="item.iconClass"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sma-biru/10 text-sma-biru"
               >
-                <i
-                  v-if="item.icon && item.icon.startsWith('ti ')"
-                  :class="[item.icon, 'text-sma-biru', 'text-[20px]']"
-                ></i>
-                <i v-else class="ti ti-speakerphone text-sma-biru text-[20px]"></i>
+                <i v-if="item.icon?.startsWith('ti ')" :class="item.icon" aria-hidden="true"></i>
+                <i v-else class="ti ti-speakerphone" aria-hidden="true"></i>
               </div>
-              <div class="peng-isi">
-                <h5 class="text-[13px] md:text-sm font-semibold mb-1 text-sma-teks">
+              <div class="min-w-0 flex-1">
+                <div class="mb-1 flex flex-wrap items-center gap-2">
+                  <span
+                    v-if="item.kategori"
+                    class="rounded-full bg-sma-biru/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-sma-biru"
+                  >
+                    {{ item.kategori }}
+                  </span>
+                  <span
+                    v-if="item.is_penting"
+                    class="rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-700"
+                  >
+                    Penting
+                  </span>
+                </div>
+                <h3
+                  class="text-[13.5px] font-bold leading-snug text-sma-teks transition-colors group-hover:text-sma-biru md:text-sm"
+                >
                   {{ item.title }}
-                </h5>
-                <p class="text-[11.5px] md:text-xs text-sma-teks-abu line-clamp-2">
+                </h3>
+                <p class="mt-1 line-clamp-2 text-[11.5px] leading-5 text-sma-teks-abu md:text-xs">
                   {{ stripHtml(item.content || item.desc) }}
                 </p>
-                <div class="tgl flex items-center gap-1 text-[11px] font-bold mt-1 text-sma-biru-muda">
-                  <i class="ti ti-calendar-event text-[12px]"></i>
+                <div class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-sma-biru">
+                  <i class="ti ti-calendar-event" aria-hidden="true"></i>
                   {{ item.date_label || item.date_string || item.date || 'Terbaru' }}
                 </div>
               </div>
+              <i
+                class="ti ti-chevron-right mt-1 shrink-0 text-sma-teks-abu transition-transform group-hover:translate-x-0.5 group-hover:text-sma-biru"
+                aria-hidden="true"
+              ></i>
             </router-link>
           </div>
-          <div v-else class="text-center py-8 text-gray-500 text-sm">Belum ada pengumuman.</div>
 
-          <!-- Lihat Semua -->
-          <div class="mt-8 flex justify-center md:justify-start">
-            <router-link
-              to="/pengumuman"
-              class="group inline-flex items-center gap-3 px-6 py-3 bg-white border-[2px] border-sma-biru text-sma-biru font-semibold rounded-xl hover:bg-sma-biru hover:text-white transition-all duration-300 shadow-sm hover:shadow-sma-shadow"
-            >
-              Semua Pengumuman
-              <i class="ti ti-arrow-right transition-transform group-hover:translate-x-1"></i>
-            </router-link>
+          <div v-else class="theme-empty">
+            <i
+              class="ti ti-speakerphone-off mb-3 text-4xl text-sma-teks-abu"
+              aria-hidden="true"
+            ></i>
+            <h3 class="font-bold">Belum ada pengumuman</h3>
+            <p class="text-sm text-sma-teks-abu">Pengumuman resmi sekolah akan tampil di sini.</p>
           </div>
         </div>
 
-        <!-- Sosial Media -->
-        <div
-          class="sosmed-panel bg-white rounded-3xl p-6 md:p-8 shadow-sma-shadow h-fit border border-white/50 backdrop-blur-sm"
-          v-if="displaySosmed && displaySosmed.length > 0"
-        >
-          <div class="flex items-center justify-between mb-6">
-            <h3 class="font-poppins text-xl font-bold text-sma-biru-tua flex items-center gap-2.5">
-              <span class="w-10 h-10 rounded-xl bg-sma-biru/10 flex items-center justify-center">
-                <i class="ti ti-brand-instagram text-sma-biru text-2xl"></i>
-              </span>
-              Ikuti Kami
-            </h3>
+        <aside v-if="displaySosmed.length" class="theme-card h-fit p-5 md:p-6">
+          <div class="mb-5 flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-sma-biru/10 text-sma-biru"
+            >
+              <i class="ti ti-share" aria-hidden="true"></i>
+            </span>
+            <div>
+              <h3 class="text-base font-bold text-sma-biru-tua">Ikuti Kami</h3>
+              <p class="text-[11px] text-sma-teks-abu">Kanal informasi resmi sekolah</p>
+            </div>
           </div>
 
-          <div class="flex flex-col gap-4">
-            <a
-              v-for="(item, index) in displaySosmed"
-              :key="index"
-              class="sosmed-item group flex items-center gap-4 p-3 rounded-2xl transition-all duration-300 hover:bg-sma-abu-terang no-underline border border-transparent hover:border-sma-biru/10"
-              :href="item.url || '#'"
-              target="_blank"
+          <div class="flex flex-col gap-2">
+            <component
+              :is="item.url ? 'a' : 'div'"
+              v-for="item in displaySosmed"
+              :key="item.name"
+              :href="item.url || undefined"
+              :target="item.url ? '_blank' : undefined"
+              :rel="item.url ? 'noopener noreferrer' : undefined"
+              class="group flex min-w-0 items-center gap-3 rounded-xl border border-transparent p-2.5 no-underline transition hover:border-sma-abu hover:bg-sma-abu-terang"
             >
               <div
-                class="sosmed-ikon w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 text-white shadow-lg shadow-black/5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
                 :class="getSosmedBgClass(item.name)"
               >
-                <i v-if="item.icon && item.icon.startsWith('ti ')" :class="[item.icon, 'text-2xl']"></i>
-                <span v-else-if="item.name.toLowerCase().includes('instagram')"><i class="ti ti-brand-instagram text-2xl"></i></span>
-                <span v-else-if="item.name.toLowerCase().includes('facebook')"><i class="ti ti-brand-facebook text-2xl"></i></span>
-                <span v-else-if="item.name.toLowerCase().includes('youtube')"><i class="ti ti-brand-youtube text-2xl"></i></span>
-                <span v-else-if="item.name.toLowerCase().includes('twitter')"><i class="ti ti-brand-x text-2xl"></i></span>
-                <span v-else-if="item.name.toLowerCase().includes('tiktok')"><i class="ti ti-brand-tiktok text-2xl"></i></span>
-                <span v-else>{{ item.icon || '📱' }}</span>
+                <i v-if="item.icon?.startsWith('ti ')" :class="item.icon" aria-hidden="true"></i>
+                <i v-else class="ti ti-world" aria-hidden="true"></i>
               </div>
-              
-              <div class="sosmed-info flex-1">
-                <div class="flex items-center justify-between">
-                  <div class="nama text-[15px] font-bold text-sma-teks group-hover:text-sma-biru transition-colors">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="truncate text-sm font-bold text-sma-teks group-hover:text-sma-biru">
                     {{ item.name }}
                   </div>
-                  <i class="ti ti-arrow-up-right text-sma-teks-abu opacity-0 group-hover:opacity-100 transition-all text-sm"></i>
+                  <i
+                    v-if="item.url"
+                    class="ti ti-arrow-up-right text-xs text-sma-teks-abu"
+                    aria-hidden="true"
+                  ></i>
                 </div>
-                <div class="handle text-[12px] text-sma-teks-abu font-medium">{{ item.handle || '@sman9abdya' }}</div>
-                <div class="followers text-[11px] text-sma-biru-muda font-bold mt-0.5" v-if="item.followers">
-                  {{ item.followers }} Pengikut
+                <div v-if="item.handle" class="truncate text-[11px] text-sma-teks-abu">
+                  {{ item.handle }}
+                </div>
+                <div v-if="item.followers" class="mt-0.5 text-[10px] font-bold text-sma-biru">
+                  {{ item.followers }} pengikut
                 </div>
               </div>
-            </a>
+            </component>
           </div>
 
-          <div class="mt-8 p-4 rounded-2xl bg-gradient-to-br from-sma-biru to-sma-biru-tua text-white relative overflow-hidden">
-             <div class="relative z-10">
-               <div class="text-[13px] font-bold mb-1 opacity-90">Butuh Bantuan?</div>
-               <div class="text-[11px] opacity-75 leading-relaxed">Hubungi admin sekolah melalui kanal sosial media resmi kami.</div>
-             </div>
-             <i class="ti ti-messages absolute -right-2 -bottom-2 text-6xl opacity-10 rotate-12"></i>
-          </div>
-        </div>
+          <router-link
+            to="/kontak"
+            class="mt-5 flex items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-sma-biru to-sma-biru-tua p-4 text-white no-underline transition hover:brightness-110"
+          >
+            <span>
+              <span class="block text-xs font-bold">Butuh bantuan?</span>
+              <span class="mt-0.5 block text-[11px] text-white/70">Hubungi admin sekolah</span>
+            </span>
+            <i class="ti ti-arrow-right" aria-hidden="true"></i>
+          </router-link>
+        </aside>
       </div>
     </div>
   </section>
@@ -144,24 +159,18 @@ const props = defineProps({
   },
 });
 
-const displaySosmed = computed(() => {
-  return props.sosmed && props.sosmed.length > 0 ? props.sosmed : [];
-});
+const displaySosmed = computed(() => props.sosmed || []);
+const displayPengumuman = computed(() => [...(props.data || [])].slice(0, 5));
 
-const displayPengumuman = computed(() => {
-  if (!props.data) return [];
-  // Ambil 5 pengumuman terbaru
-  return [...props.data].slice(0, 5);
-});
-
-const getSosmedBgClass = (name) => {
-  const n = name.toLowerCase();
-  if (n.includes('facebook')) return 'bg-[#1877F2]';
-  if (n.includes('instagram')) return 'bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]';
-  if (n.includes('twitter') || n.includes('x')) return 'bg-[#000000]';
-  if (n.includes('youtube')) return 'bg-[#FF0000]';
-  if (n.includes('tiktok')) return 'bg-[#000000]';
-  if (n.includes('whatsapp')) return 'bg-[#25D366]';
+const getSosmedBgClass = (name = '') => {
+  const normalized = name.toLowerCase();
+  if (normalized.includes('facebook')) return 'bg-[#1877F2]';
+  if (normalized.includes('instagram'))
+    return 'bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7]';
+  if (normalized.includes('twitter') || normalized === 'x') return 'bg-black';
+  if (normalized.includes('youtube')) return 'bg-[#FF0000]';
+  if (normalized.includes('tiktok')) return 'bg-black';
+  if (normalized.includes('whatsapp')) return 'bg-[#25D366]';
   return 'bg-sma-biru';
 };
 
@@ -170,18 +179,3 @@ const stripHtml = (html) => {
   return html.replace(/<[^>]*>?/gm, '');
 };
 </script>
-
-<style scoped>
-.shadow-sma-shadow {
-  box-shadow: 0 4px 24px rgba(26, 122, 191, 0.12);
-}
-.custom-scrollbar::-webkit-scrollbar {
-  @apply w-1;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  @apply bg-sma-abu rounded-[2px];
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  @apply bg-sma-biru-muda rounded-[2px];
-}
-</style>

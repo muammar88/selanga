@@ -2,7 +2,7 @@
   <div>
     <!-- ── HERO ── -->
     <section
-      class="py-12 md:py-16 relative overflow-hidden"
+      class="theme-hero py-12 md:py-16 relative overflow-hidden"
       style="background: linear-gradient(135deg, #0d4f82 0%, #1a7abf 60%, #3aaee0 100%)"
     >
       <div
@@ -16,7 +16,9 @@
       <div class="absolute -bottom-12 left-[5%] w-48 h-48 rounded-full opacity-[0.07] bg-white" />
       <div class="max-w-[1200px] mx-auto px-4 md:px-6 relative z-10">
         <div class="flex items-center gap-2 text-white/55 text-[13px] mb-4">
-          <router-link to="/" class="hover:text-white transition-colors no-underline">Beranda</router-link>
+          <router-link to="/" class="hover:text-white transition-colors no-underline"
+            >Beranda</router-link
+          >
           <font-awesome-icon icon="fa-solid fa-chevron-right" class="text-xs" />
           <span class="text-white">Berita</span>
         </div>

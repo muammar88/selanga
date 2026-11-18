@@ -1,30 +1,46 @@
 <template>
-  <div class="hero relative h-auto md:h-[520px] overflow-hidden">
+  <section
+    class="hero theme-hero relative flex min-h-[500px] items-center overflow-hidden md:min-h-[560px]"
+  >
     <!-- Background Image -->
-    <div
-      class="bg absolute inset-0 bg-cover bg-center transition-opacity duration-700"
-      :style="{ backgroundImage: `url(${heroImageUrl})` }"
-    ></div>
+    <img
+      v-if="hasHeroImage && !heroImageFailed"
+      :src="heroImageUrl"
+      alt=""
+      class="hero-image absolute inset-0 h-full w-full object-cover"
+      @error="heroImageFailed = true"
+    />
+    <div v-else class="hero-fallback absolute inset-0" aria-hidden="true">
+      <img
+        v-if="logoUrl && !logoError"
+        :src="logoUrl"
+        alt=""
+        class="absolute -right-10 top-1/2 h-[360px] w-[360px] -translate-y-1/2 object-contain opacity-[0.08] md:right-[7%]"
+        @error="logoError = true"
+      />
+    </div>
 
     <!-- Overlay -->
     <div
-      class="overlay absolute inset-0 bg-gradient-to-r from-sma-biru-tua/85 via-sma-biru-tua/45 to-transparent md:bg-gradient-to-r md:from-sma-biru-tua/85 md:via-sma-biru-tua/45 md:to-transparent bg-[linear-gradient(160deg,rgba(13,79,130,0.7)_0%,rgba(13,79,130,0.92)_100%)] md:bg-none"
+      class="absolute inset-0 bg-[linear-gradient(105deg,rgba(7,42,70,0.94)_0%,rgba(13,79,130,0.82)_52%,rgba(13,79,130,0.35)_100%)]"
     ></div>
+    <div class="absolute inset-x-0 bottom-0 h-px bg-white/20"></div>
 
     <!-- Content -->
     <div
-      class="hero-content relative z-[2] max-w-[1200px] mx-auto w-full px-5 md:px-12 flex items-center h-full min-h-[calc(100svh-64px)] md:min-h-0 py-10 pb-[60px] md:py-0 fade-up"
+      class="hero-content relative z-[2] mx-auto flex w-full max-w-[1200px] items-center px-5 py-16 md:px-8 md:py-20 lg:px-10"
     >
-      <div>
+      <div class="max-w-[720px]">
         <div
           v-if="data.sekolah?.meta?.hero?.badge"
-          class="hero-badge inline-block bg-sma-aksen text-sma-biru-tua text-[11px] font-bold tracking-[1.5px] uppercase py-[5px] px-3.5 rounded-[20px] mb-4"
+          class="hero-badge mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur-sm"
         >
+          <span class="h-2 w-2 rounded-full bg-sma-aksen-muda"></span>
           {{ data.sekolah.meta.hero.badge }}
         </div>
 
         <h1
-          class="font-poppins text-[26px] md:text-[48px] text-white leading-[1.15] max-w-[650px] mb-4 drop-shadow-[0_2px_12px_rgba(0,0,0,0.2)]"
+          class="mb-5 max-w-[720px] text-[clamp(2rem,5.4vw,3.65rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.22)]"
         >
           <span class="block">{{
             data.sekolah?.meta?.hero?.headline_prefix || 'Selamat Datang di'
@@ -32,29 +48,38 @@
           <span class="text-sma-aksen block md:inline">{{
             data.sekolah?.meta?.hero?.headline_accent || data.sekolah?.name
           }}</span>
-          <span class="block md:inline">
+          <span class="block md:ml-2 md:inline">
             {{ data.sekolah?.meta?.hero?.headline_suffix || '' }}</span
           >
         </h1>
 
-        <p class="text-white/85 text-[13.5px] md:text-base max-w-[480px] mb-[28px] leading-[1.7]">
-          {{
-            data.sekolah?.description ||
-            'Mewujudkan generasi berakhlak mulia dan berprestasi tinggi.'
-          }}
+        <p
+          v-if="heroDescription"
+          class="mb-8 max-w-[560px] text-[0.95rem] leading-7 text-white/80 md:text-base"
+        >
+          {{ heroDescription }}
         </p>
 
-        <div class="hero-btns flex flex-wrap gap-2.5 md:gap-3">
-          <router-link to="/login" class="btn-hero-utama"> Daftar Sekarang </router-link>
-          <a href="#about" class="btn-hero-outline"> Pelajari Lebih Lanjut </a>
+        <div class="hero-btns flex flex-wrap gap-3">
+          <router-link :to="heroPrimaryTarget" class="theme-button-primary">
+            <i class="ti ti-pencil" aria-hidden="true"></i>
+            {{ heroPrimaryLabel }}
+          </router-link>
+          <router-link
+            to="/profil-sekolah"
+            class="theme-button-secondary border-white/40 !bg-white/5 !text-white hover:!border-white hover:!bg-white/10"
+          >
+            <i class="ti ti-school" aria-hidden="true"></i>
+            Lihat Profil Sekolah
+          </router-link>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps({
   data: {
@@ -64,36 +89,48 @@ const props = defineProps({
 });
 
 const apiUrl = import.meta.env.VITE_API_URL;
+const heroImageFailed = ref(false);
+const logoError = ref(false);
+
+const heroDescription = computed(
+  () =>
+    props.data?.sekolah?.meta?.hero?.description ||
+    props.data?.sekolah?.description ||
+    props.data?.sekolah?.tagline ||
+    '',
+);
+
+const heroPrimaryTarget = computed(() => (props.data?.ppdb?.active ? '/ppdb' : '/kontak'));
+
+const heroPrimaryLabel = computed(() =>
+  props.data?.ppdb?.active ? 'Daftar PPDB' : 'Hubungi Sekolah',
+);
 
 const heroImageUrl = computed(() => {
   const img = props.data?.sekolah?.meta?.hero?.hero_image;
-  if (!img) return 'https://picsum.photos/seed/school1/1400/600';
+  if (!img) return '';
+  if (/^https?:\/\//.test(img)) return img;
   if (img.startsWith('/public/')) return `${apiUrl}${img}`;
   return img;
+});
+
+const hasHeroImage = computed(() => Boolean(heroImageUrl.value));
+const logoUrl = computed(() => {
+  const logo = props.data?.sekolah?.logo;
+  if (!logo || /^https?:\/\//.test(logo)) return logo || '';
+  return `${apiUrl}/public/sekolah/logo/${logo}`;
 });
 </script>
 
 <style scoped>
-.btn-hero-utama {
-  @apply bg-sma-aksen text-sma-biru-tua py-[11px] md:py-[13px] px-[22px] md:px-[28px] rounded-[30px] font-bold text-[13px] md:text-sm no-underline transition-all shadow-[0_3px_14px_rgba(240,123,26,0.4)] hover:bg-sma-aksen-muda hover:-translate-y-[2px];
+.hero-image {
+  filter: saturate(0.84) contrast(1.04);
+  transform: scale(1.01);
 }
 
-.btn-hero-outline {
-  @apply border-2 border-white/60 text-white py-[11px] md:py-[13px] px-[22px] md:px-[28px] rounded-[30px] font-semibold text-[13px] md:text-sm no-underline transition-all hover:bg-white/15 hover:border-white;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.6s ease forwards;
+.hero-fallback {
+  background:
+    radial-gradient(circle at 78% 36%, rgba(58, 174, 224, 0.22), transparent 24rem),
+    linear-gradient(128deg, #0b456f 0%, #0d4f82 48%, #1a7abf 100%);
 }
 </style>

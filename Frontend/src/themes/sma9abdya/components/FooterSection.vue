@@ -13,9 +13,9 @@
         class="footer-brand col-span-1 md:col-span-2 lg:col-span-1 grid grid-cols-1 md:grid-cols-2 lg:block gap-6 md:gap-10 lg:gap-0 items-start lg:items-stretch"
       >
         <div class="lg:mb-0">
-          <router-link to="/" class="logo flex items-center gap-[14px] no-underline">
+          <router-link to="/" class="logo flex min-w-0 items-center gap-3 no-underline">
             <div
-              class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
+              class="logo-icon flex h-12 w-12 min-w-12 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5 p-1 text-xl font-bold text-white"
             >
               <img
                 v-if="sekolah?.logo && !logoError"
@@ -27,14 +27,10 @@
               <span v-else>{{ sekolahInitial }}</span>
             </div>
             <div class="logo-text">
-              <div
-                class="nama text-white font-poppins text-[17px] font-bold leading-[1.1] whitespace-nowrap"
-              >
+              <div class="nama truncate text-white text-[16px] font-bold leading-[1.2]">
                 {{ sekolahName }}
               </div>
-              <div
-                class="tagline text-[11px] text-white/50 font-normal tracking-[.3px] whitespace-nowrap"
-              >
+              <div class="tagline truncate text-[11px] text-white/50 font-normal tracking-[.03em]">
                 {{
                   sekolah?.tagline ||
                   sekolah?.meta?.footer?.tagline ||
@@ -43,14 +39,24 @@
               </div>
             </div>
           </router-link>
-          <p class="desc text-[12.5px] md:text-[13px] leading-[1.75] mt-3.5 text-white/55">
-            {{ sekolah?.description || sekolahDesc }}
+          <p
+            v-if="sekolahDesc"
+            class="desc text-[12.5px] md:text-[13px] leading-[1.75] mt-3.5 text-white/55"
+          >
+            {{ sekolahDesc }}
           </p>
           <!-- Social Media Icons -->
           <div class="flex items-center gap-3 mt-5" v-if="sosmed?.length">
-            <a v-for="s in sosmed" :key="s.name" :href="s.url" target="_blank"
-               class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/40 hover:bg-sma-biru hover:text-white transition-all duration-300"
-               :title="s.name">
+            <a
+              v-for="s in sosmed.filter((item) => item.url)"
+              :key="s.name"
+              :href="s.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-11 h-11 rounded-xl bg-white/5 flex items-center justify-center text-white/60 hover:bg-sma-biru hover:text-white transition-all duration-300"
+              :title="s.name"
+              :aria-label="s.name"
+            >
               <i :class="[s.icon, 'text-base']"></i>
             </a>
           </div>
@@ -128,13 +134,9 @@
         {{ sekolah?.meta?.footer?.copyright || 'Hak Cipta Dilindungi' }}</span
       >
       <div class="footer-bottom-links flex items-center gap-3 md:gap-4 flex-wrap justify-center">
-        <a href="#" class="text-white/40 no-underline transition-colors hover:text-white/70"
-          >Kebijakan Privasi</a
-        >
+        <span class="text-white/40">Kebijakan Privasi</span>
         <span class="footer-bottom-sep w-px h-3 bg-white/15 inline-block"></span>
-        <a href="#" class="text-white/40 no-underline transition-colors hover:text-white/70"
-          >Sitemap</a
-        >
+        <span class="text-white/40">Sitemap</span>
         <span class="footer-bottom-sep w-px h-3 bg-white/15 inline-block"></span>
         <a
           href="https://selanga.com"
@@ -224,12 +226,8 @@ const computedKontak = computed(() => {
   return items;
 });
 
-const sekolahName = computed(() => props.sekolah?.name || 'SMAN 1 Selanga');
-const sekolahDesc = computed(
-  () =>
-    props.sekolah?.description ||
-    'Lembaga pendidikan menengah unggulan yang berkomitmen menghasilkan lulusan berakhlak mulia.',
-);
+const sekolahName = computed(() => props.sekolah?.name || 'Sekolah');
+const sekolahDesc = computed(() => props.sekolah?.description || '');
 const sekolahInitial = computed(() =>
   props.sekolah?.name ? props.sekolah.name.charAt(0).toUpperCase() : 'S',
 );
@@ -243,10 +241,8 @@ const menuUtama = [
 ];
 
 const akademik = [
-  { text: 'Perpustakaan', url: '#' },
   { text: 'Ekstrakurikuler', url: '/ekstrakurikuler' },
   { text: 'Agenda Sekolah', url: '/agenda' },
-  { text: 'Kalender Akademik', url: '#' },
 ];
 
 const informasi = [

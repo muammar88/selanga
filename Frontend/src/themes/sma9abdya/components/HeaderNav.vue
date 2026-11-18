@@ -4,18 +4,19 @@
     <div
       class="nav-overlay fixed inset-0 bg-black/40 z-[98] backdrop-blur-[2px] transition-opacity duration-300"
       :class="isNavOpen ? 'block opacity-100' : 'hidden opacity-0'"
+      :aria-hidden="!isNavOpen"
       @click="closeNav"
     ></div>
 
     <header
-      class="bg-white border-b-[3px] border-sma-abu sticky top-0 z-[100] shadow-[0_2px_16px_rgba(0,0,0,0.07)]"
+      class="bg-white/95 border-b border-sma-abu sticky top-0 z-[100] shadow-[0_8px_28px_-24px_rgba(13,79,130,0.75)] backdrop-blur-md"
     >
       <div
-        class="header-inner max-w-[1200px] mx-auto px-6 flex items-center justify-between gap-4 h-20"
+        class="header-inner max-w-[1200px] mx-auto flex h-[76px] items-center justify-between gap-3 px-4 md:px-6"
       >
-        <router-link class="logo flex items-center gap-[14px] no-underline shrink-0 min-w-0" to="/">
+        <router-link class="logo flex min-w-0 shrink items-center gap-3 no-underline" to="/">
           <div
-            class="logo-icon p-1 w-[52px] h-[52px] min-w-[52px] rounded-full flex items-center justify-center text-white text-xl font-bold font-poppins shrink-0 overflow-hidden"
+            class="logo-icon flex h-12 w-12 min-w-12 items-center justify-center overflow-hidden rounded-xl border border-sma-abu bg-white p-1 text-xl font-bold text-sma-biru-tua shadow-sm"
           >
             <img
               v-if="sekolah?.logo && !logoError"
@@ -28,12 +29,12 @@
           </div>
           <div class="logo-text min-w-0">
             <div
-              class="nama font-poppins text-[17px] font-bold text-sma-biru-tua leading-[1.1] whitespace-nowrap"
+              class="nama max-w-[150px] truncate text-[15px] font-bold leading-[1.15] text-sma-biru-tua sm:max-w-[230px] md:max-w-[130px] lg:max-w-[280px] xl:max-w-none"
             >
               {{ sekolah?.name || 'SMAN Selanga' }}
             </div>
             <div
-              class="tagline text-[11px] text-sma-teks-abu font-normal tracking-[.3px] whitespace-nowrap"
+              class="tagline max-w-[150px] truncate text-[10.5px] font-normal tracking-[.02em] text-sma-teks-abu sm:max-w-[230px] md:max-w-[130px] lg:max-w-[280px] xl:max-w-none"
             >
               {{
                 sekolah?.tagline ||
@@ -47,8 +48,14 @@
         <!-- DESKTOP NAV -->
         <nav
           id="mainNav"
-          class="fixed top-0 z-[99] h-screen bg-sma-biru-tua w-[min(300px,82vw)] shadow-[-8px_0_40px_rgba(0,0,0,0.3)] transition-all duration-[380ms] ease-[cubic-bezier(0.77,0,0.18,1)] overflow-y-auto flex flex-col md:static md:w-auto md:h-auto md:bg-transparent md:shadow-none md:overflow-visible md:flex md:flex-row md:shrink-0"
-          :class="isNavOpen ? 'right-0' : '-right-full'"
+          ref="navPanel"
+          class="fixed right-0 top-0 z-[99] flex h-screen w-[min(300px,82vw)] flex-col overflow-y-auto bg-sma-biru-tua shadow-[-8px_0_40px_rgba(0,0,0,0.3)] transition-all duration-[380ms] ease-[cubic-bezier(0.77,0,0.18,1)] md:static md:h-auto md:w-auto md:shrink-0 md:flex-row md:overflow-visible md:bg-transparent md:shadow-none"
+          :class="
+            isNavOpen
+              ? 'visible translate-x-0'
+              : 'invisible translate-x-full pointer-events-none md:visible md:translate-x-0 md:pointer-events-auto'
+          "
+          aria-label="Navigasi utama"
         >
           <!-- MOBILE HEADER -->
           <div
@@ -83,7 +90,9 @@
             </router-link>
             <button
               class="nav-tutup-btn w-[34px] h-[34px] bg-white/12 border border-white/20 rounded-full text-white text-base flex items-center justify-center hover:bg-white/25 transition-colors"
-              @click="closeNav"
+              ref="mobileCloseButton"
+              aria-label="Tutup menu"
+              @click="closeNav(true)"
             >
               ✕
             </button>
@@ -101,25 +110,41 @@
             class="flex flex-col md:flex-row items-stretch md:items-center gap-0 md:gap-[2px] p-[12px_16px] md:p-0 flex-1 md:flex-none"
           >
             <li>
-              <router-link to="/" class="nav-link" :class="{ aktif: isActive('/') }" @click="closeNav"
+              <router-link
+                to="/"
+                class="nav-link"
+                :class="{ aktif: isActive('/') }"
+                @click="closeNav"
                 >Beranda</router-link
               >
             </li>
             <li class="relative group">
-              <button 
+              <button
                 class="nav-link w-full text-left flex items-center justify-between md:justify-start gap-1"
-                :class="{ aktif: isActive('/profil') || isActive('/visi-misi') || isActive('/struktur') }"
+                :class="{
+                  aktif: isActive('/profil') || isActive('/visi-misi') || isActive('/struktur'),
+                }"
+                aria-haspopup="true"
+                :aria-expanded="activeDropdown === 'profil'"
                 @click="toggleDropdown('profil')"
               >
-                Profil <i class="ti ti-chevron-down text-[10px] transition-transform duration-300" :class="{ 'rotate-180': activeDropdown === 'profil' }"></i>
+                Profil
+                <i
+                  class="ti ti-chevron-down text-[10px] transition-transform duration-300"
+                  :class="{ 'rotate-180': activeDropdown === 'profil' }"
+                ></i>
               </button>
-              
+
               <!-- DROPDOWN MENU -->
-              <ul 
+              <ul
                 class="dropdown-menu md:absolute top-full left-0 bg-white md:bg-white md:shadow-xl md:rounded-2xl md:border md:border-sma-abu md:min-w-[220px] md:py-3 z-[110] transition-all duration-300 origin-top overflow-hidden"
+                :inert="activeDropdown !== 'profil'"
+                :aria-hidden="activeDropdown !== 'profil'"
                 :class="[
-                  activeDropdown === 'profil' ? 'max-h-[500px] opacity-100 mt-2' : 'max-h-0 md:max-h-0 opacity-0 pointer-events-none md:scale-95',
-                  'md:group-hover:max-h-[500px] md:group-hover:opacity-100 md:group-hover:mt-0 md:group-hover:pointer-events-auto md:group-hover:scale-100'
+                  activeDropdown === 'profil'
+                    ? 'max-h-[500px] opacity-100 mt-2'
+                    : 'max-h-0 md:max-h-0 opacity-0 pointer-events-none md:scale-95',
+                  'md:group-hover:max-h-[500px] md:group-hover:opacity-100 md:group-hover:mt-0 md:group-hover:pointer-events-auto md:group-hover:scale-100',
                 ]"
               >
                 <li>
@@ -180,10 +205,13 @@
         </nav>
 
         <button
+          ref="navTrigger"
           class="hamburger flex md:hidden flex-col justify-center gap-[5px] w-10 h-10 bg-transparent border-none cursor-pointer p-1 rounded-lg hover:bg-sma-abu transition-colors"
           :class="{ buka: isNavOpen }"
           @click="toggleNav"
-          aria-label="Buka menu"
+          :aria-label="isNavOpen ? 'Tutup menu' : 'Buka menu'"
+          :aria-expanded="isNavOpen"
+          aria-controls="mainNav"
         >
           <span
             class="block h-[2.5px] bg-sma-biru-tua rounded-[2px] transition-all duration-300 origin-center"
@@ -205,7 +233,7 @@
 
 <script setup>
 import { API_URL } from '@/config/config';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
@@ -231,26 +259,44 @@ defineProps({
 
 const isNavOpen = ref(false);
 const activeDropdown = ref(null);
+const navTrigger = ref(null);
+const mobileCloseButton = ref(null);
+const navPanel = ref(null);
+let previousBodyOverflow = '';
+let focusTimer = null;
 
 const toggleDropdown = (name) => {
-  if (window.innerWidth <= 768) {
-    activeDropdown.value = activeDropdown.value === name ? null : name;
-  }
+  activeDropdown.value = activeDropdown.value === name ? null : name;
 };
 
-const toggleNav = () => {
+const toggleNav = async () => {
   isNavOpen.value = !isNavOpen.value;
   if (isNavOpen.value) {
+    previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    await nextTick();
+    window.clearTimeout(focusTimer);
+    focusTimer = window.setTimeout(
+      () => mobileCloseButton.value?.focus({ preventScroll: true }),
+      400,
+    );
   } else {
-    document.body.style.overflow = '';
+    window.clearTimeout(focusTimer);
+    document.body.style.overflow = previousBodyOverflow;
   }
 };
 
-const closeNav = () => {
+const closeNav = (restoreFocus = false) => {
+  const wasOpen = isNavOpen.value;
+  window.clearTimeout(focusTimer);
   isNavOpen.value = false;
   activeDropdown.value = null;
-  document.body.style.overflow = '';
+  if (wasOpen) {
+    document.body.style.overflow = previousBodyOverflow;
+  }
+  if (restoreFocus === true) {
+    nextTick(() => navTrigger.value?.focus());
+  }
 };
 
 const handleResize = () => {
@@ -259,12 +305,43 @@ const handleResize = () => {
   }
 };
 
+const handleKeydown = (event) => {
+  if (event.key === 'Tab' && isNavOpen.value && navPanel.value) {
+    const focusable = Array.from(
+      navPanel.value.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => !element.closest('[inert]') && element.getClientRects().length > 0);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+  if (event.key !== 'Escape') return;
+  if (activeDropdown.value) {
+    activeDropdown.value = null;
+    return;
+  }
+  if (isNavOpen.value) {
+    closeNav(true);
+  }
+};
+
 onMounted(() => {
   window.addEventListener('resize', handleResize);
+  document.addEventListener('keydown', handleKeydown);
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
+  document.removeEventListener('keydown', handleKeydown);
+  window.clearTimeout(focusTimer);
+  document.body.style.overflow = previousBodyOverflow;
 });
 </script>
 
@@ -301,14 +378,13 @@ onUnmounted(() => {
   @apply bg-sma-aksen/20 md:bg-sma-abu-terang text-sma-aksen-muda md:text-sma-biru font-bold md:font-medium;
 }
 
-
 .nav-link.aktif::before {
   @apply bg-sma-aksen;
 }
 
 .btn-ppdb {
   @apply flex items-center justify-center gap-2 bg-gradient-to-r from-sma-biru to-sma-biru-muda text-white rounded-xl md:rounded-[25px] p-[14px_16px] md:p-[8px_18px] font-bold md:font-semibold text-sm md:text-[13px] shadow-[0_4px_16px_rgba(240,123,26,0.4)] md:shadow-[0_2px_10px_rgba(26,122,191,0.3)] whitespace-normal md:whitespace-nowrap transition-all;
-  color:white;
+  color: white;
   font-weight: 600 !important;
 }
 

@@ -69,6 +69,7 @@ const isActive = (path: string) => {
       <!-- Close button on mobile -->
       <button
         @click="emit('close')"
+        aria-label="Tutup menu pegawai"
         class="lg:hidden p-1.5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition-all focus:outline-none shrink-0 z-10 relative"
       >
         <IconX class="w-5 h-5" />
@@ -103,8 +104,10 @@ const isActive = (path: string) => {
 
     <!-- Footer -->
     <div class="p-4 border-t border-white/5">
-      <div
+      <button
+        type="button"
         class="bg-white/5 rounded-xl p-3 flex items-center justify-between gap-3 group hover:bg-white/10 transition-all cursor-pointer"
+        aria-label="Keluar dari portal pegawai"
         @click="emit('logout')"
       >
         <div class="flex items-center gap-3 min-w-0">
@@ -123,7 +126,7 @@ const isActive = (path: string) => {
           </div>
         </div>
         <IconLogout class="w-4 h-4 text-white/50 group-hover:text-red-400 transition-colors" />
-      </div>
+      </button>
     </div>
   </aside>
 </template>

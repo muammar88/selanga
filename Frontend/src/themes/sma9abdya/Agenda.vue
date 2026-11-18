@@ -10,10 +10,10 @@ import FooterSection from './components/FooterSection.vue';
 import HeaderNav from './components/HeaderNav.vue';
 import Topbar from './components/TopBar.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
+import PageUnavailable from './components/PageUnavailable.vue';
 
 dayjs.locale('id');
 
-const props = defineProps<{ uuid: string }>();
 const sekolahStore = useSekolahStore();
 const uuid = sekolahStore.uuid;
 
@@ -134,19 +134,14 @@ const countdown = computed(() => {
   if (days === 1) return 'Besok';
   return `${days} hari lagi`;
 });
-
-const resetFilter = () => {
-  searchQuery.value = '';
-  activeFilter.value = 'semua';
-  currentPage.value = 1;
-  fetchData();
-};
 </script>
 
 <template>
   <FullScreenLoader :show="isPageLoading" />
+  <PageUnavailable v-if="!isPageLoading && !landingData" />
   <div
     v-if="landingData"
+    class="sma-theme"
     style="background: #f2f6fb; min-height: 100vh; font-family: 'Satoshi', sans-serif"
   >
     <Topbar :sekolah="landingData.sekolah" />
@@ -154,7 +149,7 @@ const resetFilter = () => {
 
     <!-- ── HERO ── -->
     <section
-      class="relative overflow-hidden py-12 md:py-16"
+      class="theme-hero relative overflow-hidden py-12 md:py-16"
       style="background: linear-gradient(135deg, #0d4f82 0%, #1a7abf 60%, #3aaee0 100%)"
     >
       <!-- dot pattern -->

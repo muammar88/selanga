@@ -1,81 +1,82 @@
 <template>
-  <div class="stats-bar bg-sma-biru-tua p-0">
-    <div class="stats-inner max-w-[1200px] mx-auto grid grid-cols-2 md:grid-cols-4 p-0 md:p-0">
-      <div
-        class="stat-item group p-5 md:p-[22px_0] text-center border-r border-white/12 border-b md:border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden"
+  <section class="stats-bar relative z-[3] bg-white" aria-label="Statistik sekolah">
+    <div class="mx-auto max-w-[1200px] px-4 md:px-6">
+      <dl
+        class="stats-inner grid translate-y-0 grid-cols-2 overflow-hidden rounded-none border border-sma-abu bg-white shadow-[0_18px_40px_-28px_rgba(13,79,130,0.5)] md:-translate-y-8 md:grid-cols-4 md:rounded-2xl"
       >
-        <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-sma-aksen to-sma-aksen-muda opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
-        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">🎒</span>
         <div
-          class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal"
+          v-for="(stat, index) in stats"
+          :key="stat.label"
+          class="stat-item group relative flex min-w-0 items-center gap-3 px-4 py-5 md:px-6 md:py-6"
+          :class="[
+            index < stats.length - 1 ? 'border-r border-sma-abu' : '',
+            index < 2 ? 'border-b border-sma-abu md:border-b-0' : '',
+          ]"
         >
-          {{ data.total_siswa }}
+          <span
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sma-abu-terang text-sma-biru transition-colors group-hover:bg-sma-biru group-hover:text-white md:h-11 md:w-11 md:rounded-xl"
+          >
+            <component
+              :is="stat.icon"
+              class="h-4 w-4 md:h-5 md:w-5"
+              :stroke="1.8"
+              aria-hidden="true"
+            />
+          </span>
+          <div class="min-w-0">
+            <dd
+              class="stat-angka text-xl font-extrabold leading-none text-sma-biru-tua md:text-2xl"
+            >
+              {{ stat.value }}
+            </dd>
+            <dt
+              class="stat-label mt-1.5 text-[9px] font-semibold uppercase leading-tight tracking-normal text-sma-teks-abu md:text-[11px] md:tracking-[0.06em]"
+            >
+              {{ stat.label }}
+            </dt>
+          </div>
+          <span
+            class="absolute inset-x-0 top-0 h-[3px] origin-left scale-x-0 bg-sma-aksen transition-transform group-hover:scale-x-100"
+          ></span>
         </div>
-        <div
-          class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]"
-        >
-          Total Siswa
-        </div>
-      </div>
-      <div
-        class="stat-item group p-5 md:p-[22px_0] text-center border-r-0 md:border-r border-white/12 border-b md:border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden"
-      >
-        <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-sma-aksen to-sma-aksen-muda opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
-        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">👨‍🏫</span>
-        <div
-          class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal"
-        >
-          {{ data.total_pegawai }}
-        </div>
-        <div
-          class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]"
-        >
-          Tenaga Pendidik
-        </div>
-      </div>
-      <div
-        class="stat-item group p-5 md:p-[22px_0] text-center border-r border-white/12 border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden"
-      >
-        <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-sma-aksen to-sma-aksen-muda opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
-        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">🏅</span>
-        <div
-          class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal"
-        >
-          {{ data.total_prestasi }}
-        </div>
-        <div
-          class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]"
-        >
-          Prestasi Tahun Ini
-        </div>
-      </div>
-      <div
-        class="stat-item group p-5 md:p-[22px_0] text-center border-r-0 border-b-0 flex flex-col items-center gap-1.5 md:gap-0 relative overflow-hidden"
-      >
-        <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-sma-aksen to-sma-aksen-muda opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
-        <span class="stat-ikon-mobile block md:hidden text-[22px] leading-none">⭐</span>
-        <div
-          class="stat-angka font-poppins text-[26px] md:text-[32px] font-bold text-sma-aksen-muda leading-none md:leading-normal"
-        >
-          {{ data.total_ekstrakurikuler }}
-        </div>
-        <div
-          class="stat-label text-[10px] md:text-xs text-white/70 mt-1 font-medium uppercase tracking-[.3px] md:tracking-[.5px]"
-        >
-          Ekstrakurikuler
-        </div>
-      </div>
+      </dl>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-defineProps({
+import { IconActivity, IconSchool, IconTrophy, IconUsers } from '@tabler/icons-vue';
+import { computed } from 'vue';
+
+const props = defineProps({
   data: {
     type: Object,
-    required: true,
+    default: () => ({}),
   },
 });
+
+const formatCount = (value) => Number(value || 0).toLocaleString('id-ID');
+
+const stats = computed(() => [
+  {
+    value: formatCount(props.data?.total_siswa),
+    label: 'Total Siswa',
+    icon: IconUsers,
+  },
+  {
+    value: formatCount(props.data?.total_pegawai),
+    label: 'Tenaga Pendidik',
+    icon: IconSchool,
+  },
+  {
+    value: formatCount(props.data?.total_prestasi),
+    label: 'Prestasi Tahun Ini',
+    icon: IconTrophy,
+  },
+  {
+    value: formatCount(props.data?.total_ekstrakurikuler),
+    label: 'Ekstrakurikuler',
+    icon: IconActivity,
+  },
+]);
 </script>
-
-

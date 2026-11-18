@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
@@ -17,7 +17,6 @@ import {
   IconShieldLock,
 } from '@tabler/icons-vue';
 
-const route = useRoute();
 const router = useRouter();
 const sekolahStore = useSekolahStore();
 const { showNotification, notificationType, notificationMessage, displayNotification } =
@@ -80,7 +79,9 @@ const handleLogin = async () => {
 <template>
   <FullScreenLoader :show="isPageLoading" />
 
-  <div class="min-h-screen bg-[#f8faff] flex items-center justify-center p-6 font-poppins">
+  <div
+    class="sma-theme min-h-screen bg-[#f8faff] flex items-center justify-center p-6 font-poppins"
+  >
     <!-- Background Decor -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none">
       <div
@@ -176,6 +177,7 @@ const handleLogin = async () => {
             <!-- Username -->
             <div class="group">
               <label
+                for="employee-login-username"
                 class="block text-xs font-bold text-sma-teks uppercase tracking-widest mb-2 ml-1 opacity-60"
                 >Username / NIP</label
               >
@@ -186,8 +188,10 @@ const handleLogin = async () => {
                   <IconUser class="w-5 h-5" />
                 </div>
                 <input
+                  id="employee-login-username"
                   v-model="username"
                   type="text"
+                  autocomplete="username"
                   placeholder="Masukkan username"
                   class="w-full bg-[#f2f6fb] border-2 border-transparent py-3.5 pl-12 pr-4 rounded-2xl text-sm font-medium outline-none transition-all focus:bg-white focus:border-sma-biru/30 focus:ring-8 focus:ring-sma-biru/5"
                   required
@@ -198,6 +202,7 @@ const handleLogin = async () => {
             <!-- Password -->
             <div class="group">
               <label
+                for="employee-login-password"
                 class="block text-xs font-bold text-sma-teks uppercase tracking-widest mb-2 ml-1 opacity-60"
                 >Password</label
               >
@@ -208,8 +213,10 @@ const handleLogin = async () => {
                   <IconLock class="w-5 h-5" />
                 </div>
                 <input
+                  id="employee-login-password"
                   v-model="password"
                   :type="isPasswordVisible ? 'text' : 'password'"
+                  autocomplete="current-password"
                   placeholder="••••••••"
                   class="w-full bg-[#f2f6fb] border-2 border-transparent py-3.5 pl-12 pr-12 rounded-2xl text-sm font-medium outline-none transition-all focus:bg-white focus:border-sma-biru/30 focus:ring-8 focus:ring-sma-biru/5"
                   required
@@ -217,6 +224,8 @@ const handleLogin = async () => {
                 <button
                   type="button"
                   @click="togglePassword"
+                  :aria-label="isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password'"
+                  :aria-pressed="isPasswordVisible"
                   class="absolute inset-y-0 right-0 pr-4 flex items-center text-sma-teks-abu hover:text-sma-biru transition-colors"
                 >
                   <IconEye v-if="!isPasswordVisible" class="w-5 h-5" />
@@ -233,10 +242,10 @@ const handleLogin = async () => {
                 />
                 <span class="text-xs text-sma-teks-abu font-medium">Ingat saya</span>
               </label>
-              <a
-                href="#"
+              <router-link
+                to="/kontak"
                 class="text-xs font-bold text-sma-biru hover:text-sma-biru-tua transition-colors"
-                >Lupa Password?</a
+                >Lupa Password?</router-link
               >
             </div>
 
