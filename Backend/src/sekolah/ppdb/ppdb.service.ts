@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -23,6 +24,10 @@ import * as path from 'path';
 
 import { CreateDto } from './dto/create.dto';
 import { PpdbStorageService } from 'src/public/ppdb/ppdb-storage.service';
+import {
+  formatPpdbDatabaseDate,
+  parsePpdbCalendarDate,
+} from 'src/common/ppdb/ppdb-calendar-date';
 
 @Injectable()
 export class PpdbService {
@@ -129,6 +134,7 @@ export class PpdbService {
   }
 
   async create(uuid: string, dto: CreateDto): Promise<{ success: boolean }> {
+    const schedule = this.validateSchedule(dto.start_date, dto.end_date);
     const sekolah_id = await this.sekolahService.getSekolahId(uuid);
 
     try {
@@ -145,26 +151,28 @@ export class PpdbService {
             jadwal_note: dto.jadwal_note,
             whatsapp: dto.whatsapp,
             tahun_ajaran_id: dto.tahun_ajaran_id,
-            start_date: new Date(dto.start_date),
-            end_date: new Date(dto.end_date),
+            start_date: schedule.startDate,
+            end_date: schedule.endDate,
             active: true,
-            ...(dto.alur && dto.alur.length > 0 && {
-              ppdbAlur: {
-                create: dto.alur.map(a => ({
-                  num: a.num,
-                  icon: a.icon,
-                  title: a.title,
-                  description: a.description,
-                  status: a.status,
-                }))
-              }
-            }),
+            ...(dto.alur &&
+              dto.alur.length > 0 && {
+                ppdbAlur: {
+                  create: dto.alur.map((a) => ({
+                    num: a.num,
+                    icon: a.icon,
+                    title: a.title,
+                    description: a.description,
+                    status: a.status,
+                  })),
+                },
+              }),
           },
         }),
       ]);
 
       return { success: true };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       console.error(error);
       throw new InternalServerErrorException('Gagal menambahkan data PPDB');
     }
@@ -269,10 +277,27 @@ export class PpdbService {
         throw new NotFoundException('PPDB tidak ditemukan');
       }
 
+      const schedule = this.validateSchedule(
+        dto.start_date ?? formatPpdbDatabaseDate(existing.start_date),
+        dto.end_date ?? formatPpdbDatabaseDate(existing.end_date),
+      );
+      const shouldReplaceAlur = dto.alur !== undefined;
+      const alur = dto.alur?.map((item) => ({
+        num: item.num,
+        icon: item.icon,
+        title: item.title,
+        description: item.description,
+        status: item.status,
+      }));
+
       await this.prisma.$transaction([
-        this.prisma.ppdbAlur.deleteMany({
-          where: { ppdb_id: id },
-        }),
+        ...(shouldReplaceAlur
+          ? [
+              this.prisma.ppdbAlur.deleteMany({
+                where: { ppdb_id: id },
+              }),
+            ]
+          : []),
         this.prisma.ppdb.update({
           where: {
             id,
@@ -283,27 +308,45 @@ export class PpdbService {
             jadwal_note: dto.jadwal_note,
             whatsapp: dto.whatsapp,
             tahun_ajaran_id: dto.tahun_ajaran_id,
-            ...(dto.start_date && { start_date: new Date(dto.start_date) }),
-            ...(dto.end_date && { end_date: new Date(dto.end_date) }),
-            ...(dto.alur && {
+            ...(dto.start_date !== undefined && {
+              start_date: schedule.startDate,
+            }),
+            ...(dto.end_date !== undefined && {
+              end_date: schedule.endDate,
+            }),
+            ...(shouldReplaceAlur && {
               ppdbAlur: {
-                create: dto.alur.map(a => ({
-                  num: a.num,
-                  icon: a.icon,
-                  title: a.title,
-                  description: a.description,
-                  status: a.status,
-                }))
-              }
+                create: alur,
+              },
             }),
           },
-        })
+        }),
       ]);
 
       return { success: true };
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data ppdb');
     }
+  }
+
+  private validateSchedule(startValue: unknown, endValue: unknown) {
+    const startDate = parsePpdbCalendarDate(startValue);
+    const endDate = parsePpdbCalendarDate(endValue);
+
+    if (!startDate || !endDate) {
+      throw new BadRequestException(
+        'Tanggal mulai atau akhir PPDB tidak valid.',
+      );
+    }
+
+    if (startDate > endDate) {
+      throw new BadRequestException(
+        'Tanggal mulai PPDB tidak boleh setelah tanggal selesai.',
+      );
+    }
+
+    return { startDate, endDate };
   }
 
   async updateAlurStatus(uuid: string, ppdb_id: number, alur_id: number) {
@@ -344,7 +387,10 @@ export class PpdbService {
         }),
       ]);
 
-      return { success: true, message: 'Status alur pendaftaran berhasil diperbarui' };
+      return {
+        success: true,
+        message: 'Status alur pendaftaran berhasil diperbarui',
+      };
     } catch {
       throw new InternalServerErrorException('Gagal memperbarui status alur');
     }
@@ -363,12 +409,15 @@ export class PpdbService {
 
     if (!existing) {
       throw new NotFoundException(`Ppdb dengan ID ${id} tidak ditemukan`);
-    }
-    try {      await this.prisma.$transaction(async (prisma) => {
+    }
+
+    try {
+      await this.prisma.$transaction(async (prisma) => {
         // Delete all existing SyaratUmum for this PPDB
         await prisma.ppdbSyaratUmum.deleteMany({
           where: { ppdb_id: id },
-        });
+        });
+
         // Create new SyaratUmum from descriptions
         if (dto.descriptions && dto.descriptions.length > 0) {
           await prisma.ppdbSyaratUmum.createMany({
@@ -377,7 +426,8 @@ export class PpdbService {
               description: desc,
             })),
           });
-        }      });
+        }
+      });
 
       return { success: true, message: 'Syarat Umum berhasil diperbarui' };
     } catch (error) {
@@ -422,7 +472,13 @@ export class PpdbService {
     }
 
     try {
-      const uploadDir = path.join(process.cwd(), 'uploads', 'sekolah', sekolah_id.toString(), 'syarat');
+      const uploadDir = path.join(
+        process.cwd(),
+        'uploads',
+        'sekolah',
+        sekolah_id.toString(),
+        'syarat',
+      );
       if (!fs.existsSync(uploadDir)) {
         fs.mkdirSync(uploadDir, { recursive: true });
       }
@@ -432,7 +488,7 @@ export class PpdbService {
         const oldFilePath = path.join(
           process.cwd(),
           'uploads',
-          existing.syarat_pdf.replace('/public/', '')
+          existing.syarat_pdf.replace('/public/', ''),
         );
         if (fs.existsSync(oldFilePath)) {
           await fs.promises.unlink(oldFilePath);
@@ -455,8 +511,8 @@ export class PpdbService {
         success: true,
         message: 'File PDF persyaratan berhasil diunggah',
         data: {
-          syarat_pdf: fileUrl
-        }
+          syarat_pdf: fileUrl,
+        },
       };
     } catch (error) {
       console.error('Error uploading PDF:', error);

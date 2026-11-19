@@ -8,11 +8,15 @@ import request, { Test } from 'supertest';
 import { HttpExceptionFilter } from 'src/common/filters/http-exception.filter';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PpdbPublicController } from './ppdb.controller';
+import { PpdbRegistrationWindowService } from './ppdb-registration-window.service';
 import { PpdbStorageService } from './ppdb-storage.service';
 import { PpdbPublicService } from './ppdb.service';
 
 const SCHOOL_UUID = '11111111-1111-4111-8111-111111111111';
 const OTHER_SCHOOL_UUID = '22222222-2222-4222-8222-222222222222';
+const PERIOD_START = new Date('2026-06-01T00:00:00.000Z');
+const PERIOD_END = new Date('2026-06-30T00:00:00.000Z');
+const MID_PERIOD = new Date('2026-06-15T05:00:00.000Z');
 
 const PDF = Buffer.from(
   '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n',
@@ -38,6 +42,7 @@ describe('PPDB public registration HTTP', () => {
   let app: INestApplication;
   let tempDirectory: string;
   let prisma: PrismaMock;
+  let registrationWindow: PpdbRegistrationWindowService;
 
   const baseRequest = (overrides: Record<string, string> = {}): Test => {
     const fields = {
@@ -85,7 +90,13 @@ describe('PPDB public registration HTTP', () => {
         findUnique: jest.fn().mockResolvedValue({ id: 1 }),
       },
       ppdb: {
-        findFirst: jest.fn().mockResolvedValue({ id: 10, sekolah_id: 1 }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 10,
+          sekolah_id: 1,
+          active: true,
+          start_date: PERIOD_START,
+          end_date: PERIOD_END,
+        }),
       },
       ppdbJalur: {
         findFirst: jest.fn().mockResolvedValue({ id: 20 }),
@@ -112,6 +123,7 @@ describe('PPDB public registration HTTP', () => {
       providers: [
         PpdbPublicService,
         PpdbStorageService,
+        PpdbRegistrationWindowService,
         {
           provide: PrismaService,
           useValue: prisma,
@@ -128,6 +140,7 @@ describe('PPDB public registration HTTP', () => {
     );
     app.useGlobalFilters(new HttpExceptionFilter());
     await app.init();
+    registrationWindow = app.get(PpdbRegistrationWindowService);
   });
 
   beforeEach(async () => {
@@ -137,13 +150,20 @@ describe('PPDB public registration HTTP', () => {
       await fs.unlink(join(tempDirectory, filename));
     }
     prisma.sekolah.findUnique.mockResolvedValue({ id: 1 });
-    prisma.ppdb.findFirst.mockResolvedValue({ id: 10, sekolah_id: 1 });
+    prisma.ppdb.findFirst.mockResolvedValue({
+      id: 10,
+      sekolah_id: 1,
+      active: true,
+      start_date: PERIOD_START,
+      end_date: PERIOD_END,
+    });
     prisma.ppdbJalur.findFirst.mockResolvedValue({ id: 20 });
     prisma.pendaftarPpdb.findFirst.mockResolvedValue(null);
     prisma.pendaftarPpdb.create.mockImplementation(({ data }) => ({
       id: 99,
       ...data,
     }));
+    jest.spyOn(registrationWindow as any, 'now').mockReturnValue(MID_PERIOD);
   });
 
   afterAll(async () => {
@@ -195,6 +215,159 @@ describe('PPDB public registration HTTP', () => {
       prisma.pendaftarPpdb.create.mock.calls[0][0].data.files,
     ).toBeUndefined();
     expect(await storedFiles()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'one millisecond before opening',
+      new Date('2026-05-31T16:59:59.999Z'),
+      400,
+      'Pendaftaran PPDB belum dibuka.',
+    ],
+    [
+      'exactly at opening',
+      new Date('2026-05-31T17:00:00.000Z'),
+      201,
+      'Pendaftaran berhasil',
+    ],
+    [
+      'in the middle of the period',
+      new Date('2026-06-15T05:00:00.000Z'),
+      201,
+      'Pendaftaran berhasil',
+    ],
+    [
+      'at the final millisecond of closing day',
+      new Date('2026-06-30T16:59:59.999Z'),
+      201,
+      'Pendaftaran berhasil',
+    ],
+    [
+      'exactly at the next day midnight',
+      new Date('2026-06-30T17:00:00.000Z'),
+      400,
+      'Pendaftaran PPDB sudah ditutup.',
+    ],
+  ])('enforces WIB boundaries: %s', async (_label, now, status, message) => {
+    jest.spyOn(registrationWindow as any, 'now').mockReturnValue(now);
+
+    const response = await baseRequest();
+
+    expect(response.status).toBe(status);
+    expect(response.body.message).toBe(message);
+    expect(prisma.pendaftarPpdb.create).toHaveBeenCalledTimes(
+      status === 201 ? 1 : 0,
+    );
+  });
+
+  it.each([
+    ['one millisecond before opening', '2026-05-31T16:59:59.999Z', 400],
+    ['next day midnight', '2026-06-30T17:00:00.000Z', 400],
+  ])(
+    'does not persist an upload when closed at %s',
+    async (_label, now, status) => {
+      jest
+        .spyOn(registrationWindow as any, 'now')
+        .mockReturnValue(new Date(now));
+
+      const response = await attach(
+        baseRequest(),
+        'valid.pdf',
+        PDF,
+        'application/pdf',
+      );
+
+      expect(response.status).toBe(status);
+      expect(prisma.pendaftarPpdb.create).not.toHaveBeenCalled();
+      expect(await storedFiles()).toEqual([]);
+    },
+  );
+
+  it('accepts a one-day period only on that WIB calendar date', async () => {
+    prisma.ppdb.findFirst.mockResolvedValue({
+      id: 10,
+      sekolah_id: 1,
+      active: true,
+      start_date: new Date('2026-06-15T00:00:00.000Z'),
+      end_date: new Date('2026-06-15T00:00:00.000Z'),
+    });
+
+    jest
+      .spyOn(registrationWindow as any, 'now')
+      .mockReturnValue(new Date('2026-06-15T16:59:59.999Z'));
+    const beforeMidnight = await baseRequest();
+    expect(beforeMidnight.status).toBe(201);
+
+    jest
+      .spyOn(registrationWindow as any, 'now')
+      .mockReturnValue(new Date('2026-06-15T17:00:00.000Z'));
+    const nextDay = await baseRequest();
+    expect(nextDay.status).toBe(400);
+    expect(nextDay.body.message).toBe('Pendaftaran PPDB sudah ditutup.');
+    expect(prisma.pendaftarPpdb.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an inactive PPDB even when its dates allow registration', async () => {
+    prisma.ppdb.findFirst.mockResolvedValue({
+      id: 10,
+      sekolah_id: 1,
+      active: false,
+      start_date: PERIOD_START,
+      end_date: PERIOD_END,
+    });
+
+    const response = await attach(
+      baseRequest(),
+      'valid.pdf',
+      PDF,
+      'application/pdf',
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Periode PPDB tidak aktif.');
+    expect(prisma.pendaftarPpdb.create).not.toHaveBeenCalled();
+    expect(await storedFiles()).toEqual([]);
+  });
+
+  it('rejects a corrupt schedule safely', async () => {
+    prisma.ppdb.findFirst.mockResolvedValue({
+      id: 10,
+      sekolah_id: 1,
+      active: true,
+      start_date: new Date('2026-07-01T00:00:00.000Z'),
+      end_date: new Date('2026-06-01T00:00:00.000Z'),
+    });
+
+    const response = await attach(
+      baseRequest(),
+      'valid.pdf',
+      PDF,
+      'application/pdf',
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Jadwal pendaftaran PPDB tidak valid.');
+    expect(prisma.pendaftarPpdb.create).not.toHaveBeenCalled();
+    expect(await storedFiles()).toEqual([]);
+  });
+
+  it('reads the latest committed schedule on every submission', async () => {
+    const first = await baseRequest();
+    expect(first.status).toBe(201);
+
+    prisma.ppdb.findFirst.mockResolvedValue({
+      id: 10,
+      sekolah_id: 1,
+      active: true,
+      start_date: new Date('2026-07-01T00:00:00.000Z'),
+      end_date: new Date('2026-07-31T00:00:00.000Z'),
+    });
+    const second = await baseRequest({ nem: 'LATEST-SCHEDULE' });
+
+    expect(second.status).toBe(400);
+    expect(second.body.message).toBe('Pendaftaran PPDB belum dibuka.');
+    expect(prisma.ppdb.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.pendaftarPpdb.create).toHaveBeenCalledTimes(1);
   });
 
   it('records every file in the same field as an array', async () => {
@@ -514,6 +687,9 @@ describe('PPDB public registration HTTP', () => {
   });
 
   it('keeps the public status check endpoint working', async () => {
+    jest
+      .spyOn(registrationWindow as any, 'now')
+      .mockReturnValue(new Date('2026-07-01T05:00:00.000Z'));
     prisma.pendaftarPpdb.findFirst.mockResolvedValue({
       name: 'Pendaftar Uji',
       status_lulus: 'pending',

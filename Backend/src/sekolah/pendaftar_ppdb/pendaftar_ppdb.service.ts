@@ -1,4 +1,5 @@
 import {
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -13,6 +14,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
 import { SekolahService } from './../sekolah.service';
 import { FindAllPendaftarPPDB } from './entities/find_all_pendaftar_ppdb.entity';
+import { PpdbRegistrationWindowService } from 'src/public/ppdb/ppdb-registration-window.service';
 
 import moment from 'moment';
 import 'moment/locale/id';
@@ -25,12 +27,15 @@ export class PendaftarPpdbService {
     private prisma: PrismaService,
     @Inject(forwardRef(() => SekolahService))
     private sekolahService: SekolahService,
+    private readonly registrationWindow: PpdbRegistrationWindowService,
   ) {}
 
   async create(uuid: string, createDto: CreateDto) {
     try {
       const sekolah = await this.sekolahService.findOneByUUID(uuid);
       if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+
+      await this.registrationWindow.assertOpen(sekolah.id, createDto.ppdb_id);
 
       return await this.prisma.pendaftarPpdb.create({
         data: {
@@ -40,7 +45,8 @@ export class PendaftarPpdbService {
         },
       });
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;      throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal menambah pendaftar ppdb');
     }
   }
 
@@ -190,4 +196,3 @@ export class PendaftarPpdbService {
     }
   }
 }
-

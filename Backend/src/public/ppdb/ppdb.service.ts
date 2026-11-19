@@ -11,12 +11,14 @@ import { CheckStatusDto } from './dto/check-status.dto';
 import { RegisterPpdbDto } from './dto/register-ppdb.dto';
 import { PPDB_FILE_FIELD } from './ppdb-file.security';
 import { PpdbStorageService } from './ppdb-storage.service';
+import { PpdbRegistrationWindowService } from './ppdb-registration-window.service';
 
 @Injectable()
 export class PpdbPublicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: PpdbStorageService,
+    private readonly registrationWindow: PpdbRegistrationWindowService,
   ) {}
 
   async register(
@@ -56,23 +58,10 @@ export class PpdbPublicService {
       );
     }
 
-    const ppdb = await this.prisma.ppdb.findFirst({
-      where: {
-        id: Number(ppdb_id),
-        sekolah_id: sekolah.id,
-        active: true,
-      },
-      select: {
-        id: true,
-        sekolah_id: true,
-      },
-    });
-
-    if (!ppdb) {
-      throw new BadRequestException(
-        'Periode PPDB tidak aktif atau bukan milik sekolah ini.',
-      );
-    }
+    const ppdb = await this.registrationWindow.assertOpen(
+      sekolah.id,
+      Number(ppdb_id),
+    );
 
     if (ppdb_jalur_id !== undefined && ppdb_jalur_id !== null) {
       const jalur = await this.prisma.ppdbJalur.findFirst({

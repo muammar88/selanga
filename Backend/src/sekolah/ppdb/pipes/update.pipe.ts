@@ -9,7 +9,7 @@ import { REQUEST } from '@nestjs/core';
 import { Request } from 'express';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateDto } from '../dto/create.dto';
+import { UpdateDto } from '../dto/update.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
@@ -19,17 +19,17 @@ export class UpdatePipe implements PipeTransform {
     @Inject(REQUEST) private request: Request,
   ) {}
 
-  async transform(value: any) {
+  async transform(value: unknown) {
     const uuid = this.request.params.uuid as string;
 
     // ✅ inject uuid ke DTO
     const data = {
-      ...value,
+      ...(value as Record<string, unknown>),
       uuid,
     };
 
     // ✅ transform ke DTO
-    const dto = plainToInstance(CreateDto, data);
+    const dto = plainToInstance(UpdateDto, data);
 
     // ✅ validasi DTO (class-validator)
     const errors = await validate(dto);
@@ -43,17 +43,19 @@ export class UpdatePipe implements PipeTransform {
     }
 
     // ✅ validasi ke database
-    const tahunAjaran = await this.prisma.tahunAjaran.findFirst({
-      where: {
-        id: dto.tahun_ajaran_id,
-        sekolah: {
-          uuid,
+    if (dto.tahun_ajaran_id !== undefined) {
+      const tahunAjaran = await this.prisma.tahunAjaran.findFirst({
+        where: {
+          id: dto.tahun_ajaran_id,
+          sekolah: {
+            uuid,
+          },
         },
-      },
-    });
+      });
 
-    if (!tahunAjaran) {
-      throw new NotFoundException('Tahun ajaran tidak ditemukan');
+      if (!tahunAjaran) {
+        throw new NotFoundException('Tahun ajaran tidak ditemukan');
+      }
     }
 
     return dto; // ⬅️ return DTO, bukan value
