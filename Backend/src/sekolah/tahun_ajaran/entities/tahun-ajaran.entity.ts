@@ -1,15 +1,14 @@
-import { TahunAjaran as PrismaTahunAjaran } from '@prisma/client';
 import { Exclude } from 'class-transformer';
 
-export class TahunAjaranEntity implements PrismaTahunAjaran {
+export class TahunAjaranEntity {
   id: number;
   name: string | null;
 
   @Exclude()
   sekolah_id: number;
 
-  start_date: Date;
-  end_date: Date;
+  start_date: string;
+  end_date: string;
 
   @Exclude()
   created_at: Date;

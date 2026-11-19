@@ -14,31 +14,36 @@ import { FindAllOption } from './entities/find-all-option.entity';
 import { TahunAjaranEntity } from './entities/tahun-ajaran.entity';
 
 import moment from 'moment';
-import 'moment/locale/id';
 
-moment.locale('id');
+const DATE_RANGE_MESSAGE =
+  'Tanggal selesai tahun ajaran tidak boleh lebih awal dari tanggal mulai.';
+const DATE_RANGE_CONSTRAINT = 'TahunAjaran_date_range_check';
 
 @Injectable()
 export class TahunAjaranService {
   constructor(private prisma: PrismaService) {}
 
   async create(sekolah_id: number, createTahunAjaranDto: CreateTahunAjaranDto) {
+    const { startDate, endDate } = this.normalizeDateRange(
+      createTahunAjaranDto.start_date,
+      createTahunAjaranDto.end_date,
+    );
+
     try {
       const tahunAjaran = await this.prisma.tahunAjaran.create({
         data: {
           sekolah_id,
           name: createTahunAjaranDto.name,
-          start_date: new Date(createTahunAjaranDto.start_date),
-          end_date: new Date(createTahunAjaranDto.end_date),
+          start_date: startDate,
+          end_date: endDate,
         },
       });
 
-      return plainToInstance(TahunAjaranEntity, {
-        ...tahunAjaran,
-        start_date: moment(tahunAjaran.start_date).format('YYYY-MM-DD'),
-        end_date: moment(tahunAjaran.end_date).format('YYYY-MM-DD'),
-      });
+      return this.toEntity(tahunAjaran);
     } catch (error) {
+      if (this.isDateRangeConstraintError(error)) {
+        throw new BadRequestException(DATE_RANGE_MESSAGE);
+      }
       throw new InternalServerErrorException('Gagal menambahkan tahun ajaran');
     }
   }
@@ -111,8 +116,8 @@ export class TahunAjaranService {
             TahunAjaranEntity,
             tahunAjarans.map((ta) => ({
               ...ta,
-              start_date: moment(ta.start_date).format('YYYY-MM-DD'),
-              end_date: moment(ta.end_date).format('YYYY-MM-DD'),
+              start_date: moment.utc(ta.start_date).format('YYYY-MM-DD'),
+              end_date: moment.utc(ta.end_date).format('YYYY-MM-DD'),
             })),
           ),
           total,
@@ -136,8 +141,8 @@ export class TahunAjaranService {
 
     return plainToInstance(TahunAjaranEntity, {
       ...tahunAjaran,
-      start_date: moment(tahunAjaran.start_date).format('YYYY-MM-DD'),
-      end_date: moment(tahunAjaran.end_date).format('YYYY-MM-DD'),
+      start_date: moment.utc(tahunAjaran.start_date).format('YYYY-MM-DD'),
+      end_date: moment.utc(tahunAjaran.end_date).format('YYYY-MM-DD'),
     });
   }
 
@@ -145,26 +150,41 @@ export class TahunAjaranService {
     rec: TahunAjaranEntity,
     updateTahunAjaranDto: UpdateTahunAjaranDto,
   ) {
+    const startValue =
+      updateTahunAjaranDto.start_date === undefined
+        ? rec.start_date
+        : updateTahunAjaranDto.start_date;
+    const endValue =
+      updateTahunAjaranDto.end_date === undefined
+        ? rec.end_date
+        : updateTahunAjaranDto.end_date;
+    const { startDate, endDate } = this.normalizeDateRange(
+      startValue,
+      endValue,
+    );
+    const data: Prisma.TahunAjaranUpdateInput = {};
+
+    if (updateTahunAjaranDto.name !== undefined) {
+      data.name = updateTahunAjaranDto.name;
+    }
+    if (updateTahunAjaranDto.start_date !== undefined) {
+      data.start_date = startDate;
+    }
+    if (updateTahunAjaranDto.end_date !== undefined) {
+      data.end_date = endDate;
+    }
+
     try {
       const tahunAjaran = await this.prisma.tahunAjaran.update({
         where: { id: rec.id },
-        data: {
-          ...(updateTahunAjaranDto.name && { name: updateTahunAjaranDto.name }),
-          ...(updateTahunAjaranDto.start_date && {
-            start_date: new Date(updateTahunAjaranDto.start_date),
-          }),
-          ...(updateTahunAjaranDto.end_date && {
-            end_date: new Date(updateTahunAjaranDto.end_date),
-          }),
-        },
+        data,
       });
 
-      return plainToInstance(TahunAjaranEntity, {
-        ...tahunAjaran,
-        start_date: moment(tahunAjaran.start_date).format('YYYY-MM-DD'),
-        end_date: moment(tahunAjaran.end_date).format('YYYY-MM-DD'),
-      });
+      return this.toEntity(tahunAjaran);
     } catch (error) {
+      if (this.isDateRangeConstraintError(error)) {
+        throw new BadRequestException(DATE_RANGE_MESSAGE);
+      }
       throw new InternalServerErrorException('Gagal memperbarui tahun ajaran');
     }
   }
@@ -201,5 +221,92 @@ export class TahunAjaranService {
     } catch (error) {
       throw new InternalServerErrorException('Gagal menghapus tahun ajaran');
     }
+  }
+
+  private normalizeDateRange(startValue: unknown, endValue: unknown) {
+    const startDate = this.normalizeDate(startValue, 'mulai');
+    const endDate = this.normalizeDate(endValue, 'akhir');
+
+    if (endDate.getTime() < startDate.getTime()) {
+      throw new BadRequestException(DATE_RANGE_MESSAGE);
+    }
+
+    return { startDate, endDate };
+  }
+
+  private normalizeDate(value: unknown, field: 'mulai' | 'akhir') {
+    if (value instanceof Date) {
+      if (Number.isNaN(value.getTime())) {
+        throw new BadRequestException(
+          `Tanggal ${field} tahun ajaran tidak valid.`,
+        );
+      }
+
+      return this.toUtcCalendarDate(value);
+    }
+
+    if (typeof value !== 'string') {
+      throw new BadRequestException(
+        `Tanggal ${field} tahun ajaran tidak valid.`,
+      );
+    }
+
+    const normalizedValue = value.endsWith('z')
+      ? `${value.slice(0, -1)}Z`
+      : value;
+    const parsed = moment.utc(normalizedValue, moment.ISO_8601, true);
+
+    if (!parsed.isValid()) {
+      throw new BadRequestException(
+        `Tanggal ${field} tahun ajaran tidak valid.`,
+      );
+    }
+
+    return new Date(Date.UTC(parsed.year(), parsed.month(), parsed.date()));
+  }
+
+  private toUtcCalendarDate(value: Date) {
+    return new Date(
+      Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()),
+    );
+  }
+
+  private toEntity(tahunAjaran: {
+    id: number;
+    sekolah_id: number;
+    name: string | null;
+    start_date: Date;
+    end_date: Date;
+    created_at: Date;
+    updated_at: Date;
+  }) {
+    return plainToInstance(TahunAjaranEntity, {
+      ...tahunAjaran,
+      start_date: moment.utc(tahunAjaran.start_date).format('YYYY-MM-DD'),
+      end_date: moment.utc(tahunAjaran.end_date).format('YYYY-MM-DD'),
+    });
+  }
+
+  private isDateRangeConstraintError(error: unknown) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code !== 'P2004') {
+        return false;
+      }
+
+      const databaseError = (error.meta as Record<string, unknown> | undefined)
+        ?.database_error;
+
+      return (
+        typeof databaseError === 'string' &&
+        databaseError.includes(DATE_RANGE_CONSTRAINT)
+      );
+    }
+
+    return (
+      error instanceof Prisma.PrismaClientUnknownRequestError &&
+      error.message.includes('PostgresError { code: "23514"') &&
+      error.message.includes('check constraint') &&
+      error.message.includes(DATE_RANGE_CONSTRAINT)
+    );
   }
 }
