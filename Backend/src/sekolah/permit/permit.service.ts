@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -9,6 +11,10 @@ import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePermitDto } from './dto/create-permit.dto';
 import { PermitEntity } from './entities/permit.entity';
+import {
+  isPermitCalendarDateOrderValid,
+  normalizePermitCalendarDate,
+} from './permit-date';
 
 import moment from 'moment';
 import 'moment/locale/id';
@@ -128,23 +134,9 @@ export class PermitService {
 
   async findDataPegawaiPermit(sekolah_id: number) {
     try {
-      const today = new Date();
-
       const pegawais = await this.prisma.pegawai.findMany({
         where: {
           sekolah_id,
-          NOT: {
-            permit: {
-              some: {
-                start_permit_date: {
-                  lte: today,
-                },
-                end_permit_date: {
-                  gte: today,
-                },
-              },
-            },
-          },
         },
         orderBy: {
           created_at: 'desc',
@@ -165,52 +157,83 @@ export class PermitService {
     }
   }
 
-  async findPegawaiNotPermit(pegawai_id: number) {
-    const today = new Date();
-    try {
-      return await this.prisma.pegawai.findFirst({
-        where: {
-          id: Number(pegawai_id),
-          NOT: {
-            permit: {
-              some: {
-                start_permit_date: {
-                  lte: today,
-                },
-                end_permit_date: {
-                  gte: today,
-                },
-              },
-            },
-          },
-        },
-      });
-    } catch (error) {
-      if (error instanceof ConflictException) throw error;
-      throw new InternalServerErrorException(
-        'Gagal mendapatkan data pegawai untuk permit',
-      );
-    }
-  }
-
   async create(
     sekolah_id: number,
     createPermitDto: CreatePermitDto,
   ): Promise<{ error: string | null; message: string }> {
+    const startPermitDate = normalizePermitCalendarDate(
+      createPermitDto?.start_permit_date,
+    );
+    const endPermitDate = normalizePermitCalendarDate(
+      createPermitDto?.end_permit_date,
+    );
+
+    if (!startPermitDate) {
+      throw new BadRequestException('Tanggal mulai izin tidak valid');
+    }
+    if (!endPermitDate) {
+      throw new BadRequestException('Tanggal selesai izin tidak valid');
+    }
+    if (!isPermitCalendarDateOrderValid(startPermitDate, endPermitDate)) {
+      throw new BadRequestException(
+        'Tanggal mulai izin tidak boleh setelah tanggal selesai izin',
+      );
+    }
+
     try {
-      await this.prisma.permit.create({
-        data: {
-          sekolah_id,
-          pegawai_id: createPermitDto.pegawai_id,
-          start_permit_date: createPermitDto.start_permit_date,
-          end_permit_date: createPermitDto.end_permit_date,
-          type: createPermitDto.type,
+      await this.prisma.$transaction(
+        async (tx) => {
+          const lockedPegawai = await tx.$queryRaw<Array<{ id: number }>>(
+            Prisma.sql`
+              SELECT "id"
+              FROM "Pegawai"
+              WHERE "id" = ${createPermitDto.pegawai_id}
+                AND "sekolah_id" = ${sekolah_id}
+              FOR UPDATE
+            `,
+          );
+
+          if (lockedPegawai.length === 0) {
+            throw new NotFoundException('Pegawai tidak ditemukan');
+          }
+
+          const overlappingPermit = await tx.permit.findFirst({
+            where: {
+              sekolah_id,
+              pegawai_id: createPermitDto.pegawai_id,
+              start_permit_date: {
+                lte: endPermitDate,
+              },
+              end_permit_date: {
+                gte: startPermitDate,
+              },
+            },
+          });
+
+          if (overlappingPermit) {
+            throw new ConflictException(
+              'Periode izin bertumpang tindih dengan izin pegawai yang sudah tercatat',
+            );
+          }
+
+          await tx.permit.create({
+            data: {
+              sekolah_id,
+              pegawai_id: createPermitDto.pegawai_id,
+              start_permit_date: startPermitDate,
+              end_permit_date: endPermitDate,
+              type: createPermitDto.type,
+            },
+          });
         },
-      });
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        },
+      );
       return { error: null, message: 'Success' };
     } catch (error) {
-      if (error instanceof ConflictException) throw error;
-      throw new InternalServerErrorException('Gagal membuat menyimpan permit');
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal menyimpan permit');
     }
   }
 

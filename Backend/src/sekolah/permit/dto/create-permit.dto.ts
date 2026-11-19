@@ -4,22 +4,21 @@ import {
   IsEnum,
   IsNotEmpty,
   IsNumber,
-  IsString,
   Validate,
   IsDate,
 } from 'class-validator';
 
-import { IsPegawaiExist } from '../validators/is-pegawai-exist.validator';
+import { IsPermitDateRangeValid } from '../validators/is-permit-date-range-valid.validator';
 
 export class CreatePermitDto {
   @IsNumber({}, { message: '$property harus berupa angka' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
-  @Validate(IsPegawaiExist)
   pegawai_id!: number;
 
   @Type(() => Date)
   @IsDate({ message: '$property harus berupa tanggal' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
+  @Validate(IsPermitDateRangeValid)
   start_permit_date!: Date;
 
   @Type(() => Date)

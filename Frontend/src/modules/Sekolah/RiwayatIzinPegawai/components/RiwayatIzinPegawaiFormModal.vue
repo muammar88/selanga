@@ -90,6 +90,14 @@ const validateForm = () => {
     errors.value.end_permit_date = 'Tanggal selesai izin tidak boleh kosong.';
     isValid = false;
   }
+  if (
+    form.value.start_permit_date.trim() !== '' &&
+    form.value.end_permit_date.trim() !== '' &&
+    form.value.start_permit_date > form.value.end_permit_date
+  ) {
+    errors.value.start_permit_date = 'Tanggal mulai izin tidak boleh setelah tanggal selesai izin.';
+    isValid = false;
+  }
   if (form.value.type === '') {
     errors.value.type = 'Jenis izin harus dipilih.';
     isValid = false;
@@ -120,16 +128,18 @@ const handleSubmit = async () => {
       type: form.value.type,
     });
     displayNotification('Izin baru berhasil diajukan', 'success');
-    // } else {
-    //   await mataPelajaranService.update(props.initialData.id.toString(), payload);
-    //   displayNotification('Data mata pelajaran berhasil diperbarui', 'success');
-    // }
-  } catch (error) {
-    console.error('Submit error:', error);
-    displayNotification('Gagal menyimpan data mata pelajaran', 'error');
-  } finally {
     emit('close');
     resetForm();
+  } catch (error) {
+    console.error('Submit error:', error);
+    const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
+      ?.message;
+    const errorMessage = Array.isArray(message)
+      ? message[0]
+      : typeof message === 'string'
+        ? message
+        : 'Gagal menyimpan izin. Silakan coba lagi.';
+    displayNotification(errorMessage, 'error');
   }
 };
 </script>
@@ -169,16 +179,20 @@ const handleSubmit = async () => {
         />
         <!-- Tanggal Mulai Izin -->
         <InputText
+          id="start_permit_date"
           v-model="form.start_permit_date"
           type="date"
           label="Tanggal Mulai Izin"
+          :error="errors?.start_permit_date"
           required
         />
         <!-- Tanggal Selesai Izin -->
         <InputText
+          id="end_permit_date"
           v-model="form.end_permit_date"
           type="date"
           label="Tanggal Selesai Izin"
+          :error="errors?.end_permit_date"
           required
         />
         <!-- Jenis Izin -->
