@@ -59,6 +59,6 @@ export class PendaftarPpdbLulusController {
     action: 'migrate',
   })
   migrate(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
-    return this.pendaftarPpdbLulusService.migrate(id);
+    return this.pendaftarPpdbLulusService.migrate(uuid, id);
   }
 }

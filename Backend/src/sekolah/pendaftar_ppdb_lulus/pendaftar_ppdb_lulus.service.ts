@@ -1,4 +1,7 @@
 import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -10,6 +13,9 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { plainToInstance } from 'class-transformer';
 import { SekolahService } from '../sekolah.service';
 import { FindAllPendaftarPPDB } from '../pendaftar_ppdb/entities/find_all_pendaftar_ppdb.entity';
+
+const MAX_MIGRATION_ATTEMPTS = 3;
+const DUMMY_PARENT_NAME = 'Orang Tua Dummy (Migrasi PPDB)';
 
 @Injectable()
 export class PendaftarPpdbLulusService {
@@ -97,68 +103,175 @@ export class PendaftarPpdbLulusService {
     }
   }
 
-  async migrate(id: number) {
-    try {
-      const pendaftar = await this.prisma.pendaftarPpdb.findUnique({
-        where: { id },
-        include: {
-          ppdb: true,
-        },
-      });
-
-      if (!pendaftar) throw new NotFoundException('Pendaftar tidak ditemukan');
-      if (pendaftar.status_lulus !== 'lulus')
-        throw new InternalServerErrorException('Pendaftar belum lulus');
-   
-
-      let dummyParent = await this.prisma.parent.findFirst({
-        where: {
-          sekolah_id: pendaftar.sekolah_id,
-          name: 'Orang Tua Dummy (Migrasi PPDB)',
-        },
-      });
-
-      if (!dummyParent) {
-        dummyParent = await this.prisma.parent.create({
-          data: {
-            sekolah_id: pendaftar.sekolah_id,
-            name: 'Orang Tua Dummy (Migrasi PPDB)',
-            gender: 'laki_laki',
+  async migrate(uuid: string, id: number) {
+    for (let attempt = 1; attempt <= MAX_MIGRATION_ATTEMPTS; attempt++) {
+      try {
+        const siswa = await this.prisma.$transaction(
+          (tx) => this.migrateInTransaction(tx, uuid, id),
+          {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
           },
-        });
+        );
+
+        return {
+          message: 'Berhasil migrasi pendaftar ke siswa',
+          data: siswa,
+        };
+      } catch (error) {
+        if (error instanceof HttpException) throw error;
+
+        if (this.isPrismaError(error, 'P2034')) {
+          if (attempt < MAX_MIGRATION_ATTEMPTS) continue;
+
+          throw new ConflictException(
+            'Migrasi sedang diproses. Silakan coba kembali.',
+          );
+        }
+
+        if (this.isPrismaError(error, 'P2002')) {
+          throw new ConflictException(
+            'Migrasi pendaftar mengalami konflik. Silakan coba kembali.',
+          );
+        }
+
+        console.error(error);
+        throw new InternalServerErrorException('Gagal migrasi pendaftar');
+      }
+    }
+
+    throw new ConflictException(
+      'Migrasi sedang diproses. Silakan coba kembali.',
+    );
+  }
+
+  private async migrateInTransaction(
+    tx: Prisma.TransactionClient,
+    uuid: string,
+    id: number,
+  ) {
+    const pendaftar = await tx.pendaftarPpdb.findFirst({
+      where: {
+        id,
+        sekolah: {
+          uuid,
+        },
+      },
+      include: {
+        ppdb: {
+          include: {
+            tahunAjaran: true,
+          },
+        },
+        siswa: {
+          include: {
+            parent: true,
+          },
+        },
+      },
+    });
+
+    if (!pendaftar) throw new NotFoundException('Pendaftar tidak ditemukan');
+
+    if (
+      pendaftar.ppdb.sekolah_id !== pendaftar.sekolah_id ||
+      pendaftar.ppdb.tahunAjaran.sekolah_id !== pendaftar.sekolah_id
+    ) {
+      throw new ConflictException(
+        'Relasi pendaftar PPDB tidak konsisten dengan sekolah',
+      );
+    }
+
+    if (pendaftar.siswa_id !== null) {
+      if (!pendaftar.siswa) {
+        throw new ConflictException(
+          'Relasi siswa pendaftar PPDB tidak konsisten',
+        );
       }
 
-      const siswa = await this.prisma.siswa.create({
+      if (
+        pendaftar.siswa.sekolah_id !== pendaftar.sekolah_id ||
+        pendaftar.siswa.parent.sekolah_id !== pendaftar.sekolah_id
+      ) {
+        throw new ConflictException(
+          'Relasi siswa pendaftar PPDB tidak konsisten dengan sekolah',
+        );
+      }
+
+      return pendaftar.siswa;
+    }
+
+    if (pendaftar.siswa) {
+      throw new ConflictException(
+        'Relasi siswa pendaftar PPDB tidak konsisten',
+      );
+    }
+
+    if (pendaftar.status_lulus !== 'lulus') {
+      throw new BadRequestException('Pendaftar belum lulus');
+    }
+
+    let dummyParent = await tx.parent.findFirst({
+      where: {
+        sekolah_id: pendaftar.sekolah_id,
+        name: DUMMY_PARENT_NAME,
+      },
+      orderBy: {
+        id: 'asc',
+      },
+    });
+
+    if (!dummyParent) {
+      dummyParent = await tx.parent.create({
         data: {
           sekolah_id: pendaftar.sekolah_id,
-          parent_id: dummyParent.id,
-          name: pendaftar.name || 'Siswa Baru',
+          name: DUMMY_PARENT_NAME,
           gender: 'laki_laki',
-          birth_place: null,
-          birth_date: null,
-          address: null,
-          level: 1,
-          status: 'aktif',
-          tahun_ajaran_id: pendaftar.ppdb.tahun_ajaran_id,
         },
       });
-
-      await this.prisma.pendaftarPpdb.update({
-        where: { id },
-        data: {
-          siswa_id: siswa.id,
-        },
-      });
-
-      return {
-        message: 'Berhasil migrasi pendaftar ke siswa',
-        data: siswa,
-      };
-    } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-      if (error instanceof InternalServerErrorException) throw error;
-      console.error(error);
-      throw new InternalServerErrorException('Gagal migrasi pendaftar');
     }
+
+    const siswa = await tx.siswa.create({
+      data: {
+        sekolah_id: pendaftar.sekolah_id,
+        parent_id: dummyParent.id,
+        name: pendaftar.name || 'Siswa Baru',
+        gender: 'laki_laki',
+        birth_place: null,
+        birth_date: null,
+        address: null,
+        level: 1,
+        status: 'aktif',
+        tahun_ajaran_id: pendaftar.ppdb.tahun_ajaran_id,
+      },
+    });
+
+    const linked = await tx.pendaftarPpdb.updateMany({
+      where: {
+        id: pendaftar.id,
+        sekolah_id: pendaftar.sekolah_id,
+        siswa_id: null,
+      },
+      data: {
+        siswa_id: siswa.id,
+      },
+    });
+
+    if (linked.count !== 1) {
+      throw new ConflictException(
+        'Pendaftar sudah diproses. Silakan coba kembali.',
+      );
+    }
+
+    return siswa;
+  }
+
+  private isPrismaError(
+    error: unknown,
+    code: string,
+  ): error is Prisma.PrismaClientKnownRequestError {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === code
+    );
   }
 }
