@@ -7,7 +7,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import {
   HistoryPegawaiAbsensiTodayEntity,
   Ringkasan,
@@ -15,7 +18,7 @@ import {
 import { RingkasanService } from './ringkasan.service';
 
 @Controller('sekolah/:uuid/ringkasan')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class RingkasanController {
   constructor(private readonly ringkasanService: RingkasanService) {}

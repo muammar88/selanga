@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -11,12 +13,44 @@ import { PresensiEntity } from './entities/presensi.entity';
 import { plainToInstance } from 'class-transformer';
 import moment from 'moment';
 import 'moment/locale/id';
+import {
+  ATTENDANCE_EVALUATION_LABELS,
+  DEFAULT_SCHOOL_TIMEZONE,
+  EVALUATION_REASONS,
+  evaluateAttendancePunctuality,
+  formatSchoolDateTime,
+  getSchoolDateString,
+  getSchoolWeekdayIndex,
+  getSchoolWeekdayName,
+  isSupportedSchoolTimezone,
+  normalizeWorkDayName,
+  parseSchoolDate,
+  parseSchoolTime,
+  schoolDateTimeToInstant,
+  toSchoolDateOnly,
+} from '../common/time/school-timezone';
 
 moment.locale('id');
 
 @Injectable()
 export class PresensiService {
   constructor(private prisma: PrismaService) {}
+
+  private getRecordTimezone(
+    evaluationTimezoneSnapshot: string | null,
+    schoolTimezone: string | null | undefined,
+  ) {
+    if (
+      evaluationTimezoneSnapshot &&
+      isSupportedSchoolTimezone(evaluationTimezoneSnapshot)
+    ) {
+      return evaluationTimezoneSnapshot;
+    }
+
+    return schoolTimezone && isSupportedSchoolTimezone(schoolTimezone)
+      ? schoolTimezone
+      : DEFAULT_SCHOOL_TIMEZONE;
+  }
 
   async findAll(
     sekolah_id: number,
@@ -27,19 +61,19 @@ export class PresensiService {
   ): Promise<{ data: { list: any[]; total: number } }> {
     try {
       const skip = (page - 1) * limit;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const parsedDateStart = date_start ? new Date(date_start) : undefined;
-      const parsedDateEnd = date_end ? new Date(date_end) : undefined;
-      const validDateStart =
-        parsedDateStart && !Number.isNaN(parsedDateStart.getTime())
-          ? parsedDateStart
-          : undefined;
-      const validDateEnd =
-        parsedDateEnd && !Number.isNaN(parsedDateEnd.getTime())
-          ? parsedDateEnd
-          : undefined;
+      const sekolah = await this.prisma.sekolah.findUnique({
+        where: { id: sekolah_id },
+        select: { timezone: true },
+      });
+      const timezone =
+        sekolah?.timezone && isSupportedSchoolTimezone(sekolah.timezone)
+          ? sekolah.timezone
+          : DEFAULT_SCHOOL_TIMEZONE;
+      const today = toSchoolDateOnly(getSchoolDateString(new Date(), timezone));
+      const validDateStart = date_start
+        ? toSchoolDateOnly(date_start)
+        : undefined;
+      const validDateEnd = date_end ? toSchoolDateOnly(date_end) : undefined;
 
       const hasDateFilter = validDateStart || validDateEnd;
       const dateFilter = hasDateFilter
@@ -77,56 +111,76 @@ export class PresensiService {
 
       return {
         data: {
-          list: presensis.map((presensi) => ({
-            id: presensi.id,
-            pegawai: presensi.pegawai
-              ? {
-                  id: presensi.pegawai.id,
-                  name: presensi.pegawai.name,
-                  nip: presensi.pegawai.nip,
-                  jabatan: presensi.pegawai.jabatanSekolah
-                    ? presensi.pegawai.jabatanSekolah.name
-                    : null,
-                }
-              : null,
-            check_in_time: presensi.check_in_time
-              ? moment(presensi.check_in_time).format('DD MMMM YYYY HH:mm')
-              : null,
-            check_out_time: presensi.check_out_time
-              ? moment(presensi.check_out_time).format('DD MMMM YYYY HH:mm')
-              : null,
-            date_presensi: moment(presensi.presensi_date).format(
-              'DD MMMM YYYY',
-            ),
-            created_at: moment(presensi.created_at).format(
-              'DD MMMM YYYY HH:mm',
-            ),
-            updated_at: presensi.updated_at
-              ? moment(presensi.updated_at).format('DD MMMM YYYY HH:mm')
-              : null,
-          })),
+          list: presensis.map((presensi) => {
+            const timezone = this.getRecordTimezone(
+              presensi.evaluation_timezone_snapshot,
+              sekolah?.timezone,
+            );
+
+            return {
+              id: presensi.id,
+              pegawai: presensi.pegawai
+                ? {
+                    id: presensi.pegawai.id,
+                    name: presensi.pegawai.name,
+                    nip: presensi.pegawai.nip,
+                    jabatan: presensi.pegawai.jabatanSekolah
+                      ? presensi.pegawai.jabatanSekolah.name
+                      : null,
+                  }
+                : null,
+              check_in_time: presensi.check_in_time
+                ? formatSchoolDateTime(presensi.check_in_time, timezone)
+                : null,
+              check_out_time: presensi.check_out_time
+                ? formatSchoolDateTime(presensi.check_out_time, timezone)
+                : null,
+              date_presensi: moment
+                .utc(presensi.presensi_date)
+                .format('DD MMMM YYYY'),
+              created_at: formatSchoolDateTime(presensi.created_at, timezone),
+              updated_at: presensi.updated_at
+                ? formatSchoolDateTime(presensi.updated_at, timezone)
+                : null,
+              attendance_evaluation: presensi.attendance_evaluation,
+              evaluation_label:
+                ATTENDANCE_EVALUATION_LABELS[presensi.attendance_evaluation],
+              evaluation_reason: presensi.evaluation_reason,
+              scheduled_start_time_snapshot:
+                presensi.scheduled_start_time_snapshot,
+              late_tolerance_minutes_snapshot:
+                presensi.late_tolerance_minutes_snapshot,
+              evaluation_timezone_snapshot:
+                presensi.evaluation_timezone_snapshot,
+            };
+          }),
           total,
         },
       };
     } catch (error) {
-      throw new InternalServerErrorException('Gagal mengambil data permit');
+      if (error instanceof RangeError) {
+        throw new BadRequestException('Filter tanggal presensi tidak valid');
+      }
+      throw new InternalServerErrorException(
+        'Gagal mengambil data presensi pegawai',
+      );
     }
   }
 
   async findOne(id: number, sekolah_id?: number): Promise<PresensiEntity> {
     try {
-      const permit = await this.prisma.presensi.findFirst({
+      const presensi = await this.prisma.presensi.findFirst({
         where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
       });
 
-      if (!permit) {
+      if (!presensi) {
         throw new NotFoundException(`Presensi dengan ID ${id} tidak ditemukan`);
       }
 
-      return plainToInstance(PresensiEntity, permit);
+      return plainToInstance(PresensiEntity, presensi);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('Gagal mengambil detail permit');
+      throw new InternalServerErrorException('Gagal mengambil detail presensi');
     }
   }
 
@@ -148,71 +202,203 @@ export class PresensiService {
         })),
       };
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException(
-        'Gagal mengambil data pegawai untuk permit',
+        'Gagal mengambil data pegawai untuk presensi',
       );
     }
   }
 
-  async findOnePegawai(pegawai_id: number) {
+  async findOnePegawai(pegawai_id: number, sekolah_id?: number) {
     try {
       return await this.prisma.pegawai.findFirst({
         where: {
           id: Number(pegawai_id),
+          ...(sekolah_id ? { sekolah_id } : {}),
         },
       });
-    } catch (error) {
-      if (error instanceof ConflictException) throw error;
+    } catch {
       throw new InternalServerErrorException(
-        'Gagal mendapatkan data pegawai untuk permit',
+        'Gagal mendapatkan data pegawai untuk presensi',
       );
     }
   }
 
   async isAlreadyPresensi(pegawai_id: number, date_presensi: string) {
-    const start = new Date(`${date_presensi}T00:00:00`);
-    const end = new Date(`${date_presensi}T23:59:59`);
-
-    const data = await this.prisma.presensi.findFirst({
-      where: {
-        pegawai_id: pegawai_id,
-        presensi_date: {
-          gte: start,
-          lte: end,
+    try {
+      const data = await this.prisma.presensi.findFirst({
+        where: {
+          pegawai_id,
+          presensi_date: toSchoolDateOnly(date_presensi),
         },
-      },
-    });
+      });
 
-    return !!data;
+      return Boolean(data);
+    } catch {
+      return false;
+    }
   }
 
   async create(
     sekolah_id: number,
     createPresensiDto: CreatePresensiDto,
   ): Promise<{ error: string | null; message: string }> {
+    return this.createEvaluatedPresensi(
+      sekolah_id,
+      createPresensiDto.pegawai_id,
+      createPresensiDto,
+    );
+  }
+
+  async createForPegawai(
+    sekolah_id: number,
+    pegawai_id: number,
+    data: Omit<CreatePresensiDto, 'pegawai_id'>,
+  ): Promise<{ error: string | null; message: string }> {
+    return this.createEvaluatedPresensi(sekolah_id, pegawai_id, data);
+  }
+
+  private async createEvaluatedPresensi(
+    sekolah_id: number,
+    pegawai_id: number,
+    data: Omit<CreatePresensiDto, 'pegawai_id'>,
+  ): Promise<{ error: string | null; message: string }> {
     try {
-      const checkIn = new Date(
-        `${createPresensiDto.date_presensi}T${createPresensiDto.check_in_time}:00`,
-      );
+      const dateParts = parseSchoolDate(data.date_presensi);
+      parseSchoolTime(data.check_in_time);
+      parseSchoolTime(data.check_out_time);
 
-      const checkOut = new Date(
-        `${createPresensiDto.date_presensi}T${createPresensiDto.check_out_time}:00`,
-      );
+      await this.prisma.$transaction(
+        async (tx) => {
+          const sekolah = await tx.sekolah.findUnique({
+            where: { id: sekolah_id },
+            select: { id: true, timezone: true },
+          });
+          if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+          if (!isSupportedSchoolTimezone(sekolah.timezone)) {
+            throw new BadRequestException(
+              'Zona waktu sekolah tidak valid. Perbarui pengaturan sekolah.',
+            );
+          }
 
-      await this.prisma.presensi.create({
-        data: {
-          sekolah_id,
-          pegawai_id: createPresensiDto.pegawai_id,
-          presensi_date: new Date(createPresensiDto.date_presensi),
-          check_in_time: checkIn,
-          check_out_time: checkOut,
+          const pegawai = await tx.pegawai.findFirst({
+            where: { id: Number(pegawai_id), sekolah_id },
+            select: { id: true },
+          });
+          if (!pegawai) {
+            throw new NotFoundException(
+              'Pegawai tidak ditemukan pada sekolah ini',
+            );
+          }
+
+          const checkIn = schoolDateTimeToInstant(
+            data.date_presensi,
+            data.check_in_time,
+            sekolah.timezone,
+          );
+          const checkOut = schoolDateTimeToInstant(
+            data.date_presensi,
+            data.check_out_time,
+            sekolah.timezone,
+          );
+          const presensiDate = toSchoolDateOnly(data.date_presensi);
+          const weekdayIndex = getSchoolWeekdayIndex(
+            data.date_presensi,
+            sekolah.timezone,
+          );
+          const weekdayName = normalizeWorkDayName(
+            getSchoolWeekdayName(weekdayIndex),
+          );
+          const [oneTimeHoliday, annualHoliday, workDays] = await Promise.all([
+            tx.oneTimeHolliday.findFirst({
+              where: {
+                sekolah_id,
+                holiday: presensiDate,
+              },
+              select: { id: true },
+            }),
+            tx.annualHolliday.findFirst({
+              where: {
+                sekolah_id,
+                day: dateParts.day,
+                month: dateParts.month,
+              },
+              select: { id: true },
+            }),
+            tx.workDay.findMany({
+              orderBy: { id: 'asc' },
+              select: { id: true, name: true },
+            }),
+          ]);
+
+          const workDay = workDays.find(
+            (day) => normalizeWorkDayName(day.name) === weekdayName,
+          );
+          const workTime = workDay
+            ? await tx.workTime.findUnique({
+                where: {
+                  sekolah_id_work_day_id: {
+                    sekolah_id,
+                    work_day_id: workDay.id,
+                  },
+                },
+                select: {
+                  scheduled_start_time: true,
+                  late_tolerance_minutes: true,
+                },
+              })
+            : null;
+          const evaluation = evaluateAttendancePunctuality({
+            checkIn,
+            presensiDate: data.date_presensi,
+            scheduledStartTime: workTime?.scheduled_start_time ?? null,
+            lateToleranceMinutes: workTime?.late_tolerance_minutes ?? null,
+            timezone: sekolah.timezone,
+            holidayReason:
+              oneTimeHoliday || annualHoliday
+                ? EVALUATION_REASONS.HOLIDAY
+                : undefined,
+            unavailableReason: workTime
+              ? undefined
+              : EVALUATION_REASONS.NO_SCHEDULE,
+          });
+
+          await tx.presensi.create({
+            data: {
+              sekolah_id,
+              pegawai_id: pegawai.id,
+              presensi_date: presensiDate,
+              check_in_time: checkIn,
+              check_out_time: checkOut,
+              attendance_evaluation: evaluation.attendanceEvaluation,
+              evaluation_reason: evaluation.evaluationReason,
+              scheduled_start_time_snapshot:
+                evaluation.scheduledStartTimeSnapshot,
+              late_tolerance_minutes_snapshot:
+                evaluation.lateToleranceMinutesSnapshot,
+              evaluation_timezone_snapshot:
+                evaluation.evaluationTimezoneSnapshot,
+            },
+          });
         },
-      });
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        },
+      );
       return { error: null, message: 'Success' };
     } catch (error) {
-      if (error instanceof ConflictException) throw error;
-      throw new InternalServerErrorException('Gagal membuat menyimpan permit');
+      if (error instanceof HttpException) throw error;
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Pegawai sudah melakukan presensi pada tanggal tersebut',
+        );
+      }
+      if (error instanceof RangeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw new InternalServerErrorException('Gagal menyimpan presensi');
     }
   }
 
@@ -221,7 +407,8 @@ export class PresensiService {
       await this.prisma.presensi.delete({
         where: { id: presensi_id },
       });
-    } catch (error) {      if (error instanceof ConflictException) throw error;
+    } catch (error) {
+      if (error instanceof ConflictException) throw error;
       throw new InternalServerErrorException('Gagal menghapus presensi');
     }
   }

@@ -14,13 +14,16 @@ import {
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { FindAllPagesDto } from '../common/dto/find-all-pages.dto';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahAdminGuard,
+} from '../common/guards/jwt-auth.guard';
 import { CreatePresensiDto } from './dto/create-presensi.dto';
 import { FindPresensiPipe } from './pipes/presensi-find.pipe';
 import { PresensiService } from './presensi.service';
 
 @Controller('sekolah/:uuid/presensi')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahAdminGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class PresensiController {
   constructor(private readonly presensiService: PresensiService) {}

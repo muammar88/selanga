@@ -1,5 +1,6 @@
 import {
   $Enums,
+  AttendanceEvaluation,
   JabatanSekolah,
   Permit,
   Presensi,
@@ -11,6 +12,7 @@ export class Ringkasan {
   total_pegawai: number;
   total_pegawai_belum_absensi: number;
   total_pegawai_izin: number;
+  total_pegawai_terlambat: number;
   total_siswa: number;
   total_siswa_nunggak_spp: number;
   total_pendaftar_ppdb: number;
@@ -25,6 +27,9 @@ export class HistoryPegawaiAbsensiTodayEntity implements PrismaPegawai {
   status_pegawai: $Enums.StatusPegawai;
   status_izin: string | null;
   status_presensi: string;
+  attendance_evaluation: AttendanceEvaluation | null;
+  evaluation_label: string | null;
+  evaluation_reason: string | null;
   jabatan: string | null;
 
   @Exclude()

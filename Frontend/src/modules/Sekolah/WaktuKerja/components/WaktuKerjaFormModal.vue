@@ -31,6 +31,8 @@ const errors = ref<Record<string, string>>({});
 
 const defaultForm = () => ({
   work_day_id: '',
+  scheduled_start_time: '08:00',
+  late_tolerance_minutes: 0,
   start_check_in: '08:00',
   end_check_in: '13:30',
   start_check_out: '10:30',
@@ -66,6 +68,8 @@ const loadFormData = async () => {
       const data = response.data;
       form.value = {
         work_day_id: data.work_day_id,
+        scheduled_start_time: data.scheduled_start_time || '',
+        late_tolerance_minutes: data.late_tolerance_minutes ?? 0,
         start_check_in: data.start_check_in || '',
         end_check_in: data.end_check_in || '',
         start_check_out: data.start_check_out || '',
@@ -76,6 +80,8 @@ const loadFormData = async () => {
       // fallback
       form.value = {
         work_day_id: props.initialData.work_day_id,
+        scheduled_start_time: props.initialData.scheduled_start_time || '',
+        late_tolerance_minutes: props.initialData.late_tolerance_minutes ?? 0,
         start_check_in: props.initialData.start_check_in,
         end_check_in: props.initialData.end_check_in,
         start_check_out: props.initialData.start_check_out,
@@ -111,6 +117,15 @@ const validateForm = () => {
     errors.value.work_day_id = 'Pilih hari kerja.';
     isValid = false;
   }
+  if (!form.value.scheduled_start_time) {
+    errors.value.scheduled_start_time = 'Jam masuk wajib tidak boleh kosong.';
+    isValid = false;
+  }
+  const tolerance = Number(form.value.late_tolerance_minutes);
+  if (!Number.isInteger(tolerance) || tolerance < 0) {
+    errors.value.late_tolerance_minutes = 'Toleransi harus bilangan bulat minimal 0 menit.';
+    isValid = false;
+  }
   if (!form.value.start_check_in) {
     errors.value.start_check_in = 'Batas awal masuk tidak boleh kosong.';
     isValid = false;
@@ -136,6 +151,8 @@ const handleSubmit = async () => {
 
   const payload = {
     work_day_id: Number(form.value.work_day_id),
+    scheduled_start_time: form.value.scheduled_start_time,
+    late_tolerance_minutes: Number(form.value.late_tolerance_minutes),
     start_check_in: form.value.start_check_in,
     end_check_in: form.value.end_check_in,
     start_check_out: form.value.start_check_out,
@@ -188,6 +205,39 @@ const handleSubmit = async () => {
       </div>
 
       <div
+        class="grid grid-cols-1 md:grid-cols-2 gap-5 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100"
+      >
+        <div class="col-span-full mb-1">
+          <h4 class="text-sm font-bold text-emerald-900 flex items-center gap-2">
+            <span class="w-2 h-2 bg-emerald-500 rounded-full"></span>
+            Dasar Evaluasi Keterlambatan
+          </h4>
+          <p class="text-xs text-emerald-700 mt-1">
+            Jam masuk wajib dan toleransi ini dipakai untuk menentukan status tepat waktu atau
+            terlambat.
+          </p>
+        </div>
+        <InputText
+          v-model="form.scheduled_start_time"
+          id="scheduled_start_time"
+          label="Jam Masuk Wajib"
+          type="time"
+          required
+          :error="errors?.scheduled_start_time"
+        />
+        <InputText
+          v-model="form.late_tolerance_minutes"
+          id="late_tolerance_minutes"
+          label="Toleransi Keterlambatan (menit)"
+          type="number"
+          min="0"
+          step="1"
+          required
+          :error="errors?.late_tolerance_minutes"
+        />
+      </div>
+
+      <div
         class="grid grid-cols-1 md:grid-cols-2 gap-5 p-4 bg-blue-50/50 rounded-xl border border-blue-100"
       >
         <div class="col-span-full mb-1">
@@ -207,7 +257,7 @@ const handleSubmit = async () => {
         <InputText
           v-model="form.end_check_in"
           id="end_check_in"
-          label="Batas Akhir Masuk"
+          label="Batas Akhir Jendela Check-in"
           type="time"
           required
           :error="errors?.end_check_in"

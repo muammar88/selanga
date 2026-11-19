@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateWaktuKerjaDto } from './dto/create-waktu-kerja.dto';
 import { UpdateWaktuKerjaDto } from './dto/update-waktu-kerja.dto';
@@ -49,6 +50,9 @@ export class WaktuKerjaService {
             end_check_in: config.end_check_in,
             start_check_out: config.start_check_out,
             end_check_out: config.end_check_out,
+            scheduled_start_time: config.scheduled_start_time,
+            late_tolerance_minutes: config.late_tolerance_minutes,
+            is_complete: Boolean(config.scheduled_start_time),
             waktuHari: plainToInstance(WaktuHariEntity, config.workDay),
             updated_at: config.updated_at
               ? moment(config.updated_at).format('DD MMMM YYYY HH:mm')
@@ -65,6 +69,9 @@ export class WaktuKerjaService {
           end_check_in: null,
           start_check_out: null,
           end_check_out: null,
+          scheduled_start_time: null,
+          late_tolerance_minutes: 0,
+          is_complete: false,
           waktuHari: plainToInstance(WaktuHariEntity, day),
           updated_at: null,
           is_active: false,
@@ -106,6 +113,9 @@ export class WaktuKerjaService {
         end_check_in: workTime.end_check_in,
         start_check_out: workTime.start_check_out,
         end_check_out: workTime.end_check_out,
+        scheduled_start_time: workTime.scheduled_start_time,
+        late_tolerance_minutes: workTime.late_tolerance_minutes,
+        is_complete: Boolean(workTime.scheduled_start_time),
         waktuHari: plainToInstance(WaktuHariEntity, workTime.workDay),
         updated_at: workTime.updated_at
           ? moment(workTime.updated_at).format('DD MMMM YYYY HH:mm')
@@ -163,6 +173,8 @@ export class WaktuKerjaService {
           end_check_in: CreateWaktuKerjaDto.end_check_in,
           start_check_out: CreateWaktuKerjaDto.start_check_out,
           end_check_out: CreateWaktuKerjaDto.end_check_out,
+          scheduled_start_time: CreateWaktuKerjaDto.scheduled_start_time,
+          late_tolerance_minutes: CreateWaktuKerjaDto.late_tolerance_minutes,
         },
       });
 
@@ -173,6 +185,12 @@ export class WaktuKerjaService {
         error instanceof ConflictException
       )
         throw error;
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Waktu kerja untuk hari ini sudah diatur');
+      }
       throw new InternalServerErrorException('Gagal membuat data waktu kerja');
     }
   }
@@ -206,6 +224,12 @@ export class WaktuKerjaService {
         error instanceof ConflictException
       )
         throw error;
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Waktu kerja untuk hari itu sudah diatur');
+      }
       throw new InternalServerErrorException(
         'Gagal memperbarui data waktu kerja',
       );

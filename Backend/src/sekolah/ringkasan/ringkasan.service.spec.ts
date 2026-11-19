@@ -1,9 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RingkasanService } from './ringkasan.service';
-import moment from 'moment';
 
 const mockPrismaService = {
+  sekolah: {
+    findUnique: jest.fn(),
+  },
   pegawai: {
     findMany: jest.fn(),
     count: jest.fn(),
@@ -34,6 +36,9 @@ describe('RingkasanService', () => {
     }).compile();
 
     service = module.get<RingkasanService>(RingkasanService);
+    mockPrismaService.sekolah.findUnique.mockResolvedValue({
+      timezone: 'Asia/Jakarta',
+    } as any);
   });
 
   afterEach(() => {
@@ -52,7 +57,13 @@ describe('RingkasanService', () => {
           id: 1,
           name: 'Pegawai 1',
           jabatanSekolah: { name: 'Guru' },
-          presensi: [{ id: 101 }],
+          presensi: [
+            {
+              id: 101,
+              attendance_evaluation: 'LATE',
+              evaluation_reason: null,
+            },
+          ],
           permit: [],
         },
         {
@@ -78,6 +89,8 @@ describe('RingkasanService', () => {
         await service.findAllHistoryPegawaiAbsensiToday(sekolah_id);
 
       expect(result.data.list[0].status_presensi).toBe('Hadir');
+      expect(result.data.list[0].attendance_evaluation).toBe('LATE');
+      expect(result.data.list[0].evaluation_label).toBe('Terlambat');
       expect(result.data.list[0].jabatan).toBe('Guru');
       expect(result.data.list[1].status_presensi).toBe('Izin');
       expect(result.data.list[1].status_izin).toBe('sakit');
@@ -94,6 +107,7 @@ describe('RingkasanService', () => {
       mockPrismaService.pegawai.count.mockResolvedValueOnce(10); // totalPegawai
       mockPrismaService.pegawai.count.mockResolvedValueOnce(3); // totalPegawaiBelumAbsensi
       mockPrismaService.pegawai.count.mockResolvedValueOnce(2); // totalPegawaiIzin
+      mockPrismaService.presensi.count.mockResolvedValueOnce(1);
       mockPrismaService.siswa.count.mockResolvedValueOnce(100); // totalSiswa
       mockPrismaService.siswa.count.mockResolvedValueOnce(5); // totalSiswaTunggakSpp
 
@@ -102,6 +116,7 @@ describe('RingkasanService', () => {
       expect(result.data.total_pegawai).toBe(10);
       expect(result.data.total_pegawai_belum_absensi).toBe(3);
       expect(result.data.total_pegawai_izin).toBe(2);
+      expect(result.data.total_pegawai_terlambat).toBe(1);
       expect(result.data.total_siswa).toBe(100);
       expect(result.data.total_siswa_nunggak_spp).toBe(5);
       expect(result.data.total_pendaftar_ppdb).toBe(0);

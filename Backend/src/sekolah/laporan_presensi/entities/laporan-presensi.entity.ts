@@ -25,12 +25,24 @@ export class LaporanPresensiEntity {
 
   @Expose()
   status!: string;
+
+  @Expose()
+  attendance_evaluation?: string;
+
+  @Expose()
+  evaluation_label?: string;
+
+  @Expose()
+  evaluation_reason?: string | null;
 }
 
 @Exclude()
 export class SummaryLaporanPresensiEntity {
   @Expose()
   hadir!: number;
+
+  @Expose()
+  terlambat!: number;
 
   @Expose()
   izin!: number;

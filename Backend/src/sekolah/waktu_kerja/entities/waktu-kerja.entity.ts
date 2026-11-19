@@ -15,6 +15,8 @@ export class WaktuKerjaEntity implements PrismaWorkTime {
   end_check_in: string | null;
   start_check_out: string | null;
   end_check_out: string | null;
+  scheduled_start_time: string | null;
+  late_tolerance_minutes: number;
 
   @Exclude()
   created_at: Date;

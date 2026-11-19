@@ -130,6 +130,7 @@ export class PengaturanUmumService {
       if (dto.tagline !== undefined) data.tagline = dto.tagline;
       if (dto.description !== undefined) data.description = dto.description;
       if (dto.access_token !== undefined && dto.access_token !== '') data.access_token = dto.access_token;
+      if (dto.timezone !== undefined) data.timezone = dto.timezone;
       if (dto.refresh_token !== undefined && dto.refresh_token !== '')
         data.refresh_token = dto.refresh_token;
 

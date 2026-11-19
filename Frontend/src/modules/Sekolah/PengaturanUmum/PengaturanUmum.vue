@@ -34,6 +34,7 @@ const form = ref({
   access_token: '',
   refresh_token: '',
   description: '',
+  timezone: 'Asia/Jakarta',
   facebook_url: '',
   instagram_url: '',
   youtube_url: '',
@@ -91,6 +92,7 @@ const fetchData = async () => {
       form.value.access_token = data.access_token || '';
       form.value.refresh_token = data.refresh_token || '';
       form.value.description = data.description || '';
+      form.value.timezone = data.timezone || 'Asia/Jakarta';
       form.value.facebook_url = data.facebook_url || '';
       form.value.instagram_url = data.instagram_url || '';
       form.value.youtube_url = data.youtube_url || '';
@@ -181,6 +183,7 @@ const handleSubmit = async () => {
     formData.append('access_token', form.value.access_token);
     formData.append('refresh_token', form.value.refresh_token);
     formData.append('description', form.value.description);
+    formData.append('timezone', form.value.timezone);
     formData.append('facebook_url', form.value.facebook_url);
     formData.append('instagram_url', form.value.instagram_url);
     formData.append('youtube_url', form.value.youtube_url);
@@ -631,7 +634,7 @@ onMounted(async () => {
             class="w-full h-[320px] bg-gray-50 rounded-xl overflow-hidden border border-gray-100 mb-5 z-0"
           ></div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="space-y-1">
               <label class="block text-sm font-bold text-gray-700">Latitude</label>
               <input
@@ -661,6 +664,20 @@ onMounted(async () => {
                 placeholder="Contoh: 100"
                 class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition outline-none"
               />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-sm font-bold text-gray-700">Zona Waktu Sekolah</label>
+              <select
+                v-model="form.timezone"
+                class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition outline-none bg-white"
+              >
+                <option value="Asia/Jakarta">WIB - Asia/Jakarta</option>
+                <option value="Asia/Makassar">WITA - Asia/Makassar</option>
+                <option value="Asia/Jayapura">WIT - Asia/Jayapura</option>
+              </select>
+              <p class="text-[10px] text-gray-400">
+                Dipakai untuk menafsirkan tanggal dan jam presensi sekolah.
+              </p>
             </div>
           </div>
         </div>

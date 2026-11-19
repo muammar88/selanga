@@ -31,6 +31,7 @@ export class SekolahProfile implements PrismaSekolah {
 
   @Exclude()
   description!: string | null;
+  timezone!: string;
 
   @Exclude()
   primary_color!: string | null;

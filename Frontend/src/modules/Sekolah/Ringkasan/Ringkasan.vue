@@ -34,6 +34,12 @@ const stats = ref([
     key: 'total_pegawai_izin',
     icon: markRaw(IconMail),
   },
+  {
+    label: 'Pegawai Terlambat Hari Ini',
+    value: 0,
+    key: 'total_pegawai_terlambat',
+    icon: markRaw(IconInfoCircle),
+  },
   { label: 'Total Siswa', value: 0, key: 'total_siswa', icon: markRaw(IconSchool) },
   {
     label: 'Total Siswa Tunggak Spp',
@@ -235,7 +241,9 @@ onMounted(() => {
   <div class="px-8 py-6 min-h-screen bg-[#f8fafc] dark:bg-gray-950">
     <!-- Header -->
     <div class="mb-10">
-      <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1
+        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+      >
         Ringkasan Dashboard
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -300,14 +308,18 @@ onMounted(() => {
                 <!-- Main Info -->
                 <div class="flex flex-col">
                   <div class="flex items-center gap-2">
-                    <span class="font-medium text-gray-800 text-sm leading-none">{{ row.name }}</span>
+                    <span class="font-medium text-gray-800 text-sm leading-none">{{
+                      row.name
+                    }}</span>
                   </div>
                   <div class="flex items-center gap-2 mt-1">
                     <span class="text-[10px] text-gray-400 font-medium tabular-nums font-mono">
                       {{ row.nip || 'NIP Belum Terdaftar' }}
                     </span>
                     <span class="text-gray-200">|</span>
-                    <span class="text-[10px] text-[#0f2155] font-black font-semibold uppercase tracking-tight">
+                    <span
+                      class="text-[10px] text-[#0f2155] font-black font-semibold uppercase tracking-tight"
+                    >
                       {{ row.jabatan || 'Staf Sekolah' }}
                     </span>
                   </div>
@@ -335,6 +347,21 @@ onMounted(() => {
                   ]"
                 >
                   {{ row.status_presensi }}
+                </span>
+                <span
+                  v-if="row.attendance_evaluation"
+                  class="text-[9px] font-bold px-2 py-0.5 rounded-full border"
+                  :class="{
+                    'bg-emerald-50 text-emerald-700 border-emerald-200':
+                      row.attendance_evaluation === 'ON_TIME',
+                    'bg-rose-50 text-rose-700 border-rose-200':
+                      row.attendance_evaluation === 'LATE',
+                    'bg-gray-50 text-gray-600 border-gray-200':
+                      row.attendance_evaluation === 'NOT_EVALUATED',
+                  }"
+                  :title="row.evaluation_reason || ''"
+                >
+                  {{ row.evaluation_label }}
                 </span>
                 <div
                   v-if="row.status_izin"
@@ -414,7 +441,9 @@ onMounted(() => {
           <div
             class="p-6 border-bottom border-gray-50 bg-gray-50/30 flex items-center justify-between"
           >
-            <h3 class="text-xs font-black font-semibold text-[#0f2155] dark:text-white uppercase tracking-widest">
+            <h3
+              class="text-xs font-black font-semibold text-[#0f2155] dark:text-white uppercase tracking-widest"
+            >
               Statistik Hari Ini
             </h3>
             <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
@@ -433,7 +462,10 @@ onMounted(() => {
                   {{ stat.label }}
                 </span>
                 <span v-if="loadingStats" class="h-4 w-12 bg-gray-100 animate-pulse rounded"></span>
-                <span v-else class="text-xl font-medium text-[#0f2155] dark:text-white tabular-nums">
+                <span
+                  v-else
+                  class="text-xl font-medium text-[#0f2155] dark:text-white tabular-nums"
+                >
                   {{ stat.value.toLocaleString('id-ID') }}
                 </span>
               </div>
@@ -454,7 +486,9 @@ onMounted(() => {
           <button
             class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
-            <span class="font-black text-sm uppercase tracking-wider font-medium">Rekap Absensi</span>
+            <span class="font-black text-sm uppercase tracking-wider font-medium"
+              >Rekap Absensi</span
+            >
             <div class="flex items-center gap-2">
               <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
               <IconPrinter size="20" class="group-hover:animate-bounce" />
@@ -464,7 +498,9 @@ onMounted(() => {
           <button
             class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
-            <span class="font-black text-sm uppercase tracking-wider font-medium">Riwayat Absensi</span>
+            <span class="font-black text-sm uppercase tracking-wider font-medium"
+              >Riwayat Absensi</span
+            >
             <div class="flex items-center gap-2">
               <span class="text-[12px] font-medium opacity-50 uppercase">CETAK PDF</span>
               <IconPrinter size="20" class="group-hover:animate-bounce" />

@@ -13,7 +13,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahAdminGuard,
+} from '../common/guards/jwt-auth.guard';
 import { CreateWaktuKerjaDto } from './dto/create-waktu-kerja.dto';
 import { UpdateWaktuKerjaDto } from './dto/update-waktu-kerja.dto';
 import { WaktuKerjaEntity } from './entities/waktu-kerja.entity';
@@ -21,7 +24,7 @@ import { FindWaktuKerjaPipe } from './pipes/waktu-kerja-find.pipe';
 import { WaktuKerjaService } from './waktu-kerja.service';
 
 @Controller('sekolah/:sekolah_uuid/waktu-kerja')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahAdminGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class WaktuKerjaController {
   constructor(private readonly waktuKerjaService: WaktuKerjaService) {}

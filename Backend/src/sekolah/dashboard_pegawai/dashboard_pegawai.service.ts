@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import moment from 'moment';
+import {
+  ATTENDANCE_EVALUATION_LABELS,
+  DEFAULT_SCHOOL_TIMEZONE,
+  formatSchoolTime,
+  getSchoolDateString,
+  isSupportedSchoolTimezone,
+  toSchoolDateOnly,
+} from '../common/time/school-timezone';
 moment.locale('id');
 
 @Injectable()
@@ -8,9 +16,22 @@ export class DashboardPegawaiService {
   constructor(private prisma: PrismaService) {}
 
   async getDashboardStatsAndActivities(pegawaiId: number, sekolahId: number) {
-    const startOfMonth = moment().startOf('month').toDate();
-    const endOfMonth = moment().endOf('month').toDate();
-    const todayStr = moment().format('YYYY-MM-DD');
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { id: sekolahId },
+      select: { timezone: true },
+    });
+    const timezone =
+      sekolah?.timezone && isSupportedSchoolTimezone(sekolah.timezone)
+        ? sekolah.timezone
+        : DEFAULT_SCHOOL_TIMEZONE;
+    const todayStr = getSchoolDateString(new Date(), timezone);
+    const [yearValue, monthValue] = todayStr.split('-').map(Number);
+    const startOfMonth = toSchoolDateOnly(
+      `${yearValue}-${String(monthValue).padStart(2, '0')}-01`,
+    );
+    const nextMonth = new Date(Date.UTC(yearValue, monthValue, 1));
+    const endOfMonth = new Date(nextMonth.getTime() - 86_400_000);
+    const today = toSchoolDateOnly(todayStr);
 
     // 1. Fetch total weekly schedules count
     const totalSchedules = await this.prisma.subjectSchedule.count({
@@ -46,7 +67,7 @@ export class DashboardPegawaiService {
       where: {
         pegawai_id: pegawaiId,
         sekolah_id: sekolahId,
-        presensi_date: new Date(todayStr),
+        presensi_date: today,
       },
     });
 
@@ -63,12 +84,13 @@ export class DashboardPegawaiService {
         where: {
           pegawai_id: pegawaiId,
           sekolah_id: sekolahId,
-          start_permit_date: { lte: new Date(todayStr) },
-          end_permit_date: { gte: new Date(todayStr) },
+          start_permit_date: { lte: today },
+          end_permit_date: { gte: today },
         },
       });
       if (todayPermit) {
-        statusKehadiranHariIni = todayPermit.type === 'sakit' ? 'Sakit' : 'Izin';
+        statusKehadiranHariIni =
+          todayPermit.type === 'sakit' ? 'Sakit' : 'Izin';
       }
     }
 
@@ -89,24 +111,36 @@ export class DashboardPegawaiService {
     const activities: any[] = [];
 
     presensis.forEach((p) => {
+      const recordTimezone =
+        p.evaluation_timezone_snapshot &&
+        isSupportedSchoolTimezone(p.evaluation_timezone_snapshot)
+          ? p.evaluation_timezone_snapshot
+          : timezone;
+      const evaluationLabel =
+        ATTENDANCE_EVALUATION_LABELS[p.attendance_evaluation];
+
       if (p.check_in_time) {
         activities.push({
           tipe: 'presensi',
           date: p.check_in_time,
-          tgl: moment(p.presensi_date).format('DD MMMM YYYY'),
+          tgl: moment.utc(p.presensi_date).format('DD MMMM YYYY'),
           label: 'Presensi Masuk',
-          waktu: moment(p.check_in_time).format('HH:mm'),
-          status: 'Hadir',
+          waktu: formatSchoolTime(p.check_in_time, recordTimezone),
+          status: evaluationLabel,
+          attendance_evaluation: p.attendance_evaluation,
+          evaluation_reason: p.evaluation_reason,
         });
       }
       if (p.check_out_time) {
         activities.push({
           tipe: 'presensi',
           date: p.check_out_time,
-          tgl: moment(p.presensi_date).format('DD MMMM YYYY'),
+          tgl: moment.utc(p.presensi_date).format('DD MMMM YYYY'),
           label: 'Presensi Keluar',
-          waktu: moment(p.check_out_time).format('HH:mm'),
-          status: 'Hadir',
+          waktu: formatSchoolTime(p.check_out_time, recordTimezone),
+          status: evaluationLabel,
+          attendance_evaluation: p.attendance_evaluation,
+          evaluation_reason: p.evaluation_reason,
         });
       }
     });
@@ -115,15 +149,17 @@ export class DashboardPegawaiService {
       activities.push({
         tipe: 'permit',
         date: pem.created_at,
-        tgl: moment(pem.start_permit_date).format('DD MMMM YYYY'),
+        tgl: moment.utc(pem.start_permit_date).format('DD MMMM YYYY'),
         label: `Pengajuan ${pem.type.charAt(0).toUpperCase() + pem.type.slice(1)}`,
-        waktu: moment(pem.created_at).format('HH:mm'),
+        waktu: formatSchoolTime(pem.created_at, timezone),
         status: pem.type === 'sakit' ? 'Sakit' : 'Izin',
       });
     });
 
     // Sort chronologically desc
-    activities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    activities.sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+    );
 
     return {
       stats: {
@@ -131,6 +167,9 @@ export class DashboardPegawaiService {
         presensiBulanIni: totalPresensiBulanIni,
         izinBulanIni: totalPermitsBulanIni,
         kehadiranHariIni: statusKehadiranHariIni,
+        evaluasiKehadiranHariIni: todayPresensi
+          ? ATTENDANCE_EVALUATION_LABELS[todayPresensi.attendance_evaluation]
+          : null,
       },
       recentActivities: activities.slice(0, 5),
     };

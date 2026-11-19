@@ -120,6 +120,7 @@ model Sekolah {
   alamat                             String?
   kabupaten_kota                     String?
   description                        String?
+  timezone                           String               @default("Asia/Jakarta")
   telegram_bot_token                 String?
   telegram_chat_id                   String?
   subscription_start_at              DateTime?
@@ -274,38 +275,45 @@ model UserSekolah {
 }
 
 model Presensi {
-  id                  Int       @id @default(autoincrement())
-  sekolah_id          Int
-  pegawai_id          Int
-  check_in_time       DateTime?
-  check_in_latitude   Float?
-  check_in_longitude  Float?
-  check_out_time      DateTime?
-  check_out_latitude  Float?
-  check_out_longitude Float?
-  presensi_date       DateTime  @db.Date
-  ip                  String?
-  created_at          DateTime  @default(now())
-  updated_at          DateTime  @default(now()) @updatedAt
-  pegawai             Pegawai   @relation(fields: [pegawai_id], references: [id])
-  sekolah             Sekolah   @relation(fields: [sekolah_id], references: [id])
+  id                              Int                  @id @default(autoincrement())
+  sekolah_id                      Int
+  pegawai_id                      Int
+  check_in_time                   DateTime?
+  check_in_latitude               Float?
+  check_in_longitude              Float?
+  check_out_time                  DateTime?
+  check_out_latitude              Float?
+  check_out_longitude             Float?
+  presensi_date                   DateTime             @db.Date
+  attendance_evaluation           AttendanceEvaluation @default(NOT_EVALUATED)
+  evaluation_reason               String?              @default("Data historis belum dievaluasi")
+  scheduled_start_time_snapshot   String?
+  late_tolerance_minutes_snapshot Int?
+  evaluation_timezone_snapshot    String?
+  ip                              String?
+  created_at                      DateTime             @default(now())
+  updated_at                      DateTime             @default(now()) @updatedAt
+  pegawai                         Pegawai              @relation(fields: [pegawai_id], references: [id])
+  sekolah                         Sekolah              @relation(fields: [sekolah_id], references: [id])
 
   @@unique([pegawai_id, presensi_date])
   @@index([sekolah_id])
 }
 
 model WorkTime {
-  id              Int      @id @default(autoincrement())
-  sekolah_id      Int
-  work_day_id     Int
-  start_check_in  String?
-  end_check_in    String?
-  start_check_out String?
-  end_check_out   String?
-  created_at      DateTime @default(now())
-  updated_at      DateTime @default(now()) @updatedAt
-  sekolah         Sekolah  @relation(fields: [sekolah_id], references: [id])
-  workDay         WorkDay  @relation(fields: [work_day_id], references: [id])
+  id                     Int      @id @default(autoincrement())
+  sekolah_id             Int
+  work_day_id            Int
+  start_check_in         String?
+  end_check_in           String?
+  start_check_out        String?
+  end_check_out          String?
+  scheduled_start_time   String?
+  late_tolerance_minutes Int      @default(0)
+  created_at             DateTime @default(now())
+  updated_at             DateTime @default(now()) @updatedAt
+  sekolah                Sekolah  @relation(fields: [sekolah_id], references: [id])
+  workDay                WorkDay  @relation(fields: [work_day_id], references: [id])
 
   @@unique([sekolah_id, work_day_id])
   @@index([sekolah_id])
@@ -947,4 +955,10 @@ enum StatusPresensiSiswa {
   IZIN
   SAKIT
   ALPHA
+}
+
+enum AttendanceEvaluation {
+  ON_TIME
+  LATE
+  NOT_EVALUATED
 }

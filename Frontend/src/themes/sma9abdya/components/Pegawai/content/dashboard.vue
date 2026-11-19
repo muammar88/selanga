@@ -14,6 +14,7 @@ import {
   IconMoodSmile,
 } from '@tabler/icons-vue';
 import PegawaiStatCard from '../PegawaiStatCard.vue';
+import { getPegawaiAttendanceTime } from '@/utils/pegawaiAttendanceTime';
 
 const props = defineProps<{
   pegawai: {
@@ -83,23 +84,10 @@ const handlePresensi = async () => {
   if (isCheckingIn.value) return;
   isCheckingIn.value = true;
   try {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0]; // "YYYY-MM-DD"
-    const timeStr = today
-      .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      .replace('.', ':');
-
-    // Check out 8 hours later
-    const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
-    const checkOutStr = checkOutTime
-      .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      .replace('.', ':');
+    const attendanceTime = await getPegawaiAttendanceTime();
 
     await api.post(`/pegawai/presensi`, {
-      pegawai_id: props.pegawai.id,
-      date_presensi: dateStr,
-      check_in_time: timeStr,
-      check_out_time: checkOutStr,
+      ...attendanceTime,
     });
 
     displayNotification('Presensi berhasil dicatat!', 'success');

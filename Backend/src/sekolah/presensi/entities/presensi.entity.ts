@@ -1,4 +1,7 @@
-import { Presensi as PrismaPresensi } from '@prisma/client';
+import {
+  AttendanceEvaluation,
+  Presensi as PrismaPresensi,
+} from '@prisma/client';
 import { Exclude } from 'class-transformer';
 
 export class PresensiEntity implements PrismaPresensi {
@@ -19,6 +22,11 @@ export class PresensiEntity implements PrismaPresensi {
   check_out_longitude: number | null;
 
   presensi_date: Date;
+  attendance_evaluation: AttendanceEvaluation;
+  evaluation_reason: string | null;
+  scheduled_start_time_snapshot: string | null;
+  late_tolerance_minutes_snapshot: number | null;
+  evaluation_timezone_snapshot: string | null;
   ip: string | null;
 
   @Exclude()

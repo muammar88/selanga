@@ -1,5 +1,12 @@
 import { Transform, Type } from 'class-transformer';
-import { IsNumber, IsOptional, IsString } from 'class-validator';
+import {
+  IsIn,
+  IsNumber,
+  IsOptional,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
+import { SCHOOL_TIMEZONE_OPTIONS } from '../../common/time/school-timezone';
 
 export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Nama harus berupa teks' })
@@ -65,6 +72,13 @@ export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Deskripsi harus berupa teks' })
   @IsOptional()
   description?: string;
+
+  @IsString({ message: 'Zona waktu harus berupa teks' })
+  @IsIn(SCHOOL_TIMEZONE_OPTIONS.map((option) => option.value), {
+    message: 'Zona waktu sekolah tidak didukung',
+  })
+  @ValidateIf((_object, value) => value !== undefined)
+  timezone?: string;
 
   @IsString({ message: 'Facebook URL harus berupa teks' })
   @IsOptional()

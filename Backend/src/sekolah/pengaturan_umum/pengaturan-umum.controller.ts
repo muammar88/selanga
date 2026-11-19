@@ -18,12 +18,16 @@ import {
 } from '@nestjs/platform-express';
 import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahAdminGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
 import { PengaturanUmumService } from './pengaturan-umum.service';
 
 @Controller('sekolah/:sekolah_uuid/pengaturan-umum')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class PengaturanUmumController {
   constructor(private readonly pengaturanUmumService: PengaturanUmumService) {}
@@ -35,6 +39,7 @@ export class PengaturanUmumController {
   }
 
   @Put()
+  @UseGuards(SekolahAdminGuard)
   @UseInterceptors(
     FileFieldsInterceptor([
       { name: 'logo', maxCount: 1 },
@@ -86,6 +91,7 @@ export class PengaturanUmumController {
    * Contoh body: { "prestasi": [...], "hero": {...} }
    */
   @Patch('meta')
+  @UseGuards(SekolahAdminGuard)
   async updateMeta(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() metaPayload: Record<string, any>,
@@ -98,6 +104,7 @@ export class PengaturanUmumController {
   }
 
   @Post('hero')
+  @UseGuards(SekolahAdminGuard)
   @UseInterceptors(
     FileInterceptor('file'),
     new ImageProcessorInterceptor({

@@ -40,27 +40,33 @@ const tableColumns = [
     cellClass: 'text-left pl-4',
   },
   {
+    key: 'jadwal_masuk',
+    label: 'Jam Wajib & Toleransi',
+    headerClass: 'text-center w-[20%]',
+    cellClass: 'text-center',
+  },
+  {
     key: 'jam_masuk',
-    label: 'Waktu Masuk (Check-in)',
-    headerClass: 'text-center w-[25%]',
+    label: 'Jendela Check-in',
+    headerClass: 'text-center w-[20%]',
     cellClass: 'text-center',
   },
   {
     key: 'jam_pulang',
-    label: 'Waktu Pulang (Check-out)',
-    headerClass: 'text-center w-[25%]',
+    label: 'Jendela Check-out',
+    headerClass: 'text-center w-[20%]',
     cellClass: 'text-center',
   },
   {
     key: 'updated_at',
     label: 'Terakhir Diperbarui',
-    headerClass: 'text-center w-[20%]',
+    headerClass: 'text-center w-[15%]',
     cellClass: 'text-center',
   },
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'text-center w-[10%]',
+    headerClass: 'text-center w-[15%]',
     cellClass: 'text-center',
   },
 ];
@@ -163,6 +169,25 @@ onMounted(() => {
       </template>
 
       <!-- Kolom Jam Masuk -->
+      <template #cell-jadwal_masuk="{ row }">
+        <div v-if="row.id && row.is_complete" class="flex flex-col items-center gap-1">
+          <span class="font-mono text-sm font-bold text-emerald-700">
+            {{ row.scheduled_start_time }}
+          </span>
+          <span class="text-[10px] text-gray-500">
+            Toleransi {{ row.late_tolerance_minutes }} menit
+          </span>
+        </div>
+        <span
+          v-else-if="row.id"
+          class="inline-flex px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold"
+          title="Lengkapi jam masuk wajib agar keterlambatan dapat dievaluasi"
+        >
+          Belum lengkap
+        </span>
+        <span v-else class="text-xs text-gray-300 italic">Tidak aktif</span>
+      </template>
+
       <template #cell-jam_masuk="{ row }">
         <div v-if="row.id" class="flex items-center justify-center gap-2 text-center">
           <div

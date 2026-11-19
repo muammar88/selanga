@@ -8,6 +8,13 @@ import {
   HistoryPegawaiAbsensiTodayEntity,
   Ringkasan,
 } from './entities/ringkasan.entity';
+import {
+  ATTENDANCE_EVALUATION_LABELS,
+  DEFAULT_SCHOOL_TIMEZONE,
+  getSchoolDateString,
+  isSupportedSchoolTimezone,
+  toSchoolDateOnly,
+} from '../common/time/school-timezone';
 
 moment.locale('id');
 
@@ -24,7 +31,15 @@ export class RingkasanService {
     data: { list: HistoryPegawaiAbsensiTodayEntity[]; total: number };
   }> {
     const skip = (page - 1) * limit;
-    const today = new Date(moment().format('YYYY-MM-DD'));
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { id: sekolah_id },
+      select: { timezone: true },
+    });
+    const timezone =
+      sekolah?.timezone && isSupportedSchoolTimezone(sekolah.timezone)
+        ? sekolah.timezone
+        : DEFAULT_SCHOOL_TIMEZONE;
+    const today = toSchoolDateOnly(getSchoolDateString(new Date(), timezone));
 
     const where: Prisma.PegawaiWhereInput = {
       sekolah_id,
@@ -77,8 +92,15 @@ export class RingkasanService {
 
     const items = pegawaiAbsensiToday.map((item) => {
       let status_presensi = 'Belum Absensi';
+      let attendance_evaluation: HistoryPegawaiAbsensiTodayEntity['attendance_evaluation'] =
+        null;
+      let evaluation_label: string | null = null;
+      let evaluation_reason: string | null = null;
       if (item.presensi.length > 0) {
         status_presensi = 'Hadir';
+        attendance_evaluation = item.presensi[0].attendance_evaluation;
+        evaluation_label = ATTENDANCE_EVALUATION_LABELS[attendance_evaluation];
+        evaluation_reason = item.presensi[0].evaluation_reason;
       } else if (item.permit.length > 0) {
         status_presensi = 'Izin';
       }
@@ -86,6 +108,9 @@ export class RingkasanService {
       return {
         ...item,
         status_presensi,
+        attendance_evaluation,
+        evaluation_label,
+        evaluation_reason,
         jabatan: item.jabatanSekolah?.name || null,
         status_izin: item.permit.length > 0 ? item.permit[0].type : null,
       };
@@ -100,12 +125,21 @@ export class RingkasanService {
   }
 
   async getSummaryStats(sekolah_id: number): Promise<{ data: Ringkasan }> {
-    const today = new Date(moment().format('YYYY-MM-DD'));
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { id: sekolah_id },
+      select: { timezone: true },
+    });
+    const timezone =
+      sekolah?.timezone && isSupportedSchoolTimezone(sekolah.timezone)
+        ? sekolah.timezone
+        : DEFAULT_SCHOOL_TIMEZONE;
+    const today = toSchoolDateOnly(getSchoolDateString(new Date(), timezone));
 
     const [
       totalPegawai,
       totalPegawaiBelumAbsensi,
       totalPegawaiIzin,
+      totalPegawaiTerlambat,
       totalSiswa,
       totalSiswaTunggakSpp,
     ] = await Promise.all([
@@ -144,6 +178,13 @@ export class RingkasanService {
           },
         },
       }),
+      this.prisma.presensi.count({
+        where: {
+          sekolah_id,
+          presensi_date: today,
+          attendance_evaluation: 'LATE',
+        },
+      }),
       // Total Siswa Aktif
       this.prisma.siswa.count({
         where: { sekolah_id, status: 'aktif' },
@@ -166,6 +207,7 @@ export class RingkasanService {
     result.total_pegawai = totalPegawai;
     result.total_pegawai_belum_absensi = totalPegawaiBelumAbsensi;
     result.total_pegawai_izin = totalPegawaiIzin;
+    result.total_pegawai_terlambat = totalPegawaiTerlambat;
     result.total_siswa = totalSiswa;
     result.total_siswa_nunggak_spp = totalSiswaTunggakSpp;
     result.total_pendaftar_ppdb = 0; // Placeholder

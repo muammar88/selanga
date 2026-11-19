@@ -14,6 +14,7 @@ export class Sekolah implements PrismaSekolah {
   alamat!: string | null;
   kabupaten_kota: string | null;
   description!: string | null;
+  timezone!: string;
   primary_color!: string | null;
   secondary_color!: string | null;
   telegram_bot_token!: string | null;

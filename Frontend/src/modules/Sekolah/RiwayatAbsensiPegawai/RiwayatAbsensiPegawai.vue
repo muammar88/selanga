@@ -129,6 +129,7 @@ const tableColumns = [
   { key: 'waktu_masuk', label: 'Waktu Masuk', headerClass: 'text-center w-[15%]' },
   { key: 'waktu_keluar', label: 'Waktu Keluar', headerClass: 'text-center w-[15%]' },
   { key: 'tanggal_absensi', label: 'Tanggal Absensi', headerClass: 'text-center w-[15%]' },
+  { key: 'ketepatan_waktu', label: 'Ketepatan Waktu', headerClass: 'text-center w-[15%]' },
   { key: 'durasi_kerja', label: 'Durasi Kerja', headerClass: 'text-center w-[15%]' },
   { key: 'ip', label: 'IP Address', headerClass: 'text-center w-[10%]' },
   {
@@ -295,6 +296,30 @@ onMounted(() => {
       </template>
 
       <!-- DURASI -->
+      <template #cell-ketepatan_waktu="{ row }">
+        <div class="flex flex-col items-center gap-1">
+          <span
+            class="text-[10px] font-bold px-2 py-1 rounded-full border"
+            :class="{
+              'bg-emerald-50 text-emerald-700 border-emerald-200':
+                row.attendance_evaluation === 'ON_TIME',
+              'bg-rose-50 text-rose-700 border-rose-200': row.attendance_evaluation === 'LATE',
+              'bg-gray-50 text-gray-600 border-gray-200':
+                row.attendance_evaluation === 'NOT_EVALUATED',
+            }"
+          >
+            {{ row.evaluation_label || 'Belum dievaluasi' }}
+          </span>
+          <span
+            v-if="row.evaluation_reason"
+            class="text-[9px] text-gray-400 max-w-[140px]"
+            :title="row.evaluation_reason"
+          >
+            {{ row.evaluation_reason }}
+          </span>
+        </div>
+      </template>
+
       <template #cell-durasi_kerja="{ row }">
         <div class="flex justify-center">
           {{ calculateDuration(row.check_in_time, row.check_out_time) }}

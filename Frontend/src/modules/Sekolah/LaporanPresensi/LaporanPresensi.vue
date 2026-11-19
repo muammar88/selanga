@@ -1,13 +1,26 @@
 <script setup lang="ts">
-import { IconUserCheck, IconFileText, IconBuildingHospital, IconBriefcase, IconUserX, IconListCheck, IconCalendarX } from '@tabler/icons-vue';
+import {
+  IconUserCheck,
+  IconFileText,
+  IconBuildingHospital,
+  IconBriefcase,
+  IconUserX,
+  IconListCheck,
+  IconCalendarX,
+  IconClock,
+} from '@tabler/icons-vue';
 
 import { ref, onMounted, watch } from 'vue';
-import { get_laporan_presensi, get_laporan_presensi_pegawai } from '@/service/sekolah/laporan_presensi';
+import {
+  get_laporan_presensi,
+  get_laporan_presensi_pegawai,
+} from '@/service/sekolah/laporan_presensi';
 import BaseTable from '@/components/Table/BaseTable.vue';
 import dayjs from 'dayjs';
 
 const summary = ref({
   hadir: 0,
+  terlambat: 0,
   izin: 0,
   sakit: 0,
   alpha: 0,
@@ -61,6 +74,12 @@ const tableColumns = [
     headerClass: 'text-center',
     cellClass: 'text-center',
   },
+  {
+    key: 'evaluation_label',
+    label: 'Ketepatan Waktu',
+    headerClass: 'text-center',
+    cellClass: 'text-center',
+  },
 ];
 
 async function loadEmployees() {
@@ -102,6 +121,17 @@ function getStatusClass(status: string) {
   }
 }
 
+function getEvaluationClass(evaluation?: string) {
+  switch (evaluation) {
+    case 'ON_TIME':
+      return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+    case 'LATE':
+      return 'bg-rose-100 text-rose-700 border-rose-200';
+    default:
+      return 'bg-gray-100 text-gray-600 border-gray-200';
+  }
+}
+
 onMounted(async () => {
   await loadEmployees();
   await loadReport();
@@ -121,16 +151,20 @@ watch(
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Laporan Presensi Pegawai
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Laporan Presensi Pegawai
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Ringkasan kehadiran pegawai berdasarkan data absensi
-      </p>
+          Ringkasan kehadiran pegawai berdasarkan data absensi
+        </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2 bg-white dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+        <div
+          class="flex items-center gap-2 bg-white dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm"
+        >
           <input
             type="date"
             v-model="filters.date_start"
@@ -156,90 +190,156 @@ watch(
     </div>
 
     <!-- Stats Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
       <!-- Hadir -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+      >
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
             <IconUserCheck class="text-lg text-blue-600 dark:text-blue-400" />
           </div>
-          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Hadir</span>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Hadir</span
+          >
         </div>
         <div class="flex flex-col">
-          <span class="text-2xl font-black text-gray-900 dark:text-white">{{ isLoading ? '...' : summary.hadir }}</span>
-          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase">Total Kehadiran</span>
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.hadir
+          }}</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase"
+            >Total Kehadiran</span
+          >
+        </div>
+      </div>
+
+      <!-- Terlambat -->
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+      >
+        <div class="flex items-center gap-3 mb-3">
+          <div class="p-2 bg-rose-50 dark:bg-rose-900/30 rounded-lg">
+            <IconClock class="text-lg text-rose-600 dark:text-rose-400" />
+          </div>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Terlambat</span
+          >
+        </div>
+        <div class="flex flex-col">
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.terlambat
+          }}</span>
+          <span class="text-[10px] text-rose-600 dark:text-rose-400 font-bold uppercase"
+            >Dari Total Hadir</span
+          >
         </div>
       </div>
 
       <!-- Izin -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+      >
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-amber-50 dark:bg-amber-900/30 rounded-lg">
             <IconFileText class="text-lg text-amber-600 dark:text-amber-400" />
           </div>
-          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Izin</span>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Izin</span
+          >
         </div>
         <div class="flex flex-col">
-          <span class="text-2xl font-black text-gray-900 dark:text-white">{{ isLoading ? '...' : summary.izin }}</span>
-          <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase">Permohonan Izin</span>
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.izin
+          }}</span>
+          <span class="text-[10px] text-amber-600 dark:text-amber-400 font-bold uppercase"
+            >Permohonan Izin</span
+          >
         </div>
       </div>
 
       <!-- Sakit -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+      >
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-rose-50 dark:bg-rose-900/30 rounded-lg">
             <IconBuildingHospital class="text-lg text-rose-600 dark:text-rose-400" />
           </div>
-          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Sakit</span>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Sakit</span
+          >
         </div>
         <div class="flex flex-col">
-          <span class="text-2xl font-black text-gray-900 dark:text-white">{{ isLoading ? '...' : summary.sakit }}</span>
-          <span class="text-[10px] text-rose-600 dark:text-rose-400 font-bold uppercase">Keterangan Sakit</span>
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.sakit
+          }}</span>
+          <span class="text-[10px] text-rose-600 dark:text-rose-400 font-bold uppercase"
+            >Keterangan Sakit</span
+          >
         </div>
       </div>
 
       <!-- Dinas Luar -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group"
+      >
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-teal-50 dark:bg-teal-900/30 rounded-lg">
             <IconBriefcase class="text-lg text-teal-600 dark:text-teal-400" />
           </div>
-          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Dinas Luar</span>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Dinas Luar</span
+          >
         </div>
         <div class="flex flex-col">
-          <span class="text-2xl font-black text-gray-900 dark:text-white">{{ isLoading ? '...' : summary.dinas_luar }}</span>
-          <span class="text-[10px] text-teal-600 dark:text-teal-400 font-bold uppercase">Tugas Luar</span>
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.dinas_luar
+          }}</span>
+          <span class="text-[10px] text-teal-600 dark:text-teal-400 font-bold uppercase"
+            >Tugas Luar</span
+          >
         </div>
       </div>
 
       <!-- Alpha -->
-      <div class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group opacity-60">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 relative overflow-hidden group opacity-60"
+      >
         <div class="flex items-center gap-3 mb-3">
           <div class="p-2 bg-gray-50 dark:bg-gray-900/30 rounded-lg">
             <IconUserX class="text-lg text-gray-600 dark:text-gray-400" />
           </div>
-          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Alpha</span>
+          <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider"
+            >Alpha</span
+          >
         </div>
         <div class="flex flex-col">
-          <span class="text-2xl font-black text-gray-900 dark:text-white">{{ isLoading ? '...' : summary.alpha }}</span>
-          <span class="text-[10px] text-gray-600 dark:text-gray-400 font-bold uppercase">Tanpa Keterangan</span>
+          <span class="text-2xl font-black text-gray-900 dark:text-white">{{
+            isLoading ? '...' : summary.alpha
+          }}</span>
+          <span class="text-[10px] text-gray-600 dark:text-gray-400 font-bold uppercase"
+            >Tanpa Keterangan</span
+          >
         </div>
       </div>
     </div>
 
     <!-- Table Section -->
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-      <div class="p-5 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between">
+    <div
+      class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden"
+    >
+      <div
+        class="p-5 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between"
+      >
         <h3 class="text-lg font-bold text-[#0f2155] dark:text-white flex items-center gap-2">
           <IconListCheck class="text-seulanga-navy" />
           Detail Riwayat Presensi
         </h3>
         <div v-if="list.length > 0" class="flex gap-2">
-           <!-- Potential Export Buttons -->
+          <!-- Potential Export Buttons -->
         </div>
       </div>
-      
+
       <BaseTable
         :columns="tableColumns"
         :data="list"
@@ -266,9 +366,31 @@ watch(
         <template #cell-check_out_time="{ row }">
           <span class="text-orange-600 font-bold">{{ row.check_out_time || '--:--' }}</span>
         </template>
+        <template #cell-evaluation_label="{ row }">
+          <div class="flex flex-col items-center gap-1">
+            <span
+              :class="[
+                'text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border leading-none',
+                getEvaluationClass(row.attendance_evaluation),
+              ]"
+            >
+              {{ row.evaluation_label || 'Belum dievaluasi' }}
+            </span>
+            <span
+              v-if="row.evaluation_reason"
+              class="text-[9px] text-gray-400 max-w-36 truncate"
+              :title="row.evaluation_reason"
+            >
+              {{ row.evaluation_reason }}
+            </span>
+          </div>
+        </template>
       </BaseTable>
 
-      <div v-if="!isLoading && list.length === 0" class="flex flex-col items-center justify-center py-20 text-gray-400">
+      <div
+        v-if="!isLoading && list.length === 0"
+        class="flex flex-col items-center justify-center py-20 text-gray-400"
+      >
         <IconCalendarX class="text-6xl mb-4 opacity-10" />
         <p class="font-bold uppercase tracking-widest text-xs">Data tidak ditemukan</p>
         <p class="text-[10px] mt-1">Silakan sesuaikan filter tanggal atau pegawai</p>

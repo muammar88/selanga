@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import api from '@/service/api_pegawai';
 import { useNotification } from '@/composables/useNotification';
 import Notification from '@/components/Modal/Notification.vue';
+import { getPegawaiAttendanceTime } from '@/utils/pegawaiAttendanceTime';
 import {
   IconClockCheck,
   IconCalendarEvent,
@@ -13,7 +14,7 @@ import {
   IconTrendingUp,
 } from '@tabler/icons-vue';
 
-const props = defineProps<{
+defineProps<{
   pegawai: {
     id: number;
     name: string;
@@ -34,28 +35,17 @@ const totalHadir = ref(0);
 const percentageHadir = ref(0);
 const totalIzinSakit = ref(0);
 const totalAlpa = ref(0);
+const totalTerlambat = ref(0);
 const isCheckingIn = ref(false);
 
 const handlePresensi = async () => {
   if (isCheckingIn.value) return;
   isCheckingIn.value = true;
   try {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-    const timeStr = today
-      .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      .replace('.', ':');
-
-    const checkOutTime = new Date(today.getTime() + 8 * 60 * 60 * 1000);
-    const checkOutStr = checkOutTime
-      .toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      .replace('.', ':');
+    const attendanceTime = await getPegawaiAttendanceTime();
 
     await api.post(`/pegawai/presensi`, {
-      pegawai_id: props.pegawai.id,
-      date_presensi: dateStr,
-      check_in_time: timeStr,
-      check_out_time: checkOutStr,
+      ...attendanceTime,
     });
 
     displayNotification('Presensi berhasil dicatat!', 'success');
@@ -81,6 +71,9 @@ onMounted(async () => {
       masuk: p.checkIn,
       pulang: p.checkOut,
       status: p.status,
+      evaluationLabel: p.evaluation_label || 'Belum dievaluasi',
+      evaluation: p.attendance_evaluation,
+      evaluationReason: p.evaluation_reason,
       lokasi: p.lokasi || p.room_name || '',
       keterangan: p.keterangan,
     }));
@@ -90,6 +83,7 @@ onMounted(async () => {
     totalIzinSakit.value = historyPresensi.value.filter(
       (p) => p.status === 'Izin' || p.status === 'Sakit',
     ).length;
+    totalTerlambat.value = historyPresensi.value.filter((p) => p.evaluation === 'LATE').length;
 
     percentageHadir.value = Math.min(Math.round((totalHadir.value / 20) * 100), 100);
     totalAlpa.value = Math.max(0, 20 - totalHadir.value - totalIzinSakit.value);
@@ -120,7 +114,7 @@ onMounted(async () => {
     </div>
 
     <!-- Quick Stats -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-6">
       <div
         class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4"
       >
@@ -132,6 +126,20 @@ onMounted(async () => {
         <div>
           <p class="text-xs text-sma-teks-abu">Kehadiran Bulan Ini</p>
           <p class="text-xl font-bold text-sma-teks">{{ totalHadir }} / 20 Hari</p>
+        </div>
+      </div>
+
+      <div
+        class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4"
+      >
+        <div
+          class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center"
+        >
+          <IconAlertCircle class="w-6 h-6" />
+        </div>
+        <div>
+          <p class="text-xs text-sma-teks-abu">Terlambat</p>
+          <p class="text-xl font-bold text-sma-teks">{{ totalTerlambat }} Kali</p>
         </div>
       </div>
 
@@ -192,6 +200,7 @@ onMounted(async () => {
               <th class="pb-4">Jam Masuk</th>
               <th class="pb-4">Jam Pulang</th>
               <th class="pb-4">Status</th>
+              <th class="pb-4">Ketepatan</th>
               <th class="pb-4">Lokasi / Keterangan</th>
             </tr>
           </thead>
@@ -216,6 +225,19 @@ onMounted(async () => {
                   {{ presensi.status }}
                 </span>
               </td>
+              <td class="py-4">
+                <span
+                  class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                  :class="{
+                    'bg-emerald-50 text-emerald-600': presensi.evaluation === 'ON_TIME',
+                    'bg-rose-50 text-rose-600': presensi.evaluation === 'LATE',
+                    'bg-gray-50 text-gray-500': presensi.evaluation === 'NOT_EVALUATED',
+                  }"
+                  :title="presensi.evaluationReason || ''"
+                >
+                  {{ presensi.evaluationLabel }}
+                </span>
+              </td>
               <td class="py-4 text-sma-teks-abu text-xs flex items-center gap-1">
                 <IconMapPin v-if="presensi.status === 'Hadir'" class="w-3.5 h-3.5 opacity-50" />
                 {{
@@ -226,7 +248,7 @@ onMounted(async () => {
               </td>
             </tr>
             <tr v-if="historyPresensi.length === 0">
-              <td colspan="5" class="py-8 text-center text-sma-teks-abu text-sm">
+              <td colspan="6" class="py-8 text-center text-sma-teks-abu text-sm">
                 Belum ada riwayat presensi bulan ini.
               </td>
             </tr>
