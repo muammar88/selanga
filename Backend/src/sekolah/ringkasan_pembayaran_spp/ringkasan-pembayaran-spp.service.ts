@@ -158,7 +158,10 @@ export class RingkasanPembayaranSppService {
         },
       });
 
-      const totalIncome = payments.reduce((sum, p) => sum + p.amount_paid, 0);
+      const totalIncome = payments.reduce(
+        (sum, p) => sum + p.amount_paid - p.change_amount,
+        0,
+      );
 
       const mappedPayments = payments.map((p) => ({
         id: p.id,
@@ -178,8 +181,9 @@ export class RingkasanPembayaranSppService {
         },
       };
     } catch (error) {
-      throw new InternalServerErrorException('Gagal mengambil laporan pendapatan');
+      throw new InternalServerErrorException(
+        'Gagal mengambil laporan pendapatan',
+      );
     }
   }
 }
-

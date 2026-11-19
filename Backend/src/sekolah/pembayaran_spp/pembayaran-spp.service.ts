@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -241,6 +242,7 @@ export class PembayaranSppService {
           sekolah_id,
           siswa_id: createPaymentSpp.siswa_id,
         },
+        orderBy: { id: 'asc' },
       });
 
       if (tagihanList.length !== createPaymentSpp.spp_siswa_ids.length) {
@@ -295,14 +297,27 @@ export class PembayaranSppService {
         const tagihan = tagihanList[i];
 
         // 4a. Update status tagihan SppSiswa menjadi lunas
-        await tx.sppSiswa.update({
-          where: { id: tagihan.id },
+        const updateResult = await tx.sppSiswa.updateMany({
+          where: {
+            id: tagihan.id,
+            sekolah_id,
+            siswa_id: createPaymentSpp.siswa_id,
+            paid_at: null,
+            amount_paid: tagihan.amount_paid,
+            amount_billed: tagihan.amount_billed,
+          },
           data: {
             amount_paid: tagihan.amount_billed || 0,
             paid_at: new Date(),
             installment_info_id: invoice.id,
           },
         });
+
+        if (updateResult.count !== 1) {
+          throw new ConflictException(
+            `Tagihan ID ${tagihan.id} sudah dibayar atau berubah selama transaksi. Silakan muat ulang tagihan.`,
+          );
+        }
 
         // 4b. Buat Financial Record (SppPayment)
         const isFirst = i === 0;

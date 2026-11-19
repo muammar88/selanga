@@ -18,7 +18,9 @@ describe('RingkasanPembayaranSppService', () => {
       ],
     }).compile();
 
-    service = module.get<RingkasanPembayaranSppService>(RingkasanPembayaranSppService);
+    service = module.get<RingkasanPembayaranSppService>(
+      RingkasanPembayaranSppService,
+    );
   });
 
   it('should be defined', () => {
@@ -57,7 +59,9 @@ describe('RingkasanPembayaranSppService', () => {
 
     it('should throw InternalServerErrorException on error', async () => {
       prismaMock.sppSiswa.aggregate.mockRejectedValue(new Error('DB error'));
-      await expect(service.getStats(1)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.getStats(1)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -70,10 +74,18 @@ describe('RingkasanPembayaranSppService', () => {
           nis: '123',
           kelas: { name: '10A' },
           sppSiswa: [
-            { amount_billed: 500000, amount_paid: 500000, paid_at: new Date('2025-01-10') },
-            { amount_billed: 500000, amount_paid: 100000, paid_at: new Date('2025-02-10') },
-          ]
-        }
+            {
+              amount_billed: 500000,
+              amount_paid: 500000,
+              paid_at: new Date('2025-01-10'),
+            },
+            {
+              amount_billed: 500000,
+              amount_paid: 100000,
+              paid_at: new Date('2025-02-10'),
+            },
+          ],
+        },
       ];
 
       prismaMock.siswa.findMany.mockResolvedValue(mockStudents as any);
@@ -96,7 +108,7 @@ describe('RingkasanPembayaranSppService', () => {
       prismaMock.siswa.findMany.mockResolvedValue(mockStudents as any);
 
       const result = await service.getStudentRecap(1, '', undefined, 1);
-      
+
       // With limit=1, 2 items returned: pop the extra, keep item[0] (id:2), last_id = 2
       expect(result.data.list.length).toBe(1);
       expect(result.data.last_id).toBe(2);
@@ -104,7 +116,9 @@ describe('RingkasanPembayaranSppService', () => {
 
     it('should throw InternalServerErrorException on error', async () => {
       prismaMock.siswa.findMany.mockRejectedValue(new Error('DB error'));
-      await expect(service.getStudentRecap(1)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.getStudentRecap(1)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -114,26 +128,89 @@ describe('RingkasanPembayaranSppService', () => {
         {
           id: 1,
           amount_paid: 500000,
+          change_amount: 0,
           paid_at: new Date('2025-01-15'),
           payment_method: 'cash',
           note: 'Lunas Januari',
           spp_siswa: { siswa: { name: 'Siswa A', nis: '123' } },
-          receiver: { name: 'Admin 1' }
-        }
+          receiver: { name: 'Admin 1' },
+        },
       ];
 
       prismaMock.sppPayment.findMany.mockResolvedValue(mockPayments as any);
 
-      const result = await service.getIncomeReport(1, '2025-01-01', '2025-01-31');
+      const result = await service.getIncomeReport(
+        1,
+        '2025-01-01',
+        '2025-01-31',
+      );
 
       expect(result.data.total_income).toBe(500000);
       expect(result.data.payments.length).toBe(1);
       expect(result.data.payments[0].siswa_name).toBe('Siswa A');
     });
 
+    it('should report net income and preserve gross amount in transaction detail', async () => {
+      const mockPayments = [
+        {
+          id: 1,
+          amount_paid: 1_200_000,
+          change_amount: 200_000,
+          paid_at: new Date('2025-02-01'),
+          payment_method: 'cash',
+          note: 'Dua bulan',
+          spp_siswa: { siswa: { name: 'Siswa A', nis: '123' } },
+          receiver: { name: 'Admin 1' },
+        },
+        {
+          id: 2,
+          amount_paid: 0,
+          change_amount: 0,
+          paid_at: new Date('2025-02-01'),
+          payment_method: 'cash',
+          note: 'Dua bulan',
+          spp_siswa: { siswa: { name: 'Siswa A', nis: '123' } },
+          receiver: { name: 'Admin 1' },
+        },
+      ];
+
+      prismaMock.sppPayment.findMany.mockResolvedValue(mockPayments as any);
+
+      const result = await service.getIncomeReport(
+        7,
+        '2025-02-01',
+        '2025-02-28',
+      );
+
+      expect(result.data.total_income).toBe(1_000_000);
+      expect(result.data.payments[0].amount_paid).toBe(1_200_000);
+      expect(prismaMock.sppPayment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            sekolah_id: 7,
+            paid_at: {
+              gte: new Date('2025-02-01'),
+              lte: new Date('2025-02-28'),
+            },
+          },
+        }),
+      );
+    });
+
+    it('should return zero for an empty report', async () => {
+      prismaMock.sppPayment.findMany.mockResolvedValue([]);
+
+      const result = await service.getIncomeReport(1);
+
+      expect(result.data.total_income).toBe(0);
+      expect(result.data.payments).toEqual([]);
+    });
+
     it('should throw InternalServerErrorException on error', async () => {
       prismaMock.sppPayment.findMany.mockRejectedValue(new Error('DB error'));
-      await expect(service.getIncomeReport(1)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.getIncomeReport(1)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 });

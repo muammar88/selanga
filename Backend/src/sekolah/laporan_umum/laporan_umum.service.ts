@@ -85,6 +85,7 @@ export class LaporanUmumService {
       where: { sekolah_id, ...dateFilterSpp },
       _sum: {
         amount_paid: true,
+        change_amount: true,
       },
       _count: {
         id: true,
@@ -118,7 +119,9 @@ export class LaporanUmumService {
         }, {}),
       },
       spp: {
-        total_amount: sppPayments._sum.amount_paid || 0,
+        total_amount:
+          (sppPayments._sum.amount_paid || 0) -
+          (sppPayments._sum.change_amount || 0),
         total_transactions: sppPayments._count.id || 0,
       },
       agenda: {
