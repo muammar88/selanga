@@ -15,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { PublicModule } from './public/public.module';
 import { SekolahModule } from './sekolah/sekolah.module';
 import { UpdateProfileModule } from './update_profile/update-profile.module';
+import { PpdbPublicFilesSecurityModule } from './common/security/ppdb-public-files.module';
 
 // Refreshing module registration
 @Module({
@@ -26,6 +27,7 @@ import { UpdateProfileModule } from './update_profile/update-profile.module';
       },
     ]),
     AdministratorModule,
+    PpdbPublicFilesSecurityModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),
       serveRoot: '/public',

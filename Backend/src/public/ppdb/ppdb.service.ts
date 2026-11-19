@@ -1,71 +1,166 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { RegisterPpdbDto } from './dto/register-ppdb.dto';
 import { CheckStatusDto } from './dto/check-status.dto';
+import { RegisterPpdbDto } from './dto/register-ppdb.dto';
+import { PPDB_FILE_FIELD } from './ppdb-file.security';
+import { PpdbStorageService } from './ppdb-storage.service';
 
 @Injectable()
 export class PpdbPublicService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: PpdbStorageService,
+  ) {}
 
   async register(
+    uuid: string,
     registerDto: RegisterPpdbDto,
     files: Array<Express.Multer.File>,
   ) {
     try {
-      const { sekolah_id, ppdb_id, ppdb_jalur_id, name, nem, data } = registerDto;
+      return await this.registerInternal(uuid, registerDto, files);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException(
+        'Pendaftaran gagal diproses. Silakan coba lagi.',
+      );
+    }
+  }
 
-      // Ensure PPDB is active
-      const ppdb = await this.prisma.ppdb.findUnique({
-        where: { id: Number(ppdb_id) },
-      });
+  private async registerInternal(
+    uuid: string,
+    registerDto: RegisterPpdbDto,
+    files: Array<Express.Multer.File>,
+  ) {
+    const { sekolah_id, ppdb_id, ppdb_jalur_id, name, nem, data } = registerDto;
 
-      if (!ppdb || !ppdb.active) {
-        throw new BadRequestException('PPDB period is not active or not found.');
-      }
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      select: { id: true },
+    });
 
-      // Check for duplicate NEM in the same PPDB period
-      const existingPendaftar = await this.prisma.pendaftarPpdb.findFirst({
+    if (!sekolah) {
+      throw new NotFoundException('Sekolah tidak ditemukan.');
+    }
+
+    if (Number(sekolah_id) !== sekolah.id) {
+      throw new BadRequestException(
+        'Identitas sekolah pada formulir tidak sesuai dengan halaman pendaftaran.',
+      );
+    }
+
+    const ppdb = await this.prisma.ppdb.findFirst({
+      where: {
+        id: Number(ppdb_id),
+        sekolah_id: sekolah.id,
+        active: true,
+      },
+      select: {
+        id: true,
+        sekolah_id: true,
+      },
+    });
+
+    if (!ppdb) {
+      throw new BadRequestException(
+        'Periode PPDB tidak aktif atau bukan milik sekolah ini.',
+      );
+    }
+
+    if (ppdb_jalur_id !== undefined && ppdb_jalur_id !== null) {
+      const jalur = await this.prisma.ppdbJalur.findFirst({
         where: {
-          sekolah_id: Number(sekolah_id),
-          ppdb_id: Number(ppdb_id),
-          nem: nem,
+          id: Number(ppdb_jalur_id),
+          ppdb_id: ppdb.id,
         },
+        select: { id: true },
       });
 
-      if (existingPendaftar) {
+      if (!jalur) {
         throw new BadRequestException(
-          'Anda sudah pernah mendaftar pada periode PPDB ini menggunakan NEM tersebut.',
+          'Jalur pendaftaran tidak ditemukan pada periode PPDB ini.',
+        );
+      }
+    }
+
+    const existingPendaftar = await this.prisma.pendaftarPpdb.findFirst({
+      where: {
+        sekolah_id: sekolah.id,
+        ppdb_id: ppdb.id,
+        nem,
+      },
+      select: { id: true },
+    });
+
+    if (existingPendaftar) {
+      throw new BadRequestException(
+        'Anda sudah pernah mendaftar pada periode PPDB ini menggunakan NEM tersebut.',
+      );
+    }
+
+    let parsedData: Prisma.InputJsonValue | undefined;
+    if (data !== undefined && data !== '') {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(data);
+      } catch {
+        throw new BadRequestException(
+          'Data formulir tidak berisi JSON yang valid.',
         );
       }
 
-      // Process uploaded files into a JSON structure
-      const uploadedFiles = {};
-      if (files && files.length > 0) {
-        files.forEach((file) => {
-          uploadedFiles[file.fieldname] = file.filename;
-        });
+      if (
+        parsed === null ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed)
+      ) {
+        throw new BadRequestException('Data formulir harus berupa objek JSON.');
       }
+      parsedData = parsed as Prisma.InputJsonValue;
+    }
 
-      // Create Pendaftar
+    // Signature checks complete for every file before the first filesystem write.
+    const storedFilenames = await this.storage.saveValidatedFiles(files || []);
+    const uploadedFiles =
+      storedFilenames.length > 0
+        ? ({
+            [PPDB_FILE_FIELD]: storedFilenames,
+          } satisfies Prisma.InputJsonObject)
+        : undefined;
+
+    try {
       const pendaftar = await this.prisma.pendaftarPpdb.create({
         data: {
-          sekolah_id: Number(sekolah_id),
-          ppdb_id: Number(ppdb_id),
-          ppdb_jalur_id: ppdb_jalur_id ? Number(ppdb_jalur_id) : null,
+          sekolah_id: sekolah.id,
+          ppdb_id: ppdb.id,
+          ppdb_jalur_id:
+            ppdb_jalur_id !== undefined && ppdb_jalur_id !== null
+              ? Number(ppdb_jalur_id)
+              : null,
           name,
           nem,
           status_lulus: 'pending',
-          data: data ? JSON.parse(data) : undefined,
-          files: Object.keys(uploadedFiles).length > 0 ? uploadedFiles : undefined,
+          data: parsedData,
+          files: uploadedFiles,
         },
       });
 
       return {
-        message: 'Registration successful',
+        message: 'Pendaftaran berhasil',
         data: pendaftar,
       };
-    } catch (error) {
-      throw new BadRequestException(error.message || 'Registration failed');
+    } catch {
+      await this.storage.removeFiles(storedFilenames);
+      throw new InternalServerErrorException(
+        'Pendaftaran gagal disimpan. Silakan coba lagi.',
+      );
     }
   }
 
@@ -76,7 +171,7 @@ export class PpdbPublicService {
       where: {
         sekolah_id: Number(sekolah_id),
         ppdb_id: Number(ppdb_id),
-        nem: nem,
+        nem,
       },
       include: {
         ppdbJalur: true,

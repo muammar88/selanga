@@ -4,6 +4,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { createPrismaMock, MockPrismaService } from 'src/prisma/prisma.mock';
 import { SekolahService } from '../sekolah.service';
 import { InternalServerErrorException } from '@nestjs/common';
+import { PpdbStorageService } from 'src/public/ppdb/ppdb-storage.service';
 
 describe('PpdbService', () => {
   let service: PpdbService;
@@ -18,6 +19,7 @@ describe('PpdbService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PpdbService,
+        { provide: PpdbStorageService, useValue: {} },
         { provide: PrismaService, useValue: prismaMock },
         { provide: SekolahService, useValue: sekolahServiceMock },
       ],
@@ -32,7 +34,9 @@ describe('PpdbService', () => {
 
   describe('findAll', () => {
     it('should return list of ppdb and total', async () => {
-      prismaMock.ppdb.findMany.mockResolvedValue([{ id: 1, name: 'PPDB 2025' }] as any);
+      prismaMock.ppdb.findMany.mockResolvedValue([
+        { id: 1, name: 'PPDB 2025' },
+      ] as any);
       prismaMock.ppdb.count.mockResolvedValue(1);
 
       const result = await service.findAll('uuid-123');
@@ -41,14 +45,21 @@ describe('PpdbService', () => {
 
     it('should throw InternalServerErrorException on error', async () => {
       prismaMock.ppdb.findMany.mockRejectedValue(new Error('DB Error'));
-      await expect(service.findAll('uuid-123')).rejects.toThrow(InternalServerErrorException);
+      await expect(service.findAll('uuid-123')).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
   describe('create', () => {
     it('should create ppdb successfully', async () => {
       prismaMock.$transaction.mockResolvedValue([{}, { id: 1 }]);
-      const dto = { name: 'PPDB 2025', tahun_ajaran_id: 1, start_date: '2025-01-01', end_date: '2025-06-01' } as any;
+      const dto = {
+        name: 'PPDB 2025',
+        tahun_ajaran_id: 1,
+        start_date: '2025-01-01',
+        end_date: '2025-06-01',
+      } as any;
 
       const result = await service.create('uuid-123', dto);
       expect(result.success).toBe(true);

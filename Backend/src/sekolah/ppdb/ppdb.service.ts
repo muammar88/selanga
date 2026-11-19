@@ -22,6 +22,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 import { CreateDto } from './dto/create.dto';
+import { PpdbStorageService } from 'src/public/ppdb/ppdb-storage.service';
 
 @Injectable()
 export class PpdbService {
@@ -29,6 +30,7 @@ export class PpdbService {
     private prisma: PrismaService,
     @Inject(forwardRef(() => SekolahService))
     private sekolahService: SekolahService,
+    private readonly ppdbStorageService: PpdbStorageService,
   ) {}
 
   async findAll(
@@ -460,5 +462,33 @@ export class PpdbService {
       console.error('Error uploading PDF:', error);
       throw new InternalServerErrorException('Gagal mengunggah file PDF');
     }
+  }
+
+  async downloadPendaftarFile(
+    uuid: string,
+    ppdbId: number,
+    pendaftarId: number,
+    filename: string,
+  ) {
+    const sekolah_id = await this.sekolahService.getSekolahId(uuid);
+    const pendaftar = await this.prisma.pendaftarPpdb.findFirst({
+      where: {
+        id: pendaftarId,
+        ppdb_id: ppdbId,
+        sekolah_id,
+      },
+      select: {
+        files: true,
+      },
+    });
+
+    if (!pendaftar) {
+      throw new NotFoundException('Berkas pendaftar tidak ditemukan.');
+    }
+
+    return this.ppdbStorageService.readRegisteredFile(
+      filename,
+      pendaftar.files,
+    );
   }
 }

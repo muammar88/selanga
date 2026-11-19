@@ -15,11 +15,15 @@ import {
   ParseFilePipe,
   MaxFileSizeValidator,
   FileTypeValidator,
+  Res,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahAdminGuard,
+} from '../common/guards/jwt-auth.guard';
 import { CreateDto } from './dto/create.dto';
 import { UpdateDto } from './dto/update.dto';
 import { CreatePipe } from './pipes/create.pipe';
@@ -27,6 +31,7 @@ import { FindIdPipe } from './pipes/find-id.pipe';
 import { UpdatePipe } from './pipes/update.pipe';
 import { UpdateSyaratUmumDto } from './dto/syarat-umum.dto';
 import { PpdbService } from './ppdb.service';
+import { Response } from 'express';
 
 @Controller('sekolah/:uuid/ppdb')
 @UseGuards(JwtSekolahAuthGuard)
@@ -53,6 +58,33 @@ export class PpdbController {
     return this.ppdbService.findOne(uuid, +id);
   }
 
+  @Get(':id/pendaftar/:pendaftarId/berkas/:filename')
+  @UseGuards(SekolahAdminGuard)
+  async downloadPendaftarFile(
+    @Param('uuid') uuid: string,
+    @Param('id', ParseIntPipe) id: number,
+    @Param('pendaftarId', ParseIntPipe) pendaftarId: number,
+    @Param('filename') filename: string,
+    @Res() response: Response,
+  ) {
+    const file = await this.ppdbService.downloadPendaftarFile(
+      uuid,
+      id,
+      pendaftarId,
+      filename,
+    );
+
+    response.setHeader('Content-Type', file.mimeType);
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${file.filename}"`,
+    );
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('Content-Length', file.buffer.length);
+    response.send(file.buffer);
+  }
+
   @Post()
   async create(
     @Param('uuid') uuid: string,
@@ -71,9 +103,7 @@ export class PpdbController {
   }
 
   @Post(':id/syarat-pdf')
-  @UseInterceptors(
-    FileInterceptor('file', { storage: memoryStorage() })
-  )
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage() }))
   async uploadSyaratPdf(
     @Param('uuid') uuid: string,
     @Param('id', FindIdPipe) id: number,

@@ -49,10 +49,14 @@ services:
       JWT_REFRESH_SECRET_MOBILE: ${JWT_REFRESH_SECRET_MOBILE}
       JWT_REFRESH_EXPIRES_MOBILE: ${JWT_REFRESH_EXPIRES_MOBILE}
 
+      PPDB_PRIVATE_UPLOAD_DIR: /app/private-uploads/ppdb
+
       SUMBER_URL: http://localhost:8088
 
       SWAGGER_USER: ${SWAGGER_USER}
       SWAGGER_PASSWORD: ${SWAGGER_PASSWORD}
+    volumes:
+      - ppdb_private_data:/app/private-uploads
 
   frontEnd:
     image: muammar88/selanga-frontend:1.0.0 # 🔥 sudah disesuaikan
@@ -68,3 +72,4 @@ services:
 
 volumes:
   postgres_data:
+  ppdb_private_data:

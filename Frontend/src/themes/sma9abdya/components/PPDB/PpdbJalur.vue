@@ -21,6 +21,17 @@ const selectedJalur = ref(null);
 const isSubmitting = ref(false);
 const submitSuccess = ref(false);
 const submitError = ref('');
+const fileError = ref('');
+const fileInput = ref(null);
+
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
+const MAX_FILES = 10;
+const ALLOWED_FILE_TYPES = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+};
 
 const formData = reactive({
   name: '',
@@ -31,8 +42,37 @@ const formData = reactive({
   files: null,
 });
 
-const handleFileChange = (e) => {
-  formData.files = e.target.files;
+const validateFiles = (files) => {
+  if (files.length > MAX_FILES) {
+    return `Maksimal ${MAX_FILES} berkas.`;
+  }
+
+  for (const file of files) {
+    if (file.size > MAX_FILE_SIZE) {
+      return `Berkas ${file.name} melebihi 2 MiB.`;
+    }
+
+    const lastDot = file.name.lastIndexOf('.');
+    const extension = lastDot > 0 ? file.name.slice(lastDot + 1).toLowerCase() : '';
+    const expectedMime = ALLOWED_FILE_TYPES[extension];
+    if (!expectedMime || file.type.toLowerCase() !== expectedMime) {
+      return 'Gunakan PDF, JPEG, atau PNG yang valid.';
+    }
+  }
+
+  return '';
+};
+
+const handleFileChange = (event) => {
+  const files = Array.from(event.target.files || []);
+  const error = validateFiles(files);
+
+  fileError.value = error;
+  formData.files = error ? [] : files;
+
+  if (error) {
+    event.target.value = '';
+  }
 };
 
 const openRegistrationModal = (jalur) => {
@@ -45,6 +85,8 @@ const openRegistrationModal = (jalur) => {
   formData.files = null;
   submitSuccess.value = false;
   submitError.value = '';
+  fileError.value = '';
+  if (fileInput.value) fileInput.value.value = '';
   showModal.value = true;
 };
 
@@ -53,9 +95,19 @@ const closeModal = () => {
 };
 
 const submitRegistration = async () => {
+  const selectedFiles = Array.from(formData.files || []);
+  const error = validateFiles(selectedFiles);
+  if (error) {
+    fileError.value = error;
+    formData.files = [];
+    if (fileInput.value) fileInput.value.value = '';
+    return;
+  }
+
   isSubmitting.value = true;
   submitError.value = '';
   submitSuccess.value = false;
+  fileError.value = '';
 
   try {
     const payload = new FormData();
@@ -357,13 +409,37 @@ const jalurList = computed(() => {
           <div
             class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:bg-gray-50 transition-colors"
           >
-            <input type="file" id="berkas" multiple @change="handleFileChange" class="hidden" />
+            <input
+              ref="fileInput"
+              type="file"
+              id="berkas"
+              multiple
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              :aria-invalid="Boolean(fileError)"
+              aria-describedby="berkas-help berkas-error"
+              @change="handleFileChange"
+              class="hidden"
+            />
             <label for="berkas" class="cursor-pointer flex flex-col items-center justify-center">
               <IconUpload class="w-6 h-6 text-gray-400 mb-2" />
               <span class="text-sm text-sma-biru font-medium">Pilih File</span>
-              <span class="text-xs text-gray-500 mt-1">PDF, JPG, PNG (Max 5MB)</span>
+              <span id="berkas-help" class="text-xs text-gray-500 mt-1">
+                PDF, JPG, PNG. Maksimal 2 MiB per file dan 10 file.
+              </span>
             </label>
-            <div v-if="formData.files" class="mt-2 text-xs text-green-600 font-medium">
+            <p
+              v-if="fileError"
+              id="berkas-error"
+              role="alert"
+              aria-live="polite"
+              class="mt-2 text-xs text-red-600"
+            >
+              {{ fileError }}
+            </p>
+            <div
+              v-if="formData.files && formData.files.length"
+              class="mt-2 text-xs text-green-600 font-medium"
+            >
               {{ formData.files.length }} file terpilih
             </div>
           </div>
