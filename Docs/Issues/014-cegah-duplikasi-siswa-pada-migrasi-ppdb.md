@@ -2,9 +2,9 @@
 
 ## Status dan Prioritas
 
-- Status: `DONE` - implementasi, verifikasi runtime PostgreSQL terisolasi, regresi, dan build backend final selesai.
+- Status: `DONE` - celah isolasi tenant sesi-vs-URL diperbaiki, seluruh verifikasi lulus, dan build final berhasil.
 - Severity: `HIGH`.
-- Label: `Backend`, `PPDB`, `Data Integrity`, `Duplicate Data`.
+- Label: `Backend`, `PPDB`, `Data Integrity`, `Duplicate Data`, `Security`, `Tenant Isolation`.
 - Tanggal penyusunan: 19 November 2026.
 - Lokasi utama: `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.service.ts`, method `migrate()`; audit awal menunjuk sekitar baris 131. Gunakan nama fungsi karena nomor baris dapat bergeser.
 - Endpoint: `POST /sekolah/:uuid/pendaftar-ppdb-lulus/:id/migrate`.
@@ -169,12 +169,13 @@ Urutan wajib; jalankan dari direktori `Backend` menggunakan executable npm yang 
 - [x] Seluruh write parent, siswa, dan tautan pendaftar commit/rollback bersama.
 - [x] Relasi siswa, pendaftar, parent, dan PPDB konsisten dengan sekolah terkait.
 - [x] UUID sekolah salah ditolak tanpa akses/perubahan tenant lain.
+- [x] UUID pada sesi login harus sama dengan UUID sekolah pada URL; sesi admin maupun pegawai dari tenant lain ditolak HTTP 403 sebelum query atau write.
 - [x] Validasi kelulusan untuk pembuatan baru memakai HTTP 400; idempotensi existing tetap berlaku bila status berubah.
 - [x] Retry `P2034` maksimal tiga percobaan total dan konflik menetap menjadi HTTP 409.
 - [x] `P2002` ditangani aman tanpa sukses palsu atau retry buta.
 - [x] Unit test dan regresi terkait lulus; konkurensi dan rollback dibuktikan pada PostgreSQL terisolasi.
 - [x] Kontrak respons frontend tetap kompatibel.
-- [x] Build backend dijalankan hanya sekali di akhir dan hasil aktual dicatat.
+- [x] Build backend dijalankan hanya sekali setelah perbaikan keamanan dan hasil aktual dicatat.
 - [x] Tidak ada penghapusan/penggabungan data lama otomatis atau klaim deduplikasi identitas lintas pendaftar.
 
 ## Data Lama dan Tindak Lanjut di Luar Cakupan
@@ -187,27 +188,30 @@ Penghapusan siswa existing dapat membuat `siswa_id` pendaftar menjadi null sesua
 
 ## Hasil Pelaksanaan - Wajib Diisi AI Pelaksana
 
-- Status implementasi: selesai dan terverifikasi.
+- Status implementasi: selesai dan terverifikasi, termasuk isolasi tenant sesi-vs-URL.
 - File dan perubahan utama:
   - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.service.ts`: migrasi idempoten, transaksi serializable, retry `P2034`, validasi tenant/relasi, parent deterministik, dan guard tautan.
-  - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.controller.ts`: UUID sekolah diteruskan ke service.
+  - `Backend/src/sekolah/common/guards/jwt-auth.guard.ts`: `SekolahTenantGuard` membandingkan `request.user.uuid` dengan UUID pada URL tanpa membatasi role admin.
+  - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.controller.ts`: endpoint lulus memakai JWT guard dan `SekolahTenantGuard`, serta meneruskan UUID sekolah ke service.
   - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.service.spec.ts`: cakupan idempotensi, status, tenant, relasi, retry, dan error.
   - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.controller.spec.ts`: kontrak parameter controller.
+  - `Backend/src/sekolah/pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.http.spec.ts`: tes HTTP sesi sekolah A terhadap URL sekolah B untuk role admin dan pegawai, tanpa query/write, serta akses sah pada tenant sendiri.
   - `Backend/test/ppdb-migration.postgres.integration-spec.ts` dan `Backend/test/jest-ppdb-migration-integration.json`: konkurensi, rollback, dan integrasi PostgreSQL terisolasi.
 - Mekanisme transaksi/konkurensi dan jumlah maksimum percobaan: interactive transaction Prisma dengan isolation `Serializable`; seluruh transaction diulang maksimal tiga percobaan total hanya untuk `P2034`.
 - Unit test/regresi (perintah dan hasil):
-  - `npm.cmd test -- pendaftar_ppdb_lulus.service.spec.ts pendaftar_ppdb_lulus.controller.spec.ts --runInBand`: lulus, 2 suite dan 18 test.
-  - `npm.cmd test -- pendaftar_ppdb_lulus.service.spec.ts pendaftar_ppdb_lulus.controller.spec.ts pendaftar_ppdb.service.spec.ts pendaftar_ppdb.controller.spec.ts pendaftar_ppdb.http.spec.ts ppdb.service.spec.ts ppdb.controller.spec.ts --runInBand`: lulus, 8 suite dan 43 test.
+  - `npm.cmd test -- pendaftar_ppdb_lulus.service.spec.ts pendaftar_ppdb_lulus.controller.spec.ts pendaftar_ppdb_lulus.http.spec.ts --runInBand`: lulus, 3 suite dan 22 test.
+  - `npm.cmd test -- pendaftar_ppdb_lulus.service.spec.ts pendaftar_ppdb_lulus.controller.spec.ts pendaftar_ppdb_lulus.http.spec.ts pendaftar_ppdb.service.spec.ts pendaftar_ppdb.controller.spec.ts pendaftar_ppdb.http.spec.ts ppdb.service.spec.ts ppdb.controller.spec.ts --runInBand`: lulus, 9 suite dan 47 test.
+  - Tes HTTP membuktikan sesi admin dan pegawai sekolah A mendapat HTTP 403 saat memakai URL sekolah B untuk migrasi maupun daftar; `FindIdPipe`, service, dan query Prisma tidak dipanggil. Kedua role tetap mendapat HTTP 201 pada URL sekolah A.
 - Integration test PostgreSQL, isolasi target, bukti overlap, jumlah record dan ID hasil:
-  - Database sementara `selanga_issue014_test_20261119165801` dibuat di PostgreSQL lokal, seluruh 4 migration diterapkan, lalu database dihapus setelah suite.
+  - Database sementara `selanga_issue014_test_20261119184443` dibuat di PostgreSQL lokal, seluruh 4 migration diterapkan, lalu database dihapus setelah suite.
   - Perintah efektif: `npx prisma migrate deploy`, kemudian `npx jest --config ./test/jest-ppdb-migration-integration.json --runInBand` dengan `DATABASE_URL_INTEGRATION` menunjuk database tersebut.
   - Hasil: lulus 1 suite dan 6 test. Barrier terkontrol memastikan dua transaksi sudah membaca sebelum lanjut. Request overlap pendaftar sama menghasilkan satu ID siswa dan satu siswa; dua pendaftar berbeda menghasilkan dua siswa dan satu parent dummy. Pemeriksaan mencakup tautan, sekolah siswa, dan sekolah parent.
   - Target diwajibkan eksplisit melalui `DATABASE_URL_INTEGRATION`, harus PostgreSQL, dan nama database harus mengandung `test`, `integration`, atau `issue014`; tidak ada fallback ke `DATABASE_URL` aplikasi.
 - Bukti rollback setelah write berhasil: integration test menyuntikkan kegagalan pada operasi penautan melalui proxy transaction harness. Request menghasilkan HTTP 500 terkontrol, lalu jumlah siswa dan parent kembali nol serta `siswa_id` pendaftar kembali `null`.
 - Pemeriksaan statis/diff:
   - Prettier terarah: lulus.
-  - Type-check terarah untuk service/controller yang berubah: lulus.
+  - Type-check terarah untuk service/controller/guard/HTTP test yang berubah: lulus.
   - `npx tsc --noEmit --incremental false` pada seluruh backend gagal karena error lama di luar cakupan, terutama seed yang sudah terhapus, `scratch/runPpdbSeed.ts`, dan spec administrator/presensi/PPDB publik yang sudah tidak sinkron. Tidak ada error yang menunjuk file Issue 014.
   - `git diff --check`: lulus; hanya mengeluarkan warning line ending pada working tree.
-- Build final (perintah, jumlah eksekusi, hasil): `npm.cmd run build`; satu eksekusi; lulus tanpa error.
+- Build final (perintah, jumlah eksekusi, hasil): `npm.cmd run build` setelah perbaikan isolasi tenant; satu eksekusi; lulus tanpa error.
 - Pekerjaan tersisa/hambatan: tidak ada pekerjaan fungsional tersisa untuk Issue 014. Masalah identitas lintas pendaftar berdasarkan NISN/NIK tetap di luar cakupan dan belum diselesaikan.

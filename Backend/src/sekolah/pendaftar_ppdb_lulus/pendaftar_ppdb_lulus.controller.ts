@@ -8,12 +8,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import { FindIdPipe } from '../pendaftar_ppdb/pipes/find-id.pipe';
 import { PendaftarPpdbLulusService } from './pendaftar_ppdb_lulus.service';
 
 @Controller('sekolah/:uuid/pendaftar-ppdb-lulus')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 export class PendaftarPpdbLulusController {
   constructor(
     private readonly pendaftarPpdbLulusService: PendaftarPpdbLulusService,
