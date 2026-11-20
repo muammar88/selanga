@@ -57,6 +57,43 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Seed Site
+
+`seeds/site.seed.ts` mengelola sembilan alias domain Site development Selanga.
+Seed memakai `upsert` transaksional per ID sehingga aman dijalankan berulang:
+
+- Record ID yang belum ada dibuat.
+- Record ID fixture yang sudah ada diselaraskan pada `name`, `url`, `ssl`, dan
+  `type`.
+- Sebelum menulis, seed memeriksa relasi Sekolah pada ID fixture. UUID sekolah
+  di luar pemilik fixture akan menghentikan transaksi tanpa menulis data.
+- Site tanpa relasi hanya boleh diperbarui jika masih memiliki penanda
+  identitas fixture, yaitu nama fixture atau origin URL/SSL fixture. Jika nama
+  dan domain sama-sama asing, kepemilikan dianggap tidak pasti dan seed
+  berhenti sebelum penulisan.
+- `created_at`, primary key, relasi `Sekolah`, dan record Site di luar fixture
+  tidak diubah.
+
+Untuk menyelaraskan hanya Site tanpa menjalankan seed domain lain:
+
+```powershell
+npm run seed:site
+```
+
+Pemanggilan seed keseluruhan melalui `prisma/seed.ts` akan menulis domain lain,
+termasuk sekolah dan pegawai. Jangan gunakan seed keseluruhan untuk sekadar
+memperbarui Site.
+
+Selanga mempertahankan pemetaan alias lokal seperti `:5173`, `:3000`,
+`*.local`, dan domain demo sebagai record terpisah. Ini berbeda dari pola satu
+URL per lingkungan pada referensi SantrenSmart. Alasannya, ID Site sudah
+dirujuk oleh relasi sekolah dan record alias tidak boleh digabung atau
+dihapus tanpa keputusan domain publik yang eksplisit.
+
+Nilai `url` memakai `http://` dan `ssl` memakai `https://`. Adanya nilai HTTPS
+pada seed tidak berarti sertifikat TLS lokal sudah tersedia. Seed ini juga
+tidak membuat akun pegawai, database baru, atau memverifikasi login Mobile.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

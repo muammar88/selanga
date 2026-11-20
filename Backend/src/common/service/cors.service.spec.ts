@@ -46,7 +46,10 @@ describe('CorsService', () => {
 
       await service.loadOrigins();
 
-      expect(loggerSpy).toHaveBeenCalledWith('Failed to load CORS origins', expect.any(Error));
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'Failed to load CORS origins',
+        expect.any(Error),
+      );
     });
   });
 
@@ -56,21 +59,46 @@ describe('CorsService', () => {
     });
 
     it('should return true for allowed origin', async () => {
-      prismaMock.site.findMany.mockResolvedValue([{ url: 'http://allowed.com', ssl: null }] as any);
+      prismaMock.site.findMany.mockResolvedValue([
+        { url: 'http://allowed.com', ssl: null },
+      ] as any);
       await service.loadOrigins();
       expect(service.isAllowed('http://allowed.com')).toBe(true);
     });
 
     it('should return false for disallowed origin', async () => {
-      prismaMock.site.findMany.mockResolvedValue([{ url: 'http://allowed.com', ssl: null }] as any);
+      prismaMock.site.findMany.mockResolvedValue([
+        { url: 'http://allowed.com', ssl: null },
+      ] as any);
       await service.loadOrigins();
       expect(service.isAllowed('http://disallowed.com')).toBe(false);
     });
 
     it('should handle normalization', async () => {
-      prismaMock.site.findMany.mockResolvedValue([{ url: 'http://Example.Com/', ssl: null }] as any);
+      prismaMock.site.findMany.mockResolvedValue([
+        { url: 'http://Example.Com/', ssl: null },
+      ] as any);
       await service.loadOrigins();
       expect(service.isAllowed('https://example.com')).toBe(true);
+    });
+
+    it('menerima alias local dengan port dari fixture Site', async () => {
+      prismaMock.site.findMany.mockResolvedValue([
+        {
+          url: 'http://selanga.local:5173',
+          ssl: 'https://selanga.local:5173',
+        },
+        {
+          url: 'http://sman9abdya.local:3000',
+          ssl: 'https://sman9abdya.local:3000',
+        },
+      ] as any);
+      await service.loadOrigins();
+
+      expect(service.isAllowed('http://selanga.local:5173')).toBe(true);
+      expect(service.isAllowed('https://selanga.local:5173')).toBe(true);
+      expect(service.isAllowed('http://sman9abdya.local:3000')).toBe(true);
+      expect(service.isAllowed('https://sman9abdya.local:3000')).toBe(true);
     });
   });
 });

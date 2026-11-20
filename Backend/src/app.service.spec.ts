@@ -12,10 +12,7 @@ describe('AppService', () => {
     prismaMock = createPrismaMock();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AppService,
-        { provide: PrismaService, useValue: prismaMock },
-      ],
+      providers: [AppService, { provide: PrismaService, useValue: prismaMock }],
     }).compile();
 
     service = module.get<AppService>(AppService);
@@ -32,7 +29,9 @@ describe('AppService', () => {
 
     it('should throw NotFoundException if domain is not found in database', async () => {
       prismaMock.site.findFirst.mockResolvedValue(null);
-      await expect(service.checkDomain('unknown.com')).rejects.toThrow(NotFoundException);
+      await expect(service.checkDomain('unknown.com')).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should return selanga type if site type is not sekolah', async () => {
@@ -63,6 +62,29 @@ describe('AppService', () => {
       expect(result.data.exist).toBe(true);
       expect(result.data.type).toBe('sekolah');
       expect(result.data.uuid).toBe('uuid-123');
+    });
+
+    it('mencari URL alias seed dengan protokol dan port secara persis', async () => {
+      prismaMock.site.findFirst.mockResolvedValue({
+        id: 1,
+        url: 'http://selanga.local:5173',
+        ssl: 'https://selanga.local:5173',
+        type: 'selanga',
+        sekolah: [],
+      } as any);
+
+      await service.checkDomain('http://selanga.local:5173');
+
+      expect(prismaMock.site.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            OR: [
+              { url: 'http://selanga.local:5173' },
+              { ssl: 'http://selanga.local:5173' },
+            ],
+          },
+        }),
+      );
     });
   });
 });
