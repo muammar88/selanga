@@ -1,15 +1,15 @@
 import { PrismaClient } from '@prisma/client';
+import { indexUniqueReferences, requireReference } from './seedReference';
 
 export default async function subMenuSeed(prisma: PrismaClient) {
+  const seedName = 'subMenu.seed.ts';
   const tabs = await prisma.tab.findMany({
-    select: { id: true },
+    select: { id: true, path: true },
   });
 
-  if (tabs.length === 0) return;
-
-  // Map menu names to IDs for safer reference
-  const menus = await prisma.menu.findMany();
-  const getMenuId = (name: string) => menus.find(m => m.name === name)?.id;
+  const menus = await prisma.menu.findMany({
+    select: { id: true, name: true },
+  });
 
   const subMenusData = [
     {
@@ -17,178 +17,234 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Absensi Pegawai',
       icon: 'user-heart',
       path: 'absensi_pegawai',
-      tab: JSON.stringify([
-        { id: tabs[1].id },
-        { id: tabs[9].id },
-        { id: tabs[10].id },
-        { id: tabs[36].id },
-        { id: tabs[11].id },
-      ]),
+      tab_paths: [
+        'riwayat_absensi_pegawai',
+        'riwayat_izin_pegawai',
+        'daftar_hari_libur',
+        'daftar_hari_libur_tahunan',
+        'waktu_kerja',
+      ],
     },
     {
       menu_name: 'Absensi',
       name: 'Absensi Siswa',
       icon: 'hourglass',
       path: 'absensi_siswa',
-      tab: JSON.stringify([{ id: tabs[2].id }]),
+      tab_paths: ['riwayat_absensi_siswa', 'riwayat_absensi_mata_pelajaran', 'jenis_absensi_umum', "jadwal_absensi_umum"],
     },
     {
       menu_name: 'Pegawai',
       name: 'Daftar Pegawai',
       icon: 'address-book',
       path: 'daftar_pegawai',
-      tab: JSON.stringify([{ id: tabs[3].id }]),
+      tab_paths: ['daftar_pegawai'],
     },
     {
       menu_name: 'Siswa',
       name: 'Daftar Siswa',
       icon: 'id',
       path: 'daftar_siswa',
-      tab: JSON.stringify([
-        { id: tabs[4].id },
-        { id: tabs[14].id },
-        { id: tabs[24].id },
-        { id: tabs[35].id },
-        { id: tabs[38].id },
-      ]),
+      tab_paths: [
+        'daftar_siswa',
+        'jadwal_mata_pelajaran',
+        'daftar_kelas',
+        'orang_tua_wali',
+        'tahun_ajaran',
+      ],
     },
     {
       menu_name: 'Siswa',
       name: 'Ruangan & Jurusan',
       icon: 'chalkboard',
       path: 'daftar_ruangan_jurusan',
-      tab: JSON.stringify([{ id: tabs[12].id }, { id: tabs[23].id }]),
+      tab_paths: ['daftar_ruangan', 'daftar_jurusan'],
     },
     {
       menu_name: 'Siswa',
       name: 'Mata Pelajaran',
       icon: 'chalkboard',
       path: 'daftar_mata_pelajaran',
-      tab: JSON.stringify([{ id: tabs[13].id }]),
+      tab_paths: ['daftar_mata_pelajaran'],
     },
     {
       menu_name: 'Siswa',
       name: 'SPP',
       icon: 'chalkboard',
       path: 'spp',
-      tab: JSON.stringify([
-        { id: tabs[26].id },
-        { id: tabs[28].id },
-        { id: tabs[27].id },
-        { id: tabs[29].id },
-      ]),
+      tab_paths: [
+        'riwayat_pembayaran_spp',
+        'siswa_belum_bayar_spp',
+        'ringkasan_pembayaran_spp',
+        'biaya_spp',
+      ],
     },
     {
       menu_name: 'Publik',
       name: 'Berita & Pengumuman',
       icon: 'news',
       path: 'berita_pengumuman',
-      tab: JSON.stringify([
-        { id: tabs[41].id },
-        { id: tabs[39].id },
-        { id: tabs[5].id },
-        { id: tabs[30].id },
-        { id: tabs[31].id },
-        { id: tabs[40].id },
-      ]),
+      tab_paths: [
+        'hero_settings',
+        'daftar_pengumuman',
+        'daftar_berita',
+        'gallery',
+        'agenda_kegiatan_sekolah',
+        'daftar_prestasi',
+      ],
     },
     {
       menu_name: 'Publik',
       name: 'Profil Sekolah',
       icon: 'info-circle',
       path: 'profil_sekolah',
-      tab: JSON.stringify([
-        { id: tabs[43].id },
-        { id: tabs[44].id },
-        { id: tabs[42].id },
-      ]),
+      tab_paths: ['visi_misi_tujuan', 'struktur_organisasi', 'ekstrakulikuler'],
     },
     {
       menu_name: 'Publik',
       name: 'PPDB',
       icon: 'user-plus',
       path: 'ppdb',
-      tab: JSON.stringify([
-        { id: tabs[19].id },
-        { id: tabs[45].id },
-        { id: tabs[20].id },
-        { id: tabs[22].id },
-        { id: tabs[21].id },
-      ]),
+      tab_paths: [
+        'ppdb',
+        'jalur_ppdb',
+        'pendaftar_ppdb',
+        'pendaftar_ppdb_lulus',
+        'laporan_ppdb',
+      ],
     },
     {
       menu_name: 'Laporan',
       name: 'Laporan Umum',
       icon: 'chart-area',
       path: 'laporan_umum',
-      tab: JSON.stringify([{ id: tabs[6].id }]),
+      tab_paths: ['laporan_umum'],
     },
     {
       menu_name: 'Laporan',
       name: 'Laporan Absensi',
       icon: 'chart-area',
       path: 'laporan_absensi',
-      tab: JSON.stringify([{ id: tabs[7].id }]),
+      tab_paths: ['laporan_absensi'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Pengaturan Umum',
       icon: 'cogs',
       path: 'pengaturan_umum',
-      tab: JSON.stringify([{ id: tabs[8].id }]),
+      tab_paths: ['pengaturan'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Daftar Grup',
       icon: 'users',
       path: 'pengaturan_umum',
-      tab: JSON.stringify([{ id: tabs[15].id }]),
+      tab_paths: ['daftar_grup'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Daftar Pengguna',
       icon: 'user',
       path: 'daftar_pengguna',
-      tab: JSON.stringify([{ id: tabs[16].id }]),
+      tab_paths: ['daftar_pengguna'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Sistem Log',
       icon: 'cogs',
       path: 'sistem_log',
-      tab: JSON.stringify([{ id: tabs[17].id }]),
+      tab_paths: ['sistem_log'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Telegram',
       icon: 'cogs',
       path: 'telegram',
-      tab: JSON.stringify([{ id: tabs[32].id }, { id: tabs[33].id }]),
+      tab_paths: ['pesan_telegram', 'settings_telegram'],
     },
     {
       menu_name: 'Pengaturan',
       name: 'API & Langganan',
       icon: 'cogs',
       path: 'api_langganan',
-      tab: JSON.stringify([{ id: tabs[18].id }, { id: tabs[25].id }]),
+      tab_paths: ['api', 'riwayat_berlangganan'],
     },
   ];
 
-  for (const sub of subMenusData) {
-    const menu_id = getMenuId(sub.menu_name);
-    if (!menu_id) continue;
+  const requiredTabPaths = new Set(
+    subMenusData.flatMap((submenu) => submenu.tab_paths),
+  );
+  const requiredMenuNames = new Set(
+    subMenusData.map((submenu) => submenu.menu_name),
+  );
+  const tabsByPath = indexUniqueReferences(
+    tabs,
+    (tab) =>
+      tab.path && requiredTabPaths.has(tab.path) ? tab.path : undefined,
+    seedName,
+    'path tab sekolah',
+  );
+  const menusByName = indexUniqueReferences(
+    menus,
+    (menu) =>
+      menu.name && requiredMenuNames.has(menu.name) ? menu.name : undefined,
+    seedName,
+    'nama menu induk sekolah',
+  );
 
-    const { menu_name, ...subData } = sub;
+  const resolvedSubMenus = subMenusData.map((submenu) => {
+    const menu = requireReference(
+      menusByName,
+      submenu.menu_name,
+      seedName,
+      'menu induk sekolah',
+      'menuSeed',
+    );
+    const tab = JSON.stringify(
+      submenu.tab_paths.map((path) => ({
+        id: requireReference(
+          tabsByPath,
+          path,
+          seedName,
+          'tab sekolah',
+          'tabSeed',
+        ).id,
+      })),
+    );
 
-    const existing = await prisma.submenu.findFirst({
-      where: { name: sub.name, menu_id: menu_id },
-    });
+    return {
+      menu_id: menu.id,
+      name: submenu.name,
+      icon: submenu.icon,
+      path: submenu.path,
+      tab,
+    };
+  });
+
+  const requiredSubmenuIdentities = new Set(
+    resolvedSubMenus.map((submenu) => `${submenu.menu_id}:${submenu.name}`),
+  );
+  const existingSubMenus = await prisma.submenu.findMany({
+    select: { id: true, menu_id: true, name: true },
+  });
+  const existingSubMenusByIdentity = indexUniqueReferences(
+    existingSubMenus,
+    (submenu) =>
+      submenu.name &&
+      requiredSubmenuIdentities.has(`${submenu.menu_id}:${submenu.name}`)
+        ? `${submenu.menu_id}:${submenu.name}`
+        : undefined,
+    seedName,
+    'identitas submenu (menu_id dan nama)',
+  );
+
+  for (const submenu of resolvedSubMenus) {
+    const identity = `${submenu.menu_id}:${submenu.name}`;
+    const existing = existingSubMenusByIdentity.get(identity);
 
     if (!existing) {
       await prisma.submenu.create({
         data: {
-          ...subData,
-          menu_id: menu_id,
+          ...submenu,
           created_at: new Date(),
           updated_at: new Date(),
         },
@@ -197,8 +253,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       await prisma.submenu.update({
         where: { id: existing.id },
         data: {
-          ...subData,
-          menu_id: menu_id,
+          ...submenu,
           updated_at: new Date(),
         },
       });

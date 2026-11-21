@@ -1,19 +1,39 @@
 import { PrismaClient } from '@prisma/client';
+import { indexUniqueReferences, requireReference } from './seedReference';
 
 export default async function menuSeed(prisma: PrismaClient) {
-  // Ambil semua tab dari TabAdmin
+  const seedName = 'menu.seed.ts';
+  const tabPaths = ['ringkasan', 'pembayaran_spp'] as const;
+  const requiredTabPaths = new Set<string>(tabPaths);
+
   const tabs = await prisma.tab.findMany({
-    select: { id: true },
+    select: { id: true, path: true },
   });
 
-  if (tabs.length === 0) return;
+  const tabsByPath = indexUniqueReferences(
+    tabs,
+    (tab) =>
+      tab.path && requiredTabPaths.has(tab.path) ? tab.path : undefined,
+    seedName,
+    'path tab sekolah',
+  );
 
   const menusData = [
     {
       name: 'Dashboard',
       icon: 'chart-pie',
       path: 'dashboard',
-      tab: JSON.stringify([{ id: tabs[0].id }, { id: tabs[37].id }]),
+      tab: JSON.stringify(
+        tabPaths.map((path) => ({
+          id: requireReference(
+            tabsByPath,
+            path,
+            seedName,
+            'tab sekolah',
+            'tabSeed',
+          ).id,
+        })),
+      ),
     },
     {
       name: 'Absensi',
@@ -53,11 +73,20 @@ export default async function menuSeed(prisma: PrismaClient) {
     },
   ];
 
-  for (const menu of menusData) {
-    const existing = await prisma.menu.findFirst({
-      where: { name: menu.name },
-    });
+  const requiredMenuNames = new Set(menusData.map((menu) => menu.name));
+  const existingMenus = await prisma.menu.findMany({
+    select: { id: true, name: true },
+  });
+  const existingMenusByName = indexUniqueReferences(
+    existingMenus,
+    (menu) =>
+      menu.name && requiredMenuNames.has(menu.name) ? menu.name : undefined,
+    seedName,
+    'nama menu',
+  );
 
+  for (const menu of menusData) {
+    const existing = existingMenusByName.get(menu.name);
     if (!existing) {
       await prisma.menu.create({
         data: {
