@@ -52,6 +52,7 @@ import { VisimisitujuanModule } from './visimisitujuan/visimisitujuan.module';
 import { EkstrakulikulerModule } from './ekstrakulikuler/ekstrakulikuler.module';
 import { StrukturOrganisasiModule } from './struktur_organisasi/struktur-organisasi.module';
 import { JalurPpdbModule } from './jalur_ppdb/jalur-ppdb.module';
+import { JenisAbsensiUmumModule } from './jenis_absensi_umum/jenis-absensi-umum.module';
 
 @Module({
   imports: [
@@ -104,6 +105,7 @@ import { JalurPpdbModule } from './jalur_ppdb/jalur-ppdb.module';
     EkstrakulikulerModule,
     StrukturOrganisasiModule,
     JalurPpdbModule,
+    JenisAbsensiUmumModule,
   ],
   controllers: [SekolahController],
   providers: [

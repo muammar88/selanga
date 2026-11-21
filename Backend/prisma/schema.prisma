@@ -156,6 +156,7 @@ model Sekolah {
   gallery                            Gallery[]
   groupSekolah                       GroupSekolah[]
   jabatanSekolah                     JabatanSekolah[]
+  jenisAbsensiUmum                   JenisAbsensiUmum[]
   kelas                              Kelas[]
   logs                               Logs[]
   oneTimeHolliday                    OneTimeHolliday[]
@@ -183,6 +184,20 @@ model Sekolah {
   workTime                           WorkTime[]
 
   @@unique([site_id, username])
+}
+
+model JenisAbsensiUmum {
+  id              Int      @id @default(autoincrement())
+  sekolah_id      Int
+  name            String
+  name_normalized String
+  description     String?
+  is_active       Boolean  @default(true)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now()) @updatedAt
+  sekolah         Sekolah  @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+
+  @@unique([sekolah_id, name_normalized])
 }
 
 model JabatanSekolah {
