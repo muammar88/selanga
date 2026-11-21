@@ -6,451 +6,55 @@ import '../../../core/network/api_exception.dart';
 import '../data/attendance_repository.dart';
 import '../models/attendance_models.dart';
 import 'attendance_ui.dart';
+import 'student_attendance_controller.dart';
 
-class _StudentDraftSnapshot {
-  const _StudentDraftSnapshot({
-    required this.date,
-    required this.classId,
-    required this.scheduleId,
-    required this.page,
-    required this.selections,
-  });
+class StudentAttendancePage extends StatelessWidget {
+  const StudentAttendancePage({super.key, required this.controller});
 
-  final String date;
-  final int classId;
-  final int scheduleId;
-  final int page;
-  final Map<int, StudentAttendanceStatus> selections;
-}
+  final StudentAttendanceController controller;
 
-class StudentAttendancePage extends StatefulWidget {
-  const StudentAttendancePage({super.key, required this.attendance});
-
-  final AttendanceRepository attendance;
-
-  @override
-  State<StudentAttendancePage> createState() => _StudentAttendancePageState();
-}
-
-class _StudentAttendancePageState extends State<StudentAttendancePage>
-    with WidgetsBindingObserver {
-  StudentClasses? _classes;
-  StudentClassOption? _selectedClass;
-  TeachingSchedule? _selectedSchedule;
-  StudentRoster? _roster;
-  final Map<int, StudentAttendanceStatus> _selections = {};
-  final Map<int, String?> _savedNotes = {};
-  ApiException? _classesError;
-  ApiException? _rosterError;
-  bool _loadingClasses = true;
-  bool _loadingRoster = false;
-  bool _saving = false;
-  int _classesGeneration = 0;
-  int _rosterGeneration = 0;
-  int _page = 1;
-  Timer? _dayRefreshTimer;
-  bool _refreshAfterSave = false;
-  _StudentDraftSnapshot? _draft;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    unawaited(_loadClasses());
+  Future<void> _save(BuildContext context) async {
+    final message = await controller.save();
+    if (!context.mounted || message == null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _requestContextRefresh();
-    } else {
-      _dayRefreshTimer?.cancel();
-    }
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => _buildContent(context),
+  );
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _dayRefreshTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _loadClasses({
-    int? preferredClassId,
-    int? preferredScheduleId,
-  }) async {
-    _dayRefreshTimer?.cancel();
-    final draft = _draft;
-    final generation = ++_classesGeneration;
-    setState(() {
-      _loadingClasses = true;
-      _classesError = null;
-    });
-    try {
-      final classes = await widget.attendance.getStudentClasses();
-      if (!mounted || generation != _classesGeneration) return;
-      final selectedClass = _pickClass(classes.items, preferredClassId);
-      final schedule = selectedClass == null
-          ? null
-          : _todayScheduleById(selectedClass, preferredScheduleId) ??
-                _firstTodaySchedule(selectedClass);
-      final restoreDraft =
-          draft != null &&
-          selectedClass != null &&
-          schedule != null &&
-          draft.date == classes.date &&
-          draft.classId == selectedClass.id &&
-          draft.scheduleId == schedule.id;
-      final targetPage = restoreDraft ? draft.page : 1;
-      setState(() {
-        _classes = classes;
-        _selectedClass = selectedClass;
-        _selectedSchedule = schedule;
-        _roster = null;
-        _selections.clear();
-        _savedNotes.clear();
-        _page = targetPage;
-        _loadingClasses = false;
-        if (!restoreDraft) _draft = null;
-      });
-      if (schedule != null) {
-        await _loadRoster(schedule: schedule, page: targetPage);
-      }
-      _scheduleDayRefresh(classes);
-    } on ApiException catch (error) {
-      if (!mounted || generation != _classesGeneration) return;
-      setState(() {
-        _loadingClasses = false;
-        _classesError = error;
-      });
-    }
-  }
-
-  StudentClassOption? _pickClass(
-    List<StudentClassOption> classes,
-    int? preferredClassId,
-  ) {
-    if (classes.isEmpty) return null;
-    if (preferredClassId != null) {
-      for (final option in classes) {
-        if (option.id == preferredClassId) return option;
-      }
-    }
-    for (final option in classes) {
-      if (_firstTodaySchedule(option) != null) return option;
-    }
-    return classes.first;
-  }
-
-  TeachingSchedule? _firstTodaySchedule(StudentClassOption option) {
-    for (final schedule in option.schedules) {
-      if (schedule.isScheduledToday) return schedule;
-    }
-    return null;
-  }
-
-  TeachingSchedule? _todayScheduleById(
-    StudentClassOption option,
-    int? scheduleId,
-  ) {
-    if (scheduleId == null) return null;
-    for (final schedule in option.schedules) {
-      if (schedule.id == scheduleId && schedule.isScheduledToday) {
-        return schedule;
-      }
-    }
-    return null;
-  }
-
-  void _requestContextRefresh() {
-    if (!mounted) return;
-    if (_saving) {
-      _refreshAfterSave = true;
-      return;
-    }
-    unawaited(
-      _loadClasses(
-        preferredClassId: _selectedClass?.id,
-        preferredScheduleId: _selectedSchedule?.id,
-      ),
-    );
-  }
-
-  _StudentDraftSnapshot? _captureDraft() {
-    final classes = _classes;
-    final selectedClass = _selectedClass;
-    final selectedSchedule = _selectedSchedule;
-    if (classes == null || selectedClass == null || selectedSchedule == null) {
-      return null;
-    }
-    return _StudentDraftSnapshot(
-      date: classes.date,
-      classId: selectedClass.id,
-      scheduleId: selectedSchedule.id,
-      page: _page,
-      selections: Map<int, StudentAttendanceStatus>.of(_selections),
-    );
-  }
-
-  Future<void> _retryClasses() {
-    return _loadClasses(
-      preferredClassId: _selectedClass?.id,
-      preferredScheduleId: _selectedSchedule?.id,
-    );
-  }
-
-  Map<int, StudentAttendanceStatus>? _draftSelectionsFor(
-    TeachingSchedule schedule,
-    int page,
-  ) {
-    final draft = _draft;
-    if (draft == null ||
-        draft.date != _classes?.date ||
-        draft.classId != _selectedClass?.id ||
-        draft.scheduleId != schedule.id ||
-        draft.page != page) {
-      return null;
-    }
-    return draft.selections;
-  }
-
-  Future<void> _retryRoster(TeachingSchedule schedule) {
-    return _loadRoster(schedule: schedule, page: _page);
-  }
-
-  void _scheduleDayRefresh(StudentClasses classes) {
-    _dayRefreshTimer?.cancel();
-    final date = DateTime.tryParse(classes.date);
-    if (date == null) return;
-    final timezoneOffset = switch (classes.timezone) {
-      'Asia/Jakarta' => const Duration(hours: 7),
-      'Asia/Makassar' => const Duration(hours: 8),
-      'Asia/Jayapura' => const Duration(hours: 9),
-      _ => Duration.zero,
-    };
-    final schoolNow = classes.serverTime.toUtc().add(timezoneOffset);
-    final nextMidnight = DateTime.utc(date.year, date.month, date.day + 1);
-    var delay = nextMidnight.difference(schoolNow);
-    if (delay <= Duration.zero) delay = const Duration(seconds: 1);
-    _dayRefreshTimer = Timer(
-      delay + const Duration(seconds: 1),
-      _requestContextRefresh,
-    );
-  }
-
-  Future<void> _selectClass(int? classId) async {
-    if (_saving || classId == null || classId == _selectedClass?.id) return;
-    StudentClassOption? selected;
-    for (final option in _classes?.items ?? const <StudentClassOption>[]) {
-      if (option.id == classId) {
-        selected = option;
-        break;
-      }
-    }
-    if (selected == null) return;
-    final schedule = _firstTodaySchedule(selected);
-    setState(() {
-      _selectedClass = selected;
-      _selectedSchedule = schedule;
-      _roster = null;
-      _rosterError = null;
-      _selections.clear();
-      _savedNotes.clear();
-      _page = 1;
-      _draft = null;
-    });
-    if (schedule != null) {
-      await _loadRoster(schedule: schedule, page: 1);
-    }
-  }
-
-  Future<void> _selectSchedule(int? scheduleId) async {
-    if (_saving || scheduleId == null || scheduleId == _selectedSchedule?.id) {
-      return;
-    }
-    TeachingSchedule? selected;
-    for (final schedule
-        in _selectedClass?.schedules ?? const <TeachingSchedule>[]) {
-      if (schedule.id == scheduleId && schedule.isScheduledToday) {
-        selected = schedule;
-        break;
-      }
-    }
-    if (selected == null) return;
-    setState(() {
-      _selectedSchedule = selected;
-      _roster = null;
-      _rosterError = null;
-      _selections.clear();
-      _savedNotes.clear();
-      _page = 1;
-      _draft = null;
-    });
-    await _loadRoster(schedule: selected, page: 1);
-  }
-
-  Future<void> _loadRoster({
-    required TeachingSchedule schedule,
-    required int page,
-  }) async {
-    final date = _classes?.date;
-    if (date == null || _selectedSchedule?.id != schedule.id) return;
-    final generation = ++_rosterGeneration;
-    setState(() {
-      if (_draft != null && _draftSelectionsFor(schedule, page) == null) {
-        _draft = null;
-      }
-      _loadingRoster = true;
-      _rosterError = null;
-      _page = page;
-      _selections.clear();
-      _savedNotes.clear();
-    });
-    try {
-      final roster = await widget.attendance.getStudentRoster(
-        scheduleId: schedule.id,
-        date: date,
-        page: page,
-      );
-      if (!mounted ||
-          generation != _rosterGeneration ||
-          _selectedSchedule?.id != schedule.id ||
-          _classes?.date != date) {
-        return;
-      }
-      setState(() {
-        _roster = roster;
-        _loadingRoster = false;
-        final visibleStudentIds = roster.items
-            .map((entry) => entry.studentId)
-            .toSet();
-        for (final entry in roster.items) {
-          final status = StudentAttendanceStatus.fromApi(entry.saved?.status);
-          if (status != null) _selections[entry.studentId] = status;
-          if (entry.saved != null) {
-            _savedNotes[entry.studentId] = entry.saved!.note;
-          }
-        }
-        final preservedSelections = _draftSelectionsFor(schedule, page);
-        if (preservedSelections != null) {
-          for (final studentId in visibleStudentIds) {
-            _selections.remove(studentId);
-          }
-          for (final entry in preservedSelections.entries) {
-            if (visibleStudentIds.contains(entry.key)) {
-              _selections[entry.key] = entry.value;
-            }
-          }
-        }
-      });
-    } on ApiException catch (error) {
-      if (!mounted ||
-          generation != _rosterGeneration ||
-          _selectedSchedule?.id != schedule.id ||
-          _classes?.date != date) {
-        return;
-      }
-      setState(() {
-        _loadingRoster = false;
-        _rosterError = error;
-      });
-    }
-  }
-
-  void _setStatus(int studentId, StudentAttendanceStatus status) {
-    setState(() {
-      if (_selections[studentId] == status) {
-        _selections.remove(studentId);
-      } else {
-        _selections[studentId] = status;
-      }
-      // Keep user intent independently of the roster, including an empty
-      // selection after deselecting. Fetches and retries never consume it.
-      _draft = _captureDraft();
-    });
-  }
-
-  Future<void> _save() async {
-    final schedule = _selectedSchedule;
-    final date = _classes?.date;
-    if (_saving || schedule == null || date == null) return;
-    if (_selections.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih status minimal satu siswa sebelum menyimpan.'),
-        ),
-      );
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      final result = await widget.attendance.saveStudentAttendance(
-        scheduleId: schedule.id,
-        date: date,
-        entries: [
-          for (final entry in _selections.entries)
-            StudentAttendanceEntryInput(
-              studentId: entry.key,
-              status: entry.value.apiValue,
-              note: _savedNotes[entry.key],
-            ),
-        ],
-      );
-      _draft = null;
-      await _loadRoster(schedule: schedule, page: _page);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${result.entryCount} status tersimpan '
-            '(${result.created} baru, ${result.unchanged} sudah sama).',
-          ),
-        ),
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      await _loadRoster(schedule: schedule, page: _page);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.safeMessage)));
-    } finally {
-      if (mounted) {
-        setState(() => _saving = false);
-        if (_refreshAfterSave) {
-          _refreshAfterSave = false;
-          _requestContextRefresh();
-        }
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final classes = _classes;
-    final selectedClass = _selectedClass;
-    final selectedSchedule = _selectedSchedule;
+  Widget _buildContent(BuildContext context) {
+    final classes = controller.classes;
+    final selectedClass = controller.selectedClass;
+    final selectedSchedule = controller.selectedSchedule;
     final todaySchedules =
         selectedClass?.schedules
             .where((schedule) => schedule.isScheduledToday)
             .toList(growable: false) ??
         const <TeachingSchedule>[];
-    final totalPages = _roster == null
+    final totalPages = controller.roster == null
         ? 1
-        : (_roster!.total / _roster!.limit).ceil().clamp(1, 9999).toInt();
+        : (controller.roster!.total / controller.roster!.limit)
+              .ceil()
+              .clamp(1, 9999)
+              .toInt();
 
     return AttendancePageScroll(
       pageKey: const Key('dashboard-student-attendance'),
       children: [
-        if (_loadingClasses)
+        if (controller.loading)
           const AttendanceLoadingCard(
             key: Key('student-classes-loading'),
             message: 'Memuat kelas dan jadwal mengajar...',
           )
-        else if (_classesError != null)
+        else if (controller.error != null)
           AttendanceErrorCard(
             key: const Key('student-classes-error'),
-            error: _classesError!,
-            onRetry: () => unawaited(_retryClasses()),
+            error: controller.error!,
+            onRetry: () => unawaited(controller.retryClasses()),
           )
         else if (classes == null || classes.items.isEmpty)
           const AttendanceEmptyCard(
@@ -475,7 +79,7 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                       key: const Key('student-class-filter'),
                       label: 'Kelas',
                       value: selectedClass?.id,
-                      enabled: !_saving,
+                      enabled: !controller.saving,
                       items: [
                         for (final option in classes.items)
                           DropdownMenuItem(
@@ -486,7 +90,8 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                             ),
                           ),
                       ],
-                      onChanged: (value) => unawaited(_selectClass(value)),
+                      onChanged: (value) =>
+                          unawaited(controller.selectClass(value)),
                     );
                     final dateFilter = AttendanceStaticFilter(
                       label: 'Tanggal',
@@ -517,7 +122,7 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                     key: const Key('student-schedule-filter'),
                     label: 'Jadwal hari ini',
                     value: selectedSchedule?.id,
-                    enabled: !_saving,
+                    enabled: !controller.saving,
                     items: [
                       for (final schedule in todaySchedules)
                         DropdownMenuItem(
@@ -528,12 +133,13 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                           ),
                         ),
                     ],
-                    onChanged: (value) => unawaited(_selectSchedule(value)),
+                    onChanged: (value) =>
+                        unawaited(controller.selectSchedule(value)),
                   ),
                 ],
                 if (selectedSchedule != null) ...[
                   const SizedBox(height: 12),
-                  _StatusLegend(entries: _roster?.items ?? const []),
+                  _StatusLegend(entries: controller.roster?.items ?? const []),
                 ],
               ],
             ),
@@ -549,18 +155,20 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                   'mengajar pada ${classes.weekday}. Pilih kelas lain atau '
                   'buka tab Riwayat.',
             )
-          else if (_loadingRoster)
+          else if (controller.loadingRoster)
             const AttendanceLoadingCard(
               key: Key('student-roster-loading'),
               message: 'Memuat siswa pada jadwal terpilih...',
             )
-          else if (_rosterError != null)
+          else if (controller.rosterError != null)
             AttendanceErrorCard(
               key: const Key('student-roster-error'),
-              error: _rosterError!,
-              onRetry: () => unawaited(_retryRoster(selectedSchedule!)),
+              error: controller.rosterError!,
+              onRetry: () =>
+                  unawaited(controller.retryRoster(selectedSchedule!)),
             )
-          else if (_roster == null || _roster!.items.isEmpty)
+          else if (controller.roster == null ||
+              controller.roster!.items.isEmpty)
             const AttendanceEmptyCard(
               key: Key('student-list-empty'),
               icon: Icons.groups_outlined,
@@ -577,22 +185,22 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                   'tanpa pilihan tidak otomatis ditandai hadir.',
             ),
             const SizedBox(height: 10),
-            for (final entry in _roster!.items) ...[
+            for (final entry in controller.roster!.items) ...[
               _StudentStatusTile(
                 entry: entry,
-                selected: _selections[entry.studentId],
-                onSelected: _saving
+                selected: controller.statusFor(entry.studentId),
+                onSelected: controller.saving
                     ? null
-                    : (status) => _setStatus(entry.studentId, status),
+                    : (status) => controller.setStatus(entry.studentId, status),
               ),
               const SizedBox(height: 10),
             ],
-            if (_roster!.total > _roster!.limit) ...[
+            if (controller.roster!.total > controller.roster!.limit) ...[
               AttendanceInlineNotice(
                 icon: Icons.pages_outlined,
                 message:
-                    'Halaman ${_roster!.page} dari $totalPages. Penyimpanan '
-                    'mencakup ${_roster!.items.length} siswa di halaman ini; '
+                    'Halaman ${controller.roster!.page} dari $totalPages. Penyimpanan '
+                    'mencakup ${controller.roster!.items.length} siswa di halaman ini; '
                     'lanjutkan halaman lain untuk siswa berikutnya.',
               ),
               const SizedBox(height: 8),
@@ -601,18 +209,18 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                 children: [
                   IconButton(
                     tooltip: 'Halaman sebelumnya',
-                    onPressed: _roster!.page > 1
+                    onPressed: controller.roster!.page > 1
                         ? () => unawaited(
-                            _loadRoster(
+                            controller.loadRoster(
                               schedule: selectedSchedule!,
-                              page: _roster!.page - 1,
+                              page: controller.roster!.page - 1,
                             ),
                           )
                         : null,
                     icon: const Icon(Icons.chevron_left_rounded),
                   ),
                   Text(
-                    '${_roster!.page} / $totalPages',
+                    '${controller.roster!.page} / $totalPages',
                     style: const TextStyle(
                       color: AttendanceColors.muted,
                       fontSize: 12,
@@ -620,11 +228,11 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
                   ),
                   IconButton(
                     tooltip: 'Halaman berikutnya',
-                    onPressed: _roster!.page < totalPages
+                    onPressed: controller.roster!.page < totalPages
                         ? () => unawaited(
-                            _loadRoster(
+                            controller.loadRoster(
                               schedule: selectedSchedule!,
-                              page: _roster!.page + 1,
+                              page: controller.roster!.page + 1,
                             ),
                           )
                         : null,
@@ -637,12 +245,12 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
             AttendancePrimaryButton(
               key: const Key('student-save'),
               icon: Icons.save_outlined,
-              label: _selections.isEmpty
+              label: controller.selectionCount == 0
                   ? 'Pilih status siswa'
-                  : 'Simpan ${_selections.length} Status',
-              busy: _saving,
-              onPressed: _selections.isNotEmpty && !_saving
-                  ? () => unawaited(_save())
+                  : 'Simpan ${controller.selectionCount} Status',
+              busy: controller.saving,
+              onPressed: controller.selectionCount > 0 && !controller.saving
+                  ? () => unawaited(_save(context))
                   : null,
             ),
           ],
@@ -653,9 +261,14 @@ class _StudentAttendancePageState extends State<StudentAttendancePage>
 }
 
 class StudentHistoryPage extends StatefulWidget {
-  const StudentHistoryPage({super.key, required this.attendance});
+  const StudentHistoryPage({
+    super.key,
+    required this.attendance,
+    required this.controller,
+  });
 
   final AttendanceRepository attendance;
+  final StudentAttendanceController controller;
 
   @override
   State<StudentHistoryPage> createState() => _StudentHistoryPageState();
@@ -684,7 +297,7 @@ class _StudentHistoryPageState extends State<StudentHistoryPage> {
       _error = null;
     });
     try {
-      final classes = await widget.attendance.getStudentClasses();
+      final classes = await widget.controller.getClasses();
       if (!mounted || generation != _generation) return;
       StudentClassOption? selected;
       for (final option in classes.items) {

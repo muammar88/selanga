@@ -89,6 +89,25 @@ describe('JwtMobileStrategy', () => {
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('menolak token web tanpa penanda access token mobile', async () => {
+    const authService = {
+      isAccessSessionActive: jest.fn().mockResolvedValue(true),
+      findPegawaiByTokenIdentity: jest.fn(),
+    };
+    const strategy = new JwtMobileStrategy(
+      config,
+      authService as unknown as AuthService,
+    );
+
+    await expect(
+      strategy.validate({
+        ...payload,
+        token_type: undefined,
+      } as unknown as MobileJwtPayload),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(authService.isAccessSessionActive).not.toHaveBeenCalled();
+  });
+
   it('menolak access token dari sesi mobile yang sudah dicabut', async () => {
     const authService = {
       isAccessSessionActive: jest.fn().mockResolvedValue(false),
@@ -103,5 +122,35 @@ describe('JwtMobileStrategy', () => {
       UnauthorizedException,
     );
     expect(authService.findPegawaiByTokenIdentity).not.toHaveBeenCalled();
+  });
+
+  it('menolak pegawai yang sudah tidak aktif', async () => {
+    const authService = {
+      isAccessSessionActive: jest.fn().mockResolvedValue(true),
+      findPegawaiByTokenIdentity: jest.fn().mockResolvedValue({
+        id: 7,
+        uuid: payload.user_uuid,
+        username: payload.username,
+        name: payload.name,
+        status_aktif: 'nonaktif',
+        sekolah_id: 10,
+        sekolah: {
+          id: 10,
+          uuid: payload.school_uuid,
+          name: 'Sekolah A',
+          logo: null,
+          primary_color: '#0f2155',
+          secondary_color: '#ffffff',
+        },
+      }),
+    };
+    const strategy = new JwtMobileStrategy(
+      config,
+      authService as unknown as AuthService,
+    );
+
+    await expect(strategy.validate(payload)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
   });
 });

@@ -36,9 +36,15 @@ export const jenisAbsensiUmumService = {
     search?: string,
     limit = 10,
     page = 1,
+    is_active?: boolean,
   ): Promise<ApiResponse<JenisAbsensiUmumList>> => {
     const response = await api.get<ApiResponse<JenisAbsensiUmumList>>('/jenis-absensi-umum', {
-      params: { search, limit, page },
+      params: {
+        search,
+        limit,
+        page,
+        ...(is_active !== undefined ? { is_active } : {}),
+      },
     });
     return response.data;
   },

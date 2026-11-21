@@ -11,8 +11,8 @@ const sidebarStore = useSidebarStore();
 
 import { ref } from 'vue';
 defineProps<{
-  navigation: Navigation[];
-  sekolah: Sekolah;
+  navigation: Navigation;
+  sekolah?: Sekolah;
 }>();
 
 const showEditProfile = ref(false);

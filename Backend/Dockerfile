@@ -2,14 +2,17 @@ FROM node:20.20
 
 WORKDIR /app
 
+ARG BUILD_REVISION=unknown
+LABEL org.opencontainers.image.revision=$BUILD_REVISION
+
 # Install dependencies
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 # Copy source code
 COPY . .
 
-ARG DATABASE_URL
+ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
 ENV DATABASE_URL=$DATABASE_URL
 
 # Generate Prisma Client
@@ -17,9 +20,6 @@ RUN npx prisma generate
 
 # Build NestJS
 RUN npm run build
-
-# Debug (opsional tapi sangat membantu)
-RUN ls -R dist
 
 EXPOSE 3000
 

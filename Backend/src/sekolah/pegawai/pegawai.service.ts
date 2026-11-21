@@ -178,8 +178,9 @@ export class PegawaiService {
     pegawai: PegawaiEntity,
     updatePegawaiDto: UpdatePegawaiDto,
     photoFile?: Express.Multer.File,
+    sekolah_id: number = pegawai.sekolah_id,
   ): Promise<PegawaiEntity> {
-    const sekolahId = pegawai.sekolah_id;
+    const sekolahId = sekolah_id;
     const previousPhoto = pegawai.photo ?? null;
     let newPhoto: string | null = null;
     let committed = false;
@@ -272,7 +273,7 @@ export class PegawaiService {
         await this.cleanupManagedPhoto(sekolahId, previousPhoto);
       }
 
-      return this.toResponse(updated);
+      return this.toResponse(updated, sekolahId);
     } catch (error) {
       if (!committed && newPhoto) {
         await this.cleanupManagedPhoto(sekolahId, newPhoto);
@@ -285,13 +286,16 @@ export class PegawaiService {
     }
   }
 
-  async remove(pegawai: PegawaiEntity): Promise<void> {
+  async remove(
+    pegawai: PegawaiEntity,
+    sekolah_id: number = pegawai.sekolah_id,
+  ): Promise<void> {
     try {
       await this.prisma.pegawai.delete({
         where: { id: pegawai.id },
       });
-      if (pegawai.photo && pegawai.sekolah_id) {
-        await this.cleanupManagedPhoto(pegawai.sekolah_id, pegawai.photo);
+      if (pegawai.photo && sekolah_id) {
+        await this.cleanupManagedPhoto(sekolah_id, pegawai.photo);
       }
     } catch {
       throw new InternalServerErrorException('Gagal menghapus data pegawai');
@@ -314,11 +318,13 @@ export class PegawaiService {
     }
   }
 
-  toResponse(pegawai: PegawaiEntity): PegawaiEntity {
-    if (!pegawai.photo) return plainToInstance(PegawaiEntity, pegawai);
+  toResponse(
+    pegawai: PegawaiEntity,
+    sekolah_id: number = pegawai.sekolah_id,
+  ): PegawaiEntity {
     return plainToInstance(PegawaiEntity, {
       ...pegawai,
-      photo: toPegawaiPhotoUrl(pegawai.sekolah_id, pegawai.photo),
+      photo: toPegawaiPhotoUrl(sekolah_id, pegawai.photo),
     });
   }
 

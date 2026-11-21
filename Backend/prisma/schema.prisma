@@ -156,6 +156,7 @@ model Sekolah {
   gallery                            Gallery[]
   groupSekolah                       GroupSekolah[]
   jabatanSekolah                     JabatanSekolah[]
+  jadwalAbsensiUmum                  JadwalAbsensiUmum[]
   jenisAbsensiUmum                   JenisAbsensiUmum[]
   kelas                              Kelas[]
   logs                               Logs[]
@@ -187,17 +188,40 @@ model Sekolah {
 }
 
 model JenisAbsensiUmum {
-  id              Int      @id @default(autoincrement())
-  sekolah_id      Int
-  name            String
-  name_normalized String
-  description     String?
-  is_active       Boolean  @default(true)
-  created_at      DateTime @default(now())
-  updated_at      DateTime @default(now()) @updatedAt
-  sekolah         Sekolah  @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  id                Int                 @id @default(autoincrement())
+  sekolah_id        Int
+  name              String
+  name_normalized   String
+  description       String?
+  is_active         Boolean             @default(true)
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @default(now()) @updatedAt
+  jadwalAbsensiUmum JadwalAbsensiUmum[] @relation("JenisAbsensiUmumJadwal")
+  sekolah           Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
 
   @@unique([sekolah_id, name_normalized])
+  @@unique([sekolah_id, id], map: "JenisAbsensiUmum_sekolah_id_id_key")
+}
+
+model JadwalAbsensiUmum {
+  id                    Int              @id @default(autoincrement())
+  sekolah_id            Int
+  jenis_absensi_umum_id Int
+  day_of_week           Int
+  name                  String           @db.VarChar(100)
+  name_normalized       String           @db.VarChar(100)
+  start_time            String           @db.VarChar(5)
+  tolerance_minutes     Int              @default(0)
+  end_time              String           @db.VarChar(5)
+  is_active             Boolean          @default(true)
+  created_at            DateTime         @default(now())
+  updated_at            DateTime         @default(now()) @updatedAt
+  sekolah               Sekolah          @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  jenisAbsensiUmum      JenisAbsensiUmum @relation("JenisAbsensiUmumJadwal", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
+
+  @@unique([sekolah_id, jenis_absensi_umum_id, day_of_week, name_normalized, start_time, end_time], map: "JadwalAbsensiUmum_schedule_unique")
+  @@unique([sekolah_id, id], map: "JadwalAbsensiUmum_sekolah_id_id_key")
+  @@index([sekolah_id, day_of_week, start_time], map: "JadwalAbsensiUmum_tenant_day_start_idx")
 }
 
 model JabatanSekolah {

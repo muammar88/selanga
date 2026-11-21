@@ -48,6 +48,7 @@ export class JenisAbsensiUmumService {
     const search = normalizeJenisAbsensiUmumSearch(query.search);
     const where: Prisma.JenisAbsensiUmumWhereInput = {
       sekolah_id,
+      ...(query.is_active !== undefined ? { is_active: query.is_active } : {}),
       ...(search.length > 0
         ? {
             name_normalized: {

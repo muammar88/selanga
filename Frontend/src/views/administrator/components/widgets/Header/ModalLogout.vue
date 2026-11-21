@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import BaseFormModal from '@/components/Modal/Form.vue';
+import { useTabStore } from '@/stores/useTabStore';
 
 defineProps<{
   isOpen: boolean;
 }>();
 const emit = defineEmits(['close']);
+const tabStore = useTabStore();
 
 import api from '@/service/api_administrator';
 
@@ -14,6 +16,7 @@ const handleLogout = async () => {
   } catch (error) {
     console.error('Logout error:', error);
   } finally {
+    tabStore.clearTab();
     localStorage.removeItem('user-role');
     window.location.href = '/login';
   }

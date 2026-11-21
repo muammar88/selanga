@@ -3,12 +3,14 @@ import { useRouter } from 'vue-router';
 import BaseFormModal from '@/components/Modal/Form.vue';
 
 import { IconLogout } from '@tabler/icons-vue';
+import { useTabStore } from '@/stores/useTabStore';
 
-const props = defineProps<{
+defineProps<{
   isOpen: boolean;
 }>();
 const emit = defineEmits(['close']);
 const router = useRouter();
+const tabStore = useTabStore();
 
 import api from '@/service/api_sekolah';
 
@@ -18,6 +20,7 @@ const handleLogout = async () => {
   } catch (error) {
     console.error('Logout error:', error);
   } finally {
+    tabStore.clearTab();
     localStorage.removeItem('uuid');
     localStorage.removeItem('user-role');
     router.push('/login');

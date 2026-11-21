@@ -1,38 +1,35 @@
 <script setup lang="ts">
-import * as Icons from '@tabler/icons-vue';
+import { IconChevronRight, IconCircle } from '@tabler/icons-vue';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
-import type { Navigation } from '@/types/navigation';
+import type {
+  Navigation,
+  NavigationMenu,
+  NavigationSubmenu,
+  NavigationTab,
+} from '@/types/navigation';
 import type { Sekolah } from '@/types/sekolah';
-import { ref, watch } from 'vue';
+import { findInitialTabGroup, findNavigationLocation } from '@/utils/tabNavigation';
+import { resolveTablerIcon } from '@/utils/tablerIcon';
+import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import selangaLogo from '@/assets/images/brand/selanga-logo.png';
 
 const props = defineProps<{
-  navigation: Navigation[];
-  sekolah: Sekolah;
+  navigation: Navigation;
+  sekolah?: Sekolah;
 }>();
 
 const tabStore = useTabStore();
 const sidebarStore = useSidebarStore();
 const expandedMenus = ref<Record<number, boolean>>({});
-const activeMenu = ref('');
-const activeSubMenu = ref('');
 const sekolahStore = useSekolahStore();
-
-const getIcon = (iconName: string) => {
-  if (!iconName) return Icons.IconQuestionMark;
-
-  const pascalName =
-    'Icon' +
-    iconName
-      .split('-')
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join('');
-
-  return (Icons as any)[pascalName] || Icons.IconQuestionMark;
-};
+const activeLocation = computed(() =>
+  findNavigationLocation(props.navigation, tabStore.activeTabPath),
+);
+const activeMenuId = computed(() => activeLocation.value?.menu.id ?? null);
+const activeSubmenuId = computed(() => activeLocation.value?.submenu?.id ?? null);
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -48,7 +45,7 @@ const toggleMenu = (menuId: number) => {
   }
 };
 
-const handleMenuClick = (menu: any) => {
+const handleMenuClick = (menu: NavigationMenu) => {
   if (menu.submenus && menu.submenus.length > 0) {
     toggleMenu(menu.id);
   } else {
@@ -56,9 +53,7 @@ const handleMenuClick = (menu: any) => {
       expandedMenus.value[Number(key)] = false;
     });
 
-    openTab(menu);
-    activeMenu.value = menu.name;
-    activeSubMenu.value = '';
+    openTabGroup(menu.tabs);
 
     if (window.innerWidth < 1024) {
       sidebarStore.closeSidebar();
@@ -66,36 +61,53 @@ const handleMenuClick = (menu: any) => {
   }
 };
 
-const handleSubMenuClick = (item: any, menu: any) => {
-  openTab(item);
-
-  activeMenu.value = menu.name;
-  activeSubMenu.value = item.name;
+const handleSubMenuClick = (submenu: NavigationSubmenu) => {
+  openTabGroup(submenu.tabs);
 
   if (window.innerWidth < 1024) {
     sidebarStore.closeSidebar();
   }
 };
 
-const openTab = (item: any) => {
-  tabStore.addTab(item.tabs);
+const openTabGroup = (tabs: NavigationTab[] | undefined) => {
+  tabStore.addTab(tabs ?? []);
 };
 
 watch(
   () => props.navigation,
-  (navigate) => {
-    if (!navigate || navigate.length === 0) return;
-
-    if (navigate[0].submenus && navigate[0].submenus.length > 0) {
-      expandedMenus.value[navigate[0].id] = true;
-
-      openTab(navigate[0].submenus[0]);
-      activeMenu.value = navigate[0].name;
-      activeSubMenu.value = navigate[0].submenus[0].name;
-    } else {
-      openTab(navigate[0]);
-      activeMenu.value = navigate[0].name;
+  (navigation) => {
+    if (!navigation?.length) {
+      tabStore.clearTab();
+      expandedMenus.value = {};
+      return;
     }
+
+    const location = findNavigationLocation(navigation, tabStore.activeTabPath);
+
+    if (location) {
+      tabStore.syncActiveTabGroup(location.tabs);
+    } else {
+      const initialTabs = findInitialTabGroup(navigation);
+
+      if (initialTabs) {
+        openTabGroup(initialTabs);
+      } else {
+        tabStore.clearTab();
+      }
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  activeLocation,
+  (location) => {
+    if (!location) {
+      expandedMenus.value = {};
+      return;
+    }
+
+    expandedMenus.value = { [location.menu.id]: true };
   },
   { immediate: true },
 );
@@ -152,23 +164,33 @@ watch(
       <div v-for="menu in navigation" :key="menu.id" class="space-y-1">
         <!-- Main Menu -->
         <button
+          type="button"
           @click="handleMenuClick(menu)"
           class="sidebar-link w-full text-left flex items-center justify-between px-3 py-2.5 rounded-lg transition-all duration-200"
-          :class="activeMenu === menu.name ? 'active' : 'inactive'"
+          :class="activeMenuId === menu.id ? 'active' : 'inactive'"
+          :aria-expanded="menu.submenus?.length ? Boolean(expandedMenus[menu.id]) : undefined"
+          :aria-controls="menu.submenus?.length ? `sekolah-submenu-${menu.id}` : undefined"
+          :aria-current="!menu.submenus?.length && activeMenuId === menu.id ? 'page' : undefined"
         >
           <div class="flex items-center gap-3">
-            <component :is="getIcon(menu.icon)" class="w-5" size="18" />
+            <component
+              :is="resolveTablerIcon(menu.icon)"
+              class="w-5"
+              size="18"
+              aria-hidden="true"
+            />
 
             <span class="text-[13px] font-medium">
               {{ menu.name }}
             </span>
           </div>
 
-          <Icons.IconChevronRight
+          <IconChevronRight
             v-if="menu.submenus && menu.submenus.length > 0"
             size="14"
             class="transition-transform duration-300"
             :class="expandedMenus[menu.id] ? 'rotate-90' : ''"
+            aria-hidden="true"
           />
         </button>
 
@@ -176,20 +198,23 @@ watch(
         <transition name="submenu">
           <div
             v-if="menu.submenus && menu.submenus.length > 0 && expandedMenus[menu.id]"
+            :id="`sekolah-submenu-${menu.id}`"
             class="pl-8 space-y-1 overflow-hidden"
           >
             <button
               v-for="sub in menu.submenus"
               :key="sub.id"
-              @click="handleSubMenuClick(sub, menu)"
+              type="button"
+              @click="handleSubMenuClick(sub)"
               class="w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors flex items-center gap-2"
               :class="
-                activeSubMenu === sub.name
+                activeSubmenuId === sub.id
                   ? 'text-white bg-white/10'
                   : 'text-blue-200/50 hover:text-white hover:bg-white/5'
               "
+              :aria-current="activeSubmenuId === sub.id ? 'page' : undefined"
             >
-              <Icons.IconCircle size="8" stroke-width="3" />
+              <IconCircle size="8" stroke-width="3" aria-hidden="true" />
 
               <span>{{ sub.name }}</span>
             </button>

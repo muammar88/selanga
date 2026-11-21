@@ -35,7 +35,10 @@ class TestJwtMobileStrategy extends PassportStrategy(Strategy, 'jwt-mobile') {
 describe('Mobile profile HTTP contract', () => {
   let app: INestApplication;
   const jwtService = new JwtService();
-  const profileService = { getProfile: jest.fn() };
+  const profileService = {
+    getProfile: jest.fn(),
+    updateProfile: jest.fn(),
+  };
   const accessToken = jwtService.sign(
     {
       user_id: 7,
@@ -66,6 +69,11 @@ describe('Mobile profile HTTP contract', () => {
     profileService.getProfile.mockResolvedValue({
       id: 7,
       username: 'pegawai',
+    });
+    profileService.updateProfile.mockResolvedValue({
+      id: 7,
+      name: 'Nama Baru',
+      gender: 'perempuan',
     });
   });
 
@@ -107,5 +115,132 @@ describe('Mobile profile HTTP contract', () => {
       .expect(401);
 
     expect(profileService.getProfile).not.toHaveBeenCalled();
+  });
+
+  it('updates only the authenticated profile with trimmed allowed fields', async () => {
+    const response = await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: '  Nama Baru  ', gender: 'perempuan' })
+      .expect(200);
+
+    expect(response.body).toEqual({
+      message: 'Profil berhasil diperbarui',
+      data: {
+        id: 7,
+        name: 'Nama Baru',
+        gender: 'perempuan',
+      },
+    });
+    expect(response.headers['cache-control']).toBe(
+      'private, no-store, max-age=0',
+    );
+    expect(profileService.updateProfile).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: SCHOOL_UUID,
+      },
+      { name: 'Nama Baru', gender: 'perempuan' },
+    );
+    expect(profileService.getProfile).not.toHaveBeenCalled();
+  });
+
+  it('accepts a partial gender-only update', async () => {
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ gender: 'laki_laki' })
+      .expect(200);
+
+    expect(profileService.updateProfile).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: SCHOOL_UUID,
+      },
+      { gender: 'laki_laki' },
+    );
+  });
+
+  it.each([
+    ['empty object', {}],
+    ['top-level array', [{ name: 'Nama Baru' }]],
+    ['null name', { name: null }],
+    ['null gender', { gender: null }],
+    ['whitespace name', { name: '   ' }],
+    ['too long name', { name: 'a'.repeat(151) }],
+    ['wrong name type', { name: 12 }],
+    ['invalid gender', { gender: 'other' }],
+    ['forbidden identity field', { id: 99, name: 'Nama Baru' }],
+    ['forbidden credential field', { password: 'secret' }],
+    ['forbidden tenant field', { sekolah_id: 99 }],
+  ])('rejects %s without calling the service', async (_label, body) => {
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(body)
+      .expect(400);
+
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('rejects a null JSON body', async () => {
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .set('Content-Type', 'application/json')
+      .send('null')
+      .expect(400);
+
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('rejects PATCH without a token or with another tenant', async () => {
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .send({ name: 'Nama Baru' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .patch(`/mobile/${OTHER_SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ name: 'Nama Baru' })
+      .expect(403);
+
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('rejects expired or incorrectly signed PATCH access tokens', async () => {
+    const expiredToken = jwtService.sign(
+      {
+        user_id: 7,
+        school_id: 10,
+        school_uuid: SCHOOL_UUID,
+      },
+      { secret: JWT_SECRET, expiresIn: -1 },
+    );
+    const wrongSignatureToken = jwtService.sign(
+      {
+        user_id: 7,
+        school_id: 10,
+        school_uuid: SCHOOL_UUID,
+      },
+      { secret: 'a-different-mobile-secret-123', expiresIn: '5m' },
+    );
+
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${expiredToken}`)
+      .send({ name: 'Nama Baru' })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .patch(`/mobile/${SCHOOL_UUID}/profil`)
+      .set('Authorization', `Bearer ${wrongSignatureToken}`)
+      .send({ name: 'Nama Baru' })
+      .expect(401);
+
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
   });
 });

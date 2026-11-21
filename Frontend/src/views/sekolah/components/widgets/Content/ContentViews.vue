@@ -1,48 +1,40 @@
 <script setup lang="ts">
 import type { Navigation } from '@/types/navigation';
-import { computed, ref, watch, defineAsyncComponent } from 'vue';
+import { resolveTablerIcon } from '@/utils/tablerIcon';
+import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
 
 const props = defineProps<{
-  navigation: Navigation[];
+  navigation: Navigation;
 }>();
 
 const tabStore = useTabStore();
-
-const getIcon = (iconName: string) => {
-  if (!iconName) return null;
-
-  // Convert kebab-case 'chart-pie' to PascalCase 'IconChartPie'
-  const pascalName =
-    'Icon' +
-    iconName
-      .split('-')
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join('');
-
-  return defineAsyncComponent(() =>
-    import('@tabler/icons-vue').then((module: any) => module[pascalName] || module.IconQuestionMark)
-  );
-};
 
 const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
 };
 
+const activeTab = computed(() =>
+  tabStore.getTab.find((tab) => tab.path === tabStore.activeTabPath),
+);
+const activeComponent = computed(() => tabComponents[tabStore.activeTabPath]);
+const activeTabButtonId = computed(() =>
+  activeTab.value ? `sekolah-tab-${activeTab.value.id}` : undefined,
+);
+
 const breadcrumb = computed(() => {
   const path = tabStore.activeTabPath;
 
   for (const menu of props.navigation) {
-
-    const menuTab = menu.tabs?.find((t: any) => t.path === path);
+    const menuTab = menu.tabs?.find((tab) => tab.path === path);
 
     if (menuTab) {
       return [menu.name];
     }
 
     for (const sub of menu.submenus ?? []) {
-      const tab = sub.tabs?.find((t: any) => t.path === path);
+      const tab = sub.tabs?.find((item) => item.path === path);
 
       if (tab) {
         return [menu.name, sub.name];
@@ -81,7 +73,7 @@ watch(
     <div
       class="flex bg-gray-200 justify-start gap-2 px-6 py-2 text-xs text-gray-500 dark:bg-gray-900 dark:border-gray-800"
     >
-      <template v-for="(item, index) in breadcrumb" :key="item">
+      <template v-for="(item, index) in breadcrumb" :key="`${item}-${index}`">
         <span
           :class="[
             index === breadcrumb.length - 1 ? 'text-gray-900 dark:text-white font-semibold' : '',
@@ -103,12 +95,19 @@ watch(
     <!-- Main Tab Bar -->
     <div
       class="flex items-center bg-gray-50 gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
+      role="tablist"
+      aria-label="Tab sekolah"
     >
-      <!-- Breadcrumb -->
-      <div
+      <button
         v-for="tab in tabStore.getTab"
         :key="tab.id"
+        :id="`sekolah-tab-${tab.id}`"
+        type="button"
         @click="setActiveTab(tab.path)"
+        role="tab"
+        :aria-selected="tabStore.activeTabPath === tab.path"
+        aria-controls="sekolah-tabpanel"
+        :aria-label="tab.name"
         class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-medium font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
         :class="
           tabStore.activeTabPath === tab.path
@@ -116,19 +115,27 @@ watch(
             : 'bg-white dark:bg-gray-800 border-transparent text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
         "
       >
-        <component :is="getIcon(tab.icon)" v-if="tab.icon" size="14" />
+        <component :is="resolveTablerIcon(tab.icon)" v-if="tab.icon" size="14" aria-hidden="true" />
         <span class="hidden sm:inline whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div
           v-if="tabStore.activeTabPath === tab.path"
           class="absolute bottom-0 left-3 right-3 h-0.5 bg-gray-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"
         ></div>
-      </div>
+      </button>
     </div>
     <!-- Content Area -->
-    <div class="flex-1 overflow-y-auto relative no-scrollbar bg-white">
+    <div
+      id="sekolah-tabpanel"
+      role="tabpanel"
+      :aria-labelledby="activeTabButtonId"
+      class="flex-1 overflow-y-auto relative no-scrollbar bg-white"
+    >
       <transition name="fade" mode="out-in">
-        <component :is="tabComponents[tabStore.activeTabPath] ?? tabComponents['notFound']" />
+        <component
+          :is="activeComponent ?? tabComponents['notFound']"
+          :key="tabStore.activeTabPath || 'sekolah-fallback'"
+        />
       </transition>
     </div>
   </div>

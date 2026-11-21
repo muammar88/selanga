@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -30,4 +31,11 @@ export class FindJenisAbsensiUmumQueryDto {
   @Min(1, { message: 'Limit minimal 1.' })
   @Max(100, { message: 'Limit maksimal 100.' })
   limit: number = 10;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean({ message: 'Status aktif harus berupa true atau false.' })
+  is_active?: boolean;
 }

@@ -60,11 +60,14 @@ describe('PegawaiService', () => {
   });
 
   it('normalizes a legacy filename only in the API response', () => {
-    const response = service.toResponse({
-      id: 1,
-      sekolah_id: 10,
-      photo: 'legacy.webp',
-    } as PegawaiEntity);
+    const response = service.toResponse(
+      {
+        id: 1,
+        sekolah_id: 10,
+        photo: 'legacy.webp',
+      } as PegawaiEntity,
+      10,
+    );
 
     expect(response.photo).toBe('/public/sekolah/10/pegawai/legacy.webp');
   });
@@ -211,6 +214,22 @@ describe('PegawaiService', () => {
 
       expect(result.name).toEqual('New Name');
       expect(prisma.pegawai.update).toHaveBeenCalled();
+    });
+
+    it('builds the updated photo URL from the verified tenant id', async () => {
+      mockPrismaService.pegawai.update.mockResolvedValue({
+        ...mockPegawai,
+        photo: 'halim.jpg',
+      });
+
+      const result = await service.update(
+        mockPegawai,
+        updateDto,
+        undefined,
+        10,
+      );
+
+      expect(result.photo).toBe('/public/sekolah/10/pegawai/halim.jpg');
     });
 
     it('does not replace the password when the edit password is empty', async () => {

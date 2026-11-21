@@ -43,7 +43,7 @@ describe('FindPegawaiPipe', () => {
     mockPegawaiService.findOne.mockResolvedValue(mockPegawai);
 
     const result = await pipe.transform('1');
-    expect(result).toEqual(mockPegawai);
+    expect(result).toEqual({ ...mockPegawai, sekolah_id: 1 });
     expect(service.findOne).toHaveBeenCalledWith(1, 1);
   });
 

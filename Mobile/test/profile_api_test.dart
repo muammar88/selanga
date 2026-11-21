@@ -8,6 +8,7 @@ import 'package:selanga_mobile/core/network/api_client.dart';
 import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/network/authenticated_client.dart';
 import 'package:selanga_mobile/features/profile/data/profile_api.dart';
+import 'package:selanga_mobile/features/profile/models/mobile_profile.dart';
 
 import 'test_helpers.dart';
 
@@ -127,6 +128,75 @@ void main() {
           'kind',
           ApiErrorKind.malformed,
         ),
+      ),
+    );
+  });
+
+  test(
+    'PATCH hanya mengirim field berubah dan memakai bearer mobile',
+    () async {
+      late http.Request captured;
+      final api = buildApi(
+        MockClient((request) async {
+          captured = request;
+          return http.Response(
+            jsonEncode({
+              'message': 'Profil berhasil diperbarui',
+              'data': {
+                'id': 7,
+                'uuid': testUserUuid,
+                'name': 'Nama Baru',
+                'username': 'pegawai_database',
+                'nip': '1987',
+                'photo_url': null,
+                'jabatan': null,
+                'gender': 'perempuan',
+                'status_pegawai': 'honorer',
+                'status_aktif': 'aktif',
+                'email': null,
+                'phone': null,
+                'school': {'uuid': testSchoolUuid, 'name': 'Sekolah Database'},
+                'updated_at': '2026-11-21T01:00:00.000Z',
+              },
+            }),
+            200,
+          );
+        }),
+      );
+
+      final profile = await api.updateProfile(
+        MobileProfileUpdate(name: '  Nama Baru  '),
+      );
+
+      expect(captured.method, 'PATCH');
+      expect(captured.url.path, '/mobile/$testSchoolUuid/profil');
+      expect(captured.headers['Authorization'], 'Bearer access-old');
+      expect(jsonDecode(captured.body), {'name': '  Nama Baru  '});
+      expect(profile.name, 'Nama Baru');
+      expect(profile.nip, '1987');
+    },
+  );
+
+  test('update profil meneruskan error validasi server secara aman', () async {
+    final api = buildApi(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode({'message': 'Jenis kelamin tidak valid.'}),
+          400,
+        ),
+      ),
+    );
+
+    await expectLater(
+      api.updateProfile(MobileProfileUpdate(gender: 'laki_laki')),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.kind, 'kind', ApiErrorKind.validation)
+            .having(
+              (error) => error.safeMessage,
+              'message',
+              'Jenis kelamin tidak valid.',
+            ),
       ),
     );
   });

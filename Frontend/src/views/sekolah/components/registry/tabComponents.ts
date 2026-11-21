@@ -60,6 +60,9 @@ export const tabComponents: Record<string, any> = {
   jenis_absensi_umum: defineAsyncComponent(
     () => import('@modules/Sekolah/JenisAbsensiUmum/JenisAbsensiUmum.vue'),
   ),
+  jadwal_absensi_umum: defineAsyncComponent(
+    () => import('@modules/Sekolah/JadwalAbsensiUmum/JadwalAbsensiUmum.vue'),
+  ),
   laporan_ppdb: defineAsyncComponent(() => import('@modules/Sekolah/LaporanPpdb/LaporanPpdb.vue')),
   riwayat_pembayaran_spp: defineAsyncComponent(
     () => import('@modules/Sekolah/RiwayatPembayaranSPP/RiwayatPembayaranSPP.vue'),

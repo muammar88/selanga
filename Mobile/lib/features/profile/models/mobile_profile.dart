@@ -108,6 +108,45 @@ class MobileProfile {
     phone: phone,
     updatedAt: updatedAt,
   );
+
+  MobileProfile withUpdates({
+    String? name,
+    String? gender,
+    DateTime? updatedAt,
+  }) => MobileProfile(
+    id: id,
+    uuid: uuid,
+    username: username,
+    school: school,
+    name: name ?? this.name,
+    nip: nip,
+    photoUrl: photoUrl,
+    position: position,
+    gender: gender ?? this.gender,
+    employeeStatus: employeeStatus,
+    activeStatus: activeStatus,
+    email: email,
+    phone: phone,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+}
+
+class MobileProfileUpdate {
+  MobileProfileUpdate({this.name, this.gender}) {
+    if (name == null && gender == null) {
+      throw ArgumentError(
+        'Minimal satu field profil harus diisi untuk diperbarui.',
+      );
+    }
+  }
+
+  final String? name;
+  final String? gender;
+
+  Map<String, dynamic> toJson() => {
+    if (name != null) 'name': name,
+    if (gender != null) 'gender': gender,
+  };
 }
 
 Map<String, dynamic>? _asMap(Object? value) =>

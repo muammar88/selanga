@@ -25,6 +25,14 @@ describe('pegawai photo references', () => {
     expect(toPegawaiPhotoUrl(10, photo)).toBeNull();
   });
 
+  it('rejects a missing or invalid tenant id instead of emitting undefined', () => {
+    expect(
+      toPegawaiPhotoUrl(undefined as unknown as number, 'photo.webp'),
+    ).toBeNull();
+    expect(toPegawaiPhotoUrl(0, 'photo.webp')).toBeNull();
+    expect(toPegawaiPhotoUrl(-1, 'photo.webp')).toBeNull();
+  });
+
   it('resolves cleanup only inside the managed pegawai directory', () => {
     const expected = resolve(pegawaiPhotoDirectory(10), 'owned-photo.webp');
     expect(

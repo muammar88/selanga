@@ -19,6 +19,9 @@ const activeTab = computed(() => {
 });
 
 const activeComponent = computed(() => tabComponents[tabStore.activeTabPath]);
+const activeTabButtonId = computed(() =>
+  activeTab.value ? `administrator-tab-${activeTab.value.id}` : undefined,
+);
 
 const fallbackProps = computed(() => {
   if (activeComponent.value) return {};
@@ -108,10 +111,12 @@ watch(
       <button
         v-for="tab in tabStore.getTab"
         :key="tab.id"
+        :id="`administrator-tab-${tab.id}`"
         type="button"
         @click="setActiveTab(tab.path)"
         role="tab"
         :aria-selected="tabStore.activeTabPath === tab.path"
+        aria-controls="administrator-tabpanel"
         class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
         :class="
           tabStore.activeTabPath === tab.path
@@ -129,7 +134,12 @@ watch(
       </button>
     </div>
     <!-- Content Area -->
-    <div class="flex-1 overflow-y-auto relative no-scrollbar bg-white">
+    <div
+      id="administrator-tabpanel"
+      role="tabpanel"
+      :aria-labelledby="activeTabButtonId"
+      class="flex-1 overflow-y-auto relative no-scrollbar bg-white"
+    >
       <transition name="fade" mode="out-in">
         <component
           :is="activeComponent ?? tabComponents['notFound']"

@@ -1,12 +1,15 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
+  Patch,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -18,6 +21,8 @@ import {
   MobileProfileIdentity,
   MobileProfileService,
 } from './mobile-profile.service';
+import { UpdateMobileProfileDto } from './dto/update-mobile-profile.dto';
+import { UpdateMobileProfilePipe } from './pipes/update-mobile-profile.pipe';
 
 type MobileUser = {
   id: number;
@@ -44,11 +49,38 @@ export class MobileProfileController {
   })
   async getProfile(@CurrentMobileUser() user: MobileUser) {
     if (!user) throw new UnauthorizedException('Sesi mobile tidak valid');
-    const identity: MobileProfileIdentity = {
+    return { data: await this.profileService.getProfile(this.scope(user)) };
+  }
+
+  @Patch()
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  @ApiOperation({
+    summary: 'Perbarui nama atau jenis kelamin profil sesi mobile',
+  })
+  @ApiBody({ type: UpdateMobileProfileDto })
+  @ApiOkResponse({
+    description:
+      'Profil terbaru setelah penyimpanan. Hanya nama dan jenis kelamin yang dapat diubah.',
+  })
+  async updateProfile(
+    @CurrentMobileUser() user: MobileUser,
+    @Body(new UpdateMobileProfilePipe()) body: unknown,
+  ) {
+    if (!user) throw new UnauthorizedException('Sesi mobile tidak valid');
+    return {
+      message: 'Profil berhasil diperbarui',
+      data: await this.profileService.updateProfile(
+        this.scope(user),
+        body as UpdateMobileProfileDto,
+      ),
+    };
+  }
+
+  private scope(user: MobileUser): MobileProfileIdentity {
+    return {
       pegawai_id: user.id,
       sekolah_id: user.sekolah_id,
       sekolah_uuid: user.sekolah_uuid,
     };
-    return { data: await this.profileService.getProfile(identity) };
   }
 }

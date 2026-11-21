@@ -11,6 +11,8 @@ import 'package:selanga_mobile/features/attendance/data/attendance_repository.da
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
+import 'package:selanga_mobile/shared/widgets/mobile_avatar.dart';
+import 'package:selanga_mobile/shared/widgets/tenant_logo.dart';
 
 import 'test_helpers.dart';
 
@@ -156,6 +158,42 @@ class _RetryRosterRepository extends FakeAttendanceRepository {
   }
 }
 
+class _SequencedEmployeeTodayRepository extends FakeAttendanceRepository {
+  final firstRequest = Completer<EmployeeToday>();
+  final secondRequest = Completer<EmployeeToday>();
+  int employeeTodayRequestCalls = 0;
+
+  @override
+  Future<EmployeeToday> getEmployeeToday() {
+    employeeTodayRequestCalls++;
+    return employeeTodayRequestCalls == 1
+        ? firstRequest.future
+        : secondRequest.future;
+  }
+}
+
+class _DelayedStudentClassesRepository extends FakeAttendanceRepository {
+  final classesGate = Completer<StudentClasses>();
+
+  @override
+  Future<StudentClasses> getStudentClasses() {
+    classesCalls++;
+    return classesGate.future;
+  }
+}
+
+class _SequencedStudentClassesRepository extends FakeAttendanceRepository {
+  final firstClasses = Completer<StudentClasses>();
+
+  @override
+  Future<StudentClasses> getStudentClasses() {
+    classesCalls++;
+    return classesCalls == 1
+        ? firstClasses.future
+        : Future.value(studentClasses);
+  }
+}
+
 Widget dashboardHarness(
   FakeSessionController controller,
   TenantContext tenant, {
@@ -208,6 +246,15 @@ FilledButton _primaryButton(WidgetTester tester, String key) {
   );
 }
 
+Future<void> _tapSaveProfile(WidgetTester tester) async {
+  final finder = find.byKey(const Key('account-save-profile'));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  expect(tester.widget<FilledButton>(finder).onPressed, isNotNull);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 StudentClasses _studentClassesFor({
   required DateTime serverTime,
   required String date,
@@ -244,6 +291,265 @@ StudentClasses _studentClassesFor({
 }
 
 void main() {
+  testWidgets(
+    'header siswa memakai profil pegawai dan jadwal kelas yang sama',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      final sessions = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(
+          sessions,
+          testTenant(),
+          attendance: attendance,
+          profile: FakeProfileRepository(
+            profile: testMobileProfile(name: 'Ahmad Fauzi'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(attendance.classesCalls, 0);
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(', Ahmad'), findsOneWidget);
+      expect(
+        tester
+            .widget<MobileAvatar>(
+              find.byKey(const Key('dashboard-attendance-avatar')),
+            )
+            .name,
+        'Ahmad Fauzi',
+      );
+      expect(find.text('Jadwal hari ini • Matematika'), findsOneWidget);
+      expect(find.text('XI IPA 1 • 08.00–09.30 • Ruang 4'), findsOneWidget);
+      expect(
+        find.byKey(const Key('dashboard-attendance-schedule')),
+        findsNothing,
+      );
+      expect(attendance.classesCalls, 1);
+      final chip = find.byKey(const Key('student-82-izin'));
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Matematika'), findsOneWidget);
+      expect(attendance.classesCalls, 1);
+      await tester.tap(find.byKey(const Key('dashboard-tab-attendance')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(chip);
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+      expect(attendance.classesCalls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'header siswa mengikuti pilihan kelas dan jadwal tanpa lokasi palsu',
+    (tester) async {
+      final source = _RacingAttendanceRepository();
+      final attendance = FakeAttendanceRepository(
+        studentClasses: source.studentClasses,
+      );
+      final sessions = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(sessions, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(find.text('XI IPA 1 • 08.00–09.30'), findsOneWidget);
+      _dropdownOnChanged<int>(tester, 'student-class-filter')!(4);
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Fisika'), findsOneWidget);
+      expect(find.text('XI IPA 2 • 10.00–11.30'), findsOneWidget);
+      expect(find.text('Jadwal hari ini • Matematika'), findsNothing);
+      expect(attendance.lastScheduleId, 13);
+      expect(attendance.classesCalls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('header siswa membedakan loading dan error jadwal', (
+    tester,
+  ) async {
+    final attendance = _DelayedStudentClassesRepository();
+    final sessions = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(sessions, testTenant(), attendance: attendance),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+    await tester.pump();
+    expect(find.text('Memuat jadwal hari ini...'), findsOneWidget);
+    attendance.classesGate.completeError(
+      const ApiException(kind: ApiErrorKind.offline, safeMessage: 'Offline'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Jadwal belum dapat dimuat'), findsOneWidget);
+    expect(find.text('Belum ada jadwal hari ini'), findsNothing);
+    expect(
+      find.byKey(const Key('dashboard-attendance-avatar')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final hasClass in [false, true]) {
+    testWidgets(
+      'header siswa membedakan tanpa ${hasClass ? 'jadwal' : 'penugasan'}',
+      (tester) async {
+        final source = testStudentClasses();
+        final attendance = FakeAttendanceRepository(
+          studentClasses: StudentClasses(
+            serverTime: source.serverTime,
+            timezone: source.timezone,
+            date: source.date,
+            weekday: source.weekday,
+            items: hasClass
+                ? [
+                    const StudentClassOption(
+                      id: 3,
+                      name: 'XI IPA 1',
+                      schedules: [],
+                    ),
+                  ]
+                : [],
+            total: hasClass ? 1 : 0,
+          ),
+        );
+        await tester.pumpWidget(
+          dashboardHarness(
+            FakeSessionController(fakeSession: testSession()),
+            testTenant(),
+            attendance: attendance,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            hasClass
+                ? 'Belum ada jadwal hari ini'
+                : 'Belum ada penugasan kelas',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Hari libur'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'header siswa pada Riwayat ikut refresh setelah pembaruan token',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      final sessions = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(sessions, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+      await tester.pumpAndSettle();
+      sessions.fakeSession = testSession(accessToken: 'new-token');
+      sessions.notifyListeners();
+      attendance.studentClasses = _studentClassesFor(
+        serverTime: DateTime.utc(2026, 11, 22, 1),
+        date: '2026-11-22',
+        weekday: 'Minggu',
+        scheduleId: 14,
+        subject: 'Fisika',
+        startTime: '10:00',
+        endTime: '11:30',
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Fisika'), findsOneWidget);
+      expect(
+        find.byKey(const Key('dashboard-student-history')),
+        findsOneWidget,
+      );
+      expect(attendance.classesCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'header siswa mengabaikan respons sesi lama setelah ganti pegawai',
+    (tester) async {
+      const newUser = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+      final attendance = _SequencedStudentClassesRepository();
+      final sessions = FakeSessionController(fakeSession: testSession());
+      final profiles = FakeProfileRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          sessions,
+          testTenant(),
+          attendance: attendance,
+          profile: profiles,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pump();
+      profiles.profile = testMobileProfile(name: 'Pegawai Baru', uuid: newUser);
+      sessions.fakeSession = testSession(userUuid: newUser);
+      sessions.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Matematika'), findsOneWidget);
+      expect(
+        tester
+            .widget<MobileAvatar>(
+              find.byKey(const Key('dashboard-attendance-avatar')),
+            )
+            .name,
+        'Pegawai Baru',
+      );
+      attendance.firstClasses.complete(
+        _studentClassesFor(
+          serverTime: DateTime.utc(2026, 11, 21, 1),
+          date: '2026-11-21',
+          weekday: 'Sabtu',
+          scheduleId: 99,
+          subject: 'Jadwal Pegawai Lama',
+          startTime: '11:00',
+          endTime: '12:00',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Matematika'), findsOneWidget);
+      expect(find.textContaining('Jadwal Pegawai Lama'), findsNothing);
+      expect(attendance.classesCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('header siswa aman pada layar pendek dengan teks 2x', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        textScale: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-student-schedule')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-student-history')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('konten dashboard bergulir di bawah header tetap', (
     tester,
   ) async {
@@ -328,6 +634,462 @@ void main() {
       (header.decoration! as BoxDecoration).color,
       const Color(0xFF173F36),
     );
+  });
+
+  testWidgets(
+    'header pegawai memuat nama dan avatar profil tanpa membuka Akun',
+    (tester) async {
+      final profileRepository = FakeProfileRepository(
+        profile: testMobileProfile(name: '  Ahmad   Fauzi  '),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), profile: profileRepository),
+      );
+      await tester.pumpAndSettle();
+
+      final header = find.byKey(const Key('dashboard-header'));
+      expect(profileRepository.calls, 1);
+      expect(
+        find.descendant(of: header, matching: find.textContaining(', Ahmad')),
+        findsOneWidget,
+      );
+      final avatarFinder = find.byKey(const Key('dashboard-attendance-avatar'));
+      final avatar = tester.widget<MobileAvatar>(avatarFinder);
+      expect(avatar.name, 'Ahmad   Fauzi');
+      expect(avatar.photoUrl, isNull);
+      expect(
+        find.descendant(of: header, matching: find.byType(TenantLogo)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.text('Sekolah dari Database'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: header, matching: find.text('Guru')),
+        findsNothing,
+      );
+
+      final semantics = tester.ensureSemantics();
+      expect(
+        tester.getSemantics(avatarFinder).label,
+        contains('Foto Ahmad   Fauzi'),
+      );
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('nama kosong tidak menambah koma dan header aman pada teks 2x', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final profileRepository = FakeProfileRepository(
+      profile: testMobileProfile(name: '   '),
+    );
+    final controller = FakeSessionController(fakeSession: testSession());
+
+    await tester.pumpWidget(
+      dashboardHarness(
+        controller,
+        testTenant(),
+        profile: profileRepository,
+        textScale: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final greeting = tester.widget<Text>(
+      find.byKey(const Key('dashboard-attendance-greeting')),
+    );
+    expect(greeting.data, isNot(contains(',')));
+    expect(greeting.data, startsWith('Selamat '));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('dashboard-attendance-avatar')),
+        matching: find.byIcon(Icons.person_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('dashboard-tab-attendance')), findsOneWidget);
+    expect(
+      find.byKey(const Key('dashboard-bottom-navigation')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profil lambat atau gagal tidak menghalangi status absensi', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository()..gate = Completer<void>();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('dashboard-attendance-greeting')))
+          .data,
+      isNot(contains(',')),
+    );
+
+    profileRepository.error = const ApiException(
+      kind: ApiErrorKind.offline,
+      safeMessage: 'Tidak dapat terhubung ke server.',
+    );
+    profileRepository.gate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(find.byKey(const Key('employee-attendance-error')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'perubahan identitas sesi membersihkan profil lama sebelum memuat profil baru',
+    (tester) async {
+      const newUserUuid = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+      const newSchoolUuid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      final profileRepository = FakeProfileRepository(
+        profile: testMobileProfile(
+          name: 'Pegawai Lama',
+          photoUrl: 'https://example.test/pegawai-lama.jpg',
+        ),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), profile: profileRepository),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(', Pegawai'), findsOneWidget);
+
+      profileRepository
+        ..gate = Completer<void>()
+        ..profile = testMobileProfile(
+          name: 'Pegawai Baru Sesi',
+          photoUrl: 'https://example.test/pegawai-baru.jpg',
+          uuid: newUserUuid,
+          schoolUuid: newSchoolUuid,
+        );
+      controller.fakeSession = testSession(
+        userUuid: newUserUuid,
+        schoolUuid: newSchoolUuid,
+        userName: 'Pegawai Baru Sesi',
+      );
+      controller.notifyListeners();
+      await tester.pump();
+
+      expect(profileRepository.calls, 2);
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('dashboard-attendance-greeting')),
+            )
+            .data,
+        isNot(contains(',')),
+      );
+      final loadingAvatar = tester.widget<MobileAvatar>(
+        find.byKey(const Key('dashboard-attendance-avatar')),
+      );
+      expect(loadingAvatar.name, isNull);
+      expect(loadingAvatar.photoUrl, isNull);
+      expect(find.textContaining('Pegawai Lama'), findsNothing);
+
+      profileRepository.gate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(', Pegawai'), findsOneWidget);
+      final loadedAvatar = tester.widget<MobileAvatar>(
+        find.byKey(const Key('dashboard-attendance-avatar')),
+      );
+      expect(loadedAvatar.name, 'Pegawai Baru Sesi');
+      expect(loadedAvatar.photoUrl, 'https://example.test/pegawai-baru.jpg');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'token refresh dengan identitas sama tidak mematikan controller absensi',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      expect(attendance.todayCalls, 1);
+
+      controller.fakeSession = testSession(
+        accessToken: 'access-fresh',
+        refreshToken: 'refresh-fresh',
+      );
+      controller.notifyListeners();
+      await tester.pump();
+      expect(attendance.todayCalls, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(attendance.todayCalls, greaterThanOrEqualTo(2));
+
+      await tester.tap(find.byKey(const Key('employee-punch')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.text('08:05'), findsWidgets);
+      expect(attendance.todayCalls, greaterThanOrEqualTo(3));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('header menampilkan jadwal hari ini dengan label field API', (
+    tester,
+  ) async {
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(dashboardHarness(controller, testTenant()));
+    await tester.pumpAndSettle();
+
+    final header = find.byKey(const Key('dashboard-header'));
+    expect(
+      find.descendant(
+        of: header,
+        matching: find.text('Jadwal hari ini • Mulai kerja 08.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: header,
+        matching: find.text('Absen masuk 07.00–09.00 • Pulang 15.00–17.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Shift Pagi'), findsNothing);
+    expect(find.textContaining('Kantor Pusat'), findsNothing);
+    expect(find.textContaining('Lokasi penugasan'), findsNothing);
+  });
+
+  final scheduleStates =
+      <
+        ({
+          String name,
+          AttendanceWorkSchedule? schedule,
+          AttendanceHoliday? holiday,
+          String expectedTitle,
+          String? expectedDetail,
+        })
+      >[
+        (
+          name: 'jadwal tidak tersedia',
+          schedule: null,
+          holiday: null,
+          expectedTitle: 'Belum ada jadwal hari ini',
+          expectedDetail: null,
+        ),
+        (
+          name: 'jam kerja belum lengkap',
+          schedule: const AttendanceWorkSchedule(
+            workTimeId: 4,
+            workDayName: 'Sabtu',
+          ),
+          holiday: null,
+          expectedTitle: 'Jam kerja belum lengkap',
+          expectedDetail: null,
+        ),
+        (
+          name: 'jadwal parsial',
+          schedule: const AttendanceWorkSchedule(
+            workTimeId: 4,
+            workDayName: 'Sabtu',
+            startCheckIn: '07:30',
+            endCheckOut: '17:00',
+          ),
+          holiday: null,
+          expectedTitle: 'Jadwal hari ini',
+          expectedDetail: 'Absen masuk mulai 07.30 • Pulang sampai 17.00',
+        ),
+        (
+          name: 'hari libur',
+          schedule: const AttendanceWorkSchedule(
+            workTimeId: 4,
+            workDayName: 'Sabtu',
+            startCheckIn: '07:30',
+          ),
+          holiday: const AttendanceHoliday(
+            type: 'nasional',
+            description: 'Hari besar nasional',
+          ),
+          expectedTitle: 'Hari libur',
+          expectedDetail: 'Hari besar nasional',
+        ),
+      ];
+  for (final state in scheduleStates) {
+    testWidgets('header membedakan ${state.name}', (tester) async {
+      final attendance = FakeAttendanceRepository(
+        employeeToday: testEmployeeToday(
+          workSchedule: state.schedule,
+          holiday: state.holiday,
+        ),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('dashboard-attendance-schedule-title')),
+            )
+            .data,
+        state.expectedTitle,
+      );
+      if (state.expectedDetail == null) {
+        expect(
+          find.byKey(const Key('dashboard-attendance-schedule-detail')),
+          findsNothing,
+        );
+      } else {
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const Key('dashboard-attendance-schedule-detail')),
+              )
+              .data,
+          state.expectedDetail,
+        );
+      }
+    });
+  }
+
+  testWidgets('header membedakan loading dan kegagalan jadwal', (tester) async {
+    final attendance = FakeAttendanceRepository()
+      ..employeeGate = Completer<void>();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), attendance: attendance),
+    );
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const Key('dashboard-attendance-schedule-title')),
+          )
+          .data,
+      'Memuat jadwal hari ini...',
+    );
+
+    attendance.error = const ApiException(
+      kind: ApiErrorKind.offline,
+      safeMessage: 'Tidak dapat terhubung ke server.',
+    );
+    attendance.employeeGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const Key('dashboard-attendance-schedule-title')),
+          )
+          .data,
+      'Jadwal belum dapat dimuat',
+    );
+    expect(find.byKey(const Key('employee-attendance-error')), findsOneWidget);
+  });
+
+  testWidgets('tab Riwayat tetap memakai jadwal hari ini yang diperbarui', (
+    tester,
+  ) async {
+    final attendance = FakeAttendanceRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), attendance: attendance),
+    );
+    await tester.pumpAndSettle();
+    final initialTodayCalls = attendance.todayCalls;
+
+    await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-employee-history')), findsOneWidget);
+    expect(
+      find.byKey(const Key('dashboard-attendance-schedule')),
+      findsOneWidget,
+    );
+    expect(attendance.todayCalls, initialTodayCalls);
+
+    attendance.employeeToday = testEmployeeToday(
+      serverTimeDisplay: '10:00',
+      workSchedule: const AttendanceWorkSchedule(
+        workTimeId: 5,
+        workDayName: 'Minggu',
+        scheduledStartTime: '10:00',
+        startCheckIn: '09:30',
+        endCheckIn: '10:30',
+      ),
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(attendance.todayCalls, greaterThan(initialTodayCalls));
+    expect(find.text('Jadwal hari ini • Mulai kerja 10.00'), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-employee-history')), findsOneWidget);
+  });
+
+  testWidgets('respons status hari ini lama tidak menimpa respons terbaru', (
+    tester,
+  ) async {
+    final attendance = _SequencedEmployeeTodayRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), attendance: attendance),
+    );
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(attendance.employeeTodayRequestCalls, 2);
+
+    attendance.secondRequest.complete(
+      testEmployeeToday(
+        serverTimeDisplay: '09:00',
+        workSchedule: const AttendanceWorkSchedule(
+          workTimeId: 8,
+          workDayName: 'Sabtu',
+          scheduledStartTime: '09:00',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsOneWidget);
+
+    attendance.firstRequest.complete(
+      testEmployeeToday(
+        serverTimeDisplay: '07:00',
+        workSchedule: const AttendanceWorkSchedule(
+          workTimeId: 7,
+          workDayName: 'Sabtu',
+          scheduledStartTime: '07:00',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsOneWidget);
+    expect(find.text('Jadwal hari ini • Mulai kerja 07.00'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('menu aktif berupa pil dan hanya menampilkan satu label', (
@@ -497,6 +1259,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('student-save')), findsOneWidget);
+    expect(
+      find.byKey(const Key('dashboard-attendance-schedule')),
+      findsNothing,
+    );
 
     await tester.tap(find.byKey(const Key('dashboard-tab-history')));
     await tester.pumpAndSettle();
@@ -594,7 +1360,7 @@ void main() {
     );
   });
 
-  testWidgets('akun menampilkan profil database dan null sebagai Belum diisi', (
+  testWidgets('akun menampilkan data database sebagai form dan info baca', (
     tester,
   ) async {
     final profileRepository = FakeProfileRepository();
@@ -609,17 +1375,29 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard-nav-account')));
     await tester.pumpAndSettle();
 
-    expect(profileRepository.calls, 1);
+    expect(profileRepository.calls, 2);
     expect(find.text('Pegawai dari Database'), findsWidgets);
     expect(find.text('@pegawai_database'), findsWidgets);
     expect(find.text('1987 0615 2010 01 2 005'), findsOneWidget);
     expect(find.text('Guru'), findsOneWidget);
-    expect(find.text('Belum diisi'), findsNWidgets(2));
+    expect(find.text('Informasi pribadi'), findsOneWidget);
+    expect(find.text('Informasi kepegawaian'), findsOneWidget);
+    expect(find.text('Perempuan'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Pegawai dari Database',
+    );
+    expect(
+      find.textContaining('Pembaruan email dan nomor HP belum tersedia'),
+      findsOneWidget,
+    );
     expect(find.text('siti.rahmawati@sekolah.sch.id'), findsNothing);
-
-    await tester.tap(find.byKey(const Key('account-edit-help')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Perubahan nama, NIP, jabatan'), findsOneWidget);
+    expect(find.byKey(const Key('account-edit-help')), findsNothing);
   });
 
   testWidgets('akun membedakan loading, error, dan retry profil', (
@@ -664,13 +1442,26 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('dashboard-nav-account')));
     await tester.pumpAndSettle();
-    expect(profileRepository.calls, 1);
+    expect(profileRepository.calls, 2);
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      'Draft Saat Resume',
+    );
 
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(profileRepository.calls, 2);
+    expect(profileRepository.calls, 3);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Draft Saat Resume',
+    );
   });
 
   testWidgets(
@@ -697,13 +1488,20 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<Text>(find.byKey(const Key('account-profile-name'))).data,
+        tester
+            .widget<TextFormField>(
+              find.byKey(const Key('account-profile-name-input')),
+            )
+            .controller!
+            .text,
         'Pegawai dari Database',
       );
     },
   );
 
-  testWidgets('field profil nullable memakai Belum diisi', (tester) async {
+  testWidgets('nama kosong tetap dapat diisi dan field baca null jujur', (
+    tester,
+  ) async {
     final controller = FakeSessionController(fakeSession: testSession());
     final profileRepository = FakeProfileRepository(
       profile: testMobileProfile(name: null, nip: null, position: null),
@@ -716,8 +1514,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<Text>(find.byKey(const Key('account-profile-name'))).data,
-      'Belum diisi',
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      isEmpty,
+    );
+    expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
+    expect(find.text('Belum diisi'), findsNWidgets(2));
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      '   ',
+    );
+    await tester.pump();
+    expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('account-save-profile')))
+          .onPressed,
+      isNull,
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('account-nip'))).data,
@@ -726,6 +1543,372 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('account-position'))).data,
       'Belum diisi',
+    );
+  });
+
+  testWidgets('nama dan gender disimpan eksplisit lalu menjadi baseline baru', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+
+    final saveFinder = find.byKey(const Key('account-save-profile'));
+    expect(tester.widget<FilledButton>(saveFinder).onPressed, isNull);
+
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      '  Pegawai Baru  ',
+    );
+    final genderField = tester.widget<DropdownButtonFormField<String>>(
+      find.descendant(
+        of: find.byKey(const Key('account-gender-input')),
+        matching: find.byType(DropdownButtonFormField<String>),
+      ),
+    );
+    genderField.onChanged!('laki_laki');
+    await tester.pump();
+
+    expect(tester.widget<FilledButton>(saveFinder).onPressed, isNotNull);
+    await _tapSaveProfile(tester);
+
+    expect(profileRepository.updateCalls, 1);
+    expect(profileRepository.lastUpdate?.name, 'Pegawai Baru');
+    expect(profileRepository.lastUpdate?.gender, 'laki_laki');
+    expect(find.text('Perubahan berhasil disimpan.'), findsOneWidget);
+    expect(find.text('Pegawai Baru'), findsWidgets);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Pegawai Baru',
+    );
+    expect(tester.widget<FilledButton>(saveFinder).onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(', Pegawai'), findsOneWidget);
+  });
+
+  testWidgets('gender saja dikirim tanpa field nama yang tidak berubah', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+
+    tester
+        .widget<DropdownButtonFormField<String>>(
+          find.descendant(
+            of: find.byKey(const Key('account-gender-input')),
+            matching: find.byType(DropdownButtonFormField<String>),
+          ),
+        )
+        .onChanged!('laki_laki');
+    await tester.pump();
+    await _tapSaveProfile(tester);
+
+    expect(profileRepository.lastUpdate?.toJson(), {'gender': 'laki_laki'});
+  });
+
+  testWidgets(
+    'gagal simpan mempertahankan draft dan tidak mengganti baseline',
+    (tester) async {
+      final profileRepository = FakeProfileRepository()
+        ..updateError = const ApiException(
+          kind: ApiErrorKind.offline,
+          safeMessage: 'Tidak dapat terhubung ke server.',
+        );
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), profile: profileRepository),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('account-profile-name-input')),
+        'Draft Tetap',
+      );
+      await _tapSaveProfile(tester);
+
+      expect(
+        find.byKey(const Key('account-profile-save-error')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Isian Anda tetap tersimpan.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.byKey(const Key('account-profile-name-input')),
+            )
+            .controller!
+            .text,
+        'Draft Tetap',
+      );
+      expect(find.text('Pegawai dari Database'), findsWidgets);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('account-save-profile')))
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets('request simpan kedua dicegah selama loading', (tester) async {
+    final profileRepository = FakeProfileRepository()
+      ..updateGate = Completer<void>();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      'Nama Disimpan',
+    );
+    await tester.ensureVisible(find.byKey(const Key('account-save-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-save-profile')));
+    await tester.pump();
+
+    expect(profileRepository.updateCalls, 1);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('account-save-profile')))
+          .onPressed,
+      isNull,
+    );
+    expect(find.text('Menyimpan perubahan...'), findsOneWidget);
+
+    profileRepository.updateGate!.complete();
+    await tester.pumpAndSettle();
+    expect(profileRepository.updateCalls, 1);
+    expect(find.text('Perubahan berhasil disimpan.'), findsOneWidget);
+  });
+
+  testWidgets('respons simpan terlambat diabaikan setelah sesi berakhir', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository()
+      ..updateGate = Completer<void>();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      'Tidak Boleh Muncul',
+    );
+    await tester.ensureVisible(find.byKey(const Key('account-save-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-save-profile')));
+    await tester.pump();
+
+    controller.fakeSession = null;
+    controller.notifyListeners();
+    await tester.pump();
+    profileRepository.updateGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dashboard-screen')), findsNothing);
+    expect(find.text('Tidak Boleh Muncul'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('draft akun bertahan saat pindah tab dan refresh', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      'Draft Belum Disimpan',
+    );
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Draft Belum Disimpan',
+    );
+
+    profileRepository.profile = testMobileProfile(
+      name: 'Nama Server Baru',
+      gender: 'laki_laki',
+    );
+    await tester.tap(find.byKey(const Key('account-profile-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama Server Baru'), findsWidgets);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.descendant(
+              of: find.byKey(const Key('account-gender-input')),
+              matching: find.byType(DropdownButtonFormField<String>),
+            ),
+          )
+          .initialValue,
+      'laki_laki',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Draft Belum Disimpan',
+    );
+    await _tapSaveProfile(tester);
+    expect(profileRepository.lastUpdate?.toJson(), {
+      'name': 'Draft Belum Disimpan',
+    });
+  });
+
+  testWidgets('refresh hanya mempertahankan field yang sedang diedit', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+
+    tester
+        .widget<DropdownButtonFormField<String>>(
+          find.descendant(
+            of: find.byKey(const Key('account-gender-input')),
+            matching: find.byType(DropdownButtonFormField<String>),
+          ),
+        )
+        .onChanged!('laki_laki');
+    await tester.pump();
+
+    profileRepository.profile = testMobileProfile(
+      name: 'Nama Server Terbaru',
+      gender: 'perempuan',
+    );
+    await tester.tap(find.byKey(const Key('account-profile-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Nama Server Terbaru',
+    );
+    final genderField = tester.widget<DropdownButtonFormField<String>>(
+      find.descendant(
+        of: find.byKey(const Key('account-gender-input')),
+        matching: find.byType(DropdownButtonFormField<String>),
+      ),
+    );
+    expect(genderField.initialValue, 'laki_laki');
+
+    await _tapSaveProfile(tester);
+    expect(profileRepository.lastUpdate?.toJson(), {'gender': 'laki_laki'});
+  });
+
+  testWidgets('fade Akun berjalan sekali dan mengikuti reduce motion', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository()..gate = Completer<void>();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(
+        controller,
+        testTenant(),
+        profile: profileRepository,
+        disableAnimations: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pump();
+    final entrance = find.byKey(const Key('account-entrance-fade'));
+    expect(profileRepository.calls, 1);
+    expect(tester.widget<FadeTransition>(entrance).opacity.value, 0);
+
+    await tester.pump(const Duration(milliseconds: 125));
+    expect(
+      tester.widget<FadeTransition>(entrance).opacity.value,
+      inExclusiveRange(0, 1),
+    );
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(tester.widget<FadeTransition>(entrance).opacity.value, 1);
+    profileRepository.gate!.complete();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pump();
+    expect(tester.widget<FadeTransition>(entrance).opacity.value, 1);
+  });
+
+  testWidgets('reduce motion menampilkan konten Akun tanpa fade', (
+    tester,
+  ) async {
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(dashboardHarness(controller, testTenant()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<FadeTransition>(
+            find.byKey(const Key('account-entrance-fade')),
+          )
+          .opacity
+          .value,
+      1,
     );
   });
 
@@ -948,6 +2131,57 @@ void main() {
     expect(_primaryButton(tester, 'employee-punch').onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'refresh yang gagal sebelum tengah malam tidak membuang timer hari baru',
+    (tester) async {
+      final attendance = FakeAttendanceRepository(
+        employeeToday: testEmployeeToday(
+          serverTimeDisplay: '23:58',
+          workSchedule: const AttendanceWorkSchedule(
+            workTimeId: 4,
+            workDayName: 'Sabtu',
+            startCheckIn: '23:59',
+            scheduledStartTime: '23:00',
+          ),
+        ),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Mulai kerja 23.00'), findsOneWidget);
+
+      attendance.error = const ApiException(
+        kind: ApiErrorKind.offline,
+        safeMessage: 'Tidak dapat terhubung ke server.',
+      );
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(attendance.todayCalls, greaterThanOrEqualTo(2));
+
+      attendance
+        ..error = null
+        ..employeeToday = testEmployeeToday(
+          serverTimeDisplay: '00:00',
+          date: '2026-11-22',
+          weekday: 'Minggu',
+          workSchedule: const AttendanceWorkSchedule(
+            workTimeId: 5,
+            workDayName: 'Minggu',
+            scheduledStartTime: '10:00',
+          ),
+        );
+      await tester.pump(const Duration(minutes: 1, seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(attendance.todayCalls, greaterThanOrEqualTo(3));
+      expect(find.text('Jadwal hari ini • Mulai kerja 10.00'), findsOneWidget);
+      expect(find.text('Jadwal hari ini • Mulai kerja 23.00'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('simpan siswa tidak menandai siswa tanpa pilihan sebagai hadir', (
     tester,

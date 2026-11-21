@@ -66,8 +66,11 @@ export class PegawaiController {
   }
 
   @Get(':id')
-  findOne(@Param('id', FindPegawaiPipe) pegawai: PegawaiEntity) {
-    return { data: this.pegawaiService.toResponse(pegawai) };
+  findOne(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
+  ) {
+    return { data: this.pegawaiService.toResponse(pegawai, sekolah_id) };
   }
 
   @Post()
@@ -99,7 +102,7 @@ export class PegawaiController {
       createPegawaiDto,
       photo,
     );
-    return { data: this.pegawaiService.toResponse(result) };
+    return { data: this.pegawaiService.toResponse(result, sekolah_id) };
   }
 
   @Put(':id')
@@ -122,6 +125,7 @@ export class PegawaiController {
     }),
   )
   async update(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
     @Body() updatePegawaiDto: UpdatePegawaiDto,
     @UploadedFile() photo?: Express.Multer.File,
@@ -135,6 +139,7 @@ export class PegawaiController {
       pegawai,
       updatePegawaiDto,
       photo,
+      sekolah_id,
     );
     return { data: result };
   }
@@ -143,8 +148,9 @@ export class PegawaiController {
   @UseGuards(SekolahAdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
   ): Promise<void> {
-    return this.pegawaiService.remove(pegawai);
+    return this.pegawaiService.remove(pegawai, sekolah_id);
   }
 }

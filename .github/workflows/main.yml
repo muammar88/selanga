@@ -45,6 +45,8 @@ jobs:
           username: ${{ secrets.SSH_USER_DATABASE_MACHINE }}
           key: ${{ secrets.SSH_PRIVATE_KEY_DATABASE_MACHINE }}
           script: |
+            # Production Compose and release metadata are owned by root.
+            sudo -n sh -s <<'SELANGA_FRONTEND_DEPLOY'
             set -eu
 
             target_tag='${{ github.sha }}'
@@ -331,3 +333,4 @@ jobs:
             echo "Current release state: $current_state_file"
             echo "Rollback command: $rollback_script"
             echo "Rollback image: $rollback_image_ref ($previous_frontend_image_id)"
+            SELANGA_FRONTEND_DEPLOY

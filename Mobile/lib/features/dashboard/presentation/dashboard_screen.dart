@@ -9,12 +9,13 @@ import '../../../core/session/session_refresher.dart';
 import '../../../core/tenant/tenant_context.dart';
 import '../../../core/network/api_exception.dart';
 import '../../attendance/data/attendance_repository.dart';
+import '../../attendance/presentation/employee_attendance_controller.dart';
 import '../../attendance/presentation/employee_attendance_pages.dart';
 import '../../attendance/presentation/student_attendance_pages.dart';
+import '../../attendance/presentation/student_attendance_controller.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/models/mobile_profile.dart';
 import '../../../shared/widgets/mobile_avatar.dart';
-import '../../../shared/widgets/tenant_logo.dart';
 
 const _shellGreen = Color(0xFF173F36);
 const _shellGold = Color(0xFFE9B824);
@@ -49,22 +50,60 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   _ShellDestination _destination = _ShellDestination.employee;
   _AttendanceView _employeeView = _AttendanceView.attendance;
   _AttendanceView _studentView = _AttendanceView.attendance;
   DateTime _now = DateTime.now();
   Timer? _clockTimer;
+  late final TextEditingController _accountNameController;
+  late final AnimationController _accountEntranceController;
+  final _accountFormKey = GlobalKey<FormState>();
   MobileProfile? _profile;
   ApiException? _profileError;
+  ApiException? _profileSaveError;
+  String? _profileSaveMessage;
+  String? _accountGenderDraft;
   bool _profileLoading = false;
+  bool _profileSaving = false;
+  bool _accountEntrancePlayed = false;
+  bool _syncingProfileDraft = false;
+  bool _instantDestinationSwitch = false;
   int _profileRequestSequence = 0;
+  EmployeeAttendanceController? _employeeAttendanceController;
+  String? _employeeAttendanceContextKey;
+  String? _profileContextKey;
+  StudentAttendanceController? _studentAttendanceController;
 
   @override
   void initState() {
     super.initState();
+    _accountNameController = TextEditingController()
+      ..addListener(_handleAccountNameChanged);
+    _accountEntranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+      value: 1,
+    );
     WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_handleSessionChanged);
+    final session = widget.controller.session;
+    if (session != null) {
+      _profileContextKey = _sessionContextKey(session);
+      _ensureEmployeeAttendanceController(session);
+    }
+    unawaited(_loadProfile());
     _startClock();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_accountEntrancePlayed &&
+        MediaQuery.disableAnimationsOf(context) &&
+        !_accountEntranceController.isCompleted) {
+      _accountEntranceController.value = 1;
+    }
   }
 
   @override
@@ -72,9 +111,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (state == AppLifecycleState.resumed) {
       setState(() => _now = DateTime.now());
       _startClock();
-      if (_destination == _ShellDestination.account) {
-        unawaited(_loadProfile());
-      }
+      unawaited(_loadProfile());
     } else {
       _clockTimer?.cancel();
     }
@@ -90,7 +127,14 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_handleSessionChanged);
     _clockTimer?.cancel();
+    _employeeAttendanceController?.dispose();
+    _studentAttendanceController?.dispose();
+    _accountNameController
+      ..removeListener(_handleAccountNameChanged)
+      ..dispose();
+    _accountEntranceController.dispose();
     super.dispose();
   }
 
@@ -124,11 +168,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (confirmed != true) return;
 
     _profileRequestSequence++;
+    _profileContextKey = null;
+    _employeeAttendanceController?.clearForLogout();
+    _studentAttendanceController?.dispose();
+    _studentAttendanceController = null;
     if (mounted) {
       setState(() {
         _profile = null;
         _profileError = null;
+        _profileSaveError = null;
+        _profileSaveMessage = null;
+        _accountGenderDraft = null;
         _profileLoading = false;
+        _profileSaving = false;
+        _accountEntrancePlayed = false;
+        _syncAccountName('');
       });
     }
     await widget.controller.logout();
@@ -140,7 +194,19 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _selectDestination(_ShellDestination destination) {
+    if (destination == _ShellDestination.student) {
+      _studentAttendanceController ??= StudentAttendanceController(
+        widget.attendance,
+      );
+    }
+    final accountTransition =
+        _destination == _ShellDestination.account ||
+        destination == _ShellDestination.account;
+    if (destination == _ShellDestination.account && !_accountEntrancePlayed) {
+      _startAccountEntrance();
+    }
     setState(() {
+      _instantDestinationSwitch = accountTransition;
       _destination = destination;
       if (destination == _ShellDestination.employee) {
         _employeeView = _AttendanceView.attendance;
@@ -153,8 +219,74 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  void _handleSessionChanged() {
+    final session = widget.controller.session;
+    if (!mounted) return;
+    if (session == null) {
+      final controller = _employeeAttendanceController;
+      _studentAttendanceController?.dispose();
+      _studentAttendanceController = null;
+      _profileRequestSequence++;
+      setState(() {
+        _employeeAttendanceController = null;
+        _employeeAttendanceContextKey = null;
+        _profileContextKey = null;
+        _profile = null;
+        _profileError = null;
+        _profileSaveError = null;
+        _profileSaveMessage = null;
+        _accountGenderDraft = null;
+        _profileLoading = false;
+        _profileSaving = false;
+        _syncAccountName('');
+      });
+      controller?.dispose();
+      return;
+    }
+    final contextKey = _sessionContextKey(session);
+    final previousController = _employeeAttendanceController;
+    final attendanceChanged = _ensureEmployeeAttendanceController(session);
+    final profileChanged = _profileContextKey != contextKey;
+    if (profileChanged) {
+      _studentAttendanceController?.dispose();
+      _studentAttendanceController = _destination == _ShellDestination.student
+          ? StudentAttendanceController(widget.attendance)
+          : null;
+      _profileContextKey = contextKey;
+      _profileRequestSequence++;
+      setState(() {
+        _profile = null;
+        _profileError = null;
+        _profileSaveError = null;
+        _profileSaveMessage = null;
+        _accountGenderDraft = null;
+        _profileLoading = false;
+        _profileSaving = false;
+        _accountEntrancePlayed = false;
+        _syncAccountName('');
+      });
+      unawaited(_loadProfile());
+    } else if (attendanceChanged) {
+      setState(() {});
+    }
+    if (attendanceChanged) previousController?.dispose();
+  }
+
+  bool _ensureEmployeeAttendanceController(AuthSession session) {
+    final contextKey = _sessionContextKey(session);
+    if (_employeeAttendanceController != null &&
+        _employeeAttendanceContextKey == contextKey) {
+      return false;
+    }
+    _employeeAttendanceContextKey = contextKey;
+    _employeeAttendanceController = EmployeeAttendanceController(
+      widget.attendance,
+    );
+    return true;
+  }
+
   Future<void> _loadProfile() async {
-    if (_profileLoading) return;
+    if (_profileLoading || _profileSaving) return;
     final session = widget.controller.session;
     if (session == null) return;
 
@@ -179,14 +311,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         setState(() {
           _profile = null;
           _profileError = null;
+          _profileSaveError = null;
+          _profileSaveMessage = null;
+          _accountGenderDraft = null;
           _profileLoading = false;
+          _profileSaving = false;
+          _syncAccountName('');
         });
         return;
       }
       setState(() {
+        final nameWasDirty = _isAccountNameDirty();
+        final genderWasDirty = _isAccountGenderDirty();
         _profile = profile;
         _profileError = null;
         _profileLoading = false;
+        if (!nameWasDirty) _syncAccountName(profile.name?.trim() ?? '');
+        if (!genderWasDirty) {
+          _accountGenderDraft = _normalizeGender(profile.gender);
+        }
       });
     } on ApiException catch (error) {
       if (!mounted || requestSequence != _profileRequestSequence) return;
@@ -202,6 +345,139 @@ class _DashboardScreenState extends State<DashboardScreen>
           safeMessage: 'Profil belum dapat dimuat. Coba lagi.',
         );
         _profileLoading = false;
+      });
+    }
+  }
+
+  void _startAccountEntrance() {
+    _accountEntrancePlayed = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _accountEntranceController.value = 1;
+      return;
+    }
+    _accountEntranceController.value = 0;
+    unawaited(_accountEntranceController.forward());
+  }
+
+  void _handleAccountNameChanged() {
+    if (!mounted || _syncingProfileDraft) return;
+    setState(() {
+      _profileSaveError = null;
+      _profileSaveMessage = null;
+    });
+  }
+
+  void _changeAccountGender(String? gender) {
+    if (gender == _accountGenderDraft) return;
+    setState(() {
+      _accountGenderDraft = _normalizeGender(gender);
+      _profileSaveError = null;
+      _profileSaveMessage = null;
+    });
+  }
+
+  void _syncAccountName(String value) {
+    _syncingProfileDraft = true;
+    _accountNameController.text = value;
+    _syncingProfileDraft = false;
+  }
+
+  void _syncAccountDraft(MobileProfile profile) {
+    _syncAccountName(profile.name?.trim() ?? '');
+    _accountGenderDraft = _normalizeGender(profile.gender);
+  }
+
+  bool _isAccountDraftDirty() {
+    return _isAccountNameDirty() || _isAccountGenderDirty();
+  }
+
+  bool _isAccountNameDirty() {
+    final profile = _profile;
+    if (profile == null) return false;
+    final name = _accountNameController.text.trim();
+    final baselineName = profile.name?.trim() ?? '';
+    return name != baselineName;
+  }
+
+  bool _isAccountGenderDirty() {
+    final profile = _profile;
+    if (profile == null) return false;
+    final baselineGender = _normalizeGender(profile.gender);
+    return _accountGenderDraft != baselineGender;
+  }
+
+  bool _isAccountDraftValid() {
+    final name = _accountNameController.text.trim();
+    return name.isNotEmpty && name.length <= 150 && _accountGenderDraft != null;
+  }
+
+  Future<void> _saveProfile() async {
+    if (_profileSaving || _profile == null) return;
+    if (!(_accountFormKey.currentState?.validate() ?? false)) return;
+    if (!_isAccountDraftValid() || !_isAccountDraftDirty()) return;
+
+    final session = widget.controller.session;
+    if (session == null) return;
+    final userUuid = session.user.uuid;
+    final schoolUuid = session.school.uuid;
+    final name = _accountNameController.text.trim();
+    final gender = _accountGenderDraft;
+    final update = MobileProfileUpdate(
+      name: _isAccountNameDirty() ? name : null,
+      gender: _isAccountGenderDirty() ? gender : null,
+    );
+    final requestSequence = ++_profileRequestSequence;
+    setState(() {
+      _profileSaving = true;
+      _profileLoading = false;
+      _profileSaveError = null;
+      _profileSaveMessage = null;
+    });
+
+    try {
+      final profile = await widget.profile.updateProfile(update);
+      if (!mounted || requestSequence != _profileRequestSequence) return;
+      final currentSession = widget.controller.session;
+      if (currentSession?.user.uuid != userUuid ||
+          currentSession?.school.uuid != schoolUuid ||
+          profile.uuid != userUuid ||
+          profile.school.uuid.toLowerCase() != schoolUuid.toLowerCase()) {
+        setState(() {
+          _profile = null;
+          _profileError = null;
+          _profileSaveError = null;
+          _profileSaveMessage = null;
+          _accountGenderDraft = null;
+          _profileLoading = false;
+          _profileSaving = false;
+          _syncAccountName('');
+        });
+        return;
+      }
+
+      setState(() {
+        _profile = profile;
+        _profileError = null;
+        _profileSaveError = null;
+        _profileSaveMessage = 'Perubahan berhasil disimpan.';
+        _profileLoading = false;
+        _profileSaving = false;
+        _syncAccountDraft(profile);
+      });
+    } on ApiException catch (error) {
+      if (!mounted || requestSequence != _profileRequestSequence) return;
+      setState(() {
+        _profileSaveError = error;
+        _profileSaving = false;
+      });
+    } catch (_) {
+      if (!mounted || requestSequence != _profileRequestSequence) return;
+      setState(() {
+        _profileSaveError = const ApiException(
+          kind: ApiErrorKind.unknown,
+          safeMessage: 'Perubahan belum dapat disimpan. Coba lagi.',
+        );
+        _profileSaving = false;
       });
     }
   }
@@ -241,6 +517,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (session == null) return const SizedBox.shrink();
         final mediaQuery = MediaQuery.of(context);
         final reduceMotion = mediaQuery.disableAnimations;
+        final instantPageSwitch = reduceMotion || _instantDestinationSwitch;
         final selectedView = _destination == _ShellDestination.employee
             ? _employeeView
             : _studentView;
@@ -257,60 +534,68 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: Scaffold(
             key: const Key('dashboard-screen'),
             backgroundColor: _shellCanvas,
-            body: Column(
-              children: [
-                _DashboardHeader(
-                  destination: _destination,
-                  selectedView: selectedView,
-                  session: session,
-                  tenant: widget.tenant,
-                  now: _now,
-                  profile: _profile,
-                  profileLoading: _profileLoading,
-                  profileError: _profileError,
-                  onViewChanged: (view) {
-                    setState(() {
-                      if (_destination == _ShellDestination.employee) {
-                        _employeeView = view;
-                      } else {
-                        _studentView = view;
-                      }
-                    });
-                  },
-                ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 220),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
-                      if (reduceMotion) return child;
-                      final offset = Tween<Offset>(
-                        begin: const Offset(0, 0.025),
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: offset, child: child),
-                      );
+            bottomNavigationBar: _BottomNavigation(
+              selected: _destination,
+              onSelected: _selectDestination,
+            ),
+            body: LayoutBuilder(
+              builder: (context, constraints) => Column(
+                children: [
+                  _DashboardHeader(
+                    availableHeight: constraints.maxHeight,
+                    destination: _destination,
+                    selectedView: selectedView,
+                    session: session,
+                    tenant: widget.tenant,
+                    now: _now,
+                    profile: _profile,
+                    profileLoading: _profileLoading,
+                    profileError: _profileError,
+                    employeeAttendance: _employeeAttendanceController,
+                    studentAttendance: _studentAttendanceController,
+                    onViewChanged: (view) {
+                      setState(() {
+                        if (_destination == _ShellDestination.employee) {
+                          _employeeView = view;
+                        } else {
+                          _studentView = view;
+                        }
+                      });
                     },
-                    layoutBuilder: (currentChild, previousChildren) {
-                      return Stack(
-                        fit: StackFit.expand,
-                        alignment: Alignment.topCenter,
-                        children: [...previousChildren, ?currentChild],
-                      );
-                    },
-                    child: _buildPage(session, reduceMotion),
                   ),
-                ),
-                _BottomNavigation(
-                  selected: _destination,
-                  onSelected: _selectDestination,
-                ),
-              ],
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: instantPageSwitch
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        if (instantPageSwitch) return child;
+                        final offset = Tween<Offset>(
+                          begin: const Offset(0, 0.025),
+                          end: Offset.zero,
+                        ).animate(animation);
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: offset,
+                            child: child,
+                          ),
+                        );
+                      },
+                      layoutBuilder: (currentChild, previousChildren) {
+                        return Stack(
+                          fit: StackFit.expand,
+                          alignment: Alignment.topCenter,
+                          children: [...previousChildren, ?currentChild],
+                        );
+                      },
+                      child: _buildPage(session, reduceMotion),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -333,6 +618,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ? EmployeeAttendancePage(
                 key: ValueKey(pageKey),
                 attendance: widget.attendance,
+                controller: _employeeAttendanceController!,
                 session: session,
               )
             : EmployeeHistoryPage(
@@ -343,12 +629,15 @@ class _DashboardScreenState extends State<DashboardScreen>
       _ShellDestination.student =>
         _studentView == _AttendanceView.attendance
             ? StudentAttendancePage(
-                key: const ValueKey('student-attendance'),
-                attendance: widget.attendance,
+                key: ValueKey(
+                  'student-attendance-${_sessionContextKey(session)}',
+                ),
+                controller: _studentAttendanceController!,
               )
             : StudentHistoryPage(
-                key: const ValueKey('student-history'),
+                key: ValueKey('student-history-${_sessionContextKey(session)}'),
                 attendance: widget.attendance,
+                controller: _studentAttendanceController!,
               ),
       _ShellDestination.account => _AccountPage(
         key: const ValueKey('account'),
@@ -356,13 +645,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         profile: _profile,
         profileLoading: _profileLoading,
         profileError: _profileError,
+        profileSaveError: _profileSaveError,
+        profileSaveMessage: _profileSaveMessage,
+        profileSaving: _profileSaving,
+        formKey: _accountFormKey,
+        nameController: _accountNameController,
+        gender: _accountGenderDraft,
+        canSave:
+            !_profileSaving && _isAccountDraftValid() && _isAccountDraftDirty(),
+        onGenderChanged: _changeAccountGender,
+        onSaveProfile: _saveProfile,
         onRefreshProfile: _loadProfile,
         onLogout: _confirmLogout,
-        onProfileHelp: () => _showUnavailable(
-          'Ubah profil belum tersedia',
-          'Perubahan nama, NIP, jabatan, email, dan nomor telepon belum '
-              'tersedia di aplikasi mobile. Gunakan portal web sekolah.',
-        ),
         onPasswordHelp: () => _showUnavailable(
           'Ubah kata sandi belum tersedia',
           'Perubahan kata sandi belum tersedia di aplikasi mobile. '
@@ -371,12 +665,23 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     };
 
-    return KeyedSubtree(key: ValueKey('dashboard-page-$pageKey'), child: page);
+    final animatedPage = _destination == _ShellDestination.account
+        ? FadeTransition(
+            key: const Key('account-entrance-fade'),
+            opacity: _accountEntranceController,
+            child: page,
+          )
+        : page;
+    return KeyedSubtree(
+      key: ValueKey('dashboard-page-$pageKey'),
+      child: animatedPage,
+    );
   }
 }
 
 class _DashboardHeader extends StatelessWidget {
   const _DashboardHeader({
+    required this.availableHeight,
     required this.destination,
     required this.selectedView,
     required this.session,
@@ -385,9 +690,12 @@ class _DashboardHeader extends StatelessWidget {
     required this.profile,
     required this.profileLoading,
     required this.profileError,
+    required this.employeeAttendance,
+    required this.studentAttendance,
     required this.onViewChanged,
   });
 
+  final double availableHeight;
   final _ShellDestination destination;
   final _AttendanceView selectedView;
   final AuthSession session;
@@ -396,6 +704,8 @@ class _DashboardHeader extends StatelessWidget {
   final MobileProfile? profile;
   final bool profileLoading;
   final ApiException? profileError;
+  final EmployeeAttendanceController? employeeAttendance;
+  final StudentAttendanceController? studentAttendance;
   final ValueChanged<_AttendanceView> onViewChanged;
 
   @override
@@ -412,6 +722,7 @@ class _DashboardHeader extends StatelessWidget {
         ? mediaQuery.padding.top + 8
         : 28.0;
     final isAccount = destination == _ShellDestination.account;
+    final maxHeaderHeight = availableHeight * (isAccount ? 0.48 : 0.62);
 
     return Container(
       key: const Key('dashboard-header'),
@@ -432,30 +743,61 @@ class _DashboardHeader extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              leftPadding,
-              topPadding,
-              rightPadding,
-              isAccount ? 24 : 42,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: isAccount
-                    ? _AccountHeaderIdentity(
-                        profile: profile,
-                        loading: profileLoading,
-                        error: profileError,
-                      )
-                    : _AttendanceHeaderIdentity(
-                        destination: destination,
-                        selectedView: selectedView,
-                        session: session,
-                        tenant: tenant,
-                        now: now,
-                        onViewChanged: onViewChanged,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxHeaderHeight),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                leftPadding,
+                topPadding,
+                rightPadding,
+                0,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: SingleChildScrollView(
+                      key: const Key('dashboard-header-scroll'),
+                      primary: false,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: isAccount
+                              ? _AccountHeaderIdentity(
+                                  profile: profile,
+                                  loading: profileLoading,
+                                  error: profileError,
+                                )
+                              : _AttendanceHeaderIdentity(
+                                  destination: destination,
+                                  session: session,
+                                  tenant: tenant,
+                                  now: now,
+                                  profile: profile,
+                                  employeeAttendance: employeeAttendance,
+                                  studentAttendance: studentAttendance,
+                                ),
+                        ),
                       ),
+                    ),
+                  ),
+                  if (isAccount)
+                    const SizedBox(height: 24)
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: _ShellTabs(
+                            selected: selectedView,
+                            onChanged: onViewChanged,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -468,37 +810,44 @@ class _DashboardHeader extends StatelessWidget {
 class _AttendanceHeaderIdentity extends StatelessWidget {
   const _AttendanceHeaderIdentity({
     required this.destination,
-    required this.selectedView,
     required this.session,
     required this.tenant,
     required this.now,
-    required this.onViewChanged,
+    required this.profile,
+    required this.employeeAttendance,
+    required this.studentAttendance,
   });
 
   final _ShellDestination destination;
-  final _AttendanceView selectedView;
   final AuthSession session;
   final TenantContext tenant;
   final DateTime now;
-  final ValueChanged<_AttendanceView> onViewChanged;
+  final MobileProfile? profile;
+  final EmployeeAttendanceController? employeeAttendance;
+  final StudentAttendanceController? studentAttendance;
 
   @override
   Widget build(BuildContext context) {
     final title = destination == _ShellDestination.employee
         ? 'Absensi Pegawai'
         : 'Absensi Siswa';
+    final isEmployee = destination == _ShellDestination.employee;
+    final profileName = profile?.name?.trim();
+    final attendanceController = employeeAttendance;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _greeting(now),
+                    _attendanceGreeting(now, profileName),
+                    key: const Key('dashboard-attendance-greeting'),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 13,
@@ -521,11 +870,9 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Container(
-              width: 50,
-              height: 50,
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.white.withValues(alpha: 0.92),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -535,13 +882,132 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
                   ),
                 ],
               ),
-              child: TenantLogo(tenant: tenant, size: 38),
+              child: MobileAvatar(
+                key: const Key('dashboard-attendance-avatar'),
+                name: profileName,
+                photoUrl: profile?.photoUrl,
+                size: 52,
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        _ShellTabs(selected: selectedView, onChanged: onViewChanged),
+        if (isEmployee && attendanceController != null) ...[
+          const SizedBox(height: 14),
+          _AttendanceTodaySchedule(controller: attendanceController),
+        ],
+        if (!isEmployee && studentAttendance != null) ...[
+          const SizedBox(height: 14),
+          _StudentTodaySchedule(controller: studentAttendance!),
+        ],
       ],
+    );
+  }
+}
+
+class _AttendanceTodaySchedule extends StatelessWidget {
+  const _AttendanceTodaySchedule({required this.controller});
+
+  final EmployeeAttendanceController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final copy = _attendanceScheduleCopy(controller);
+        return _ScheduleSurface(copy: copy, keyPrefix: 'dashboard-attendance');
+      },
+    );
+  }
+}
+
+class _StudentTodaySchedule extends StatelessWidget {
+  const _StudentTodaySchedule({required this.controller});
+
+  final StudentAttendanceController controller;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final _AttendanceScheduleCopy copy;
+      final classes = controller.classes;
+      final selectedClass = controller.selectedClass;
+      final schedule = controller.selectedSchedule;
+      if (controller.loading) {
+        copy = const _AttendanceScheduleCopy('Memuat jadwal hari ini...');
+      } else if (controller.error != null) {
+        copy = const _AttendanceScheduleCopy('Jadwal belum dapat dimuat');
+      } else if (classes == null || classes.items.isEmpty) {
+        copy = const _AttendanceScheduleCopy('Belum ada penugasan kelas');
+      } else if (schedule == null) {
+        copy = _AttendanceScheduleCopy(
+          'Belum ada jadwal hari ini',
+          selectedClass?.label,
+        );
+      } else {
+        final subject = schedule.subjectName?.trim();
+        final room = schedule.roomName?.trim();
+        copy = _AttendanceScheduleCopy(
+          subject == null || subject.isEmpty
+              ? 'Jadwal mengajar hari ini'
+              : 'Jadwal hari ini • $subject',
+          [
+            if (selectedClass != null) selectedClass.label,
+            '${_formatScheduleTime(schedule.startTime)}–${_formatScheduleTime(schedule.endTime)}',
+            if (room != null && room.isNotEmpty) room,
+          ].join(' • '),
+        );
+      }
+      return _ScheduleSurface(copy: copy, keyPrefix: 'dashboard-student');
+    },
+  );
+}
+
+class _ScheduleSurface extends StatelessWidget {
+  const _ScheduleSurface({required this.copy, required this.keyPrefix});
+
+  final _AttendanceScheduleCopy copy;
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: Key('$keyPrefix-schedule'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.13)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            copy.title,
+            key: Key('$keyPrefix-schedule-title'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              height: 1.45,
+            ),
+          ),
+          if (copy.detail != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              copy.detail!,
+              key: Key('$keyPrefix-schedule-detail'),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.74),
+                fontSize: 11.5,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -803,6 +1269,7 @@ class _BottomNavigation extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Center(
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: LayoutBuilder(
@@ -954,9 +1421,17 @@ class _AccountPage extends StatelessWidget {
     required this.profile,
     required this.profileLoading,
     required this.profileError,
+    required this.profileSaveError,
+    required this.profileSaveMessage,
+    required this.profileSaving,
+    required this.formKey,
+    required this.nameController,
+    required this.gender,
+    required this.canSave,
+    required this.onGenderChanged,
+    required this.onSaveProfile,
     required this.onRefreshProfile,
     required this.onLogout,
-    required this.onProfileHelp,
     required this.onPasswordHelp,
   });
 
@@ -964,9 +1439,17 @@ class _AccountPage extends StatelessWidget {
   final MobileProfile? profile;
   final bool profileLoading;
   final ApiException? profileError;
+  final ApiException? profileSaveError;
+  final String? profileSaveMessage;
+  final bool profileSaving;
+  final GlobalKey<FormState> formKey;
+  final TextEditingController nameController;
+  final String? gender;
+  final bool canSave;
+  final ValueChanged<String?> onGenderChanged;
+  final Future<void> Function() onSaveProfile;
   final Future<void> Function() onRefreshProfile;
   final VoidCallback onLogout;
-  final VoidCallback onProfileHelp;
   final VoidCallback onPasswordHelp;
 
   @override
@@ -974,6 +1457,7 @@ class _AccountPage extends StatelessWidget {
     final profileData = profile;
     final positionName = profileData?.position?.name?.trim();
     final schoolName = profileData?.school.name?.trim();
+    final refreshDisabled = profileLoading || profileSaving;
 
     return _ScrollPage(
       pageKey: const Key('dashboard-account-page'),
@@ -1079,27 +1563,22 @@ class _AccountPage extends StatelessWidget {
                 ],
               ),
             ),
-          _SurfaceCard(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Data Akun',
-                        style: TextStyle(
-                          color: _shellGreen,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    IconButton(
+          Form(
+            key: formKey,
+            child: _SurfaceCard(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _AccountCardHeading(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Informasi pribadi',
+                    subtitle:
+                        'Nama dan jenis kelamin dapat diperbarui sendiri.',
+                    trailing: IconButton(
                       key: const Key('account-profile-refresh'),
                       tooltip: 'Muat ulang profil',
-                      onPressed: profileLoading ? null : onRefreshProfile,
+                      onPressed: refreshDisabled ? null : onRefreshProfile,
                       color: _shellGreen,
                       icon: profileLoading
                           ? const SizedBox(
@@ -1112,20 +1591,138 @@ class _AccountPage extends StatelessWidget {
                             )
                           : const Icon(Icons.refresh_rounded),
                     ),
-                    IconButton(
-                      key: const Key('account-edit-help'),
-                      tooltip: 'Bantuan profil',
-                      onPressed: onProfileHelp,
+                  ),
+                  const SizedBox(height: 16),
+                  const _AccountInputLabel('Nama lengkap'),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    key: const Key('account-profile-name-input'),
+                    controller: nameController,
+                    enabled: !profileSaving,
+                    autovalidateMode: AutovalidateMode.always,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.name],
+                    inputFormatters: [LengthLimitingTextInputFormatter(150)],
+                    style: const TextStyle(
                       color: _shellGreen,
-                      icon: const Icon(Icons.help_outline_rounded),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
                     ),
+                    decoration: _accountInputDecoration(
+                      hintText: 'Masukkan nama lengkap',
+                      prefixIcon: Icons.badge_outlined,
+                    ),
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+                      if (name.isEmpty) return 'Nama lengkap wajib diisi.';
+                      if (name.length > 150) {
+                        return 'Nama lengkap maksimal 150 karakter.';
+                      }
+                      return null;
+                    },
+                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  ),
+                  const SizedBox(height: 14),
+                  const _AccountInputLabel('Jenis kelamin'),
+                  const SizedBox(height: 6),
+                  KeyedSubtree(
+                    key: const Key('account-gender-input'),
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey('account-gender-${gender ?? 'empty'}'),
+                      initialValue: gender,
+                      isExpanded: true,
+                      autovalidateMode: AutovalidateMode.always,
+                      hint: const Text('Pilih jenis kelamin'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'laki_laki',
+                          child: Text('Laki-laki'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'perempuan',
+                          child: Text('Perempuan'),
+                        ),
+                      ],
+                      onChanged: profileSaving ? null : onGenderChanged,
+                      style: const TextStyle(
+                        color: _shellGreen,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      decoration: _accountInputDecoration(
+                        hintText: 'Pilih jenis kelamin',
+                        prefixIcon: Icons.wc_outlined,
+                      ).copyWith(errorMaxLines: 2),
+                      validator: (value) =>
+                          value == null ? 'Jenis kelamin wajib dipilih.' : null,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const _AccountInfoNote(
+                    icon: Icons.info_outline_rounded,
+                    text:
+                        'Pembaruan email dan nomor HP belum tersedia di '
+                        'aplikasi mobile.',
+                  ),
+                  if (profileSaveError != null) ...[
+                    const SizedBox(height: 14),
+                    _AccountSaveError(error: profileSaveError!),
                   ],
+                  if (profileSaveMessage != null) ...[
+                    const SizedBox(height: 14),
+                    _AccountSaveSuccess(message: profileSaveMessage!),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    key: const Key('account-save-profile'),
+                    onPressed: canSave
+                        ? () => unawaited(onSaveProfile())
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _shellGreen,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _shellBorder,
+                      disabledForegroundColor: _shellMuted,
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    icon: profileSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: Text(
+                      profileSaving
+                          ? 'Menyimpan perubahan...'
+                          : 'Simpan perubahan',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          _SurfaceCard(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _AccountCardHeading(
+                  icon: Icons.badge_outlined,
+                  title: 'Informasi kepegawaian',
+                  subtitle:
+                      'Data berikut dikelola administrator sekolah dan hanya '
+                      'dapat dibaca.',
                 ),
-                _AccountField(
-                  label: 'Nama lengkap',
-                  value: _profileValue(profileData.name),
-                  valueKey: const Key('account-profile-name'),
-                ),
+                const SizedBox(height: 8),
                 _AccountField(
                   label: 'Username',
                   value: '@${profileData.username}',
@@ -1147,15 +1744,15 @@ class _AccountPage extends StatelessWidget {
                   valueKey: const Key('account-employee-status'),
                 ),
                 _AccountField(
-                  label: 'Email',
-                  value: _profileValue(profileData.email),
-                  valueKey: const Key('account-email'),
+                  label: 'Status aktif',
+                  value: _profileValue(profileData.activeStatus),
+                  valueKey: const Key('account-active-status'),
                 ),
                 _AccountField(
-                  label: 'No. HP',
-                  value: _profileValue(profileData.phone),
+                  label: 'Sekolah',
+                  value: _profileValue(schoolName),
                   showDivider: false,
-                  valueKey: const Key('account-phone'),
+                  valueKey: const Key('account-school'),
                 ),
               ],
             ),
@@ -1165,18 +1762,6 @@ class _AccountPage extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Column(
               children: [
-                _AccountAction(
-                  icon: Icons.school_outlined,
-                  label: 'Sekolah',
-                  detail: _profileValue(schoolName),
-                ),
-                const Divider(height: 1, color: _shellBorder),
-                _AccountAction(
-                  icon: Icons.verified_user_outlined,
-                  label: 'Status akun',
-                  detail: _profileValue(profileData.activeStatus),
-                ),
-                const Divider(height: 1, color: _shellBorder),
                 _AccountAction(
                   icon: Icons.lock_outline_rounded,
                   label: 'Ubah kata sandi',
@@ -1257,6 +1842,7 @@ class _ScrollPage extends StatelessWidget {
         : 20.0;
     return SingleChildScrollView(
       key: pageKey,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
         22,
@@ -1302,6 +1888,198 @@ class _SurfaceCard extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+class _AccountCardHeading extends StatelessWidget {
+  const _AccountCardHeading({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: _shellIconSurface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: _shellGreen, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _shellGreen,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: _shellMuted,
+                  fontSize: 12,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+      ],
+    );
+  }
+}
+
+class _AccountInputLabel extends StatelessWidget {
+  const _AccountInputLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: const TextStyle(
+        color: _shellGreen,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+class _AccountInfoNote extends StatelessWidget {
+  const _AccountInfoNote({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _shellIconSurface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: _shellGreen, size: 18),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: _shellMuted,
+                fontSize: 12,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountSaveError extends StatelessWidget {
+  const _AccountSaveError({required this.error});
+
+  final ApiException error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('account-profile-save-error'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _shellDangerSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE9C4BD)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            color: _shellDanger,
+            size: 19,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              '${error.safeMessage} Isian Anda tetap tersimpan.',
+              style: const TextStyle(
+                color: _shellDanger,
+                fontSize: 12.5,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountSaveSuccess extends StatelessWidget {
+  const _AccountSaveSuccess({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('account-profile-save-success'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5EF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFB9DCC8)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_outline_rounded,
+            color: _shellGreen,
+            size: 19,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: _shellGreen,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1428,6 +2206,107 @@ class _AccountAction extends StatelessWidget {
   }
 }
 
+class _AttendanceScheduleCopy {
+  const _AttendanceScheduleCopy(this.title, [this.detail]);
+
+  final String title;
+  final String? detail;
+}
+
+_AttendanceScheduleCopy _attendanceScheduleCopy(
+  EmployeeAttendanceController controller,
+) {
+  final today = controller.today;
+  if (today == null) {
+    if (controller.loading) {
+      return const _AttendanceScheduleCopy('Memuat jadwal hari ini...');
+    }
+    if (controller.error != null) {
+      return const _AttendanceScheduleCopy('Jadwal belum dapat dimuat');
+    }
+    return const _AttendanceScheduleCopy('Belum ada jadwal hari ini');
+  }
+
+  final holiday = today.holiday;
+  if (holiday != null) {
+    final description = holiday.description?.trim();
+    return _AttendanceScheduleCopy(
+      'Hari libur',
+      description == null || description.isEmpty ? null : description,
+    );
+  }
+
+  final schedule = today.workSchedule;
+  if (schedule == null) {
+    return const _AttendanceScheduleCopy('Belum ada jadwal hari ini');
+  }
+
+  final scheduledStart = _formatScheduleTime(schedule.scheduledStartTime);
+  final checkIn = _scheduleRange(
+    schedule.startCheckIn,
+    schedule.endCheckIn,
+    label: 'Absen masuk',
+  );
+  final checkOut = _scheduleRange(
+    schedule.startCheckOut,
+    schedule.endCheckOut,
+    label: 'Pulang',
+  );
+  final details = [checkIn, checkOut].whereType<String>().toList();
+
+  if (scheduledStart == null && details.isEmpty) {
+    return const _AttendanceScheduleCopy('Jam kerja belum lengkap');
+  }
+
+  return _AttendanceScheduleCopy(
+    scheduledStart == null
+        ? 'Jadwal hari ini'
+        : 'Jadwal hari ini • Mulai kerja $scheduledStart',
+    details.isEmpty ? null : details.join(' • '),
+  );
+}
+
+String? _scheduleRange(
+  String? rawStart,
+  String? rawEnd, {
+  required String label,
+}) {
+  final start = _formatScheduleTime(rawStart);
+  final end = _formatScheduleTime(rawEnd);
+  if (start != null && end != null) return '$label $start–$end';
+  if (start != null) return '$label mulai $start';
+  if (end != null) return '$label sampai $end';
+  return null;
+}
+
+String? _formatScheduleTime(String? value) {
+  final raw = value?.trim();
+  if (raw == null || raw.isEmpty) return null;
+  final parts = raw.split(':');
+  final hour = parts.length >= 2 ? int.tryParse(parts[0]) : null;
+  final minute = parts.length >= 2 ? int.tryParse(parts[1]) : null;
+  if (hour == null ||
+      minute == null ||
+      hour < 0 ||
+      hour > 23 ||
+      minute < 0 ||
+      minute > 59) {
+    return raw;
+  }
+  return '${hour.toString().padLeft(2, '0')}.'
+      '${minute.toString().padLeft(2, '0')}';
+}
+
+String _attendanceGreeting(DateTime now, String? name) {
+  final normalizedName = (name ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .firstOrNull;
+  final greeting = _greeting(now);
+  return normalizedName == null ? greeting : '$greeting, $normalizedName';
+}
+
 String _greeting(DateTime now) {
   if (now.hour < 11) return 'Selamat pagi';
   if (now.hour < 15) return 'Selamat siang';
@@ -1435,7 +2314,41 @@ String _greeting(DateTime now) {
   return 'Selamat malam';
 }
 
+String _sessionContextKey(AuthSession session) =>
+    '${session.user.uuid.toLowerCase()}|'
+    '${session.school.uuid.toLowerCase()}';
+
 String _profileValue(String? value) {
   final normalized = value?.trim();
   return normalized == null || normalized.isEmpty ? 'Belum diisi' : normalized;
+}
+
+String? _normalizeGender(String? value) {
+  return value == 'laki_laki' || value == 'perempuan' ? value : null;
+}
+
+InputDecoration _accountInputDecoration({
+  required String hintText,
+  required IconData prefixIcon,
+}) {
+  OutlineInputBorder border(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: BorderSide(color: color),
+  );
+
+  return InputDecoration(
+    hintText: hintText,
+    hintStyle: const TextStyle(color: _shellMuted, fontSize: 14),
+    prefixIcon: Icon(prefixIcon, color: _shellGreen, size: 20),
+    filled: true,
+    fillColor: _shellCanvas,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+    border: border(_shellBorder),
+    enabledBorder: border(_shellBorder),
+    focusedBorder: border(_shellGreen),
+    disabledBorder: border(_shellBorder),
+    errorBorder: border(_shellDanger),
+    focusedErrorBorder: border(_shellDanger),
+    errorStyle: const TextStyle(color: _shellDanger, fontSize: 11.5),
+  );
 }

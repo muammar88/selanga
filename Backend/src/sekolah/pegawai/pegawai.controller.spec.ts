@@ -72,9 +72,10 @@ describe('PegawaiController', () => {
   describe('findOne', () => {
     it('should return a single pegawai', () => {
       const pegawai = { id: 1, name: 'John' } as PegawaiEntity;
-      const result = controller.findOne(pegawai);
+      const result = controller.findOne(1, pegawai);
 
       expect(result).toEqual({ data: pegawai });
+      expect(service.toResponse).toHaveBeenCalledWith(pegawai, 1);
     });
   });
 
@@ -98,6 +99,7 @@ describe('PegawaiController', () => {
 
       expect(result).toEqual({ data: newPegawai });
       expect(service.create).toHaveBeenCalledWith(1, createDto, undefined);
+      expect(service.toResponse).toHaveBeenCalledWith(newPegawai, 1);
     });
   });
 
@@ -109,13 +111,14 @@ describe('PegawaiController', () => {
 
       mockPegawaiService.update.mockResolvedValue(updatedPegawai);
 
-      const result = await controller.update(pegawai, updateDto);
+      const result = await controller.update(1, pegawai, updateDto);
 
       expect(result).toEqual({ data: updatedPegawai });
       expect(service.update).toHaveBeenCalledWith(
         pegawai,
         updateDto,
         undefined,
+        1,
       );
     });
   });

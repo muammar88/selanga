@@ -7,125 +7,59 @@ import '../../../core/session/auth_session.dart';
 import '../data/attendance_repository.dart';
 import '../models/attendance_models.dart';
 import 'attendance_ui.dart';
+import 'employee_attendance_controller.dart';
 
 class EmployeeAttendancePage extends StatefulWidget {
   const EmployeeAttendancePage({
     super.key,
     required this.session,
     required this.attendance,
+    required this.controller,
   });
 
   final AuthSession session;
   final AttendanceRepository attendance;
+  final EmployeeAttendanceController controller;
 
   @override
   State<EmployeeAttendancePage> createState() => _EmployeeAttendancePageState();
 }
 
-class _EmployeeAttendancePageState extends State<EmployeeAttendancePage>
-    with WidgetsBindingObserver {
-  EmployeeToday? _today;
+class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
   EmployeeHistory? _history;
-  ApiException? _error;
-  bool _loading = true;
-  bool _acting = false;
-  int _requestGeneration = 0;
-  DateTime _schoolClockAnchor = DateTime(2000, 1, 1);
-  DateTime _localAnchor = DateTime.now();
-  Timer? _clockTimer;
-  Timer? _capabilityRefreshTimer;
+  int _historyRequestGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    unawaited(_load());
-    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
+    unawaited(_loadHistory());
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(_load(showLoading: false));
-    } else {
-      _capabilityRefreshTimer?.cancel();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _clockTimer?.cancel();
-    _capabilityRefreshTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load({bool showLoading = true}) async {
-    final generation = ++_requestGeneration;
-    if (mounted) {
-      setState(() {
-        _loading = showLoading;
-        _error = null;
-      });
-    }
+  Future<void> _loadHistory() async {
+    final generation = ++_historyRequestGeneration;
     try {
-      final today = await widget.attendance.getEmployeeToday();
-      if (!mounted || generation != _requestGeneration) return;
       final history = await widget.attendance.getEmployeeHistory();
-      if (!mounted || generation != _requestGeneration) return;
-      setState(() {
-        _today = today;
-        _history = history;
-        _schoolClockAnchor = _parseSchoolClock(today.serverTimeDisplay);
-        _localAnchor = DateTime.now();
-        _loading = false;
-        _error = null;
-      });
-      _scheduleCapabilityRefresh(today);
-    } on ApiException catch (error) {
-      if (!mounted || generation != _requestGeneration) return;
-      setState(() {
-        _loading = false;
-        _error = error;
-      });
+      if (!mounted || generation != _historyRequestGeneration) return;
+      setState(() => _history = history);
     } catch (_) {
-      if (!mounted || generation != _requestGeneration) return;
-      setState(() {
-        _loading = false;
-        _error = const ApiException(
-          kind: ApiErrorKind.unknown,
-          safeMessage: 'Status absensi belum dapat dimuat.',
-        );
-      });
+      // Ringkasan bersifat pelengkap; status hari ini tetap dimiliki controller.
     }
   }
 
   Future<void> _record(AttendanceCapability capability) async {
-    if (_acting || !capability.allowed) return;
-    setState(() => _acting = true);
-    final checkingIn = _today?.checkIn == null;
     try {
-      final status = checkingIn
-          ? await widget.attendance.checkIn()
-          : await widget.attendance.checkOut();
+      final outcome = await widget.controller.record(capability);
+      if (outcome == null) return;
       if (!mounted) return;
-      setState(() {
-        _today = status;
-        _schoolClockAnchor = _parseSchoolClock(status.serverTimeDisplay);
-        _localAnchor = DateTime.now();
-      });
-      _scheduleCapabilityRefresh(status);
-      await _load(showLoading: false);
+      await _loadHistory();
       if (!mounted) return;
-      final time = checkingIn
-          ? status.checkIn?.displayTime ?? ''
-          : status.checkOut?.displayTime ?? '';
+      final time = outcome.checkingIn
+          ? outcome.status.checkIn?.displayTime ?? ''
+          : outcome.status.checkOut?.displayTime ?? '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            checkingIn
+            outcome.checkingIn
                 ? 'Absensi masuk tercatat ${time.isEmpty ? 'oleh server' : time}.'
                 : 'Absensi pulang tercatat ${time.isEmpty ? 'oleh server' : time}.',
           ),
@@ -133,210 +67,180 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage>
       );
     } on ApiException catch (error) {
       if (!mounted) return;
-      // POST tidak diulang otomatis. Muat ulang status agar timeout tidak
-      // menawarkan pengiriman kedua sebelum hasil server diketahui.
-      await _load(showLoading: false);
-      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error.safeMessage)));
-    } finally {
-      if (mounted) setState(() => _acting = false);
     }
-  }
-
-  DateTime get _schoolNow =>
-      _schoolClockAnchor.add(DateTime.now().difference(_localAnchor));
-
-  void _scheduleCapabilityRefresh(EmployeeToday today) {
-    _capabilityRefreshTimer?.cancel();
-    final boundaries = <DateTime>[DateTime(2000, 1, 2)];
-    final schedule = today.workSchedule;
-    if (schedule != null) {
-      void addBoundary(String? value, {required bool afterMinute}) {
-        final parsed = value == null ? null : _tryParseSchoolClock(value);
-        if (parsed == null) return;
-        boundaries.add(
-          afterMinute ? parsed.add(const Duration(minutes: 1)) : parsed,
-        );
-      }
-
-      addBoundary(schedule.startCheckIn, afterMinute: false);
-      // Backend membandingkan HH:mm, sehingga batas akhir tetap valid selama
-      // menit tersebut. Refresh pertama setelah selesai adalah HH:mm+1 menit.
-      addBoundary(schedule.endCheckIn, afterMinute: true);
-      addBoundary(schedule.startCheckOut, afterMinute: false);
-      addBoundary(schedule.endCheckOut, afterMinute: true);
-    }
-
-    final now = _schoolNow;
-    final next = boundaries
-        .where((boundary) => boundary.isAfter(now))
-        .reduce((a, b) => a.isBefore(b) ? a : b);
-    final delay = next.difference(now);
-    _capabilityRefreshTimer = Timer(delay, () {
-      if (mounted) unawaited(_load(showLoading: false));
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = _today;
-    final capability = today?.checkIn == null
-        ? today?.checkInCapability
-        : today?.checkOutCapability;
-    final actionLabel = today?.checkIn == null
-        ? 'Absen Masuk'
-        : today?.checkOut == null
-        ? 'Absen Pulang'
-        : 'Absensi Lengkap';
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final today = widget.controller.today;
+        final loading = widget.controller.loading;
+        final error = widget.controller.error;
+        final acting = widget.controller.acting;
+        final capability = today?.checkIn == null
+            ? today?.checkInCapability
+            : today?.checkOutCapability;
+        final actionLabel = today?.checkIn == null
+            ? 'Absen Masuk'
+            : today?.checkOut == null
+            ? 'Absen Pulang'
+            : 'Absensi Lengkap';
 
-    return AttendancePageScroll(
-      pageKey: const Key('dashboard-employee-attendance'),
-      children: [
-        if (_loading)
-          const AttendanceLoadingCard(
-            key: Key('employee-attendance-loading'),
-            message: 'Memuat waktu dan jadwal kerja dari server...',
-          )
-        else if (_error != null)
-          AttendanceErrorCard(
-            key: const Key('employee-attendance-error'),
-            error: _error!,
-            onRetry: () => unawaited(_load()),
-          )
-        else
-          AttendanceSurfaceCard(
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-            child: Column(
-              children: [
-                Text(
-                  today == null ? '--:--' : _formatClock(_schoolNow),
-                  key: const Key('employee-clock'),
-                  style: const TextStyle(
-                    color: AttendanceColors.green,
-                    fontSize: 44,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  today == null
-                      ? 'Waktu server belum tersedia'
-                      : '${today.weekday}, ${formatAttendanceApiDate(today.date)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AttendanceColors.muted,
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  today == null
-                      ? 'Waktu perangkat tidak dipakai sebagai waktu resmi'
-                      : 'Waktu server • ${today.timezone}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AttendanceColors.muted,
-                    fontSize: 11.5,
-                    height: 1.4,
-                  ),
-                ),
-                if (today?.workSchedule != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Jadwal ${today!.workSchedule!.workDayName ?? ''} • '
-                    'Masuk ${today.workSchedule!.startCheckIn ?? 'belum diatur'}–'
-                    '${today.workSchedule!.endCheckIn ?? 'belum diatur'}\n'
-                    'Pulang ${today.workSchedule!.startCheckOut ?? 'belum diatur'}–'
-                    '${today.workSchedule!.endCheckOut ?? 'belum diatur'}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AttendanceColors.muted,
-                      fontSize: 11,
-                      height: 1.45,
+        return AttendancePageScroll(
+          pageKey: const Key('dashboard-employee-attendance'),
+          children: [
+            if (loading)
+              const AttendanceLoadingCard(
+                key: Key('employee-attendance-loading'),
+                message: 'Memuat waktu dan jadwal kerja dari server...',
+              )
+            else if (error != null)
+              AttendanceErrorCard(
+                key: const Key('employee-attendance-error'),
+                error: error,
+                onRetry: () => unawaited(widget.controller.load()),
+              )
+            else
+              AttendanceSurfaceCard(
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                child: Column(
+                  children: [
+                    Text(
+                      today == null
+                          ? '--:--'
+                          : _formatClock(widget.controller.schoolNow),
+                      key: const Key('employee-clock'),
+                      style: const TextStyle(
+                        color: AttendanceColors.green,
+                        fontSize: 44,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        height: 1.15,
+                      ),
                     ),
-                  ),
-                ],
-                if (today?.holiday != null) ...[
-                  const SizedBox(height: 10),
-                  AttendanceInlineNotice(
-                    icon: Icons.event_busy_outlined,
-                    message:
-                        'Hari libur${today!.holiday!.description == null ? '' : ': ${today.holiday!.description}'}',
-                  ),
-                ],
-                if (today?.permit != null) ...[
-                  const SizedBox(height: 10),
-                  AttendanceInlineNotice(
-                    icon: Icons.assignment_ind_outlined,
-                    message:
-                        '${today!.permit!.label} • ${today.permit!.startDate} sampai ${today.permit!.endDate}',
-                  ),
-                ],
-                const SizedBox(height: 18),
-                AttendancePrimaryButton(
-                  key: const Key('employee-punch'),
-                  icon: today?.checkOut != null
-                      ? Icons.check_circle_outline_rounded
-                      : today?.checkIn == null
-                      ? Icons.login_rounded
-                      : Icons.logout_rounded,
-                  label: actionLabel,
-                  busy: _acting,
-                  onPressed: capability?.allowed == true && !_acting
-                      ? () => unawaited(_record(capability!))
-                      : null,
+                    const SizedBox(height: 2),
+                    Text(
+                      today == null
+                          ? 'Waktu server belum tersedia'
+                          : '${today.weekday}, ${formatAttendanceApiDate(today.date)}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AttendanceColors.muted,
+                        fontSize: 13,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      today == null
+                          ? 'Waktu perangkat tidak dipakai sebagai waktu resmi'
+                          : 'Waktu server • ${today.timezone}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AttendanceColors.muted,
+                        fontSize: 11.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (today?.workSchedule != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'Jadwal ${today!.workSchedule!.workDayName ?? ''} • '
+                        'Masuk ${today.workSchedule!.startCheckIn ?? 'belum diatur'}–'
+                        '${today.workSchedule!.endCheckIn ?? 'belum diatur'}\n'
+                        'Pulang ${today.workSchedule!.startCheckOut ?? 'belum diatur'}–'
+                        '${today.workSchedule!.endCheckOut ?? 'belum diatur'}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AttendanceColors.muted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                    if (today?.holiday != null) ...[
+                      const SizedBox(height: 10),
+                      AttendanceInlineNotice(
+                        icon: Icons.event_busy_outlined,
+                        message:
+                            'Hari libur${today!.holiday!.description == null ? '' : ': ${today.holiday!.description}'}',
+                      ),
+                    ],
+                    if (today?.permit != null) ...[
+                      const SizedBox(height: 10),
+                      AttendanceInlineNotice(
+                        icon: Icons.assignment_ind_outlined,
+                        message:
+                            '${today!.permit!.label} • ${today.permit!.startDate} sampai ${today.permit!.endDate}',
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    AttendancePrimaryButton(
+                      key: const Key('employee-punch'),
+                      icon: today?.checkOut != null
+                          ? Icons.check_circle_outline_rounded
+                          : today?.checkIn == null
+                          ? Icons.login_rounded
+                          : Icons.logout_rounded,
+                      label: actionLabel,
+                      busy: acting,
+                      onPressed: capability?.allowed == true && !acting
+                          ? () => unawaited(_record(capability!))
+                          : null,
+                    ),
+                    if (capability != null && !capability.allowed) ...[
+                      const SizedBox(height: 12),
+                      AttendanceInlineNotice(
+                        key: const Key('employee-punch-reason'),
+                        icon: Icons.info_outline_rounded,
+                        message: capability.reason,
+                      ),
+                    ],
+                    if (today?.checkIn != null) ...[
+                      const SizedBox(height: 12),
+                      AttendanceInlineNotice(
+                        icon: Icons.schedule_rounded,
+                        message:
+                            '${today!.checkIn!.evaluationLabel}'
+                            '${today.checkIn!.evaluationReason == null ? '' : ': ${today.checkIn!.evaluationReason}'}',
+                      ),
+                    ],
+                  ],
                 ),
-                if (capability != null && !capability.allowed) ...[
-                  const SizedBox(height: 12),
-                  AttendanceInlineNotice(
-                    key: const Key('employee-punch-reason'),
-                    icon: Icons.info_outline_rounded,
-                    message: capability.reason,
+              ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: AttendanceMetricCard(
+                    key: const Key('employee-check-in-time'),
+                    label: 'Masuk',
+                    value: today?.checkIn?.displayTime ?? 'Belum tercatat',
+                    icon: Icons.login_rounded,
                   ),
-                ],
-                if (today?.checkIn != null) ...[
-                  const SizedBox(height: 12),
-                  AttendanceInlineNotice(
-                    icon: Icons.schedule_rounded,
-                    message:
-                        '${today!.checkIn!.evaluationLabel}'
-                        '${today.checkIn!.evaluationReason == null ? '' : ': ${today.checkIn!.evaluationReason}'}',
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AttendanceMetricCard(
+                    key: const Key('employee-check-out-time'),
+                    label: 'Pulang',
+                    value: today?.checkOut?.displayTime ?? 'Belum tercatat',
+                    icon: Icons.logout_rounded,
                   ),
-                ],
+                ),
               ],
             ),
-          ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: AttendanceMetricCard(
-                key: const Key('employee-check-in-time'),
-                label: 'Masuk',
-                value: today?.checkIn?.displayTime ?? 'Belum tercatat',
-                icon: Icons.login_rounded,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: AttendanceMetricCard(
-                key: const Key('employee-check-out-time'),
-                label: 'Pulang',
-                value: today?.checkOut?.displayTime ?? 'Belum tercatat',
-                icon: Icons.logout_rounded,
-              ),
-            ),
+            const SizedBox(height: 14),
+            _EmployeeSummaryCard(summary: _history?.summary),
+            const SizedBox(height: 14),
+            AttendanceIdentityStrip(session: widget.session),
           ],
-        ),
-        const SizedBox(height: 14),
-        _EmployeeSummaryCard(summary: _history?.summary),
-        const SizedBox(height: 14),
-        AttendanceIdentityStrip(session: widget.session),
-      ],
+        );
+      },
     );
   }
 }
@@ -717,25 +621,6 @@ class _PaginationBar extends StatelessWidget {
 String _formatClock(DateTime value) {
   return '${value.hour.toString().padLeft(2, '0')}:'
       '${value.minute.toString().padLeft(2, '0')}';
-}
-
-DateTime _parseSchoolClock(String value) {
-  return _tryParseSchoolClock(value) ?? DateTime(2000, 1, 1);
-}
-
-DateTime? _tryParseSchoolClock(String value) {
-  final parts = value.split(':');
-  final hour = parts.length >= 2 ? int.tryParse(parts[0]) : null;
-  final minute = parts.length >= 2 ? int.tryParse(parts[1]) : null;
-  if (hour == null ||
-      minute == null ||
-      hour < 0 ||
-      hour > 23 ||
-      minute < 0 ||
-      minute > 59) {
-    return null;
-  }
-  return DateTime(2000, 1, 1, hour, minute);
 }
 
 String _currentMonthString() {

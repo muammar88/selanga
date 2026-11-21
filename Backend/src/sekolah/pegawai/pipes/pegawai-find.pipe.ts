@@ -29,6 +29,9 @@ export class FindPegawaiPipe implements PipeTransform {
       throw new NotFoundException(`Pegawai dengan ID ${id} tidak ditemukan`);
     }
 
+    // Keep the verified tenant available to the service layer. The response
+    // serializer still excludes it from the public payload.
+    pegawai.sekolah_id = sekolah_id;
     return pegawai;
   }
 }

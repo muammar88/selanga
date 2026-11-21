@@ -30,16 +30,14 @@ AuthSession testSession({
   String accessToken = 'access-old',
   String refreshToken = 'refresh-old',
   DateTime? expiresAt,
+  String userUuid = testUserUuid,
+  String schoolUuid = testSchoolUuid,
+  String userName = 'Pegawai Selanga',
 }) => AuthSession(
-  user: const AuthUser(
-    id: 7,
-    uuid: testUserUuid,
-    username: 'pegawai',
-    name: 'Pegawai Selanga',
-  ),
-  school: const AuthSchool(
+  user: AuthUser(id: 7, uuid: userUuid, username: 'pegawai', name: userName),
+  school: AuthSchool(
     id: 10,
-    uuid: testSchoolUuid,
+    uuid: schoolUuid,
     name: 'Sekolah Selanga',
     primaryColor: '#0f2155',
     secondaryColor: '#ffffff',
@@ -134,14 +132,32 @@ class FakeProfileRepository implements ProfileRepository {
 
   MobileProfile profile;
   ApiException? error;
+  ApiException? updateError;
   Completer<void>? gate;
+  Completer<void>? updateGate;
   int calls = 0;
+  int updateCalls = 0;
+  MobileProfileUpdate? lastUpdate;
 
   @override
   Future<MobileProfile> getProfile() async {
     calls++;
     await gate?.future;
     if (error != null) throw error!;
+    return profile;
+  }
+
+  @override
+  Future<MobileProfile> updateProfile(MobileProfileUpdate update) async {
+    updateCalls++;
+    lastUpdate = update;
+    await updateGate?.future;
+    if (updateError != null) throw updateError!;
+    profile = profile.withUpdates(
+      name: update.name,
+      gender: update.gender,
+      updatedAt: DateTime.utc(2026, 11, 21, 1),
+    );
     return profile;
   }
 }
@@ -151,13 +167,16 @@ MobileProfile testMobileProfile({
   String? nip = '1987 0615 2010 01 2 005',
   String? photoUrl,
   String? position = 'Guru',
+  String? gender = 'perempuan',
+  String uuid = testUserUuid,
+  String schoolUuid = testSchoolUuid,
 }) {
   return MobileProfile(
     id: 7,
-    uuid: testUserUuid,
+    uuid: uuid,
     username: 'pegawai_database',
-    school: const MobileProfileSchool(
-      uuid: testSchoolUuid,
+    school: MobileProfileSchool(
+      uuid: schoolUuid,
       name: 'Sekolah dari Database',
     ),
     name: name,
@@ -166,7 +185,7 @@ MobileProfile testMobileProfile({
     position: position == null
         ? null
         : MobileProfilePosition(id: 3, name: position),
-    gender: 'perempuan',
+    gender: gender,
     employeeStatus: 'honorer',
     activeStatus: 'aktif',
     email: null,
@@ -312,26 +331,31 @@ class FakeAttendanceRepository implements AttendanceRepository {
 EmployeeToday testEmployeeToday({
   EmployeeCheckIn? checkIn,
   EmployeeCheckOut? checkOut,
+  AttendanceWorkSchedule? workSchedule = const AttendanceWorkSchedule(
+    workTimeId: 4,
+    workDayName: 'Sabtu',
+    startCheckIn: '07:00',
+    endCheckIn: '09:00',
+    startCheckOut: '15:00',
+    endCheckOut: '17:00',
+    scheduledStartTime: '08:00',
+    lateToleranceMinutes: 15,
+  ),
+  AttendanceHoliday? holiday,
   AttendanceCapability? checkInCapability,
   AttendanceCapability? checkOutCapability,
   String serverTimeDisplay = '08:00',
+  String date = '2026-11-21',
+  String weekday = 'Sabtu',
 }) {
   return EmployeeToday(
     serverTime: DateTime.utc(2026, 11, 21, 1),
     serverTimeDisplay: serverTimeDisplay,
     timezone: 'Asia/Jakarta',
-    date: '2026-11-21',
-    weekday: 'Sabtu',
-    workSchedule: const AttendanceWorkSchedule(
-      workTimeId: 4,
-      workDayName: 'Sabtu',
-      startCheckIn: '07:00',
-      endCheckIn: '09:00',
-      startCheckOut: '15:00',
-      endCheckOut: '17:00',
-      scheduledStartTime: '08:00',
-      lateToleranceMinutes: 15,
-    ),
+    date: date,
+    weekday: weekday,
+    workSchedule: workSchedule,
+    holiday: holiday,
     checkIn: checkIn,
     checkOut: checkOut,
     checkInCapability:

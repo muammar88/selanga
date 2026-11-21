@@ -255,6 +255,29 @@ describe('Jenis absensi umum HTTP contract', () => {
     );
   });
 
+  it('passes explicit false activity filtering to the master query', async () => {
+    const response = await authenticated(
+      'get',
+      '/sekolah/school-a/jenis-absensi-umum?is_active=false&limit=100',
+    );
+
+    expect(response.status).toBe(200);
+    expect(service.findAll).toHaveBeenCalledWith(
+      10,
+      expect.objectContaining({ is_active: false, limit: 100 }),
+    );
+  });
+
+  it('rejects malformed master activity filtering', async () => {
+    const response = await authenticated(
+      'get',
+      '/sekolah/school-a/jenis-absensi-umum?is_active=0',
+    );
+
+    expect(response.status).toBe(400);
+    expect(service.findAll).not.toHaveBeenCalled();
+  });
+
   it('rejects a token that uses another tenant URL', async () => {
     const response = await authenticated(
       'get',

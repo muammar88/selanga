@@ -32,6 +32,9 @@ class ApiClient {
   Future<ApiResponse> post(String path, {Object? body, String? bearerToken}) =>
       _send('POST', path, body: body, bearerToken: bearerToken);
 
+  Future<ApiResponse> patch(String path, {Object? body, String? bearerToken}) =>
+      _send('PATCH', path, body: body, bearerToken: bearerToken);
+
   Uri buildUri(String path) => config.endpoint(path);
 
   Future<ApiResponse> _send(

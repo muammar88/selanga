@@ -15,6 +15,7 @@ import { GrupModule } from './grup/grup.module';
 import { HariLiburModule } from './hari_libur/hari-libur.module';
 import { HariLiburTahunanModule } from './hari_libur_tahunan/hari-libur-tahunan.module';
 import { JabatanModule } from './jabatan/jabatan.module';
+import { JadwalAbsensiUmumModule } from './jadwal_absensi_umum/jadwal-absensi-umum.module';
 import { JadwalMataPelajaranModule } from './jadwal_mata_pelajaran/jadwal-mata-pelajaran.module';
 import { LaporanPpdbModule } from './laporan_ppdb/laporan_ppdb.module';
 import { LaporanPresensiModule } from './laporan_presensi/laporan_presensi.module';
@@ -106,6 +107,7 @@ import { JenisAbsensiUmumModule } from './jenis_absensi_umum/jenis-absensi-umum.
     StrukturOrganisasiModule,
     JalurPpdbModule,
     JenisAbsensiUmumModule,
+    JadwalAbsensiUmumModule,
   ],
   controllers: [SekolahController],
   providers: [

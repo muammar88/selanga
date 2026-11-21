@@ -10,6 +10,7 @@ import type {
 } from '@/types/navigation';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import selangaLogo from '@/assets/images/brand/selanga-logo.png';
+import { findInitialTabGroup, findNavigationLocation } from '@/utils/tabNavigation';
 import { resolveNavigationIcon } from './navigationIcons';
 
 const props = defineProps<{
@@ -27,31 +28,11 @@ const browserRuntime = globalThis as unknown as {
 
 const isMobileViewport = () => (browserRuntime.innerWidth ?? 1024) < 1024;
 
-function findActiveLocation(navigation: Navigation, path: string) {
-  if (!path) return null;
-
-  for (const menu of navigation) {
-    if (menu.tabs?.some((tab) => tab.path === path)) {
-      return { menuId: menu.id, submenuId: null };
-    }
-
-    for (const submenu of menu.submenus ?? []) {
-      if (submenu.tabs?.some((tab) => tab.path === path)) {
-        return { menuId: menu.id, submenuId: submenu.id };
-      }
-    }
-  }
-
-  return null;
-}
-
-function navigationContainsPath(navigation: Navigation, path: string) {
-  return Boolean(findActiveLocation(navigation, path));
-}
-
-const activeLocation = computed(() => findActiveLocation(props.navigation, tabStore.activeTabPath));
-const activeMenuId = computed(() => activeLocation.value?.menuId ?? null);
-const activeSubmenuId = computed(() => activeLocation.value?.submenuId ?? null);
+const activeLocation = computed(() =>
+  findNavigationLocation(props.navigation, tabStore.activeTabPath),
+);
+const activeMenuId = computed(() => activeLocation.value?.menu.id ?? null);
+const activeSubmenuId = computed(() => activeLocation.value?.submenu?.id ?? null);
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -66,8 +47,7 @@ const toggleMenu = (menuId: number) => {
 };
 
 const openTabGroup = (tabs: NavigationTab[] | undefined) => {
-  if (!tabs?.length) return;
-  tabStore.addTab(tabs);
+  tabStore.addTab(tabs ?? []);
 };
 
 const handleMenuClick = (menu: NavigationMenu) => {
@@ -94,38 +74,44 @@ const handleSubMenuClick = (submenu: NavigationSubmenu) => {
 };
 
 const openInitialTab = (navigation: Navigation) => {
-  for (const menu of navigation) {
-    if (menu.tabs?.length) {
-      openTabGroup(menu.tabs);
-      return;
-    }
+  const initialTabs = findInitialTabGroup(navigation);
 
-    for (const submenu of menu.submenus ?? []) {
-      if (submenu.tabs?.length) {
-        openTabGroup(submenu.tabs);
-        return;
-      }
-    }
+  if (initialTabs) {
+    openTabGroup(initialTabs);
+  } else {
+    tabStore.clearTab();
   }
 };
 
 watch(
-  [() => props.navigation, () => tabStore.activeTabPath],
-  ([navigation, activePath]) => {
-    if (!navigation?.length) return;
-
-    if (!activePath || !navigationContainsPath(navigation, activePath)) {
-      openInitialTab(navigation);
+  () => props.navigation,
+  (navigation) => {
+    if (!navigation?.length) {
+      tabStore.clearTab();
+      expandedMenus.value = {};
+      return;
     }
 
-    const location = findActiveLocation(navigation, tabStore.activeTabPath);
+    const location = findNavigationLocation(navigation, tabStore.activeTabPath);
 
     if (location) {
-      Object.keys(expandedMenus.value).forEach((key) => {
-        expandedMenus.value[Number(key)] = false;
-      });
-      expandedMenus.value[location.menuId] = true;
+      tabStore.syncActiveTabGroup(location.tabs);
+    } else {
+      openInitialTab(navigation);
     }
+  },
+  { immediate: true },
+);
+
+watch(
+  activeLocation,
+  (location) => {
+    if (!location) {
+      expandedMenus.value = {};
+      return;
+    }
+
+    expandedMenus.value = { [location.menu.id]: true };
   },
   { immediate: true },
 );

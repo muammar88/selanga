@@ -31,6 +31,10 @@ export function toPegawaiPhotoUrl(
   sekolahId: number,
   storedPhoto?: string | null,
 ): string | null {
+  if (!Number.isSafeInteger(sekolahId) || sekolahId <= 0) {
+    return null;
+  }
+
   const raw = storedPhoto?.trim().replace(/\\/g, '/');
   if (!raw || raw.startsWith('//') || /^[a-z][a-z\d+.-]*:/i.test(raw)) {
     return null;

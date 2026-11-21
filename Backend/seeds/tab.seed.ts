@@ -315,6 +315,7 @@ export default async function tabSeed(prisma: PrismaClient) {
         created_at: new Date(),
         updated_at: new Date(),
       },
+
       
       {
         name: 'Daftar Pengumuman',
@@ -384,7 +385,7 @@ export default async function tabSeed(prisma: PrismaClient) {
         name: 'Jadwal Absensi Umum',
         icon: 'list-details',
         path: 'jadwal_absensi_umum',
-        desc: 'Halaman yang menampilkan Jalur PPDB sekolah.',
+        desc: 'Halaman pengelolaan jadwal kegiatan absensi umum mingguan sekolah.',
         created_at: new Date(),
         updated_at: new Date(),
       },

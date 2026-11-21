@@ -19,19 +19,27 @@
         ></div>
         <!-- Modal Content -->
         <div
+          ref="dialogRoot"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="titleId"
+          tabindex="-1"
           class="relative bg-white rounded-xl shadow-2xl w-full flex flex-col overflow-hidden"
           :class="size || 'max-w-2xl'"
+          @keydown="handleKeydown"
         >
           <!-- Header -->
           <div
             class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
           >
-            <h3 class="text-xl font-bold text-gray-800">
+            <h3 :id="titleId" class="text-xl font-bold text-gray-800">
               {{ title }}
             </h3>
             <button
+              type="button"
               @click="handleClose"
               :disabled="loading"
+              aria-label="Tutup modal"
               class="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
               <IconX class="w-6 h-6" />
@@ -93,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { IconX, IconPlus } from '@tabler/icons-vue';
 
 const props = defineProps<{
@@ -116,6 +124,26 @@ const emit = defineEmits<{
 }>();
 
 const formId = computed(() => props.id || 'base-modal-form');
+const titleId = computed(() => `${formId.value}-title`);
+const dialogRoot = ref<HTMLElement | null>(null);
+let previouslyFocusedElement: HTMLElement | null = null;
+
+watch(
+  () => props.show,
+  async (show) => {
+    if (show) {
+      previouslyFocusedElement =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      await nextTick();
+      dialogRoot.value?.focus();
+      return;
+    }
+
+    previouslyFocusedElement?.focus();
+    previouslyFocusedElement = null;
+  },
+  { immediate: true },
+);
 
 const handleClose = () => {
   if (!props.loading) {
@@ -131,6 +159,42 @@ const handleCancel = () => {
 
 const handleSubmit = () => {
   emit('submit');
+};
+
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    handleClose();
+    return;
+  }
+
+  if (event.key !== 'Tab' || !dialogRoot.value) {
+    return;
+  }
+
+  const focusableElements = Array.from(
+    dialogRoot.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+
+  if (focusableElements.length === 0) {
+    event.preventDefault();
+    dialogRoot.value.focus();
+    return;
+  }
+
+  const firstElement = focusableElements[0];
+  const lastElement = focusableElements[focusableElements.length - 1];
+  const activeElement = document.activeElement;
+
+  if (event.shiftKey && (activeElement === firstElement || activeElement === dialogRoot.value)) {
+    event.preventDefault();
+    lastElement.focus();
+  } else if (!event.shiftKey && activeElement === lastElement) {
+    event.preventDefault();
+    firstElement.focus();
+  }
 };
 </script>
 

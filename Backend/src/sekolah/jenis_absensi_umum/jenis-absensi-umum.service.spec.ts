@@ -103,6 +103,27 @@ describe('JenisAbsensiUmumService', () => {
     expect(findManyArgs.select).not.toHaveProperty('sekolah_id');
   });
 
+  it('filters active choices without changing an explicit false value', async () => {
+    mockPrisma.jenisAbsensiUmum.findMany.mockResolvedValue([]);
+    mockPrisma.jenisAbsensiUmum.count.mockResolvedValue(0);
+    const query = Object.assign(new FindJenisAbsensiUmumQueryDto(), {
+      is_active: false,
+      page: 1,
+      limit: 100,
+    });
+
+    await service.findAll(10, query);
+
+    expect(mockPrisma.jenisAbsensiUmum.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { sekolah_id: 10, is_active: false },
+      }),
+    );
+    expect(mockPrisma.jenisAbsensiUmum.count).toHaveBeenCalledWith({
+      where: { sekolah_id: 10, is_active: false },
+    });
+  });
+
   it('creates with a normalized name, null description, and active default', async () => {
     mockPrisma.jenisAbsensiUmum.create.mockResolvedValue(rawItem());
     const dto: CreateJenisAbsensiUmumDto = {

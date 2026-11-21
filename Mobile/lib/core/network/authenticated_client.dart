@@ -22,6 +22,9 @@ class AuthenticatedClient {
   Future<ApiResponse> post(String path, {Object? body}) =>
       _request('POST', path, body: body);
 
+  Future<ApiResponse> patch(String path, {Object? body}) =>
+      _request('PATCH', path, body: body);
+
   Future<ApiResponse> _request(
     String method,
     String path, {
@@ -76,8 +79,11 @@ class AuthenticatedClient {
     Object? body,
     String accessToken,
   ) {
-    return method == 'GET'
-        ? apiClient.get(path, bearerToken: accessToken)
-        : apiClient.post(path, body: body, bearerToken: accessToken);
+    return switch (method) {
+      'GET' => apiClient.get(path, bearerToken: accessToken),
+      'POST' => apiClient.post(path, body: body, bearerToken: accessToken),
+      'PATCH' => apiClient.patch(path, body: body, bearerToken: accessToken),
+      _ => throw ArgumentError.value(method, 'method', 'Metode tidak didukung'),
+    };
   }
 }
