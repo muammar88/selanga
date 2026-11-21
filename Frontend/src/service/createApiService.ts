@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from 'axios';
+import axios, { type AxiosInstance } from 'axios';
 import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 
@@ -11,17 +11,19 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
   const api = axios.create({
     baseURL: API_URL,
     withCredentials: true,
-    headers: {
-      'Content-Type': 'application/json',
-    },
   });
 
   api.interceptors.request.use(
     (config) => {
       const sekolahStore = useSekolahStore();
       const uuid = sekolahStore.uuid;
-      
-      if (config.url && !config.url.startsWith('/sekolah/') && !config.url.startsWith('http') && uuid) {
+
+      if (
+        config.url &&
+        !config.url.startsWith('/sekolah/') &&
+        !config.url.startsWith('http') &&
+        uuid
+      ) {
         const separator = config.url.startsWith('/') ? '' : '/';
         config.url = `/sekolah/${uuid}${separator}${config.url}`;
       }

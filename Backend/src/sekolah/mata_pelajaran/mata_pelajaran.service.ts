@@ -48,7 +48,7 @@ export class MataPelajaranService {
       });
 
       return subject;
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal menambahkan mata pelajaran',
       );
@@ -84,8 +84,11 @@ export class MataPelajaranService {
           orderBy: { name: 'asc' },
           skip,
           take: Number(limit),
-          include: {
-            sekolah: true,
+          select: {
+            id: true,
+            sekolah_id: true,
+            name: true,
+            updated_at: true,
           },
         }),
         this.prisma.subject.count({ where }),
@@ -97,7 +100,9 @@ export class MataPelajaranService {
           list: plainToInstance(
             Subject,
             subjects.map((subject) => ({
-              ...subject,
+              id: subject.id,
+              sekolah_id: subject.sekolah_id,
+              name: subject.name,
               updated_at: subject.updated_at
                 ? moment(subject.updated_at).format('DD MMMM YYYY HH:mm')
                 : null,
@@ -106,7 +111,7 @@ export class MataPelajaranService {
           total,
         },
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal mengambil data mata pelajaran',
       );
@@ -152,7 +157,7 @@ export class MataPelajaranService {
       });
 
       return subject;
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal memperbarui mata pelajaran',
       );
@@ -181,7 +186,7 @@ export class MataPelajaranService {
       return {
         message: 'Mata pelajaran berhasil dihapus',
       };
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException('Gagal menghapus mata pelajaran');
     }
   }
@@ -195,7 +200,7 @@ export class MataPelajaranService {
         select: { id: true, name: true },
         orderBy: { name: 'asc' },
       });
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException(
         'Gagal mengambil opsi mata pelajaran',
       );

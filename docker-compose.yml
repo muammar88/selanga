@@ -49,6 +49,8 @@ services:
       JWT_REFRESH_SECRET_MOBILE: ${JWT_REFRESH_SECRET_MOBILE}
       JWT_REFRESH_EXPIRES_MOBILE: ${JWT_REFRESH_EXPIRES_MOBILE}
 
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY}
+      SETTINGS_ENCRYPTION_KEY_VERSION: ${SETTINGS_ENCRYPTION_KEY_VERSION:-1}
       PPDB_PRIVATE_UPLOAD_DIR: /app/private-uploads/ppdb
 
       SUMBER_URL: http://localhost:8088
@@ -59,7 +61,7 @@ services:
       - ppdb_private_data:/app/private-uploads
 
   frontEnd:
-    image: muammar88/selanga-frontend:1.0.0 # 🔥 sudah disesuaikan
+    image: ${FRONTEND_IMAGE:-muammar88/selanga-frontend:1.0.0}
     container_name: selanga_frontend
     restart: always
     ports:

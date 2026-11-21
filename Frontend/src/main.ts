@@ -5,6 +5,7 @@ import './assets/css_home_pages/selanga.css';
 import './assets/css_home_pages/input-login.css';
 import './assets/css_home_pages/input.css';
 import './assets/css_home_pages/login.css';
+import './themes/default/theme.css';
 import './themes/sma9abdya/theme.css';
 import 'flowbite';
 

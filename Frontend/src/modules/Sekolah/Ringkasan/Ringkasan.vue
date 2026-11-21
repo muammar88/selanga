@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseTable from '@/components/Table/BaseTable.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { ringkasanService } from '@/service/sekolah/ringkasan';
 import { onMounted, ref, markRaw } from 'vue';
@@ -282,16 +283,7 @@ onMounted(() => {
               <div class="flex items-center gap-3 py-1">
                 <!-- Avatar with Gender Indicator -->
                 <div class="relative">
-                  <div
-                    :class="[
-                      'w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm border tabular-nums shadow-sm transition-all group-hover:scale-110',
-                      row.gender === 'laki_laki'
-                        ? 'bg-blue-50 text-blue-600 border-blue-100'
-                        : 'bg-rose-50 text-rose-600 border-rose-100',
-                    ]"
-                  >
-                    {{ row.name?.charAt(0) }}
-                  </div>
+                  <PegawaiAvatar :name="row.name" :photo="row.photo" :size="40" />
                   <div
                     class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-[8px]"
                     :class="

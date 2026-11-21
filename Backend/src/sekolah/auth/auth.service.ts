@@ -32,7 +32,7 @@ export class AuthService {
     try {
       // 1. Menghapus protokol (http://, https://) dan trailing slash
       let clean = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-      
+
       // 2. Menghapus PORT jika ada (karena cookie domain tidak boleh mengandung port)
       clean = clean.split(':')[0];
 
@@ -50,9 +50,9 @@ export class AuthService {
   async findOneSekolah(uuid: string, username: string) {
     return await this.prisma.sekolah.findUnique({
       where: { username, uuid },
-      include:{ 
-        site: true
-      }
+      include: {
+        site: true,
+      },
     });
   }
 
@@ -62,8 +62,8 @@ export class AuthService {
       include: {
         sekolah: {
           include: {
-            site: true
-          }
+            site: true,
+          },
         },
         userSekolah: {
           include: {
@@ -73,7 +73,7 @@ export class AuthService {
       },
     });
   }
-  
+
   async login(uuid: string, dto: AuthDto) {
     if (dto.role == 'pegawai') {
       const r = await this.findOnePegawai(uuid, dto.username);
@@ -102,6 +102,14 @@ export class AuthService {
             subscription_end_at: _sea,
             created_at: _sca,
             updated_at: _sua,
+            access_token: _accessToken,
+            refresh_token: _refreshToken,
+            telegram_bot_token: _telegramBotToken,
+            telegram_chat_id: _telegramChatId,
+            jwt_secret_sekolah: _jwtSecret,
+            jwt_secret_expires_sekolah: _jwtExpires,
+            jwt_refresh_secret_sekolah: _jwtRefreshSecret,
+            jwt_refresh_secret_expires_sekolah: _jwtRefreshExpires,
             ...sekolah
           },
           ...result
@@ -120,12 +128,12 @@ export class AuthService {
 
         if (!jwtSecret || jwtSecret.trim().length < 16) {
           throw new InternalServerErrorException(
-            'Konfigurasi JWT sekolah belum diatur. Hubungi administrator.'
+            'Konfigurasi JWT sekolah belum diatur. Hubungi administrator.',
           );
         }
         if (!jwtRefreshSecret || jwtRefreshSecret.trim().length < 16) {
           throw new InternalServerErrorException(
-            'Konfigurasi JWT refresh sekolah belum diatur. Hubungi administrator.'
+            'Konfigurasi JWT refresh sekolah belum diatur. Hubungi administrator.',
           );
         }
 
@@ -148,7 +156,6 @@ export class AuthService {
             sekolah,
           },
         };
-
       }
     } else if (dto.role == 'admin') {
       const q = await this.findOneSekolah(uuid, dto.username);
@@ -160,7 +167,21 @@ export class AuthService {
       }
 
       if (q && (await bcrypt.compare(dto.password, q.password))) {
-        const { password, created_at, updated_at, id, ...result } = q;
+        const {
+          password,
+          created_at,
+          updated_at,
+          id,
+          access_token: _accessToken,
+          refresh_token: _refreshToken,
+          telegram_bot_token: _telegramBotToken,
+          telegram_chat_id: _telegramChatId,
+          jwt_secret_sekolah: _jwtSecret,
+          jwt_secret_expires_sekolah: _jwtExpires,
+          jwt_refresh_secret_sekolah: _jwtRefreshSecret,
+          jwt_refresh_secret_expires_sekolah: _jwtRefreshExpires,
+          ...result
+        } = q;
         const payload = {
           id: q.id,
           sekolah_id: q.id,
@@ -175,12 +196,15 @@ export class AuthService {
 
         if (!adminJwtSecret || adminJwtSecret.trim().length < 16) {
           throw new InternalServerErrorException(
-            'Konfigurasi JWT admin sekolah belum diatur.'
+            'Konfigurasi JWT admin sekolah belum diatur.',
           );
         }
-        if (!adminJwtRefreshSecret || adminJwtRefreshSecret.trim().length < 16) {
+        if (
+          !adminJwtRefreshSecret ||
+          adminJwtRefreshSecret.trim().length < 16
+        ) {
           throw new InternalServerErrorException(
-            'Konfigurasi JWT refresh admin sekolah belum diatur.'
+            'Konfigurasi JWT refresh admin sekolah belum diatur.',
           );
         }
 
@@ -201,7 +225,6 @@ export class AuthService {
             ...result,
           },
         };
-
       }
     }
 
@@ -219,8 +242,6 @@ export class AuthService {
         where: { uuid: decoded.uuid },
         include: { site: true },
       });
-
-
 
       if (!sekolah) {
         throw new UnauthorizedException('Sekolah not found');
@@ -257,7 +278,6 @@ export class AuthService {
         url: this.cleanUrl(sekolah.site?.url || null),
         data: {},
       };
-
     } catch (error: any) {
       throw new UnauthorizedException('Invalid refresh token');
     }

@@ -1,0 +1,40 @@
+{
+  "verifiedAtUtc": "2026-11-20T03:53:00Z",
+  "server": "outletpulsa@103.186.1.114",
+  "publicUrl": "https://selanga.com/dashboard",
+  "composeFile": "/home/outletpulsa/selanga/docker-compose.yml",
+  "previousImageId": "sha256:ecffc0060584309ab32acdfeff5b517ab6dbe01b8af21d7a6c728742606fffed",
+  "previousTag": "4a085eb9",
+  "deployedImageId": "sha256:4d3772e9435a44012443ce14e28ea1d6415d4d6e9ac83b585c1d5f9f3cbf1223",
+  "deployedContainerIdPrefix": "56b7a30842c6",
+  "buildsDuringDeployment": 0,
+  "artifactReuse": "Existing server image previously checked for Issue 006 fixes; no source rebuild or CI workflow execution.",
+  "publicHtmlSha256": "ef7f33138af4699d572cbff46bc5c427ecd11d14876feb7fbd0b2ccf7a32c5be",
+  "publicChecks": {
+    "htmlMatchesContainer": true,
+    "entryAndPreloadAssetsReturn200": true,
+    "javascriptMimeTypesCorrect": true,
+    "administratorChunkReturns200": true,
+    "dashboardChunkReturns200": true,
+    "ringkasanRegistryPresent": true,
+    "legacyIconAliasesPresent": true,
+    "submenuLabelRenderingPresent": true
+  },
+  "entryAsset": "/assets/index-4Efum6w5.js",
+  "administratorChunk": "/assets/DashboardView-9P7L-CRO.js",
+  "dashboardChunk": "/assets/Dashboard-DrDCkgef.js",
+  "backendContainerUnchanged": "c87893312dfb",
+  "postgresContainerUnchanged": "434fad8e3841",
+  "databaseMigrationsExecuted": false,
+  "rollbackCommand": "sudo /home/outletpulsa/selanga/.selanga-releases/017-20261120T035111Z/rollback.sh",
+  "deploymentAttempts": [
+    "Initial unprivileged preflight stopped before configuration change because the directory is root-owned.",
+    "First sudo deployment passed image and public HTML checks but trailing Windows CR caused exit failure. Automatic rollback restored and verified the exact previous image.",
+    "Same deployment and same prebuilt image retried with CR normalization: exit 0. Final image and persisted Compose configuration independently rechecked."
+  ],
+  "limitations": [
+    "No authenticated administrator browser session was available; menu interaction, keyboard, mobile and Dashboard appearance after login remain unverified.",
+    "API root responds HTTP 404; this demonstrates HTTP reachability only, not authenticated API or business functionality.",
+    "Local CI workflow changes were not pushed or executed by this deployment."
+  ]
+}

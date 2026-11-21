@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 
 @Injectable()
 export class ProfilPegawaiService {
@@ -19,6 +20,21 @@ export class ProfilPegawaiService {
     }
 
     const { password, refresh_token, ...cleanProfile } = pegawai;
-    return cleanProfile;
+    const sekolah = { ...cleanProfile.sekolah };
+    delete (sekolah as Partial<typeof sekolah>).access_token;
+    delete (sekolah as Partial<typeof sekolah>).refresh_token;
+    delete (sekolah as Partial<typeof sekolah>).telegram_bot_token;
+    delete (sekolah as Partial<typeof sekolah>).telegram_chat_id;
+    delete (sekolah as Partial<typeof sekolah>).jwt_secret_sekolah;
+    delete (sekolah as Partial<typeof sekolah>).jwt_secret_expires_sekolah;
+    delete (sekolah as Partial<typeof sekolah>).jwt_refresh_secret_sekolah;
+    delete (sekolah as Partial<typeof sekolah>)
+      .jwt_refresh_secret_expires_sekolah;
+
+    return {
+      ...cleanProfile,
+      photo: toPegawaiPhotoUrl(pegawai.sekolah_id, pegawai.photo),
+      sekolah,
+    };
   }
 }

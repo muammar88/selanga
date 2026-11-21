@@ -25,6 +25,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:permit:integration": "jest --config ./test/jest-permit-integration.json --runInBand",
     "seed:site": "ts-node scripts/seed-site.ts",
+    "settings:secrets:migrate": "ts-node scripts/migrate-settings-secrets.ts",
     "ppdb:files:migrate": "ts-node scripts/migrate-ppdb-files.ts"
   },
   "prisma": {

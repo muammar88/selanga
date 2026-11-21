@@ -1,11 +1,13 @@
 import {
+  BadRequestException,
   CallHandler,
   ExecutionContext,
   Injectable,
   NestInterceptor,
+  PayloadTooLargeException,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
 import sharp from 'sharp';
+import { Observable } from 'rxjs';
 
 export interface ImageProcessorOptions {
   width?: number;
@@ -13,6 +15,10 @@ export interface ImageProcessorOptions {
   quality?: number;
   format?: 'webp' | 'jpeg' | 'png';
   withoutEnlargement?: boolean;
+  maxInputBytes?: number;
+  maxInputPixels?: number;
+  allowedInputFormats?: Array<'jpeg' | 'png' | 'webp'>;
+  rejectAnimated?: boolean;
   overrides?: Record<string, Omit<ImageProcessorOptions, 'overrides'>>;
 }
 
@@ -51,16 +57,70 @@ export class ImageProcessorInterceptor implements NestInterceptor {
   }
 
   private async processFile(file: any): Promise<void> {
-    if (file && file.mimetype && file.mimetype.startsWith('image/')) {
-      // Get options for this specific field if they exist
-      const fieldOptions = this.options.overrides?.[file.fieldname] || {};
-      const options = { ...this.options, ...fieldOptions };
+    if (!file) return;
 
+    const fieldOptions = this.options.overrides?.[file.fieldname] || {};
+    const options = { ...this.options, ...fieldOptions };
+    const validatesInput =
+      options.maxInputBytes !== undefined ||
+      options.maxInputPixels !== undefined ||
+      options.allowedInputFormats !== undefined ||
+      options.rejectAnimated !== undefined;
+
+    if (
+      !validatesInput &&
+      (!file.mimetype || !file.mimetype.startsWith('image/'))
+    ) {
+      return;
+    }
+
+    try {
       const format = options.format || 'webp';
       const quality = options.quality || 80;
+      let sharpInstance = sharp(
+        file.buffer,
+        options.maxInputPixels
+          ? { limitInputPixels: options.maxInputPixels, failOn: 'error' }
+          : { failOn: 'error' },
+      );
 
-      let sharpInstance = sharp(file.buffer);
+      if (validatesInput) {
+        if (!file.buffer?.length) {
+          throw new BadRequestException('Berkas foto tidak boleh kosong.');
+        }
+        if (
+          options.maxInputBytes !== undefined &&
+          file.buffer.length > options.maxInputBytes
+        ) {
+          throw new PayloadTooLargeException('Ukuran foto maksimal 5 MiB.');
+        }
 
+        const metadata = await sharpInstance.metadata();
+        if (
+          options.allowedInputFormats &&
+          !options.allowedInputFormats.includes(
+            metadata.format as 'jpeg' | 'png' | 'webp',
+          )
+        ) {
+          throw new BadRequestException(
+            'Foto harus berupa JPEG, PNG, atau WebP yang valid.',
+          );
+        }
+        if (options.rejectAnimated && (metadata.pages ?? 1) > 1) {
+          throw new BadRequestException('Foto animasi tidak didukung.');
+        }
+        if (
+          options.maxInputPixels !== undefined &&
+          (metadata.width ?? 0) * (metadata.height ?? 0) >
+            options.maxInputPixels
+        ) {
+          throw new BadRequestException(
+            'Resolusi foto melebihi batas 20 juta piksel.',
+          );
+        }
+      }
+
+      sharpInstance = sharpInstance.rotate();
       if (options.width || options.height) {
         sharpInstance = sharpInstance.resize({
           width: options.width,
@@ -79,16 +139,23 @@ export class ImageProcessorInterceptor implements NestInterceptor {
       }
 
       const processedBuffer = await sharpInstance.toBuffer();
-
-      // Update objek file di dalam request
       file.buffer = processedBuffer;
       file.mimetype = `image/${format}`;
 
-      // Ubah extension di originalname
       const nameParts = file.originalname.split('.');
       nameParts.pop();
       file.originalname = `${nameParts.join('.')}.${format}`;
       file.size = processedBuffer.length;
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof PayloadTooLargeException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException(
+        'Foto tidak dapat dibaca. Gunakan JPEG, PNG, atau WebP yang valid.',
+      );
     }
   }
 }

@@ -4,6 +4,8 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
+  MaxLength,
   ValidateIf,
 } from 'class-validator';
 import { SCHOOL_TIMEZONE_OPTIONS } from '../../common/time/school-timezone';
@@ -55,10 +57,16 @@ export class UpdatePengaturanUmumDto {
 
   @IsString({ message: 'Access token harus berupa teks' })
   @IsOptional()
+  @MaxLength(8192, { message: 'Access token terlalu panjang' })
+  @Matches(/^\S*$/, { message: 'Access token tidak boleh mengandung spasi' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   access_token?: string;
 
   @IsString({ message: 'Refresh token harus berupa teks' })
   @IsOptional()
+  @MaxLength(8192, { message: 'Refresh token terlalu panjang' })
+  @Matches(/^\S*$/, { message: 'Refresh token tidak boleh mengandung spasi' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   refresh_token?: string;
 
   @IsString({ message: 'Primary color harus berupa teks' })

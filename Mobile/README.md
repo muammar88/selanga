@@ -28,13 +28,44 @@ Semua konfigurasi tenant diberikan saat compile melalui `--dart-define`:
 | `APP_NAME` | Disarankan | Nama aplikasi, terpisah dari nama sekolah. |
 | `API_URL` | Ya | Origin HTTP/HTTPS backend Selanga tanpa path, query, atau fragment. |
 | `SCHOOL_UUID` | Ya | UUID sekolah yang dikunci ke build. |
-| `PRIMARY_COLOR` | Tidak | Nilai integer warna Flutter, misalnya `0xFF0F2155`. |
+| `PRIMARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan `0xFF173F35`. |
 | `SECONDARY_COLOR` | Tidak | Nilai integer warna Flutter, misalnya `0xFFFFFFFF`. |
 
 Release tanpa `API_URL` atau `SCHOOL_UUID` berhenti pada layar konfigurasi dan
 tidak memakai tenant default. Build debug dapat memakai
-`http://10.0.2.2:3000` dan UUID dummy lokal
-`00000000-0000-4000-8000-000000000001`; keduanya bukan konfigurasi produksi.
+`http://192.168.1.3:3000` dan UUID sekolah lokal
+`550e8400-e29b-41d4-a716-446655440000`, sesuai `config/local-device.json`;
+keduanya bukan konfigurasi produksi.
+
+### HP fisik pada jaringan lokal
+
+`http://10.0.2.2:3000` hanya berlaku pada emulator Android. HP fisik harus
+menggunakan alamat LAN komputer yang menjalankan backend, misalnya:
+
+```text
+http://192.168.1.3:3000
+```
+
+Alamat tersebut dapat berubah saat DHCP atau jaringan berubah. Periksa adapter
+Wi-Fi yang memiliki gateway LAN sebelum membuat APK. Template konfigurasi
+tersedia di `config/local-device.example.json`; salin menjadi
+`config/local-device.json`, lalu isi `SCHOOL_UUID` dari sekolah yang sudah
+diverifikasi pada database development aktif:
+
+```powershell
+Copy-Item config/local-device.example.json config/local-device.json
+flutter build apk --debug --dart-define-from-file=config/local-device.json
+```
+
+Jangan memakai UUID seed sebelum memastikan sekolah dan akun pegawai benar-benar
+ada serta aktif pada database yang sama. Untuk backend non-Docker, PostgreSQL
+lokal harus berjalan pada alamat yang tercantum di `Backend/.env`, kemudian
+jalankan `npm run start:dev` dari folder `Backend`. HP dan komputer harus berada
+di jaringan yang saling menjangkau; guest Wi-Fi, client isolation, VPN, atau
+firewall dapat menghalangi akses port 3000.
+
+HTTP lokal hanya diaktifkan melalui manifest Android debug. Jangan menambahkan
+cleartext global ke build release.
 
 Contoh menjalankan debug:
 
@@ -52,7 +83,7 @@ flutter build apk --debug `
   --dart-define=APP_NAME="Selanga Sekolah Demo" `
   --dart-define=API_URL="https://api.example.test" `
   --dart-define=SCHOOL_UUID="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" `
-  --dart-define=PRIMARY_COLOR=0xFF0F2155 `
+  --dart-define=PRIMARY_COLOR=0xFF173F35 `
   --dart-define=SECONDARY_COLOR=0xFFFFFFFF
 ```
 
@@ -185,6 +216,11 @@ Source code tidak perlu digandakan per sekolah.
 Konfigurasi backend mobile mewajibkan `JWT_SECRET_MOBILE` dan
 `JWT_REFRESH_SECRET_MOBILE` yang berbeda, masing-masing minimal 16 karakter.
 Backend gagal startup bila konfigurasi wajib tersebut tidak valid.
+
+Akun development `budi1` / `budi123` telah login melalui endpoint Mobile pada
+database PostgreSQL native dan sekolah `SMAN 9 ABDYA` dengan UUID
+`550e8400-e29b-41d4-a716-446655440000`. Kredensial ini hanya untuk development
+lokal, bukan produksi, dan tidak boleh ditanamkan ke aplikasi.
 
 Migration `20261116110000_add_mobile_sessions` membuat tabel `MobileSession`.
 Migration tersebut harus diterapkan melalui proses deployment normal; issue ini

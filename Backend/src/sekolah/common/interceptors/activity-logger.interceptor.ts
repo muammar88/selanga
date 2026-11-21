@@ -201,9 +201,9 @@ export class ActivityLoggerInterceptor implements NestInterceptor {
           meta,
         },
       })
-      .catch((e) => {
+      .catch((error: { code?: string; name?: string }) => {
         this.logger.error(
-          `Gagal menyimpan log [${action}/${moduleName}]: ${e.message}`,
+          `Gagal menyimpan log [${action}/${moduleName}]: ${error.code || error.name || 'Error'}`,
         );
       });
   }
@@ -211,22 +211,26 @@ export class ActivityLoggerInterceptor implements NestInterceptor {
   private maskSensitiveData(data: any): any {
     if (!data || typeof data !== 'object') return data;
     const masked = { ...data };
-    const sensitiveKeys = [
-      'password',
-      'token',
-      'api_key',
-      'api_password',
-      'access_token',
-      'refresh_token',
-    ];
-
     for (const key of Object.keys(masked)) {
-      if (sensitiveKeys.includes(key.toLowerCase())) {
+      if (this.isSensitiveKey(key)) {
         masked[key] = '****';
       } else if (typeof masked[key] === 'object' && masked[key] !== null) {
         masked[key] = this.maskSensitiveData(masked[key]);
       }
     }
     return masked;
+  }
+
+  private isSensitiveKey(key: string): boolean {
+    const normalized = key.toLowerCase();
+    return (
+      normalized.includes('password') ||
+      normalized.includes('secret') ||
+      normalized.endsWith('token') ||
+      normalized.includes('api_key') ||
+      normalized.includes('apikey') ||
+      normalized === 'authorization' ||
+      normalized === 'cookie'
+    );
   }
 }

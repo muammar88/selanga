@@ -18,7 +18,7 @@ export class FindPegawaiPipe implements PipeTransform {
 
   async transform(value: any): Promise<PegawaiEntity | null> {
     const id = parseInt(value, 10);
-    const sekolah_id = this.request.user?.id;
+    const sekolah_id = this.request.user?.sekolah_id;
 
     if (isNaN(id)) {
       throw new NotFoundException('Format ID Pegawai tidak valid');

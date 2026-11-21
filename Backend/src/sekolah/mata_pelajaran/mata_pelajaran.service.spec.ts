@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { instanceToPlain } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateMataPelajaranDto } from './dto/create-mata-pelajaran.dto';
 import { UpdateMataPelajaranDto } from './dto/update-mata-pelajaran.dto';
@@ -47,13 +48,42 @@ describe('MataPelajaranService', () => {
   });
 
   describe('findAll', () => {
-    it('should return paginated subjects', async () => {
-      mockPrismaService.subject.findMany.mockResolvedValue([]);
-      mockPrismaService.subject.count.mockResolvedValue(0);
+    it('should project only subject fields and not serialize school secrets', async () => {
+      mockPrismaService.subject.findMany.mockResolvedValue([
+        {
+          id: 1,
+          sekolah_id: 17,
+          name: 'Matematika',
+          updated_at: new Date('2026-11-19T08:00:00.000Z'),
+          sekolah: {
+            id: 17,
+            name: 'Sekolah Uji',
+            access_token: 'dummy-access-token',
+            refresh_token: 'dummy-refresh-token',
+            jwt_secret_sekolah: 'dummy-jwt-secret',
+            telegram_bot_token: 'dummy-telegram-token',
+          },
+        },
+      ]);
+      mockPrismaService.subject.count.mockResolvedValue(1);
 
       const result = await service.findAll('uuid', '', 1, 10);
-      expect(result.data.list).toBeDefined();
-      expect(result.data.total).toEqual(0);
+      const serialized = JSON.stringify(instanceToPlain(result.data.list));
+      const query = mockPrismaService.subject.findMany.mock.calls[0][0];
+
+      expect(result.data.total).toEqual(1);
+      expect(result.data.list[0].name).toBe('Matematika');
+      expect(query).not.toHaveProperty('include');
+      expect(query.select).toEqual({
+        id: true,
+        sekolah_id: true,
+        name: true,
+        updated_at: true,
+      });
+      expect(serialized).not.toContain('dummy-access-token');
+      expect(serialized).not.toContain('dummy-refresh-token');
+      expect(serialized).not.toContain('dummy-jwt-secret');
+      expect(serialized).not.toContain('dummy-telegram-token');
     });
   });
 

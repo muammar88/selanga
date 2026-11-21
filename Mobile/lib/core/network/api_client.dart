@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
@@ -49,6 +50,9 @@ class ApiClient {
       request.headers['Authorization'] = 'Bearer $bearerToken';
     }
 
+    final logLogin = kDebugMode && method == 'POST' && path == 'auth/login';
+    if (logLogin) _logLoginRequest(request);
+
     late final http.Response response;
     try {
       final streamed = await _http.send(request).timeout(timeout);
@@ -69,6 +73,8 @@ class ApiClient {
         safeMessage: 'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
       );
     }
+
+    if (logLogin) _logLoginResponse(request, response);
 
     final decoded = _decode(response.body);
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -124,6 +130,15 @@ class ApiClient {
         safeMessage: 'Data yang diminta tidak ditemukan.',
       );
     }
+    if (status == 409) {
+      return ApiException(
+        kind: ApiErrorKind.conflict,
+        statusCode: status,
+        safeMessage: providerMessage?.isNotEmpty == true
+            ? providerMessage!
+            : 'Data telah berubah. Muat ulang sebelum mencoba lagi.',
+      );
+    }
     if (status == 400 || status == 422) {
       return ApiException(
         kind: ApiErrorKind.validation,
@@ -147,4 +162,73 @@ class ApiClient {
       safeMessage: 'Permintaan belum dapat diproses. Coba lagi.',
     );
   }
+
+  void _logLoginRequest(http.Request request) {
+    _debugLogRed(
+      [
+        '========== LOGIN REQUEST ==========',
+        'BACKEND URL: ${config.originUri}',
+        'METHOD: ${request.method}',
+        'ENDPOINT: ${request.url}',
+        'HEADERS: ${_formatForLog(request.headers)}',
+        'BODY: ${_formatForLog(request.body)}',
+      ].join('\n'),
+    );
+  }
+
+  void _logLoginResponse(http.Request request, http.Response response) {
+    _debugLogRed(
+      [
+        '========== LOGIN RESPONSE ==========',
+        'BACKEND URL: ${config.originUri}',
+        'ENDPOINT: ${request.url}',
+        'STATUS: ${response.statusCode}',
+        'HEADERS: ${_formatForLog(response.headers)}',
+        'BODY: ${_formatForLog(response.body)}',
+      ].join('\n'),
+    );
+  }
+
+  void _debugLogRed(String message) {
+    debugPrint('\x1B[31m$message\x1B[0m');
+  }
+
+  String _formatForLog(Object? value) {
+    if (value is String) {
+      if (value.trim().isEmpty) return '<empty>';
+      try {
+        return const JsonEncoder.withIndent('  ')
+            .convert(_redactSensitiveKeys(jsonDecode(value)));
+      } catch (_) {
+        return value;
+      }
+    }
+    return const JsonEncoder.withIndent('  ')
+        .convert(_redactSensitiveKeys(value));
+  }
+
+  Object? _redactSensitiveKeys(Object? value) {
+    if (value is Map) {
+      return value.map((key, item) {
+        final normalizedKey = key.toString().toLowerCase();
+        if (_sensitiveLogKeys.contains(normalizedKey)) {
+          return MapEntry(key, '<redacted>');
+        }
+        return MapEntry(key, _redactSensitiveKeys(item));
+      });
+    }
+    if (value is List) {
+      return value.map(_redactSensitiveKeys).toList(growable: false);
+    }
+    return value;
+  }
+
+  static const _sensitiveLogKeys = {
+    'password',
+    'access_token',
+    'refresh_token',
+    'authorization',
+    'cookie',
+    'set-cookie',
+  };
 }

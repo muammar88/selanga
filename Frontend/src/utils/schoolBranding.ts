@@ -12,6 +12,10 @@ export function getSchoolIconUrl(
     return fallback;
   }
 
+  if (normalizedIcon.startsWith('/public/')) {
+    return `${API_URL}${normalizedIcon}`;
+  }
+
   if (/^(https?:)?\/\//i.test(normalizedIcon) || normalizedIcon.startsWith('/')) {
     return normalizedIcon;
   }

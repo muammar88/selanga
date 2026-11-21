@@ -16,6 +16,7 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -30,8 +31,6 @@ const {
 
 const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
   useConfirmation();
-
-const getUuid = () => localStorage.getItem('uuid') || '';
 
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
@@ -95,7 +94,7 @@ interface JadwalMataPelajaran {
   start_time: string;
   end_time: string;
   subject?: { name: string };
-  pegawai?: { name: string };
+  pegawai?: { name: string; photo?: string | null };
   kelas?: { name: string };
   room?: { name: string };
 }
@@ -193,12 +192,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Jadwal Mata Pelajaran
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Jadwal Mata Pelajaran
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Jadwal Mata Pelajaran
-      </p>
+          Manajemen Jadwal Mata Pelajaran
+        </p>
       </div>
     </div>
     <BaseTable
@@ -225,7 +226,8 @@ onMounted(() => {
 
       <!-- Guru -->
       <template #cell-guru="{ row }">
-        <div class="flex justify-center">
+        <div class="flex items-center justify-center gap-2">
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="32" />
           <span class="font-mono text-xs">
             {{ row.pegawai?.name ?? '-' }}
           </span>
@@ -245,7 +247,7 @@ onMounted(() => {
       <template #cell-jumlah_siswa="{ row }">
         <div class="flex justify-center">
           <span class="font-mono text-xs">
-            {{ row.jumlah_siswa + ' Siswa' ?? '-' }}
+            {{ row.jumlah_siswa != null ? row.jumlah_siswa + ' Siswa' : '-' }}
           </span>
         </div>
       </template>

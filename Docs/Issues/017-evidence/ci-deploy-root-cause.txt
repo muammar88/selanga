@@ -1,0 +1,39 @@
+Issue 017 - sanitized CI deployment evidence
+Captured: 2026-11-20 (Asia/Bangkok)
+
+Workflow run
+- Name: CI/CD Deploy Selanga
+- Run ID: 44533777340
+- Head SHA: 07c1eea6d7b272630126088167948ce022bd56d7
+- Created: 2026-11-19T13:28:24Z
+- Deploy step completed: 2026-11-19T13:40:23Z
+- Reported conclusion: success
+- URL: https://github.com/muammar88/selanga/actions/runs/44533777340
+
+Relevant sanitized log sequence
+- The SSH deployment script executed:
+  cd /home/dbmachine/selanga
+- The remote host returned:
+  bash: line 1: cd: /home/dbmachine/selanga: No such file or directory
+- The script continued because it did not use fail-fast shell options.
+- Docker pulled:
+  frontend tag 1.0.0
+  frontend tag digest sha256:4d3772e9435a44012443ce14e28ea1d6415d4d6e9ac83b585c1d5f9f3cbf1223
+  backend tag 1.0.0
+  backend tag digest sha256:71e32e70e80012060de8ba997ad9b320e1e5fa480bdc3d2e6283b7ff74ef149e
+- The image pulls succeeded and reported newer images were available.
+- The script then executed the Compose restart commands from the wrong directory:
+  docker compose down -v
+  docker compose up -d --force-recreate
+- Both commands failed with:
+  no configuration file provided: not found
+- The script continued to run Prisma reset and generate commands against the
+  existing selanga_backend container. Those commands completed successfully,
+  so the workflow step and overall run were marked successful even though no
+  running container had been replaced.
+
+Conclusion
+The evidence proves that the CI deployment false-passed. It does not prove the
+exact image currently served by the Outletpulsa production URL because direct
+server and authenticated browser access were not available in this session.
+

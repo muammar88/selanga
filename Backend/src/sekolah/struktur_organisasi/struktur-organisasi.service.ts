@@ -10,6 +10,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateStrukturOrganisasiDto } from './dto/create-struktur-organisasi.dto';
 import { UpdateStrukturOrganisasiDto } from './dto/update-struktur-organisasi.dto';
 import { StrukturOrganisasiEntity } from './entities/struktur-organisasi.entity';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 
 import moment from 'moment';
 import 'moment/locale/id';
@@ -43,11 +44,11 @@ export class StrukturOrganisasiService {
           where,
           include: {
             pegawai: {
-              select: { id: true, name: true },
+              select: { id: true, name: true, photo: true },
             },
             parent: {
               select: { id: true, title: true },
-            }
+            },
           },
           orderBy: [{ sort_order: 'asc' }],
           skip,
@@ -62,6 +63,15 @@ export class StrukturOrganisasiService {
             StrukturOrganisasiEntity,
             items.map((item) => ({
               ...item,
+              pegawai: item.pegawai
+                ? {
+                    ...item.pegawai,
+                    photo: toPegawaiPhotoUrl(
+                      item.sekolah_id,
+                      item.pegawai.photo,
+                    ),
+                  }
+                : null,
               updated_at: item.updated_at
                 ? moment(item.updated_at).format('DD MMMM YYYY HH:mm')
                 : null,
@@ -83,22 +93,34 @@ export class StrukturOrganisasiService {
         where: { id },
         include: {
           pegawai: {
-            select: { id: true, name: true },
+            select: { id: true, name: true, photo: true },
           },
           parent: {
             select: { id: true, title: true },
-          }
+          },
         },
       });
 
       if (!item) {
-        throw new NotFoundException(`Struktur organisasi dengan ID ${id} tidak ditemukan`);
+        throw new NotFoundException(
+          `Struktur organisasi dengan ID ${id} tidak ditemukan`,
+        );
       }
 
-      return plainToInstance(StrukturOrganisasiEntity, item);
+      return plainToInstance(StrukturOrganisasiEntity, {
+        ...item,
+        pegawai: item.pegawai
+          ? {
+              ...item.pegawai,
+              photo: toPegawaiPhotoUrl(item.sekolah_id, item.pegawai.photo),
+            }
+          : null,
+      });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
-      throw new InternalServerErrorException('Gagal mengambil detail struktur organisasi');
+      throw new InternalServerErrorException(
+        'Gagal mengambil detail struktur organisasi',
+      );
     }
   }
 
@@ -117,17 +139,27 @@ export class StrukturOrganisasiService {
         },
         include: {
           pegawai: {
-            select: { id: true, name: true },
+            select: { id: true, name: true, photo: true },
           },
           parent: {
             select: { id: true, title: true },
-          }
+          },
         },
       });
 
-      return plainToInstance(StrukturOrganisasiEntity, item);
+      return plainToInstance(StrukturOrganisasiEntity, {
+        ...item,
+        pegawai: item.pegawai
+          ? {
+              ...item.pegawai,
+              photo: toPegawaiPhotoUrl(item.sekolah_id, item.pegawai.photo),
+            }
+          : null,
+      });
     } catch (error) {
-      throw new InternalServerErrorException('Gagal membuat data struktur organisasi');
+      throw new InternalServerErrorException(
+        'Gagal membuat data struktur organisasi',
+      );
     }
   }
 
@@ -146,17 +178,30 @@ export class StrukturOrganisasiService {
         },
         include: {
           pegawai: {
-            select: { id: true, name: true },
+            select: { id: true, name: true, photo: true },
           },
           parent: {
             select: { id: true, title: true },
-          }
+          },
         },
       });
 
-      return plainToInstance(StrukturOrganisasiEntity, updated);
+      return plainToInstance(StrukturOrganisasiEntity, {
+        ...updated,
+        pegawai: updated.pegawai
+          ? {
+              ...updated.pegawai,
+              photo: toPegawaiPhotoUrl(
+                updated.sekolah_id,
+                updated.pegawai.photo,
+              ),
+            }
+          : null,
+      });
     } catch (error) {
-      throw new InternalServerErrorException('Gagal memperbarui data struktur organisasi');
+      throw new InternalServerErrorException(
+        'Gagal memperbarui data struktur organisasi',
+      );
     }
   }
 
@@ -167,7 +212,9 @@ export class StrukturOrganisasiService {
       });
 
       if (childrenCount > 0) {
-        throw new BadRequestException('Data tidak dapat dihapus karena masih memiliki bawahan yang menginduk (parent)');
+        throw new BadRequestException(
+          'Data tidak dapat dihapus karena masih memiliki bawahan yang menginduk (parent)',
+        );
       }
 
       await this.prisma.strukturOrganisasi.delete({
@@ -175,7 +222,9 @@ export class StrukturOrganisasiService {
       });
     } catch (error) {
       if (error instanceof BadRequestException) throw error;
-      throw new InternalServerErrorException('Gagal menghapus data struktur organisasi');
+      throw new InternalServerErrorException(
+        'Gagal menghapus data struktur organisasi',
+      );
     }
   }
 
@@ -187,7 +236,9 @@ export class StrukturOrganisasiService {
         orderBy: [{ sort_order: 'asc' }, { title: 'asc' }],
       });
     } catch (error) {
-      throw new InternalServerErrorException('Gagal mengambil opsi struktur organisasi');
+      throw new InternalServerErrorException(
+        'Gagal mengambil opsi struktur organisasi',
+      );
     }
   }
 }

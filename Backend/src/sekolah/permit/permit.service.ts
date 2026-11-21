@@ -11,6 +11,7 @@ import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePermitDto } from './dto/create-permit.dto';
 import { PermitEntity } from './entities/permit.entity';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 import {
   isPermitCalendarDateOrderValid,
   normalizePermitCalendarDate,
@@ -89,6 +90,7 @@ export class PermitService {
                   id: permit.pegawai.id,
                   name: permit.pegawai.name,
                   nip: permit.pegawai.nip,
+                  photo: toPegawaiPhotoUrl(sekolah_id, permit.pegawai.photo),
                   jabatan: permit.pegawai.jabatanSekolah
                     ? permit.pegawai.jabatanSekolah.name
                     : null,
@@ -147,6 +149,7 @@ export class PermitService {
         data: pegawais.map((pegawai) => ({
           id: pegawai.id,
           name: pegawai.name + (pegawai.nip ? ` (NIP: ${pegawai.nip})` : ''),
+          photo: toPegawaiPhotoUrl(sekolah_id, pegawai.photo),
         })),
       };
     } catch (error) {

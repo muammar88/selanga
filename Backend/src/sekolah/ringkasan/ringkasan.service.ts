@@ -15,6 +15,7 @@ import {
   isSupportedSchoolTimezone,
   toSchoolDateOnly,
 } from '../common/time/school-timezone';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 
 moment.locale('id');
 
@@ -107,6 +108,7 @@ export class RingkasanService {
 
       return {
         ...item,
+        photo: toPegawaiPhotoUrl(sekolah_id, item.photo),
         status_presensi,
         attendance_evaluation,
         evaluation_label,

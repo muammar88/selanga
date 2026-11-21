@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-11-20T02:20:00Z",
+  "dockerHub": {
+    "repository": "muammar88/selanga-frontend",
+    "tag": "1.0.0",
+    "tagDigest": "sha256:4d3772e9435a44012443ce14e28ea1d6415d4d6e9ac83b585c1d5f9f3cbf1223",
+    "servedByProduction": "unverified",
+    "platformManifestDigest": "sha256:d1fd29f643e5d054aeacf9c90b61d7c274578fa5ba72ab6d530da14c2aac5e1d",
+    "lastPushedAt": "2026-11-19T13:39:04Z",
+    "matchingWorkflowRun": 44533777340,
+    "matchingSourceSha": "07c1eea6d7b272630126088167948ce022bd56d7",
+    "applicationLayer": {
+      "digest": "sha256:36f6353f3755c178f9117cd66fae78c2239fc1788f5ec9f9988de112fcf7f17e",
+      "size": 7903631,
+      "downloadedSha256": "36f6353f3755c178f9117cd66fae78c2239fc1788f5ec9f9988de112fcf7f17e"
+    },
+    "htmlEntry": "/assets/index-4Efum6w5.js",
+    "administratorChunk": "/assets/DashboardView-9P7L-CRO.js",
+    "checks": {
+      "registryContainsRingkasan": true,
+      "legacyIconAliasesPresent": true,
+      "submenuLabelRenderingPresent": true,
+      "administratorFallbackIsProfessional": true,
+      "administratorRegistryUsesProfessionalFallback": true
+    }
+  },
+  "staleLocalArchive": {
+    "file": "deploy-4a085eb9.tar",
+    "sourceCommit": "4a085eb9a833b446be4784e1797620de3514220d",
+    "sourceTimestamp": "2026-11-16T17:20:00+07:00",
+    "containsNavigationIcons": false,
+    "registryContainsRingkasan": false,
+    "servedByProduction": "unverified"
+  },
+  "limitations": [
+    "No Outletpulsa production URL was available in repository evidence.",
+    "No authenticated recovery session was available in this workspace.",
+    "The active container image on the production host could not be inspected.",
+    "The current DockerHub image proves source-to-artifact correctness, not which container or CDN is serving the reported URL."
+  ]
+}

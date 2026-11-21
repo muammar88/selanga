@@ -3,6 +3,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { instanceToPlain } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateJadwalMataPelajaranDto } from './dto/create-jadwal-mata-pelajaran.dto';
 import { UpdateJadwalMataPelajaranDto } from './dto/update-jadwal-mata-pelajaran.dto';
@@ -38,11 +39,66 @@ describe('JadwalMataPelajaranService', () => {
     start_time: '08:00',
     end_time: '10:00',
     updated_at: new Date(),
+    subject: {
+      name: 'Matematika',
+    },
+    pegawai: {
+      name: 'Guru Uji',
+      password: 'dummy-employee-password',
+      refresh_token: 'dummy-employee-refresh-token',
+    },
     kelas: {
+      name: 'X-A',
       _count: {
         siswa: 20,
       },
     },
+    room: {
+      name: 'Ruang Uji',
+    },
+    sekolah: {
+      id: 1,
+      name: 'Sekolah Uji',
+      access_token: 'dummy-access-token',
+      refresh_token: 'dummy-refresh-token',
+      telegram_bot_token: 'dummy-telegram-token',
+      telegram_chat_id: 'dummy-telegram-chat',
+      jwt_secret_sekolah: 'dummy-jwt-secret',
+      jwt_secret_expires_sekolah: '1d',
+      jwt_refresh_secret_sekolah: 'dummy-jwt-refresh-secret',
+      jwt_refresh_secret_expires_sekolah: '7d',
+    },
+  };
+
+  const expectNoSecrets = (value: unknown) => {
+    const serialized = JSON.stringify(instanceToPlain(value));
+    expect(serialized).not.toContain('dummy-access-token');
+    expect(serialized).not.toContain('dummy-refresh-token');
+    expect(serialized).not.toContain('dummy-telegram-token');
+    expect(serialized).not.toContain('dummy-telegram-chat');
+    expect(serialized).not.toContain('dummy-jwt-secret');
+    expect(serialized).not.toContain('dummy-jwt-refresh-secret');
+    expect(serialized).not.toContain('dummy-employee-password');
+    expect(serialized).not.toContain('dummy-employee-refresh-token');
+  };
+
+  const expectSafeProjection = (include: Record<string, any>) => {
+    expect(include).not.toHaveProperty('sekolah');
+    expect(include.subject).toEqual({ select: { name: true } });
+    expect(include.pegawai).toEqual({
+      select: { name: true, photo: true },
+    });
+    expect(include.room).toEqual({ select: { name: true } });
+    expect(include.kelas).toEqual({
+      select: {
+        name: true,
+        _count: {
+          select: {
+            siswa: true,
+          },
+        },
+      },
+    });
   };
 
   beforeEach(async () => {
@@ -90,7 +146,11 @@ describe('JadwalMataPelajaranService', () => {
 
       expect(result.message).toBe('Jadwal mata pelajaran berhasil ditambahkan');
       expect(result.data).toBeDefined();
+      expectNoSecrets(result.data);
       expect(mockPrismaService.subjectSchedule.create).toHaveBeenCalled();
+      expectSafeProjection(
+        mockPrismaService.subjectSchedule.create.mock.calls[0][0].include,
+      );
     });
 
     it('should throw InternalServerErrorException on error', async () => {
@@ -113,6 +173,10 @@ describe('JadwalMataPelajaranService', () => {
       expect(result.message).toBe('Success');
       expect(result.data.list).toHaveLength(1);
       expect(result.data.total).toBe(1);
+      expectNoSecrets(result.data.list);
+      expectSafeProjection(
+        mockPrismaService.subjectSchedule.findMany.mock.calls[0][0].include,
+      );
     });
   });
 
@@ -126,6 +190,10 @@ describe('JadwalMataPelajaranService', () => {
 
       expect(result.message).toBe('Success');
       expect(result.data.id).toBe(1);
+      expectNoSecrets(result.data);
+      expectSafeProjection(
+        mockPrismaService.subjectSchedule.findFirst.mock.calls[0][0].include,
+      );
     });
 
     it('should throw NotFoundException if not found', async () => {
@@ -150,6 +218,10 @@ describe('JadwalMataPelajaranService', () => {
 
       expect(result.message).toBe('Jadwal mata pelajaran berhasil diperbarui');
       expect(result.data.day).toBe(DayEnum.SELASA);
+      expectNoSecrets(result.data);
+      expectSafeProjection(
+        mockPrismaService.subjectSchedule.update.mock.calls[0][0].include,
+      );
     });
   });
 

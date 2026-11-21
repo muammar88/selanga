@@ -16,6 +16,7 @@ import {
   get_laporan_presensi_pegawai,
 } from '@/service/sekolah/laporan_presensi';
 import BaseTable from '@/components/Table/BaseTable.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import dayjs from 'dayjs';
 
 const summary = ref({
@@ -350,6 +351,12 @@ watch(
         :showSearch="false"
         :showAdd="false"
       >
+        <template #cell-pegawai_name="{ row }">
+          <div class="flex items-center gap-3">
+            <PegawaiAvatar :name="row.pegawai_name" :photo="row.pegawai_photo" :size="36" />
+            <span class="font-semibold">{{ row.pegawai_name || '-' }}</span>
+          </div>
+        </template>
         <template #cell-status="{ row }">
           <span
             :class="[

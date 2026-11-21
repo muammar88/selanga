@@ -7,5 +7,6 @@ import { PegawaiService } from './pegawai.service';
   imports: [PrismaModule],
   controllers: [PegawaiController],
   providers: [PegawaiService],
+  exports: [PegawaiService],
 })
 export class PegawaiModule {}

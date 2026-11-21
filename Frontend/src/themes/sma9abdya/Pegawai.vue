@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router';
 import PegawaiSidebar from './components/Pegawai/PegawaiSidebar.vue';
 import PegawaiHeader from './components/Pegawai/PegawaiHeader.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
+import api from '@/service/api_pegawai';
 
 // Import subcomponents from components/pegawai/content
 import DashboardContent from './components/Pegawai/content/dashboard.vue';
@@ -16,7 +17,7 @@ const route = useRoute();
 const isPageLoading = ref(true);
 const pegawai = ref<any>(null);
 
-onMounted(() => {
+onMounted(async () => {
   const storedPegawai = localStorage.getItem('pegawai_data');
 
   if (!storedPegawai) {
@@ -24,7 +25,18 @@ onMounted(() => {
     return;
   }
 
-  pegawai.value = JSON.parse(storedPegawai);
+  const stored = JSON.parse(storedPegawai);
+  pegawai.value = stored;
+
+  try {
+    const response = await api.get('/pegawai/profil');
+    pegawai.value = {
+      ...stored,
+      ...(response.data?.data ?? {}),
+    };
+  } catch (error) {
+    console.error('Gagal memuat profil pegawai terbaru:', error);
+  }
 
   setTimeout(() => {
     isPageLoading.value = false;
@@ -80,7 +92,11 @@ const activeContentComponent = computed(() => {
 
     <!-- Main Content Wrapper -->
     <div class="flex-1 lg:pl-64 min-h-screen w-full transition-all duration-300 flex flex-col">
-      <PegawaiHeader :pegawaiName="pegawai.name" @toggle-sidebar="toggleSidebar" />
+      <PegawaiHeader
+        :pegawaiName="pegawai.name"
+        :avatar="pegawai.photo"
+        @toggle-sidebar="toggleSidebar"
+      />
 
       <!-- Render the dynamic content component -->
       <main class="flex-1 relative">

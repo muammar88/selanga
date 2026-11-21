@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { toPegawaiPhotoUrl } from 'src/sekolah/pegawai/pegawai-photo';
 
 @Injectable()
 export class StrukturService {
@@ -28,11 +29,11 @@ export class StrukturService {
             gender: true,
             jabatanSekolah: {
               select: {
-                name: true
-              }
-            }
-          }
-        }
+                name: true,
+              },
+            },
+          },
+        },
       },
       orderBy: {
         sort_order: 'asc',
@@ -41,7 +42,15 @@ export class StrukturService {
 
     return {
       status: 'success',
-      data: struktur,
+      data: struktur.map((item) => ({
+        ...item,
+        pegawai: item.pegawai
+          ? {
+              ...item.pegawai,
+              photo: toPegawaiPhotoUrl(sekolah.id, item.pegawai.photo),
+            }
+          : null,
+      })),
     };
   }
 }

@@ -5,6 +5,7 @@ class RelasiPegawai {
   id!: number;
   name!: string;
   nip!: string | null;
+  photo!: string | null;
 }
 
 class RelasiGrup {

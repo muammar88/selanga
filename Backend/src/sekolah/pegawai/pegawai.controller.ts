@@ -1,5 +1,6 @@
 import {
   Body,
+  BadRequestException,
   ClassSerializerInterceptor,
   Controller,
   Delete,
@@ -10,19 +11,31 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahAdminGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import { CreatePegawaiDto } from './dto/create-pegawai.dto';
 import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { PegawaiEntity } from './entities/pegawai.entity';
 import { PegawaiService } from './pegawai.service';
 import { FindPegawaiPipe } from './pipes/pegawai-find.pipe';
+import {
+  PEGAWAI_PHOTO_MAX_BYTES,
+  PEGAWAI_PHOTO_MAX_PIXELS,
+} from './pegawai-photo';
 
 @Controller('sekolah/:sekolah_uuid/pegawai')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class PegawaiController {
   constructor(private readonly pegawaiService: PegawaiService) {}
@@ -54,31 +67,80 @@ export class PegawaiController {
 
   @Get(':id')
   findOne(@Param('id', FindPegawaiPipe) pegawai: PegawaiEntity) {
-    return { data: pegawai };
+    return { data: this.pegawaiService.toResponse(pegawai) };
   }
 
   @Post()
+  @UseGuards(SekolahAdminGuard)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      storage: memoryStorage(),
+      limits: { fileSize: PEGAWAI_PHOTO_MAX_BYTES + 1, files: 1 },
+    }),
+    new ImageProcessorInterceptor({
+      width: 512,
+      height: 512,
+      format: 'webp',
+      quality: 80,
+      withoutEnlargement: true,
+      maxInputBytes: PEGAWAI_PHOTO_MAX_BYTES,
+      maxInputPixels: PEGAWAI_PHOTO_MAX_PIXELS,
+      allowedInputFormats: ['jpeg', 'png', 'webp'],
+      rejectAnimated: true,
+    }),
+  )
   async create(
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() createPegawaiDto: CreatePegawaiDto,
+    @UploadedFile() photo?: Express.Multer.File,
   ): Promise<{ data: PegawaiEntity }> {
     const result = await this.pegawaiService.create(
       sekolah_id,
       createPegawaiDto,
+      photo,
+    );
+    return { data: this.pegawaiService.toResponse(result) };
+  }
+
+  @Put(':id')
+  @UseGuards(SekolahAdminGuard)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      storage: memoryStorage(),
+      limits: { fileSize: PEGAWAI_PHOTO_MAX_BYTES + 1, files: 1 },
+    }),
+    new ImageProcessorInterceptor({
+      width: 512,
+      height: 512,
+      format: 'webp',
+      quality: 80,
+      withoutEnlargement: true,
+      maxInputBytes: PEGAWAI_PHOTO_MAX_BYTES,
+      maxInputPixels: PEGAWAI_PHOTO_MAX_PIXELS,
+      allowedInputFormats: ['jpeg', 'png', 'webp'],
+      rejectAnimated: true,
+    }),
+  )
+  async update(
+    @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
+    @Body() updatePegawaiDto: UpdatePegawaiDto,
+    @UploadedFile() photo?: Express.Multer.File,
+  ): Promise<{ data: PegawaiEntity }> {
+    if (photo && updatePegawaiDto.remove_photo) {
+      throw new BadRequestException(
+        'Pilih salah satu: ganti foto atau hapus foto.',
+      );
+    }
+    const result = await this.pegawaiService.update(
+      pegawai,
+      updatePegawaiDto,
+      photo,
     );
     return { data: result };
   }
 
-  @Put(':id')
-  async update(
-    @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,
-    @Body() updatePegawaiDto: UpdatePegawaiDto,
-  ): Promise<{ data: PegawaiEntity }> {
-    const result = await this.pegawaiService.update(pegawai, updatePegawaiDto);
-    return { data: result };
-  }
-
   @Delete(':id')
+  @UseGuards(SekolahAdminGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
     @Param('id', FindPegawaiPipe) pegawai: PegawaiEntity,

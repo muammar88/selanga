@@ -16,6 +16,7 @@ import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 
@@ -190,7 +191,14 @@ onMounted(() => {
       </template>
 
       <template #cell-teacher_name="{ row }">
-        {{ row.subjectSchedule?.pegawai?.name || '-' }}
+        <div class="flex items-center gap-2">
+          <PegawaiAvatar
+            :name="row.subjectSchedule?.pegawai?.name"
+            :photo="row.subjectSchedule?.pegawai?.photo"
+            :size="32"
+          />
+          <span>{{ row.subjectSchedule?.pegawai?.name || '-' }}</span>
+        </div>
       </template>
 
       <template #cell-attendance_time="{ row }">

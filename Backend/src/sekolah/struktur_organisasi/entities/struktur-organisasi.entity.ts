@@ -6,6 +6,9 @@ export class PegawaiMinimalEntity {
 
   @Expose()
   name!: string;
+
+  @Expose()
+  photo?: string | null;
 }
 
 export class ParentMinimalEntity {

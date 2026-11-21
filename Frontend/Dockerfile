@@ -23,6 +23,9 @@ RUN npm run build
 # ========================
 FROM httpd:2.4-alpine AS production-stage
 
+ARG BUILD_REVISION=unknown
+LABEL org.opencontainers.image.revision=$BUILD_REVISION
+
 # Copy built files to Apache's public folder
 COPY --from=build-stage /app/dist/ /usr/local/apache2/htdocs/
 

@@ -15,6 +15,7 @@ import BaseTable from '@/components/Table/BaseTable.vue';
 // Modal
 import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
@@ -22,8 +23,6 @@ import LightButton from '@/components/Button/LightButton.vue';
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
 // import EditIcon from '@/components/Icons/EditIcon.vue';
-
-const BASE_URL = import.meta.env.VITE_API_URL;
 
 const {
   showNotification,
@@ -81,6 +80,7 @@ interface Pegawai {
   name: string;
   username: string;
   nip?: string | null;
+  photo?: string | null;
   gender: 'laki_laki' | 'perempuan';
   status_pegawai: 'pns' | 'pppk' | 'honorer' | 'kontrak';
   status_aktif: 'aktif' | 'nonaktif' | 'pensiun';
@@ -229,13 +229,7 @@ onMounted(() => {
       <template #cell-pegawai_info="{ row }">
         <div class="flex items-center gap-3">
           <!-- Avatar -->
-          <div class="flex-shrink-0">
-            <div
-              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-900 flex items-center justify-center text-white font-semibold text-sm shadow-sm"
-            >
-              {{ row.name ? row.name.charAt(0).toUpperCase() : '?' }}
-            </div>
-          </div>
+          <PegawaiAvatar :name="row.name" :photo="row.photo" :size="40" />
 
           <!-- Info -->
           <div class="flex items-center gap-4 py-2">

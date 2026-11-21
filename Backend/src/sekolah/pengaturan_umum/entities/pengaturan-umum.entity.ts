@@ -1,6 +1,6 @@
 import { Sekolah as PrismaSekolah } from '@prisma/client';
 import { JsonValue } from '@prisma/client/runtime/library';
-import { Exclude } from 'class-transformer';
+import { Exclude, Expose } from 'class-transformer';
 
 export class PengaturanUmumEntity implements PrismaSekolah {
   name: string | null;
@@ -40,8 +40,14 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   tiktok_url: string | null;
   whatsapp_number: string | null;
   operational_hours: string | null;
+  @Exclude()
   access_token: string | null;
+  @Exclude()
   refresh_token: string | null;
+  @Expose()
+  has_access_token: boolean;
+  @Expose()
+  has_refresh_token: boolean;
   @Exclude()
   username: string;
   @Exclude()

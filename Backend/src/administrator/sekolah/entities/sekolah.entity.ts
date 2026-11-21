@@ -17,12 +17,18 @@ export class Sekolah implements PrismaSekolah {
   timezone!: string;
   primary_color!: string | null;
   secondary_color!: string | null;
+  @Exclude()
   telegram_bot_token!: string | null;
+  @Exclude()
   telegram_chat_id!: string | null;
   meta!: Record<string, any> | null;
+  @Exclude()
   jwt_secret_sekolah!: string;
+  @Exclude()
   jwt_secret_expires_sekolah!: string;
+  @Exclude()
   jwt_refresh_secret_sekolah!: string;
+  @Exclude()
   jwt_refresh_secret_expires_sekolah!: string;
   latitude!: number | null;
   longitude!: number | null;
@@ -35,7 +41,9 @@ export class Sekolah implements PrismaSekolah {
   tiktok_url!: string | null;
   whatsapp_number!: string | null;
   operational_hours!: string | null;
+  @Exclude()
   access_token!: string | null;
+  @Exclude()
   refresh_token!: string | null;
 
   username!: string;

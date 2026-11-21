@@ -9,21 +9,82 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateJadwalMataPelajaranDto } from './dto/create-jadwal-mata-pelajaran.dto';
 import { UpdateJadwalMataPelajaranDto } from './dto/update-jadwal-mata-pelajaran.dto';
 import { SubjectScheduleEntity } from './entities/subject-schedule-findAll.entity';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 
 import moment from 'moment';
 moment.locale('id');
+
+const scheduleRelations = {
+  subject: {
+    select: {
+      name: true,
+    },
+  },
+  pegawai: {
+    select: {
+      name: true,
+      photo: true,
+    },
+  },
+  kelas: {
+    select: {
+      name: true,
+      _count: {
+        select: {
+          siswa: true,
+        },
+      },
+    },
+  },
+  room: {
+    select: {
+      name: true,
+    },
+  },
+} satisfies Prisma.SubjectScheduleInclude;
+
+type SubjectScheduleWithSafeRelations = Prisma.SubjectScheduleGetPayload<{
+  include: typeof scheduleRelations;
+}>;
 
 @Injectable()
 export class JadwalMataPelajaranService {
   constructor(private prisma: PrismaService) {}
 
-  private transformEntity(subjectSchedule: any) {
+  private transformEntity(subjectSchedule: SubjectScheduleWithSafeRelations) {
     return plainToInstance(SubjectScheduleEntity, {
-      ...subjectSchedule,
+      id: subjectSchedule.id,
+      sekolah_id: subjectSchedule.sekolah_id,
+      subject_id: subjectSchedule.subject_id,
+      pegawai_id: subjectSchedule.pegawai_id,
+      kelas_id: subjectSchedule.kelas_id,
+      room_id: subjectSchedule.room_id,
+      day: subjectSchedule.day,
+      start_time: subjectSchedule.start_time,
+      end_time: subjectSchedule.end_time,
+      created_at: subjectSchedule.created_at,
       jumlah_siswa: subjectSchedule.kelas?._count?.siswa || 0,
       updated_at: subjectSchedule.updated_at
         ? moment(subjectSchedule.updated_at).format('DD MMMM YYYY HH:mm')
         : null,
+      subject: subjectSchedule.subject
+        ? { name: subjectSchedule.subject.name }
+        : undefined,
+      pegawai: subjectSchedule.pegawai
+        ? {
+            name: subjectSchedule.pegawai.name,
+            photo: toPegawaiPhotoUrl(
+              subjectSchedule.sekolah_id,
+              subjectSchedule.pegawai.photo,
+            ),
+          }
+        : undefined,
+      kelas: subjectSchedule.kelas
+        ? { name: subjectSchedule.kelas.name }
+        : undefined,
+      room: subjectSchedule.room
+        ? { name: subjectSchedule.room.name }
+        : undefined,
     });
   }
 
@@ -70,21 +131,7 @@ export class JadwalMataPelajaranService {
           orderBy: { created_at: 'asc' },
           skip,
           take: Number(limit),
-          include: {
-            sekolah: true,
-            subject: true,
-            pegawai: true,
-            kelas: {
-              include: {
-                _count: {
-                  select: {
-                    siswa: true,
-                  },
-                },
-              },
-            },
-            room: true,
-          },
+          include: scheduleRelations,
         }),
         this.prisma.subjectSchedule.count({ where }),
       ]);
@@ -106,21 +153,7 @@ export class JadwalMataPelajaranService {
   async findOne(id: number, sekolah_id: number) {
     const subjectSchedule = await this.prisma.subjectSchedule.findFirst({
       where: { id, sekolah_id },
-      include: {
-        sekolah: true,
-        subject: true,
-        pegawai: true,
-        kelas: {
-          include: {
-            _count: {
-              select: {
-                siswa: true,
-              },
-            },
-          },
-        },
-        room: true,
-      },
+      include: scheduleRelations,
     });
 
     if (!subjectSchedule) {
@@ -142,21 +175,7 @@ export class JadwalMataPelajaranService {
           sekolah_id,
           ...dto,
         },
-        include: {
-          sekolah: true,
-          subject: true,
-          pegawai: true,
-          kelas: {
-            include: {
-              _count: {
-                select: {
-                  siswa: true,
-                },
-              },
-            },
-          },
-          room: true,
-        },
+        include: scheduleRelations,
       });
 
       return {
@@ -182,21 +201,7 @@ export class JadwalMataPelajaranService {
       const subjectSchedule = await this.prisma.subjectSchedule.update({
         where: { id },
         data: dto,
-        include: {
-          sekolah: true,
-          subject: true,
-          pegawai: true,
-          kelas: {
-            include: {
-              _count: {
-                select: {
-                  siswa: true,
-                },
-              },
-            },
-          },
-          room: true,
-        },
+        include: scheduleRelations,
       });
 
       return {

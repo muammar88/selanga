@@ -119,7 +119,9 @@ describe('PermitService', () => {
         where: { sekolah_id: 17 },
         orderBy: { created_at: 'desc' },
       });
-      expect(result.data).toEqual([{ id: 9, name: 'Pegawai A (NIP: 001)' }]);
+      expect(result.data).toEqual([
+        { id: 9, name: 'Pegawai A (NIP: 001)', photo: null },
+      ]);
     });
   });
 

@@ -54,4 +54,7 @@ export class PegawaiProfile implements PrismaPegawai {
 
   @Exclude()
   refresh_token: string;
+
+  @Exclude()
+  sekolah?: unknown;
 }

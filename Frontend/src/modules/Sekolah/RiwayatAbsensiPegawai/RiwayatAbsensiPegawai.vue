@@ -17,6 +17,7 @@ import Notification from '@/components/Modal/Notification.vue';
 
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
@@ -163,7 +164,7 @@ const handleDelete = (row: any) => {
         await presensiService.delete(row.id.toString());
         displayNotification('Berhasil dihapus', 'success');
         fetchData();
-      } catch (e) {
+      } catch {
         displayNotification('Gagal menghapus', 'error');
       }
     },
@@ -247,14 +248,7 @@ onMounted(() => {
       </template> -->
       <template #cell-info_pegawai="{ row }">
         <div class="flex items-center gap-3">
-          <!-- Avatar -->
-          <div class="flex-shrink-0">
-            <div
-              class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-900 flex items-center justify-center text-white font-semibold text-sm shadow-sm"
-            >
-              {{ row.pegawai?.name ? row.pegawai.name.charAt(0).toUpperCase() : '?' }}
-            </div>
-          </div>
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="40" />
 
           <!-- Info -->
           <div class="text-left flex-grow">

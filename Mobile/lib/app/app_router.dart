@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../core/config/api_config.dart';
+import '../core/network/api_client.dart';
+import '../core/network/authenticated_client.dart';
 import '../core/session/session_refresher.dart';
 import '../core/tenant/tenant_context.dart';
+import '../features/attendance/data/attendance_api.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/profile/data/profile_api.dart';
 import '../features/splash/presentation/configuration_error_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
 
@@ -17,9 +22,26 @@ abstract final class AppRouter {
   ) async {
     final navigator = navigatorKey.currentState;
     if (navigator == null) return;
+    final apiConfig = ApiConfig.fromTenant(
+      originUri: tenant.apiOrigin,
+      schoolUuid: tenant.schoolUuid,
+    );
+    final apiClient = ApiClient(config: apiConfig);
+    final authenticatedClient = AuthenticatedClient(
+      apiClient: apiClient,
+      sessionProvider: () async => controller.session,
+      refreshSession: controller.refresh,
+    );
+    final attendance = AttendanceApi(client: authenticatedClient);
+    final profile = ProfileApi(client: authenticatedClient);
     await navigator.pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => DashboardScreen(controller: controller, tenant: tenant),
+        builder: (_) => DashboardScreen(
+          controller: controller,
+          tenant: tenant,
+          attendance: attendance,
+          profile: profile,
+        ),
       ),
       (_) => false,
     );

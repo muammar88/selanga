@@ -10,7 +10,8 @@ import { daftarRuanganService } from '@/service/sekolah/daftar_ruangan';
 import { jadwalMataPelajaranService } from '@/service/sekolah/jadwal_mata_pelajaran';
 import { mataPelajaranService } from '@/service/sekolah/mata_pelajaran';
 import { pegawaiService } from '@/service/sekolah/pegawai';
-import { ref, watch } from 'vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
+import { computed, ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -52,6 +53,9 @@ const subjects = ref<any[]>([]);
 const teachers = ref<any[]>([]);
 const classes = ref<any[]>([]);
 const rooms = ref<any[]>([]);
+const selectedTeacher = computed(() =>
+  teachers.value.find((teacher) => String(teacher.id) === String(form.value.pegawai_id)),
+);
 const dayOptions = [
   { id: 'senin', name: 'Senin' },
   { id: 'selasa', name: 'Selasa' },
@@ -110,7 +114,7 @@ watch(
             start_time: data.start_time,
             end_time: data.end_time,
           };
-        } catch (error) {
+        } catch {
           form.value = {
             subject_id: props.initialData.subject_id || '',
             pegawai_id: props.initialData.pegawai_id || '',
@@ -230,15 +234,26 @@ const handleSubmit = async () => {
           :error="errors?.subject_id"
         />
 
-        <SelectFieldCustom
-          v-model="form.pegawai_id"
-          id="schedule-teacher"
-          label="Guru Pengampu"
-          :options="teachers"
-          placeholder="Pilih Guru Pengampu"
-          required
-          :error="errors?.pegawai_id"
-        />
+        <div>
+          <SelectFieldCustom
+            v-model="form.pegawai_id"
+            id="schedule-teacher"
+            label="Guru Pengampu"
+            :options="teachers"
+            placeholder="Pilih Guru Pengampu"
+            required
+            :error="errors?.pegawai_id"
+          />
+          <div
+            v-if="selectedTeacher"
+            class="mt-2 flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2"
+          >
+            <PegawaiAvatar :name="selectedTeacher.name" :photo="selectedTeacher.photo" :size="32" />
+            <span class="text-xs font-medium text-gray-600">
+              {{ selectedTeacher.name }}
+            </span>
+          </div>
+        </div>
 
         <div class="grid grid-cols-2 gap-5">
           <SelectFieldCustom

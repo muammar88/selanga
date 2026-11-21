@@ -4,6 +4,8 @@ import { IconMap, IconArrowBackUp, IconSearch, IconCloudUpload } from '@tabler/i
 import { useNotification } from '@/composables/useNotification';
 import { pengaturanUmumService } from '@/service/sekolah/pengaturan_umum';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { getSafeErrorDiagnostics } from '@/utils/errorDiagnostics';
+import { getSchoolIconUrl } from '@/utils/schoolBranding';
 import { nextTick, onMounted, ref, watch } from 'vue';
 
 // Components
@@ -57,6 +59,8 @@ const isSubmitting = ref(false);
 
 const showAccessToken = ref(false);
 const showRefreshToken = ref(false);
+const hasAccessToken = ref(false);
+const hasRefreshToken = ref(false);
 
 const initialCoordinates = ref({ latitude: '', longitude: '' });
 
@@ -89,8 +93,10 @@ const fetchData = async () => {
 
       form.value.attendance_radius =
         data.attendance_radius !== null ? String(data.attendance_radius) : '100';
-      form.value.access_token = data.access_token || '';
-      form.value.refresh_token = data.refresh_token || '';
+      form.value.access_token = '';
+      form.value.refresh_token = '';
+      hasAccessToken.value = data.has_access_token === true;
+      hasRefreshToken.value = data.has_refresh_token === true;
       form.value.description = data.description || '';
       form.value.timezone = data.timezone || 'Asia/Jakarta';
       form.value.facebook_url = data.facebook_url || '';
@@ -102,10 +108,10 @@ const fetchData = async () => {
       form.value.operational_hours = data.operational_hours || '';
 
       currentLogo.value = data.logo ? `${API_URL}/public/sekolah/logo/${data.logo}` : '';
-      currentIcon.value = data.icon ? `${API_URL}/public/sekolah/icon/${data.icon}` : '';
+      currentIcon.value = getSchoolIconUrl(data.icon);
     }
   } catch (error) {
-    console.error('Gagal memuat data pengaturan umum:', error);
+    console.error('Gagal memuat data pengaturan umum:', getSafeErrorDiagnostics(error));
     displayNotification('Gagal memuat data pengaturan umum', 'error');
   } finally {
     isLoading.value = false;
@@ -180,8 +186,12 @@ const handleSubmit = async () => {
     formData.append('latitude', form.value.latitude);
     formData.append('longitude', form.value.longitude);
     formData.append('attendance_radius', form.value.attendance_radius);
-    formData.append('access_token', form.value.access_token);
-    formData.append('refresh_token', form.value.refresh_token);
+    if (form.value.access_token) {
+      formData.append('access_token', form.value.access_token);
+    }
+    if (form.value.refresh_token) {
+      formData.append('refresh_token', form.value.refresh_token);
+    }
     formData.append('description', form.value.description);
     formData.append('timezone', form.value.timezone);
     formData.append('facebook_url', form.value.facebook_url);
@@ -205,6 +215,10 @@ const handleSubmit = async () => {
     // Lakukan Update data sekolah
     if (response && response.data) {
       const data = response.data;
+      form.value.access_token = '';
+      form.value.refresh_token = '';
+      hasAccessToken.value = data.has_access_token === true;
+      hasRefreshToken.value = data.has_refresh_token === true;
       sekolahStore.setPageMeta({
         title: data.name || sekolahStore.pageMeta.title,
         logo: data.logo || sekolahStore.pageMeta.logo,
@@ -218,9 +232,9 @@ const handleSubmit = async () => {
     logoFile.value = null;
     iconFile.value = null;
 
-    fetchData();
+    await fetchData();
   } catch (error: any) {
-    console.error('Gagal memperbarui pengaturan umum:', error);
+    console.error('Gagal memperbarui pengaturan umum:', getSafeErrorDiagnostics(error));
     const errMessage = error.response?.data?.message || 'Gagal memperbarui data pengaturan umum';
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   } finally {
@@ -834,12 +848,27 @@ onMounted(async () => {
           </div>
           <div class="space-y-4">
             <div class="space-y-1">
-              <label class="block text-sm font-bold text-gray-700">Access Token</label>
+              <label for="pengaturan-access-token" class="block text-sm font-bold text-gray-700"
+                >Access Token</label
+              >
+              <p class="text-xs text-gray-500">
+                Status:
+                <span
+                  :class="hasAccessToken ? 'font-bold text-emerald-600' : 'font-bold text-gray-500'"
+                >
+                  {{ hasAccessToken ? 'Sudah dikonfigurasi' : 'Belum dikonfigurasi' }}
+                </span>
+              </p>
               <div class="relative">
                 <input
+                  id="pengaturan-access-token"
                   v-model="form.access_token"
                   :type="showAccessToken ? 'text' : 'password'"
-                  placeholder="Masukkan access token..."
+                  placeholder="Masukkan access token pengganti..."
+                  autocomplete="new-password"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-describedby="pengaturan-access-token-help"
                   class="w-full rounded-xl border border-gray-200 py-3 px-4 pr-16 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition outline-none font-mono"
                 />
                 <button
@@ -850,14 +879,34 @@ onMounted(async () => {
                   {{ showAccessToken ? 'Hide' : 'Show' }}
                 </button>
               </div>
+              <p id="pengaturan-access-token-help" class="text-xs text-gray-400">
+                Kosongkan jika tidak ingin mengganti token tersimpan.
+              </p>
             </div>
             <div class="space-y-1">
-              <label class="block text-sm font-bold text-gray-700">Refresh Token</label>
+              <label for="pengaturan-refresh-token" class="block text-sm font-bold text-gray-700"
+                >Refresh Token</label
+              >
+              <p class="text-xs text-gray-500">
+                Status:
+                <span
+                  :class="
+                    hasRefreshToken ? 'font-bold text-emerald-600' : 'font-bold text-gray-500'
+                  "
+                >
+                  {{ hasRefreshToken ? 'Sudah dikonfigurasi' : 'Belum dikonfigurasi' }}
+                </span>
+              </p>
               <div class="relative">
                 <input
+                  id="pengaturan-refresh-token"
                   v-model="form.refresh_token"
                   :type="showRefreshToken ? 'text' : 'password'"
-                  placeholder="Masukkan refresh token..."
+                  placeholder="Masukkan refresh token pengganti..."
+                  autocomplete="new-password"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  aria-describedby="pengaturan-refresh-token-help"
                   class="w-full rounded-xl border border-gray-200 py-3 px-4 pr-16 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition outline-none font-mono"
                 />
                 <button
@@ -868,6 +917,9 @@ onMounted(async () => {
                   {{ showRefreshToken ? 'Hide' : 'Show' }}
                 </button>
               </div>
+              <p id="pengaturan-refresh-token-help" class="text-xs text-gray-400">
+                Kosongkan jika tidak ingin mengganti token tersimpan.
+              </p>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import api from '@/service/api_sekolah';
+import { getSafeErrorDiagnostics } from '@/utils/errorDiagnostics';
 
 export const pengaturanUmumService = {
   // GET SETTINGS
@@ -7,13 +8,13 @@ export const pengaturanUmumService = {
       const response = await api.get('/pengaturan-umum');
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error('Gagal memuat pengaturan umum:', getSafeErrorDiagnostics(error));
       throw error;
     }
   },
 
   // UPDATE SETTINGS
-  update: async (data: any) => {
+  update: async (data: FormData) => {
     try {
       const response = await api.put('/pengaturan-umum', data, {
         headers: {
@@ -22,7 +23,7 @@ export const pengaturanUmumService = {
       });
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error('Gagal menyimpan pengaturan umum:', getSafeErrorDiagnostics(error));
       throw error;
     }
   },
@@ -32,7 +33,7 @@ export const pengaturanUmumService = {
       const response = await api.patch('/pengaturan-umum/meta', meta);
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error('Gagal menyimpan meta pengaturan umum:', getSafeErrorDiagnostics(error));
       throw error;
     }
   },
@@ -49,7 +50,7 @@ export const pengaturanUmumService = {
       });
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error('Gagal mengunggah hero pengaturan umum:', getSafeErrorDiagnostics(error));
       throw error;
     }
   },

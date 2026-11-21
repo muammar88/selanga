@@ -73,7 +73,13 @@ describe('JadwalMataPelajaranController', () => {
       const result = await controller.findAll(1, 'search', '1', '10');
 
       expect(result).toBe(mockResult);
-      expect(service.findAll).toHaveBeenCalledWith(1, 'search', 1, 10);
+      expect(service.findAll).toHaveBeenCalledWith(
+        1,
+        'search',
+        1,
+        10,
+        undefined,
+      );
     });
   });
 

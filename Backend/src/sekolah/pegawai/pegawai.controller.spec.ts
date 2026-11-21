@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { $Enums } from '@prisma/client';
+import { instanceToPlain } from 'class-transformer';
 import { CreatePegawaiDto } from './dto/create-pegawai.dto';
 import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
 import { PegawaiEntity } from './entities/pegawai.entity';
@@ -16,6 +17,7 @@ describe('PegawaiController', () => {
     create: jest.fn(),
     update: jest.fn(),
     remove: jest.fn(),
+    toResponse: jest.fn((pegawai) => pegawai),
   };
 
   beforeEach(async () => {
@@ -39,6 +41,20 @@ describe('PegawaiController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('excludes password and refresh token from serialized employee data', () => {
+    const plain = instanceToPlain(
+      Object.assign(new PegawaiEntity(), {
+        id: 1,
+        username: 'pegawai',
+        password: 'password-secret',
+        refresh_token: 'refresh-secret',
+      }),
+    );
+
+    expect(plain).not.toHaveProperty('password');
+    expect(plain).not.toHaveProperty('refresh_token');
   });
 
   describe('findAll', () => {
@@ -81,7 +97,7 @@ describe('PegawaiController', () => {
       const result = await controller.create(1, createDto);
 
       expect(result).toEqual({ data: newPegawai });
-      expect(service.create).toHaveBeenCalledWith(1, createDto);
+      expect(service.create).toHaveBeenCalledWith(1, createDto, undefined);
     });
   });
 
@@ -96,7 +112,11 @@ describe('PegawaiController', () => {
       const result = await controller.update(pegawai, updateDto);
 
       expect(result).toEqual({ data: updatedPegawai });
-      expect(service.update).toHaveBeenCalledWith(pegawai, updateDto);
+      expect(service.update).toHaveBeenCalledWith(
+        pegawai,
+        updateDto,
+        undefined,
+      );
     });
   });
 });

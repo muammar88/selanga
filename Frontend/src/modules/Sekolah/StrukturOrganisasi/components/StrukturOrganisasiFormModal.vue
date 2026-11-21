@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
+import { computed, ref, watch } from 'vue';
 import { useNotification } from '@/composables/useNotification';
 import { strukturOrganisasiService } from '@/service/sekolah/struktur_organisasi';
 import { pegawaiService } from '@/service/sekolah/pegawai';
@@ -39,7 +40,7 @@ const {
 
 const errors = ref<Record<string, string>>({});
 const isLoading = ref(false);
-const pegawaiOptions = ref<{ id: string; name: string }[]>([]);
+const pegawaiOptions = ref<{ id: string; name: string; photo?: string | null }[]>([]);
 const parentOptions = ref<{ id: string; name: string }[]>([]);
 
 const defaultForm = () => ({
@@ -50,6 +51,9 @@ const defaultForm = () => ({
 });
 
 const form = ref(defaultForm());
+const selectedPegawai = computed(() =>
+  pegawaiOptions.value.find((pegawai) => String(pegawai.id) === String(form.value.pegawai_id)),
+);
 
 const resetForm = () => {
   form.value = defaultForm();
@@ -60,12 +64,13 @@ const fetchDropdowns = async () => {
   try {
     const [pegawaiRes, strukturRes] = await Promise.all([
       pegawaiService.getOptions(),
-      strukturOrganisasiService.getOptions()
+      strukturOrganisasiService.getOptions(),
     ]);
-    
+
     pegawaiOptions.value = pegawaiRes.data.map((item: any) => ({
       id: String(item.id),
       name: item.name,
+      photo: item.photo,
     }));
 
     parentOptions.value = strukturRes.data.map((item: any) => ({
@@ -97,7 +102,8 @@ const loadFormData = async () => {
         title: props.initialData.title || '',
         pegawai_id: props.initialData.pegawai_id ? String(props.initialData.pegawai_id) : '',
         parent_id: props.initialData.parent_id ? String(props.initialData.parent_id) : '',
-        sort_order: props.initialData.sort_order !== undefined ? String(props.initialData.sort_order) : '0',
+        sort_order:
+          props.initialData.sort_order !== undefined ? String(props.initialData.sort_order) : '0',
       };
     } finally {
       isLoading.value = false;
@@ -127,7 +133,7 @@ const validateForm = () => {
     errors.value.title = 'Judul jabatan tidak boleh kosong.';
     isValid = false;
   }
-  
+
   if (form.value.sort_order === '') {
     errors.value.sort_order = 'Urutan harus diisi.';
     isValid = false;
@@ -201,6 +207,12 @@ const handleSubmit = async () => {
         :options="pegawaiOptions"
         :errorMessage="errors?.pegawai_id"
       />
+      <div v-if="selectedPegawai" class="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2">
+        <PegawaiAvatar :name="selectedPegawai.name" :photo="selectedPegawai.photo" :size="32" />
+        <span class="text-xs font-medium text-gray-600">
+          {{ selectedPegawai.name }}
+        </span>
+      </div>
 
       <SelectField
         v-model="form.parent_id"

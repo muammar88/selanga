@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { IconBell, IconMenu2 } from '@tabler/icons-vue';
 import PegawaiModalEditProfile from './PegawaiModalEditProfile.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 
 defineProps<{
   pegawaiName: string;
@@ -10,13 +11,6 @@ defineProps<{
 
 const emit = defineEmits(['toggle-sidebar']);
 const showEditProfileModal = ref(false);
-const getInitials = (name: string) =>
-  (name || 'Pegawai')
-    .split(' ')
-    .slice(0, 2)
-    .map((part) => part.charAt(0))
-    .join('')
-    .toUpperCase();
 </script>
 
 <template>
@@ -56,18 +50,7 @@ const getInitials = (name: string) =>
           <p class="text-[10px] text-sma-teks-abu">Tenaga Pendidik</p>
         </div>
         <div class="relative">
-          <img
-            v-if="avatar"
-            :src="avatar"
-            class="w-10 h-10 rounded-xl object-cover ring-2 ring-gray-100 group-hover:ring-sma-biru/20 transition-all"
-          />
-          <span
-            v-else
-            class="flex h-10 w-10 items-center justify-center rounded-xl bg-sma-biru text-xs font-extrabold text-white ring-2 ring-sma-abu"
-            aria-hidden="true"
-          >
-            {{ getInitials(pegawaiName) }}
-          </span>
+          <PegawaiAvatar :name="pegawaiName" :photo="avatar" :size="40" decorative />
           <div
             class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white rounded-full"
           ></div>

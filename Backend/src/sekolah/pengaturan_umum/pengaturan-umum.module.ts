@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { MulterModule } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { PrismaModule } from 'src/prisma/prisma.module';
@@ -7,6 +8,7 @@ import { PengaturanUmumService } from './pengaturan-umum.service';
 
 @Module({
   imports: [
+    ConfigModule,
     PrismaModule,
     MulterModule.register({
       storage: memoryStorage(),

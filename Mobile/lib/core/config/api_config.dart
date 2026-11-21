@@ -6,6 +6,9 @@ class ApiConfig {
       mobileBaseUri = Uri.parse('${config.apiUrl}/mobile/${config.schoolUuid}'),
       schoolUuid = config.schoolUuid;
 
+  ApiConfig.fromTenant({required this.originUri, required this.schoolUuid})
+    : mobileBaseUri = originUri.resolve('/mobile/${schoolUuid.toLowerCase()}');
+
   final Uri originUri;
   final Uri mobileBaseUri;
   final String schoolUuid;
@@ -17,4 +20,31 @@ class ApiConfig {
   }
 
   String endpointPath(String path) => endpoint(path).toString();
+}
+
+String? resolveApiAssetUrl(String? raw, Uri originUri) {
+  final value = raw?.trim();
+  if (value == null || value.isEmpty || value.startsWith('//')) return null;
+
+  final parsed = Uri.tryParse(value);
+  if (parsed == null) return null;
+  if (parsed.hasScheme) {
+    if (!const {'http', 'https'}.contains(parsed.scheme.toLowerCase()) ||
+        parsed.host.toLowerCase() != originUri.host.toLowerCase() ||
+        _effectivePort(parsed) != _effectivePort(originUri)) {
+      return null;
+    }
+    return parsed.toString();
+  }
+
+  final resolved = originUri.resolve(value);
+  return resolved.host.toLowerCase() == originUri.host.toLowerCase() &&
+          _effectivePort(resolved) == _effectivePort(originUri)
+      ? resolved.toString()
+      : null;
+}
+
+int _effectivePort(Uri uri) {
+  if (uri.hasPort) return uri.port;
+  return uri.scheme.toLowerCase() == 'https' ? 443 : 80;
 }

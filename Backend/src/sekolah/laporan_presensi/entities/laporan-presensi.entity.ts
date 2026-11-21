@@ -12,6 +12,9 @@ export class LaporanPresensiEntity {
   nip?: string;
 
   @Expose()
+  pegawai_photo?: string | null;
+
+  @Expose()
   jabatan?: string;
 
   @Expose()

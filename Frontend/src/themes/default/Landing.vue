@@ -1,1098 +1,1355 @@
 <script setup lang="ts">
-import LoadingScreen from '@/components/LoadingScreen.vue';
-import { animateCounter, useScrollReveal } from '@/composables/useScrollReveal';
-import type { SekolahMeta } from '@/stores/sekolahStore';
-import { useSekolahStore } from '@/stores/sekolahStore';
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+import ThemeFooter from './components/ThemeFooter.vue';
+import ThemeHeader from './components/ThemeHeader.vue';
+import ThemeState from './components/ThemeState.vue';
+import {
+  contactHrefPhone,
+  formatDate,
+  getContactData,
+  getSchoolLogoUrl,
+  plainText,
+  publicAssetUrl,
+  statsFromLanding,
+  whatsappHref,
+} from './themeData';
+import { useDefaultLandingData } from './useDefaultLandingData';
 
-const sekolahStore = useSekolahStore();
-const isScrolled = ref(false);
-const isMobileMenuOpen = ref(false);
+const { data, isLoading, error, load } = useDefaultLandingData();
+const failedImages = ref<Record<string, boolean>>({});
 
-const handleScroll = () => {
-  isScrolled.value = window.scrollY > 80;
-};
+const sekolah = computed(() => data.value?.sekolah);
+const meta = computed<Record<string, any>>(() => sekolah.value?.meta ?? {});
+const contact = computed(() => getContactData(sekolah.value));
+const logoUrl = computed(() => getSchoolLogoUrl(sekolah.value));
+const ppdbActive = computed(() => Boolean(data.value?.ppdb?.active));
+const stats = computed(() => statsFromLanding(data.value));
 
-const toggleMenu = () => {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value;
-};
+const hero = computed(() => ({
+  badge: meta.value.hero?.badge || 'Majalah Sekolah',
+  prefix: meta.value.hero?.headline_prefix || sekolah.value?.name || 'Sekolah',
+  accent: meta.value.hero?.headline_accent || 'Ruang bertumbuh, berkarya, dan berbagi.',
+  suffix: meta.value.hero?.headline_suffix || '',
+  description:
+    sekolah.value?.description ||
+    'Temukan kabar, agenda, karya, dan kehidupan sekolah dalam satu ruang informasi.',
+}));
 
-useScrollReveal();
+const heroImage = computed(() => {
+  const customHero = meta.value.hero?.hero_image;
+  const galleryImage = data.value?.gallery
+    ?.flatMap((album: any) => album.imagePhoto ?? [])
+    .find((photo: any) => photo?.file_path)?.file_path;
+  return publicAssetUrl(customHero || galleryImage);
+});
 
-const statsRow = ref<HTMLElement | null>(null);
-let statsAnimated = false;
-
-onMounted(() => {
-  window.addEventListener('scroll', handleScroll);
-  nextTick(() => {
-    if (statsRow.value) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting && !statsAnimated) {
-              statsAnimated = true;
-              const counters = statsRow.value?.querySelectorAll('[data-counter]');
-              counters?.forEach((el) => {
-                const target = (el as HTMLElement).dataset.counter || '';
-                animateCounter(el as HTMLElement, target, 2000);
-              });
-              observer.disconnect();
-            }
-          });
+const quickLinks = computed(() => [
+  {
+    index: '01',
+    title: 'Profil sekolah',
+    description: 'Kenali identitas, nilai, dan arah pendidikan sekolah.',
+    to: '/profil-sekolah',
+  },
+  {
+    index: '02',
+    title: 'Kabar terbaru',
+    description: 'Baca catatan kegiatan dan cerita dari warga sekolah.',
+    to: '/berita',
+  },
+  {
+    index: '03',
+    title: 'Agenda',
+    description: 'Pantau jadwal kegiatan yang akan datang.',
+    to: '/agenda',
+  },
+  ...(ppdbActive.value
+    ? [
+        {
+          index: '04',
+          title: 'PPDB',
+          description: 'Lihat jalur, syarat, dan alur pendaftaran yang sedang aktif.',
+          to: '/ppdb',
         },
-        { threshold: 0.3 },
-      );
-      observer.observe(statsRow.value);
-    }
-  });
-});
+      ]
+    : [
+        {
+          index: '04',
+          title: 'Hubungi sekolah',
+          description: 'Temukan alamat dan kanal komunikasi resmi sekolah.',
+          to: '/kontak',
+        },
+      ]),
+]);
 
-onUnmounted(() => {
-  window.removeEventListener('scroll', handleScroll);
-});
+const news = computed(() => data.value?.berita ?? []);
+const featuredNews = computed(() => news.value[0] ?? null);
+const newsList = computed(() => news.value.slice(1, 4));
+const agenda = computed(() => data.value?.agenda ?? []);
+const announcements = computed(() => data.value?.pengumuman ?? []);
+const facilities = computed(() => meta.value.facilities ?? []);
+const gurus = computed(() => meta.value.gurus ?? []);
+const ekskul = computed(() => data.value?.ekstrakurikuler ?? []);
+const achievements = computed(() => meta.value.prestasi ?? []);
+const testimonials = computed(() => meta.value.testimonials?.data ?? []);
 
-// --- Meta-driven computed ---
-const meta = computed<SekolahMeta>(() => (sekolahStore.pageMeta.meta as SekolahMeta) ?? {});
+function imageFailed(key: string) {
+  failedImages.value[key] = true;
+}
 
-const heroData = computed(() => ({
-  badge: meta.value.hero?.badge ?? 'Portal Informasi Sekolah',
-  headline_prefix: meta.value.hero?.headline_prefix ?? sekolahStore.pageMeta.title,
-  headline_accent: meta.value.hero?.headline_accent ?? '',
-  headline_suffix: meta.value.hero?.headline_suffix ?? '',
-  subheadline: sekolahStore.pageMeta.description,
-  hero_image:
-    meta.value.hero?.hero_image ??
-    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1600&q=80',
-}));
+function newsHref(item: any) {
+  return item?.slug ? `/berita/${encodeURIComponent(item.slug)}` : '/berita';
+}
 
-const statsData = computed(() => meta.value.stats ?? []);
-
-const aboutData = computed(() => ({
-  headline: meta.value.about?.headline ?? 'Tentang Kami',
-  paragraphs: meta.value.about?.paragraphs ?? [sekolahStore.pageMeta.description],
-}));
-
-const testimonialsData = computed(() => meta.value.testimonials?.data ?? []);
-const testimonialsSection = computed(() => ({
-  title: meta.value.testimonials?.section_title ?? 'Kata Mereka',
-  desc: meta.value.testimonials?.section_desc ?? '',
-}));
-
-const contactData = computed(() => ({
-  address: meta.value.contact?.address ?? sekolahStore.pageMeta.description,
-  phone: meta.value.contact?.phone ?? '-',
-  email: meta.value.contact?.email ?? '-',
-}));
-
-const footerData = computed(() => ({
-  tagline: meta.value.footer?.tagline ?? sekolahStore.pageMeta.description,
-  copyright:
-    meta.value.footer?.copyright ??
-    `© ${new Date().getFullYear()} ${sekolahStore.pageMeta.title}. Hak Cipta Dilindungi.`,
-  social: meta.value.footer?.social ?? { facebook: '#', instagram: '#', youtube: '#' },
-}));
-
-const gurusData = computed(() => meta.value.gurus ?? []);
-const facilitiesData = computed(() => meta.value.facilities ?? []);
+function announcementHref(item: any) {
+  return item?.slug
+    ? `/pengumuman/${encodeURIComponent(item.slug)}`
+    : `/pengumuman/${encodeURIComponent(String(item?.id ?? ''))}`;
+}
 </script>
 
 <template>
-  <div class="bg-white text-gray-800 font-body transition-all duration-500 overflow-x-hidden">
-    <LoadingScreen
-      :appName="`${sekolahStore.pageMeta.title}`"
-      subLabel="Portal Sekolah"
-      :logo="`${sekolahStore.pageMeta.logo}`"
-      :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
-      variant="school"
-    />
-    <!-- NAVBAR -->
-    <nav
-      id="navbar"
-      class="fixed top-0 w-full z-50 transition-all duration-300 py-4 px-6 lg:px-16"
-      :class="{ 'nav-scrolled py-3': isScrolled }"
-    >
-      <div class="max-w-7xl mx-auto flex items-center justify-between">
-        <!-- Logo -->
-        <a class="flex items-center gap-2 group">
-          <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-all">
-            <img
-              :src="sekolahStore.iconUrl"
-              :alt="`${sekolahStore.pageMeta?.title}`"
-              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-            />
-          </div>
-          <span
-            class="font-display font-bold text-xl tracking-tight transition-colors"
-            :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
-          >
-            {{ sekolahStore.pageMeta?.title }}
-          </span>
-        </a>
-        <!-- Desktop Menu -->
-        <div class="hidden lg:flex items-center gap-8">
-          <a
-            href="#tentang"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white/90 hover:text-white'
-            "
-            >Tentang</a
-          >
-          <a
-            href="#jurusan"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white/90 hover:text-white'
-            "
-            >Jurusan</a
-          >
-          <a
-            href="#guru"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white/90 hover:text-white'
-            "
-            >Guru</a
-          >
-          <a
-            href="#fasilitas"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white/90 hover:text-white'
-            "
-            >Fasilitas</a
-          >
-          <a
-            href="#kontak"
-            class="nav-link text-sm font-bold transition-colors"
-            :class="
-              isScrolled ? 'text-gray-600 hover:text-blue-600' : 'text-white/90 hover:text-white'
-            "
-            >Kontak</a
-          >
-          <a
-            href="/login"
-            class="font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-sm flex items-center gap-2"
-            :class="
-              isScrolled
-                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                : 'bg-white text-blue-700 hover:bg-blue-50'
-            "
-            >Masuk Portal</a
-          >
-        </div>
-        <!-- Mobile Toggle -->
-        <button
-          @click="toggleMenu"
-          class="lg:hidden p-2 transition-colors"
-          :class="isScrolled ? 'text-[#0f2155]' : 'text-white'"
-          aria-label="Toggle menu"
-        >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-        </button>
-      </div>
-      <!-- Mobile Menu -->
-      <div v-if="isMobileMenuOpen" class="lg:hidden mt-4 bg-white rounded-2xl shadow-xl p-5 mx-0">
-        <a
-          href="#tentang"
-          class="block py-2.5 text-gray-700 font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Tentang</a
-        >
-        <a
-          href="#jurusan"
-          class="block py-2.5 text-gray-700 font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Jurusan</a
-        >
-        <a
-          href="#guru"
-          class="block py-2.5 text-gray-700 font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Guru</a
-        >
-        <a
-          href="#fasilitas"
-          class="block py-2.5 text-gray-700 font-bold text-sm border-b border-gray-100"
-          @click="toggleMenu"
-          >Fasilitas</a
-        >
-        <a href="#kontak" class="block py-2.5 text-gray-700 font-bold text-sm" @click="toggleMenu"
-          >Kontak</a
-        >
-        <router-link
-          to="/login"
-          class="mt-4 block bg-blue-600 text-white text-center font-bold text-sm px-5 py-3 rounded-xl hover:bg-blue-700"
-          @click="toggleMenu"
-          >Masuk Portal</router-link
-        >
-      </div>
-    </nav>
+  <div class="default-theme">
+    <ThemeHeader :sekolah="sekolah" :ppdb-active="ppdbActive" />
 
-    <!-- HERO -->
-    <section class="hero-bg min-h-screen flex items-center relative overflow-hidden pt-20">
-      <div class="absolute inset-0 dot-pattern opacity-10"></div>
-      <div class="absolute -top-20 -right-20 w-96 h-96 bg-blue-500/30 rounded-full blur-3xl"></div>
-      <div class="absolute bottom-0 -left-20 w-72 h-72 bg-blue-900/40 rounded-full blur-3xl"></div>
-      <div class="max-w-7xl mx-auto px-6 lg:px-16 w-full py-20 relative z-10">
-        <div class="grid lg:grid-cols-2 gap-12 items-center">
-          <!-- Text -->
-          <div>
-            <div
-              class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 text-white text-xs font-bold px-4 py-2 rounded-full mb-6 fade-up"
-            >
-              <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-              {{ heroData.badge }}
-            </div>
-            <h1
-              class="font-display text-5xl lg:text-6xl xl:text-7xl text-white leading-tight mb-6 fade-up-2 font-black"
-            >
-              {{ heroData.headline_prefix }}
-              <template v-if="heroData.headline_accent">
-                <br /><span class="text-blue-200">{{ heroData.headline_accent }}</span>
-              </template>
-              <template v-if="heroData.headline_suffix">
-                <br />{{ heroData.headline_suffix }}
-              </template>
-            </h1>
-            <p class="text-blue-100 text-lg leading-relaxed mb-8 max-w-md fade-up-3 font-medium">
-              {{ heroData.subheadline }}
-            </p>
-            <div class="flex flex-wrap gap-4 fade-up-4">
-              <router-link
-                to="/login"
-                class="bg-white text-blue-700 font-bold px-7 py-3.5 rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5"
-              >
-                Masuk Portal
-              </router-link>
-              <a
-                href="#tentang"
-                class="border-2 border-white/40 text-white font-bold px-7 py-3.5 rounded-xl hover:border-white hover:bg-white/10 transition-all backdrop-blur-sm"
-              >
-                Pelajari Lebih Lanjut
-              </a>
-            </div>
-            <!-- Stats -->
-            <div
-              v-if="statsData.length > 0"
-              ref="statsRow"
-              class="grid grid-cols-3 gap-6 mt-14 pt-10 border-t border-white/20 fade-up-4"
-            >
-              <div v-for="stat in statsData" :key="stat.label">
-                <div class="font-display text-3xl text-white font-black" :data-counter="stat.value">
-                  0
+    <main v-if="isLoading">
+      <div class="default-shell home-loading" aria-live="polite">
+        <span class="default-state__spinner" aria-hidden="true"></span>
+        <p>Menyusun edisi sekolah...</p>
+      </div>
+    </main>
+
+    <main v-else-if="error || !data" class="default-page">
+      <div class="default-shell">
+        <ThemeState title="Beranda belum dapat dimuat" :message="error" @retry="load" retryable />
+      </div>
+    </main>
+
+    <template v-else>
+      <section class="masthead">
+        <div class="default-shell">
+          <div class="masthead__line">
+            <span>Edisi digital</span>
+            <span>{{ formatDate(new Date()) }}</span>
+          </div>
+
+          <div class="masthead__grid">
+            <div class="masthead__copy">
+              <p class="default-kicker">{{ hero.badge }}</p>
+              <h1>
+                {{ hero.prefix }}
+                <em v-if="hero.accent">{{ hero.accent }}</em>
+                <span v-if="hero.suffix">{{ hero.suffix }}</span>
+              </h1>
+              <p class="masthead__description">{{ hero.description }}</p>
+              <div class="masthead__actions">
+                <router-link to="/berita" class="default-button">Baca kabar sekolah</router-link>
+                <router-link to="/profil-sekolah" class="default-button default-button--secondary">
+                  Kenali sekolah
+                </router-link>
+              </div>
+
+              <dl v-if="stats.length" class="school-stats" aria-label="Statistik sekolah">
+                <div v-for="stat in stats" :key="stat.label">
+                  <dt>{{ stat.label }}</dt>
+                  <dd>{{ stat.value }}</dd>
                 </div>
-                <div class="text-blue-200 text-sm mt-1 font-bold">{{ stat.label }}</div>
-              </div>
+              </dl>
             </div>
-          </div>
 
-          <!-- Image/Feature -->
-          <div class="relative fade-up-4 group">
-            <div class="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10">
-              <img
-                :src="heroData.hero_image"
-                alt="School Environment"
-                class="w-full h-[500px] object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div
-                class="absolute inset-0 bg-gradient-to-t from-[#0f2155]/60 via-transparent to-transparent"
-              ></div>
-            </div>
-            <!-- Floating badge -->
-            <div
-              class="absolute -bottom-5 -left-5 bg-white rounded-2xl shadow-xl p-4 flex items-center gap-3 animate-bounce-slow"
-            >
-              <div
-                class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
-              </div>
-              <div>
-                <div class="font-bold text-[#0f2155] text-sm">Terakreditasi A</div>
-                <div class="text-gray-400 text-xs font-medium">Standar Nasional</div>
-              </div>
-            </div>
-            <div
-              class="absolute -top-5 -right-5 bg-blue-600 rounded-2xl shadow-xl p-4 text-white text-center"
-            >
-              <div class="font-display font-black text-2xl">4.8</div>
-              <div class="text-blue-200 text-xs mt-0.5 font-bold">Rating</div>
-              <div class="flex gap-0.5 mt-1 text-yellow-400">★★★★★</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TENTANG KAMI -->
-    <section id="tentang" class="py-24 px-6 lg:px-16 bg-white overflow-hidden" data-reveal>
-      <div class="max-w-7xl mx-auto">
-        <div class="grid lg:grid-cols-2 gap-16 items-center">
-          <div>
-            <div
-              class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-            >
-              Tentang Kami
-            </div>
-            <h2
-              class="font-display text-4xl lg:text-5xl text-[#0f2155] leading-tight mb-6 section-line font-black"
-            >
-              {{ aboutData.headline }}
-            </h2>
-            <p
-              v-for="(para, i) in aboutData.paragraphs"
-              :key="i"
-              class="text-gray-500 leading-relaxed font-medium"
-              :class="i === aboutData.paragraphs.length - 1 ? 'mb-8' : 'mb-5'"
-            >
-              {{ para }}
-            </p>
-            <a
-              href="#jurusan"
-              class="inline-flex items-center gap-2 bg-blue-600 text-white font-bold px-6 py-3.5 rounded-xl hover:bg-blue-700 transition-all hover:-translate-y-0.5 shadow-lg shadow-blue-200"
-            >
-              Lihat Jurusan
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
+            <figure class="masthead__visual">
+              <div class="masthead__image">
+                <img
+                  v-if="heroImage && !failedImages.hero"
+                  :src="heroImage"
+                  :alt="`Aktivitas ${sekolah?.name || 'sekolah'}`"
+                  @error="imageFailed('hero')"
                 />
-              </svg>
-            </a>
-          </div>
-
-          <!-- Feature Cards Grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-4">
-            <div class="bg-blue-600 rounded-2xl p-6 text-white card-hover">
-              <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mb-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-              </div>
-              <h3 class="font-black text-lg mb-2">Guru Berpengalaman</h3>
-              <p class="text-blue-100 text-sm leading-relaxed font-medium">
-                80+ pendidik bersertifikat dengan pengalaman mengajar bertahun-tahun.
-              </p>
-            </div>
-            <div class="bg-white border-2 border-gray-100 rounded-2xl p-6 shadow-sm card-hover">
-              <div
-                class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center mb-4 text-blue-600"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
-              </div>
-              <h3 class="font-black text-lg mb-2 text-[#0f2155]">Fasilitas Modern</h3>
-              <p class="text-gray-500 text-sm leading-relaxed font-medium">
-                Laboratorium, perpustakaan, dan aula lengkap untuk mendukung kegiatan belajar.
-              </p>
-            </div>
-            <div class="bg-white border-2 border-gray-100 rounded-2xl p-6 shadow-sm card-hover">
-              <div
-                class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center mb-4 text-blue-600"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
-                  />
-                </svg>
-              </div>
-              <h3 class="font-black text-lg mb-2 text-[#0f2155]">Prestasi Gemilang</h3>
-              <p class="text-gray-500 text-sm leading-relaxed font-medium">
-                Terakreditasi A dengan berbagai penghargaan tingkat kabupaten dan provinsi.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- JURUSAN -->
-    <section id="jurusan" class="py-24 px-6 lg:px-16 bg-gray-50" data-reveal>
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-14">
-          <div
-            class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-          >
-            Jurusan
-          </div>
-          <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-4 font-black">
-            Jurusan yang Kami Tawarkan
-          </h2>
-          <p class="text-gray-500 max-w-xl mx-auto font-medium">
-            Kurikulum berbasis kompetensi yang dirancang untuk menghasilkan lulusan siap kerja dan
-            berdaya saing tinggi.
-          </p>
-        </div>
-
-        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <!-- TKJ -->
-          <div class="bg-white rounded-2xl p-7 card-hover shadow-sm border border-gray-100 group">
-            <div
-              class="w-14 h-14 bg-blue-50 group-hover:bg-blue-600 rounded-2xl flex items-center justify-center mb-5 transition-colors text-blue-600 group-hover:text-white"
-            >
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2h-2M12 12v.01"
-                />
-              </svg>
-            </div>
-            <h3 class="font-black text-[#0f2155] text-lg mb-2">Teknik Komputer & Jaringan</h3>
-            <p class="text-gray-500 text-sm leading-relaxed font-medium">
-              Instalasi jaringan, keamanan siber, dan pemeliharaan perangkat komputer.
-            </p>
-            <a
-              href="#"
-              class="inline-flex items-center gap-1 text-blue-600 text-sm font-bold mt-4 hover:gap-2 transition-all"
-              >Selengkapnya
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
-                />
-              </svg>
-            </a>
-          </div>
-
-          <!-- AKL -->
-          <div class="bg-blue-600 rounded-2xl p-7 card-hover shadow-xl shadow-blue-200 text-white">
-            <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-5">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                />
-              </svg>
-            </div>
-            <h3 class="font-black text-white text-lg mb-2">Akuntansi & Keuangan</h3>
-            <p class="text-blue-100 text-sm leading-relaxed font-medium">
-              Pembukuan, perpajakan, dan manajemen keuangan berbasis teknologi.
-            </p>
-            <a
-              href="#"
-              class="inline-flex items-center gap-1 text-white text-sm font-bold mt-4 hover:gap-2 transition-all"
-              >Selengkapnya
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
-                />
-              </svg>
-            </a>
-          </div>
-
-          <!-- OTKP -->
-          <div class="bg-white rounded-2xl p-7 card-hover shadow-sm border border-gray-100 group">
-            <div
-              class="w-14 h-14 bg-blue-50 group-hover:bg-blue-600 rounded-2xl flex items-center justify-center mb-5 transition-colors text-blue-600 group-hover:text-white"
-            >
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                />
-              </svg>
-            </div>
-            <h3 class="font-black text-[#0f2155] text-lg mb-2">Otomatisasi Perkantoran</h3>
-            <p class="text-gray-500 text-sm leading-relaxed font-medium">
-              Administrasi perkantoran, korespondensi, dan manajemen arsip modern.
-            </p>
-            <a
-              href="#"
-              class="inline-flex items-center gap-1 text-blue-600 text-sm font-bold mt-4 hover:gap-2 transition-all"
-              >Selengkapnya
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
-                />
-              </svg>
-            </a>
-          </div>
-
-          <!-- BDP -->
-          <div class="bg-white rounded-2xl p-7 card-hover shadow-sm border border-gray-100 group">
-            <div
-              class="w-14 h-14 bg-blue-50 group-hover:bg-blue-600 rounded-2xl flex items-center justify-center mb-5 transition-colors text-blue-600 group-hover:text-white"
-            >
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                />
-              </svg>
-            </div>
-            <h3 class="font-black text-[#0f2155] text-lg mb-2">Bisnis Daring & Pemasaran</h3>
-            <p class="text-gray-500 text-sm leading-relaxed font-medium">
-              Pemasaran digital, e-commerce, dan strategi bisnis di era modern.
-            </p>
-            <a
-              href="#"
-              class="inline-flex items-center gap-1 text-blue-600 text-sm font-bold mt-4 hover:gap-2 transition-all"
-              >Selengkapnya
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M17 8l4 4m0 0l-4 4m4-4H3"
-                />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TIM PENGAJAR -->
-    <section
-      v-if="gurusData.length > 0"
-      id="guru"
-      class="py-24 px-6 lg:px-16 bg-white overflow-hidden"
-      data-reveal
-    >
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-14">
-          <div
-            class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-          >
-            Tim Pengajar
-          </div>
-          <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-4 font-black">
-            Kenali Guru-Guru Kami
-          </h2>
-          <p class="text-gray-500 max-w-xl mx-auto font-medium">
-            Pendidik yang berdedikasi dan profesional dalam membimbing setiap siswa menuju prestasi
-            terbaik.
-          </p>
-        </div>
-
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          <div v-for="guru in gurusData" :key="guru.name" class="group text-center">
-            <div class="relative overflow-hidden rounded-3xl mb-5 shadow-sm border border-gray-100">
-              <img
-                :src="guru.img"
-                :alt="guru.name"
-                class="w-full h-80 object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div
-                class="absolute inset-0 bg-gradient-to-t from-blue-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-center p-6"
-              >
-                <div class="flex gap-3">
-                  <a
-                    href="#"
-                    class="w-10 h-10 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center text-white hover:bg-blue-600 transition-all font-bold text-xs"
-                    >IG</a
-                  >
-                  <a
-                    href="#"
-                    class="w-10 h-10 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center text-white hover:bg-blue-600 transition-all font-bold text-xs"
-                    >FB</a
-                  >
+                <div v-else class="masthead__fallback">
+                  <img v-if="logoUrl" :src="logoUrl" :alt="`Logo ${sekolah?.name || 'sekolah'}`" />
+                  <strong>{{ sekolah?.name }}</strong>
+                  <span>Ruang belajar yang tumbuh melalui cerita dan karya.</span>
                 </div>
               </div>
-            </div>
-            <h3 class="font-black text-[#0f2155] text-lg">{{ guru.name }}</h3>
-            <p class="text-blue-600 text-sm font-bold mt-1">{{ guru.role }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FASILITAS -->
-    <section
-      v-if="facilitiesData.length > 0"
-      id="fasilitas"
-      class="py-24 px-6 lg:px-16 bg-gray-50"
-      data-reveal
-    >
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-14">
-          <div
-            class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-          >
-            Fasilitas
-          </div>
-          <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-4 font-black">
-            Fasilitas Unggulan Kami
-          </h2>
-          <p class="text-gray-500 max-w-xl mx-auto font-medium">
-            Lingkungan belajar yang lengkap dan nyaman untuk mendukung pengembangan potensi setiap
-            siswa.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <div
-            v-for="fac in facilitiesData"
-            :key="fac.name"
-            :class="[
-              'overflow-hidden rounded-3xl shadow-sm group border border-gray-200',
-              fac.span,
-            ]"
-          >
-            <img
-              :src="fac.img"
-              :alt="fac.name"
-              class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000"
-              :class="fac.span ? 'min-h-[300px]' : 'h-56'"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TESTIMONI -->
-    <section
-      v-if="testimonialsData.length > 0"
-      id="testimoni"
-      class="py-24 px-6 lg:px-16 bg-white overflow-hidden"
-      data-reveal
-    >
-      <div class="max-w-7xl mx-auto">
-        <div class="text-center mb-14">
-          <div
-            class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-          >
-            Testimoni
-          </div>
-          <h2 class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-4 font-black">
-            {{ testimonialsSection.title }}
-          </h2>
-          <p class="text-gray-500 max-w-xl mx-auto font-medium">
-            {{ testimonialsSection.desc }}
-          </p>
-        </div>
-
-        <div class="grid md:grid-cols-3 gap-8">
-          <div
-            v-for="testi in testimonialsData"
-            :key="testi.name"
-            class="rounded-3xl p-8 card-hover transition-all"
-            :class="
-              testi.dark
-                ? 'bg-blue-600 text-white shadow-xl shadow-blue-200'
-                : 'bg-white border-2 border-gray-100 text-gray-800'
-            "
-          >
-            <div
-              class="flex gap-1 mb-6"
-              :class="testi.dark ? 'text-yellow-300' : 'text-yellow-400'"
-            >
-              ★★★★★
-            </div>
-            <p
-              class="leading-relaxed mb-8 font-medium italic"
-              :class="testi.dark ? 'text-blue-50' : 'text-gray-500'"
-            >
-              {{ testi.content }}
-            </p>
-            <div class="flex items-center gap-4">
-              <img
-                :src="testi.img"
-                :alt="testi.name"
-                class="w-12 h-12 rounded-full object-cover border-2"
-                :class="testi.dark ? 'border-white/40' : 'border-blue-100'"
-              />
-              <div>
-                <div class="font-black">{{ testi.name }}</div>
-                <div
-                  class="text-xs font-bold"
-                  :class="testi.dark ? 'text-blue-200' : 'text-blue-600'"
-                >
-                  {{ testi.role }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- HUBUNGI KAMI -->
-    <section id="kontak" class="py-24 px-6 lg:px-16 bg-gray-50 section-divider" data-reveal>
-      <div class="max-w-7xl mx-auto">
-        <div class="grid lg:grid-cols-2 gap-16 items-start">
-          <!-- Info -->
-          <div class="fade-up">
-            <div
-              class="inline-block bg-blue-50 text-blue-700 text-xs font-black px-4 py-2 rounded-full mb-4 uppercase tracking-wider"
-            >
-              Hubungi Kami
-            </div>
-            <h2
-              class="font-display text-4xl lg:text-5xl text-[#0f2155] mb-6 font-black leading-tight"
-            >
-              Ayo Hubungi Kami
-            </h2>
-            <p class="text-gray-500 leading-relaxed mb-10 font-medium text-lg">
-              Ada pertanyaan seputar pendaftaran atau ingin berkunjung langsung ke sekolah kami?
-              Kami siap membantu Anda.
-            </p>
-
-            <div class="space-y-6">
-              <div class="flex items-start gap-5">
-                <div
-                  class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center flex-shrink-0 text-blue-600 shadow-sm"
-                >
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                    />
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-black text-[#0f2155] text-lg mb-1">Lokasi Kampus</div>
-                  <div class="text-gray-500 font-medium">{{ contactData.address }}</div>
-                </div>
-              </div>
-              <div class="flex items-start gap-5">
-                <div
-                  class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center flex-shrink-0 text-blue-600 shadow-sm"
-                >
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-black text-[#0f2155] text-lg mb-1">Layanan Telepon</div>
-                  <div class="text-gray-500 font-medium">{{ contactData.phone }}</div>
-                </div>
-              </div>
-              <div class="flex items-start gap-5">
-                <div
-                  class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center flex-shrink-0 text-blue-600 shadow-sm"
-                >
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <div class="font-black text-[#0f2155] text-lg mb-1">Email Resmi</div>
-                  <div class="text-gray-500 font-medium">{{ contactData.email }}</div>
-                </div>
-              </div>
-            </div>
+              <figcaption>
+                <span>Dari lingkungan sekolah</span>
+                <span>{{ sekolah?.kabupaten_kota || contact.address || 'Sekolah kita' }}</span>
+              </figcaption>
+            </figure>
           </div>
 
-          <!-- Form -->
-          <div
-            class="bg-white rounded-[2.5rem] shadow-2xl shadow-blue-900/5 border border-gray-100 p-10 fade-up-2"
-          >
-            <h3 class="font-black text-[#0f2155] text-2xl mb-8">Kirim Pesan Cepat</h3>
-            <form action="#" class="space-y-6">
-              <div class="space-y-2">
-                <label class="block text-sm font-bold text-gray-700 ml-1">Nama Lengkap</label>
-                <input
-                  type="text"
-                  placeholder="Masukkan nama Anda"
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="block text-sm font-bold text-gray-700 ml-1">Email Aktif</label>
-                <input
-                  type="email"
-                  placeholder="email@anda.com"
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium"
-                />
-              </div>
-              <div class="space-y-2">
-                <label class="block text-sm font-bold text-gray-700 ml-1">Isi Pesan</label>
-                <textarea
-                  rows="4"
-                  placeholder="Tuliskan pertanyaan Anda di sini..."
-                  class="w-full bg-gray-50 border-2 border-gray-100 rounded-2xl px-5 py-4 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-medium resize-none"
-                ></textarea>
-              </div>
-              <button
-                type="submit"
-                class="w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black py-4.5 rounded-2xl hover:shadow-xl shadow-blue-200 transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                Kirim Pesan Sekarang
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOTER -->
-    <footer class="bg-[#0f2155] text-white py-20 px-6 lg:px-16 border-t border-white/5">
-      <div class="max-w-7xl mx-auto">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-12 mb-20">
-          <div class="col-span-2 lg:col-span-1">
-            <div class="flex items-center gap-3 mb-6">
-              <div
-                class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20"
-              >
-                <span class="font-display font-bold text-xl">S</span>
-              </div>
-              <span class="font-display font-bold text-2xl tracking-tight leading-none">{{
-                sekolahStore.pageMeta.title
+          <div v-if="announcements.length" class="headline-strip">
+            <span class="headline-strip__label">Pengumuman</span>
+            <router-link :to="announcementHref(announcements[0])">
+              <strong>{{ announcements[0].title }}</strong>
+              <span>{{
+                announcements[0].date_label || formatDate(announcements[0].created_at)
               }}</span>
+            </router-link>
+            <router-link to="/pengumuman" class="default-link-arrow">Semua pengumuman</router-link>
+          </div>
+        </div>
+      </section>
+
+      <section class="quick-access" aria-labelledby="quick-access-title">
+        <div class="default-shell">
+          <div class="quick-access__heading">
+            <p class="default-kicker">Akses cepat</p>
+            <h2 id="quick-access-title">Mulai dari yang Anda butuhkan.</h2>
+          </div>
+          <nav class="quick-access__grid" aria-label="Akses cepat beranda">
+            <router-link v-for="item in quickLinks" :key="item.to" :to="item.to">
+              <span>{{ item.index }}</span>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.description }}</p>
+              <i aria-hidden="true">→</i>
+            </router-link>
+          </nav>
+        </div>
+      </section>
+
+      <section v-if="news.length" class="default-section news-section" aria-labelledby="news-title">
+        <div class="default-shell">
+          <div class="default-section-heading">
+            <div>
+              <p class="default-kicker">Kabar sekolah</p>
+              <h2 id="news-title">Yang baru dari sekolah.</h2>
             </div>
-            <p class="text-blue-200/60 max-w-sm mb-8 font-medium leading-relaxed">
-              {{ footerData.tagline }}
-            </p>
-            <div class="flex gap-3">
-              <a
-                :href="footerData.social.facebook ?? '#'"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
-                >FB</a
-              >
-              <a
-                :href="footerData.social.instagram ?? '#'"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
-                >IG</a
-              >
-              <a
-                :href="footerData.social.youtube ?? '#'"
-                class="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center hover:bg-blue-600 transition-all font-black text-xs"
-                >YT</a
-              >
+            <router-link to="/berita" class="default-link-arrow">Lihat semua berita</router-link>
+          </div>
+
+          <article v-if="featuredNews" class="lead-story">
+            <router-link :to="newsHref(featuredNews)" class="lead-story__image">
+              <img
+                v-if="featuredNews.thumbnail_url && !failedImages.featuredNews"
+                :src="publicAssetUrl(featuredNews.thumbnail_url)"
+                :alt="featuredNews.title"
+                @error="imageFailed('featuredNews')"
+              />
+              <div v-else class="default-image-fallback">Dokumentasi berita belum tersedia</div>
+            </router-link>
+            <div class="lead-story__copy">
+              <div class="default-meta">
+                <span
+                  v-if="featuredNews.berita_tags?.[0]?.tag?.name"
+                  class="default-pill default-pill--accent"
+                >
+                  {{ featuredNews.berita_tags[0].tag.name }}
+                </span>
+                <span>{{ formatDate(featuredNews.published_at) }}</span>
+                <span v-if="featuredNews.author">{{ featuredNews.author }}</span>
+              </div>
+              <h3>
+                <router-link :to="newsHref(featuredNews)">{{ featuredNews.title }}</router-link>
+              </h3>
+              <p>{{ featuredNews.excerpt || plainText(featuredNews.content).slice(0, 240) }}</p>
+              <router-link :to="newsHref(featuredNews)" class="default-link-arrow">
+                Baca laporan utama
+              </router-link>
             </div>
+          </article>
+
+          <div v-if="newsList.length" class="news-list">
+            <article v-for="(item, index) in newsList" :key="item.id">
+              <span class="news-list__number">0{{ index + 2 }}</span>
+              <div>
+                <div class="default-meta">
+                  <span>{{ formatDate(item.published_at) }}</span>
+                  <span v-if="item.berita_tags?.[0]?.tag?.name">
+                    {{ item.berita_tags[0].tag.name }}
+                  </span>
+                </div>
+                <h3>
+                  <router-link :to="newsHref(item)">{{ item.title }}</router-link>
+                </h3>
+                <p>{{ item.excerpt || plainText(item.content).slice(0, 150) }}</p>
+              </div>
+            </article>
           </div>
+        </div>
+      </section>
+
+      <section
+        v-if="agenda.length || announcements.length"
+        class="default-section default-section--surface agenda-section"
+        aria-labelledby="agenda-title"
+      >
+        <div class="default-shell agenda-grid">
           <div>
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/50">
-              Tautan Cepat
-            </h4>
-            <ul class="space-y-4 text-blue-100 font-bold text-sm">
-              <li>
-                <a
-                  href="#tentang"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Tentang Kami</a
-                >
+            <div class="default-section-heading compact-heading">
+              <div>
+                <p class="default-kicker">Agenda</p>
+                <h2 id="agenda-title">Jadwal yang perlu dicatat.</h2>
+              </div>
+              <router-link to="/agenda" class="default-link-arrow">Kalender lengkap</router-link>
+            </div>
+
+            <ol v-if="agenda.length" class="agenda-list">
+              <li v-for="item in agenda.slice(0, 4)" :key="item.id">
+                <time :datetime="item.start_date">
+                  <strong>{{
+                    new Date(item.start_date).getDate().toString().padStart(2, '0')
+                  }}</strong>
+                  <span>{{ formatDate(item.start_date, 'short').split(' ')[1] }}</span>
+                </time>
+                <div>
+                  <h3>{{ item.title }}</h3>
+                  <p>{{ item.description || 'Detail agenda tersedia pada kalender sekolah.' }}</p>
+                </div>
               </li>
-              <li>
-                <a
-                  href="#jurusan"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Jurusan Unggulan</a
-                >
-              </li>
-              <li>
-                <a
-                  href="#guru"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Tenaga Pengajar</a
-                >
-              </li>
-              <li>
-                <a
-                  href="#fasilitas"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Fasilitas Sekolah</a
-                >
-              </li>
-              <li>
-                <a
-                  href="#kontak"
-                  class="hover:text-white transition-all inline-block hover:translate-x-1"
-                  >Hubungi Kami</a
-                >
-              </li>
-            </ul>
+            </ol>
+            <p v-else class="quiet-copy">Belum ada agenda aktif yang dipublikasikan.</p>
           </div>
-          <div>
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/50">
-              Program Ahli
-            </h4>
-            <ul class="space-y-4 text-blue-100 font-bold text-sm">
-              <li><a href="#" class="hover:text-white transition-all">TKJ (Komputer)</a></li>
-              <li><a href="#" class="hover:text-white transition-all">AKL (Akuntansi)</a></li>
-              <li><a href="#" class="hover:text-white transition-all">OTKP (Perkantoran)</a></li>
-              <li>
-                <a href="#" class="hover:text-white transition-all">BDP (Bisnis/Pemasaran)</a>
-              </li>
-            </ul>
+
+          <aside class="announcement-panel" aria-labelledby="announcement-title">
+            <p class="default-kicker">Papan pengumuman</p>
+            <h2 id="announcement-title">Informasi resmi sekolah.</h2>
+            <div v-if="announcements.length" class="announcement-list">
+              <router-link
+                v-for="item in announcements.slice(0, 4)"
+                :key="item.id"
+                :to="announcementHref(item)"
+              >
+                <span>{{ item.date_label || formatDate(item.created_at) }}</span>
+                <strong>{{ item.title }}</strong>
+                <p>{{ plainText(item.content).slice(0, 130) }}</p>
+              </router-link>
+            </div>
+            <p v-else class="quiet-copy">Belum ada pengumuman aktif.</p>
+            <router-link to="/pengumuman" class="default-link-arrow"
+              >Buka semua pengumuman</router-link
+            >
+          </aside>
+        </div>
+      </section>
+
+      <section
+        v-if="
+          facilities.length ||
+          gurus.length ||
+          ekskul.length ||
+          achievements.length ||
+          testimonials.length
+        "
+        class="default-section school-life"
+        aria-labelledby="school-life-title"
+      >
+        <div class="default-shell">
+          <div class="default-section-heading">
+            <div>
+              <p class="default-kicker">Kehidupan sekolah</p>
+              <h2 id="school-life-title">Orang, ruang, dan pencapaian.</h2>
+            </div>
+            <p>Potret kehidupan sekolah dari informasi yang telah dipublikasikan oleh sekolah.</p>
           </div>
+
+          <div v-if="facilities.length" class="facility-grid">
+            <figure
+              v-for="(item, index) in facilities.slice(0, 4)"
+              :key="item.name"
+              :class="{ 'facility-grid__wide': index === 0 }"
+            >
+              <img
+                v-if="item.img && !failedImages[`facility-${index}`]"
+                :src="publicAssetUrl(item.img)"
+                :alt="item.name"
+                @error="imageFailed(`facility-${index}`)"
+              />
+              <div v-else class="default-image-fallback">Foto fasilitas belum tersedia</div>
+              <figcaption>{{ item.name }}</figcaption>
+            </figure>
+          </div>
+
+          <div v-if="gurus.length" class="people-grid">
+            <article v-for="(item, index) in gurus.slice(0, 4)" :key="`${item.name}-${index}`">
+              <div class="people-grid__portrait">
+                <img
+                  v-if="item.img && !failedImages[`guru-${index}`]"
+                  :src="publicAssetUrl(item.img)"
+                  :alt="item.name"
+                  @error="imageFailed(`guru-${index}`)"
+                />
+                <div v-else class="default-image-fallback">{{ item.name?.charAt(0) || 'G' }}</div>
+              </div>
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.role }}</p>
+            </article>
+          </div>
+
+          <div v-if="ekskul.length || achievements.length" class="life-columns">
+            <section v-if="ekskul.length" aria-labelledby="ekskul-title">
+              <p class="default-kicker">Pengembangan diri</p>
+              <h3 id="ekskul-title">Ekstrakurikuler</h3>
+              <ul class="activity-list">
+                <li v-for="item in ekskul.slice(0, 6)" :key="item.id">
+                  <span>{{ item.name }}</span>
+                  <small>{{
+                    item.coach || item.schedule || 'Informasi kegiatan tersedia di sekolah'
+                  }}</small>
+                </li>
+              </ul>
+              <router-link to="/ekstrakurikuler" class="default-link-arrow"
+                >Selengkapnya</router-link
+              >
+            </section>
+
+            <section v-if="achievements.length" aria-labelledby="achievement-title">
+              <p class="default-kicker">Jejak pencapaian</p>
+              <h3 id="achievement-title">Prestasi</h3>
+              <ul class="achievement-list">
+                <li
+                  v-for="(item, index) in achievements.slice(0, 5)"
+                  :key="`${item.title}-${index}`"
+                >
+                  <span>{{ item.year || 'Tahun tidak dicantumkan' }}</span>
+                  <strong>{{ item.title }}</strong>
+                  <p v-if="item.desc">{{ item.desc }}</p>
+                </li>
+              </ul>
+              <router-link to="/prestasi" class="default-link-arrow"
+                >Lihat semua prestasi</router-link
+              >
+            </section>
+          </div>
+
+          <div v-if="testimonials.length" class="testimonial-grid">
+            <blockquote
+              v-for="(item, index) in testimonials.slice(0, 3)"
+              :key="`${item.name}-${index}`"
+            >
+              <p>“{{ item.content }}”</p>
+              <footer>
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.role }}</span>
+              </footer>
+            </blockquote>
+          </div>
+        </div>
+      </section>
+
+      <section class="contact-band" aria-labelledby="contact-title">
+        <div class="default-shell contact-band__grid">
           <div>
-            <h4 class="font-black text-sm uppercase tracking-widest mb-8 text-blue-200/50">
-              Info Kontak
-            </h4>
-            <div class="space-y-4 text-blue-100 font-bold text-sm">
-              <p>{{ contactData.address }}</p>
-              <p>{{ contactData.phone }}</p>
-              <p class="text-blue-300">{{ contactData.email }}</p>
+            <p class="default-kicker">Kunjungi & hubungi</p>
+            <h2 id="contact-title">Pintu sekolah selalu terbuka untuk bertanya.</h2>
+          </div>
+          <div class="contact-band__details">
+            <address v-if="contact.address">{{ contact.address }}</address>
+            <div class="contact-band__links">
+              <a v-if="contact.phone" :href="contactHrefPhone(contact.phone)">
+                {{ contact.phone }}
+              </a>
+              <a
+                v-if="whatsappHref(contact.whatsapp)"
+                :href="whatsappHref(contact.whatsapp)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp
+              </a>
+              <a v-if="contact.email" :href="`mailto:${contact.email}`">{{ contact.email }}</a>
+            </div>
+            <div class="contact-band__actions">
+              <router-link to="/kontak" class="default-button">Informasi kontak</router-link>
+              <router-link
+                v-if="ppdbActive"
+                to="/ppdb"
+                class="default-button default-button--accent"
+              >
+                Informasi PPDB
+              </router-link>
             </div>
           </div>
         </div>
-        <div
-          class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 text-[11px] font-black text-blue-200/20 uppercase tracking-[0.2em]"
-        >
-          <p>{{ footerData.copyright }}</p>
-          <div class="flex gap-8">
-            <a href="#" class="hover:text-white transition-colors">PRIVACY POLICY</a>
-            <a href="#" class="hover:text-white transition-colors">TERMS & CONDITIONS</a>
-          </div>
-        </div>
-      </div>
-    </footer>
+      </section>
+    </template>
+
+    <ThemeFooter :sekolah="sekolah" :ppdb-active="ppdbActive" />
   </div>
 </template>
 
 <style scoped>
-.font-display {
-  font-family: 'Satoshi', sans-serif;
+.home-loading {
+  display: flex;
+  min-height: 70vh;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--default-muted);
 }
 
-.font-body {
-  font-family: 'Satoshi', sans-serif;
+.masthead {
+  padding: 18px 0 0;
+  background: var(--default-surface);
 }
 
-.hero-bg {
-  background: linear-gradient(135deg, #0f2155 0%, #1d4ed8 50%, #2563eb 100%);
+.masthead__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0 14px;
+  border-top: 4px solid var(--default-primary);
+  border-bottom: 1px solid var(--default-line);
+  color: var(--default-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.card-hover {
-  transition:
-    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+.masthead__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(340px, 0.98fr);
+  gap: clamp(38px, 6vw, 82px);
+  align-items: center;
+  padding: clamp(50px, 8vw, 96px) 0 58px;
 }
 
-.card-hover:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 30px 60px rgba(15, 33, 85, 0.12);
+.masthead__copy h1 {
+  max-width: 700px;
+  margin: 0;
+  font-size: clamp(3rem, 7.4vw, 7.2rem);
+  line-height: 0.93;
 }
 
-.nav-scrolled {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(15px);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-.fade-up-2 {
-  animation: fadeUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
-  opacity: 0;
-}
-.fade-up-3 {
-  animation: fadeUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards;
-  opacity: 0;
-}
-.fade-up-4 {
-  animation: fadeUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.45s forwards;
-  opacity: 0;
-}
-
-.dot-pattern {
-  background-image: radial-gradient(circle, #bfdbfe 1.5px, transparent 1.5px);
-  background-size: 30px 30px;
-}
-
-.section-line::after {
-  content: '';
+.masthead__copy h1 em {
   display: block;
-  width: 60px;
-  height: 4px;
-  background: #2563eb;
-  border-radius: 2px;
-  margin-top: 15px;
+  margin-top: 12px;
+  color: var(--default-accent);
+  font-size: 0.52em;
+  font-style: normal;
+  line-height: 1.08;
 }
 
-@keyframes bounce-slow {
-  0%,
-  100% {
-    transform: translateY(0);
+.masthead__copy h1 span {
+  display: block;
+}
+
+.masthead__description {
+  max-width: 620px;
+  margin: 24px 0 0;
+  color: var(--default-muted);
+  font-size: clamp(1rem, 2vw, 1.16rem);
+  line-height: 1.75;
+}
+
+.masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.school-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 42px 0 0;
+  border-block: 1px solid var(--default-line);
+}
+
+.school-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  padding: 16px 12px 16px 0;
+}
+
+.school-stats div + div {
+  padding-left: 16px;
+  border-left: 1px solid var(--default-line);
+}
+
+.school-stats dt {
+  color: var(--default-muted);
+  font-size: 0.66rem;
+  line-height: 1.3;
+}
+
+.school-stats dd {
+  margin: 0;
+  color: var(--default-primary);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+}
+
+.masthead__visual {
+  margin: 0;
+}
+
+.masthead__image {
+  min-height: 560px;
+  overflow: hidden;
+  border-radius: 2px 2px 34px 2px;
+  background: var(--default-primary-soft);
+}
+
+.masthead__image > img {
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  object-fit: cover;
+}
+
+.masthead__fallback {
+  display: grid;
+  min-height: 560px;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  padding: 40px;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(154, 79, 50, 0.15), transparent 32%),
+    var(--default-primary);
+  color: #fff;
+  text-align: center;
+}
+
+.masthead__fallback img {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+}
+
+.masthead__fallback strong {
+  max-width: 420px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2.2rem;
+}
+
+.masthead__fallback span {
+  max-width: 340px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.6;
+}
+
+.masthead__visual figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  color: var(--default-muted);
+  font-size: 0.68rem;
+}
+
+.headline-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--default-line);
+  border-bottom: 1px solid var(--default-line);
+}
+
+.headline-strip__label {
+  color: var(--default-accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.headline-strip > a:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  text-decoration: none;
+}
+
+.headline-strip strong {
+  overflow: hidden;
+  color: var(--default-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headline-strip span {
+  color: var(--default-muted);
+  font-size: 0.72rem;
+}
+
+.quick-access {
+  padding: 74px 0;
+  background: var(--default-canvas);
+}
+
+.quick-access__heading {
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 40px;
+  align-items: end;
+  margin-bottom: 30px;
+}
+
+.quick-access__heading h2 {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  line-height: 1;
+}
+
+.quick-access__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--default-line);
+}
+
+.quick-access__grid a {
+  position: relative;
+  display: grid;
+  min-height: 220px;
+  align-content: start;
+  gap: 12px;
+  padding: 24px 24px 54px 0;
+  color: var(--default-text);
+  text-decoration: none;
+}
+
+.quick-access__grid a + a {
+  padding-left: 24px;
+  border-left: 1px solid var(--default-line);
+}
+
+.quick-access__grid span {
+  color: var(--default-accent);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.86rem;
+}
+
+.quick-access__grid strong {
+  color: var(--default-primary);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.36rem;
+}
+
+.quick-access__grid p {
+  margin: 0;
+  color: var(--default-muted);
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+
+.quick-access__grid i {
+  position: absolute;
+  right: 20px;
+  bottom: 22px;
+  color: var(--default-accent);
+  font-size: 1.25rem;
+  font-style: normal;
+}
+
+.quick-access__grid a:hover strong {
+  color: var(--default-accent);
+}
+
+.news-section {
+  background: var(--default-surface);
+}
+
+.lead-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  border: 1px solid var(--default-line);
+}
+
+.lead-story__image {
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--default-primary-soft);
+}
+
+.lead-story__image img {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+
+.lead-story:hover .lead-story__image img {
+  transform: scale(1.02);
+}
+
+.lead-story__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(28px, 5vw, 58px);
+}
+
+.lead-story__copy h3 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.02;
+}
+
+.lead-story__copy h3 a {
+  text-decoration: none;
+}
+
+.lead-story__copy h3 a:hover {
+  color: var(--default-accent);
+}
+
+.lead-story__copy > p {
+  margin: 0;
+  color: var(--default-muted);
+  line-height: 1.75;
+}
+
+.news-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+  border-top: 1px solid var(--default-line);
+}
+
+.news-list article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px 24px 8px 0;
+}
+
+.news-list article + article {
+  padding-left: 24px;
+  border-left: 1px solid var(--default-line);
+}
+
+.news-list__number {
+  color: var(--default-accent);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.news-list h3 {
+  margin: 9px 0;
+  font-size: 1.42rem;
+  line-height: 1.15;
+}
+
+.news-list h3 a {
+  text-decoration: none;
+}
+
+.news-list h3 a:hover {
+  color: var(--default-accent);
+}
+
+.news-list p {
+  margin: 0;
+  color: var(--default-muted);
+  font-size: 0.83rem;
+  line-height: 1.6;
+}
+
+.compact-heading h2 {
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+}
+
+.agenda-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+  gap: clamp(32px, 6vw, 78px);
+}
+
+.agenda-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--default-line);
+}
+
+.agenda-list li {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 22px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--default-line);
+}
+
+.agenda-list time {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-right: 1px solid var(--default-line);
+  color: var(--default-accent);
+}
+
+.agenda-list time strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.agenda-list time span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.agenda-list h3 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+
+.agenda-list p {
+  margin: 0;
+  color: var(--default-muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.announcement-panel {
+  align-self: start;
+  padding: 28px;
+  border-radius: 28px 2px 2px 2px;
+  background: var(--default-primary);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.announcement-panel h2,
+.announcement-panel .default-kicker {
+  color: #fff;
+}
+
+.announcement-panel h2 {
+  margin: 0 0 22px;
+  font-size: 2.1rem;
+  line-height: 1.05;
+}
+
+.announcement-list {
+  display: grid;
+  margin-bottom: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.announcement-list a {
+  display: grid;
+  gap: 7px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  text-decoration: none;
+}
+
+.announcement-list a:hover strong {
+  color: #f2c4ad;
+}
+
+.announcement-list span {
+  color: rgba(255, 255, 255, 0.54);
+  font-size: 0.68rem;
+}
+
+.announcement-list p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.announcement-panel .default-link-arrow {
+  color: #fff;
+}
+
+.quiet-copy {
+  color: var(--default-muted);
+  line-height: 1.7;
+}
+
+.facility-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  grid-auto-rows: 240px;
+  gap: 12px;
+  margin-bottom: 52px;
+}
+
+.facility-grid figure {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: var(--default-primary-soft);
+}
+
+.facility-grid__wide {
+  grid-row: span 2;
+}
+
+.facility-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.facility-grid figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 8px 10px;
+  background: rgba(23, 63, 53, 0.9);
+  color: #fff;
+  font-size: 0.74rem;
+}
+
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 58px;
+}
+
+.people-grid article {
+  border-top: 1px solid var(--default-line);
+  padding-top: 12px;
+}
+
+.people-grid__portrait {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--default-primary-soft);
+}
+
+.people-grid__portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.82);
+}
+
+.people-grid h3 {
+  margin: 14px 0 4px;
+  font-size: 1.25rem;
+}
+
+.people-grid p {
+  margin: 0;
+  color: var(--default-muted);
+  font-size: 0.78rem;
+}
+
+.life-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 56px;
+  margin-bottom: 56px;
+}
+
+.life-columns h3 {
+  margin: 0 0 18px;
+  font-size: 2.2rem;
+}
+
+.activity-list,
+.achievement-list {
+  display: grid;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--default-line);
+}
+
+.activity-list li,
+.achievement-list li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--default-line);
+}
+
+.activity-list span,
+.achievement-list strong {
+  color: var(--default-primary);
+  font-weight: 800;
+}
+
+.activity-list small,
+.achievement-list span,
+.achievement-list p {
+  margin: 0;
+  color: var(--default-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.testimonial-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--default-line);
+  border: 1px solid var(--default-line);
+}
+
+.testimonial-grid blockquote {
+  display: flex;
+  min-height: 250px;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: 28px;
+  background: var(--default-surface);
+}
+
+.testimonial-grid blockquote > p {
+  margin: 0;
+  color: var(--default-primary);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.35rem;
+  line-height: 1.45;
+}
+
+.testimonial-grid footer {
+  display: grid;
+  gap: 3px;
+  margin-top: 24px;
+}
+
+.testimonial-grid footer span {
+  color: var(--default-muted);
+  font-size: 0.74rem;
+}
+
+.contact-band {
+  padding: 68px 0;
+  border-top: 1px solid #34564d;
+  background: var(--default-primary);
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.contact-band .default-kicker {
+  color: #e9b69d;
+}
+
+.contact-band h2 {
+  max-width: 760px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.2rem, 5vw, 4.5rem);
+  line-height: 0.98;
+}
+
+.contact-band__grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: clamp(34px, 7vw, 90px);
+}
+
+.contact-band__details {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+}
+
+.contact-band address {
+  margin: 0;
+  font-style: normal;
+  line-height: 1.7;
+}
+
+.contact-band__links,
+.contact-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.contact-band__links a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contact-band__links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.contact-band__actions {
+  margin-top: 8px;
+}
+
+.contact-band .default-button {
+  border-color: #fff;
+  background: #fff;
+  color: var(--default-primary);
+}
+
+.contact-band .default-button--accent {
+  border-color: #e8b49b;
+  background: #e8b49b;
+  color: #372014;
+}
+
+@media (max-width: 1000px) {
+  .masthead__grid,
+  .lead-story,
+  .agenda-grid,
+  .contact-band__grid {
+    grid-template-columns: 1fr;
   }
-  50% {
-    transform: translateY(-12px);
+
+  .masthead__visual {
+    max-width: 760px;
+  }
+
+  .quick-access__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-access__grid a:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid var(--default-line);
+  }
+
+  .quick-access__grid a:nth-child(4) {
+    border-top: 1px solid var(--default-line);
+  }
+
+  .news-list {
+    grid-template-columns: 1fr;
+  }
+
+  .news-list article + article {
+    padding-left: 0;
+    border-top: 1px solid var(--default-line);
+    border-left: 0;
+  }
+
+  .people-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .testimonial-grid {
+    grid-template-columns: 1fr;
   }
 }
 
-.animate-bounce-slow {
-  animation: bounce-slow 4s infinite ease-in-out;
+@media (max-width: 760px) {
+  .masthead__grid {
+    padding: 44px 0 38px;
+  }
+
+  .masthead__image,
+  .masthead__image > img,
+  .masthead__fallback {
+    min-height: 420px;
+  }
+
+  .school-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .school-stats div:nth-child(3) {
+    padding-left: 0;
+    border-top: 1px solid var(--default-line);
+    border-left: 0;
+  }
+
+  .school-stats div:nth-child(4) {
+    border-top: 1px solid var(--default-line);
+  }
+
+  .headline-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .headline-strip > a:nth-child(2) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .headline-strip strong {
+    white-space: normal;
+  }
+
+  .quick-access,
+  .default-section {
+    padding-block: 46px;
+  }
+
+  .quick-access__heading {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .quick-access__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-access__grid a,
+  .quick-access__grid a + a {
+    min-height: 164px;
+    padding: 20px 0 48px;
+    border-top: 1px solid var(--default-line);
+    border-left: 0;
+  }
+
+  .quick-access__grid i {
+    right: 0;
+  }
+
+  .lead-story__image,
+  .lead-story__image img {
+    min-height: 300px;
+  }
+
+  .facility-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 250px;
+  }
+
+  .facility-grid__wide {
+    grid-row: auto;
+  }
+
+  .people-grid,
+  .life-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .people-grid {
+    gap: 28px;
+  }
+
+  .people-grid__portrait {
+    aspect-ratio: 16 / 10;
+  }
 }
 
-/* Scroll reveal animations */
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(40px);
-  transition:
-    opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-}
-[data-reveal].revealed {
-  opacity: 1;
-  transform: translateY(0);
+@media (max-width: 460px) {
+  .masthead__copy h1 {
+    font-size: clamp(2.75rem, 16vw, 4rem);
+  }
+
+  .masthead__actions .default-button {
+    width: 100%;
+  }
+
+  .masthead__image,
+  .masthead__image > img,
+  .masthead__fallback {
+    min-height: 330px;
+  }
+
+  .school-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .agenda-list li {
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .announcement-panel {
+    padding: 22px;
+  }
 }
 </style>

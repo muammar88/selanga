@@ -35,7 +35,15 @@ export class SekolahEntity {
 
   @Exclude() meta: any;
 
+  @Exclude() access_token: string | null;
   @Exclude() refresh_token: string | null;
+  @Exclude() telegram_bot_token: string | null;
+  @Exclude() telegram_chat_id: string | null;
+
+  @Exclude() jwt_secret_sekolah: string | null;
+  @Exclude() jwt_secret_expires_sekolah: string | null;
+  @Exclude() jwt_refresh_secret_sekolah: string | null;
+  @Exclude() jwt_refresh_secret_expires_sekolah: string | null;
 
   @Exclude() latitude: number | null;
   @Exclude() longitude: number | null;
@@ -64,6 +72,7 @@ export class PegawaiEntity {
   @Exclude() sekolah_id: number;
 
   name: string;
+  photo: string | null;
 
   @Exclude() nip: string;
   @Exclude() jabatan_id: number;

@@ -65,7 +65,7 @@ async function loadComponent(uuid: string) {
     const status = error?.response?.status;
 
     // 🔥 fallback error
-    if (status !== 200) {
+    if (status && status !== 200) {
       const module = await import('@/views/errors/NotFoundView.vue');
       dynamicComponent.value = module.default;
     } else {

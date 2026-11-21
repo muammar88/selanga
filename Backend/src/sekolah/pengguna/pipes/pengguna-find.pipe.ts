@@ -1,11 +1,8 @@
-import {
-  Injectable,
-  NotFoundException,
-  PipeTransform,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, PipeTransform } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PenggunaEntity } from '../entities/pengguna.entity';
 import { plainToInstance } from 'class-transformer';
+import { toPegawaiPhotoUrl } from '../../pegawai/pegawai-photo';
 
 @Injectable()
 export class FindPenggunaPipe implements PipeTransform {
@@ -21,7 +18,7 @@ export class FindPenggunaPipe implements PipeTransform {
       where: { id },
       include: {
         pegawai: {
-          select: { id: true, name: true, nip: true },
+          select: { id: true, name: true, nip: true, photo: true },
         },
         groupSekolah: {
           select: { id: true, name: true },
@@ -33,6 +30,17 @@ export class FindPenggunaPipe implements PipeTransform {
       throw new NotFoundException(`Pengguna dengan ID ${id} tidak ditemukan`);
     }
 
-    return plainToInstance(PenggunaEntity, pengguna);
+    return plainToInstance(PenggunaEntity, {
+      ...pengguna,
+      pegawai: pengguna.pegawai
+        ? {
+            ...pengguna.pegawai,
+            photo: toPegawaiPhotoUrl(
+              pengguna.sekolah_id,
+              pengguna.pegawai.photo,
+            ),
+          }
+        : null,
+    });
   }
 }

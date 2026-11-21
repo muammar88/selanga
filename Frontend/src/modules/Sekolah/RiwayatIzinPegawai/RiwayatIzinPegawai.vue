@@ -15,6 +15,7 @@ import Confirmation from '@/components/Modal/Confirmation.vue';
 import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 
@@ -28,8 +29,6 @@ const {
 
 const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
   useConfirmation();
-
-const getUuid = () => localStorage.getItem('uuid') || '';
 
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
@@ -187,14 +186,7 @@ onMounted(() => {
       <!-- Info Pegawai -->
       <template #cell-info_pegawai="{ row }">
         <div class="flex items-center gap-3">
-          <!-- Avatar -->
-          <div class="flex-shrink-0">
-            <div
-              class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-900 flex items-center justify-center text-white font-semibold text-sm"
-            >
-              {{ row.pegawai.name.charAt(0).toUpperCase() }}
-            </div>
-          </div>
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="40" />
           <!-- Info -->
           <div class="text-left flex-grow">
             <div class="font-semibold text-gray-900 truncate">{{ row.pegawai.name }}</div>

@@ -1,24 +1,101 @@
 import {
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { plainToInstance } from 'class-transformer';
 import fs from 'fs';
 import path from 'path';
 import { PrismaService } from 'src/prisma/prisma.service';
+import {
+  SETTINGS_ENCRYPTION_KEY_ENV,
+  SETTINGS_ENCRYPTION_KEY_VERSION_ENV,
+  SettingsSecretEncryption,
+} from '../../common/security/settings-secret-encryption';
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
 import { PengaturanUmumEntity } from './entities/pengaturan-umum.entity';
 
 @Injectable()
 export class PengaturanUmumService {
+  private readonly logger = new Logger(PengaturanUmumService.name);
   private readonly uploadBasePath = path.join(
     process.cwd(),
     'uploads',
     'sekolah',
   );
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private configService: ConfigService,
+  ) {}
+
+  private getEncryption(): SettingsSecretEncryption {
+    return new SettingsSecretEncryption(
+      this.configService.get<string>(SETTINGS_ENCRYPTION_KEY_ENV),
+      this.configService.get<string>(SETTINGS_ENCRYPTION_KEY_VERSION_ENV) ||
+        '1',
+    );
+  }
+
+  private getReplacementSecret(value?: string): string | undefined {
+    if (value === undefined) return undefined;
+    const normalized = value.trim();
+    return normalized.length > 0 ? normalized : undefined;
+  }
+
+  private toResponse(sekolah: {
+    name: string | null;
+    tagline: string | null;
+    logo: string | null;
+    icon: string | null;
+    alamat: string | null;
+    kabupaten_kota: string | null;
+    description: string | null;
+    timezone: string;
+    primary_color: string | null;
+    secondary_color: string | null;
+    meta: unknown;
+    latitude: number | null;
+    longitude: number | null;
+    attendance_radius: number | null;
+    facebook_url: string | null;
+    instagram_url: string | null;
+    youtube_url: string | null;
+    twitter_url: string | null;
+    tiktok_url: string | null;
+    whatsapp_number: string | null;
+    operational_hours: string | null;
+    access_token: string | null;
+    refresh_token: string | null;
+  }): PengaturanUmumEntity {
+    return plainToInstance(PengaturanUmumEntity, {
+      name: sekolah.name,
+      tagline: sekolah.tagline,
+      logo: sekolah.logo,
+      icon: sekolah.icon,
+      alamat: sekolah.alamat,
+      kabupaten_kota: sekolah.kabupaten_kota,
+      description: sekolah.description,
+      timezone: sekolah.timezone,
+      primary_color: sekolah.primary_color,
+      secondary_color: sekolah.secondary_color,
+      meta: sekolah.meta,
+      latitude: sekolah.latitude,
+      longitude: sekolah.longitude,
+      attendance_radius: sekolah.attendance_radius,
+      facebook_url: sekolah.facebook_url,
+      instagram_url: sekolah.instagram_url,
+      youtube_url: sekolah.youtube_url,
+      twitter_url: sekolah.twitter_url,
+      tiktok_url: sekolah.tiktok_url,
+      whatsapp_number: sekolah.whatsapp_number,
+      operational_hours: sekolah.operational_hours,
+      has_access_token: Boolean(sekolah.access_token?.trim()),
+      has_refresh_token: Boolean(sekolah.refresh_token?.trim()),
+    });
+  }
 
   private getSekolahPath(field: string, sekolah_id?: number): string {
     const dirPath = sekolah_id
@@ -52,7 +129,8 @@ export class PengaturanUmumService {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
     const ext = path.extname(file.originalname);
     const filename = `${uniqueSuffix}${ext}`;
-    const filePath = path.join(dirPath, filename);    fs.writeFileSync(filePath, file.buffer);
+    const filePath = path.join(dirPath, filename);
+    fs.writeFileSync(filePath, file.buffer);
     return { filename };
   }
 
@@ -86,11 +164,7 @@ export class PengaturanUmumService {
         );
       }
 
-      if (sekolah.password) {
-        delete (sekolah as any).password;
-      }
-
-      return plainToInstance(PengaturanUmumEntity, sekolah);
+      return this.toResponse(sekolah);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException(
@@ -129,17 +203,24 @@ export class PengaturanUmumService {
         data.kabupaten_kota = dto.kabupaten_kota;
       if (dto.tagline !== undefined) data.tagline = dto.tagline;
       if (dto.description !== undefined) data.description = dto.description;
-      if (dto.access_token !== undefined && dto.access_token !== '') data.access_token = dto.access_token;
       if (dto.timezone !== undefined) data.timezone = dto.timezone;
-      if (dto.refresh_token !== undefined && dto.refresh_token !== '')
-        data.refresh_token = dto.refresh_token;
+      const accessToken = this.getReplacementSecret(dto.access_token);
+      const refreshToken = this.getReplacementSecret(dto.refresh_token);
+      if (accessToken) {
+        data.access_token = this.getEncryption().encrypt(accessToken);
+      }
+      if (refreshToken) {
+        data.refresh_token = this.getEncryption().encrypt(refreshToken);
+      }
 
-      if (dto.primary_color !== undefined) data.primary_color = dto.primary_color;
+      if (dto.primary_color !== undefined)
+        data.primary_color = dto.primary_color;
       if (dto.secondary_color !== undefined)
         data.secondary_color = dto.secondary_color;
 
       if (dto.facebook_url !== undefined) data.facebook_url = dto.facebook_url;
-      if (dto.instagram_url !== undefined) data.instagram_url = dto.instagram_url;
+      if (dto.instagram_url !== undefined)
+        data.instagram_url = dto.instagram_url;
       if (dto.youtube_url !== undefined) data.youtube_url = dto.youtube_url;
       if (dto.twitter_url !== undefined) data.twitter_url = dto.twitter_url;
       if (dto.tiktok_url !== undefined) data.tiktok_url = dto.tiktok_url;
@@ -177,13 +258,9 @@ export class PengaturanUmumService {
         data,
       });
 
-      if (updated.password) {
-        delete (updated as any).password;
-      }
-
-      return plainToInstance(PengaturanUmumEntity, updated);
+      return this.toResponse(updated);
     } catch (error) {
-      console.error('Error updating sekolah:', error);
+      this.logger.error('Gagal memperbarui data sekolah');
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
     }
@@ -238,8 +315,7 @@ export class PengaturanUmumService {
         },
       });
 
-      if (updated.password) delete (updated as any).password;
-      return plainToInstance(PengaturanUmumEntity, updated);
+      return this.toResponse(updated);
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui meta sekolah');
@@ -265,7 +341,8 @@ export class PengaturanUmumService {
         file,
         sekolah_id,
       );
-      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
+      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
+
       // Update meta in DB
       await this.prisma.sekolah.update({
         where: { id: sekolah_id },

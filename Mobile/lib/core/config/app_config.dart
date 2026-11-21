@@ -25,8 +25,8 @@ class AppConfig {
   final Color primaryColor;
   final Color secondaryColor;
 
-  static const _debugApiUrl = 'http://10.0.2.2:3000';
-  static const _debugSchoolUuid = '00000000-0000-4000-8000-000000000001';
+  static const _debugApiUrl = 'http://192.168.1.3:3000';
+  static const _debugSchoolUuid = '550e8400-e29b-41d4-a716-446655440000';
 
   factory AppConfig.fromEnvironment({bool? releaseMode}) {
     const appName = String.fromEnvironment(
@@ -37,7 +37,7 @@ class AppConfig {
     const schoolUuid = String.fromEnvironment('SCHOOL_UUID');
     const primaryColor = int.fromEnvironment(
       'PRIMARY_COLOR',
-      defaultValue: 0xFF0F2155,
+      defaultValue: 0xFF173F35,
     );
     const secondaryColor = int.fromEnvironment(
       'SECONDARY_COLOR',

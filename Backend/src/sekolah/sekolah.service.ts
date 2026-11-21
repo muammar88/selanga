@@ -86,7 +86,9 @@ export class SekolahService {
                   .map((t: any) => tabMap.get(Number(t.id)))
                   .filter(Boolean)
                   .filter((t: any) =>
-                    role === 'admin' ? true : allowedTabs.includes(Number(t.id)),
+                    role === 'admin'
+                      ? true
+                      : allowedTabs.includes(Number(t.id)),
                   )
                   .map((t: any) => ({
                     id: t.id,
@@ -103,9 +105,6 @@ export class SekolahService {
           });
 
         const { tab, submenus, ...menuRest } = menu;
-
-
-        
 
         return {
           ...menuRest,
@@ -129,6 +128,14 @@ export class SekolahService {
         id,
         meta,
         username,
+        access_token: _accessToken,
+        refresh_token: _refreshToken,
+        telegram_bot_token: _telegramBotToken,
+        telegram_chat_id: _telegramChatId,
+        jwt_secret_sekolah: _jwtSecret,
+        jwt_secret_expires_sekolah: _jwtSecretExpires,
+        jwt_refresh_secret_sekolah: _jwtRefreshSecret,
+        jwt_refresh_secret_expires_sekolah: _jwtRefreshSecretExpires,
         ...resultSekolah
       } = sekolah;
 
@@ -137,7 +144,8 @@ export class SekolahService {
         subscription_end_at: resultSekolah.subscription_end_at
           ? moment(resultSekolah.subscription_end_at).format('DD MMMM YYYY')
           : null,
-      };
+      };
+
       return {
         message: 'Success',
         data: {

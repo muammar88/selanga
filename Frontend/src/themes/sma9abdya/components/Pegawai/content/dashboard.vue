@@ -14,6 +14,7 @@ import {
   IconMoodSmile,
 } from '@tabler/icons-vue';
 import PegawaiStatCard from '../PegawaiStatCard.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { getPegawaiAttendanceTime } from '@/utils/pegawaiAttendanceTime';
 
 const props = defineProps<{
@@ -23,6 +24,7 @@ const props = defineProps<{
     nip?: string;
     status_aktif: string;
     jabatan_id: number;
+    photo?: string | null;
   };
 }>();
 
@@ -295,17 +297,8 @@ onMounted(async () => {
         >
           <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/5 rounded-full"></div>
           <div class="relative z-10 flex flex-col items-center text-center">
-            <div
-              class="mb-4 flex h-24 w-24 items-center justify-center rounded-[28px] border-4 border-white/20 bg-white text-2xl font-extrabold text-sma-biru shadow-2xl"
-            >
-              {{
-                pegawai.name
-                  ?.split(' ')
-                  .slice(0, 2)
-                  .map((part) => part.charAt(0))
-                  .join('')
-                  .toUpperCase()
-              }}
+            <div class="mb-4 rounded-[28px] border-4 border-white/20 shadow-2xl">
+              <PegawaiAvatar :name="pegawai.name" :photo="pegawai.photo" :size="96" decorative />
             </div>
             <h3 class="font-bold text-lg leading-tight">{{ pegawai.name }}</h3>
             <p class="text-white/60 text-xs mb-6">{{ pegawai.nip || 'NIP belum diatur' }}</p>

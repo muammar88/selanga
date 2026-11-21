@@ -15,6 +15,7 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -74,6 +75,7 @@ interface StrukturOrganisasi {
   pegawai?: {
     id: number;
     name: string;
+    photo?: string | null;
   };
   parent?: {
     id: number;
@@ -150,7 +152,8 @@ const handleDelete = (row: any) => {
         displayNotification('Data struktur organisasi berhasil dihapus', 'success');
         fetchData();
       } catch (error: any) {
-        const errMessage = error.response?.data?.message || 'Gagal menghapus data struktur organisasi';
+        const errMessage =
+          error.response?.data?.message || 'Gagal menghapus data struktur organisasi';
         displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
         console.error('Error saat menghapus struktur organisasi:', error);
       }
@@ -167,7 +170,9 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
           Struktur Organisasi
         </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -198,11 +203,17 @@ onMounted(() => {
       </template>
 
       <template #cell-pegawai="{ row }">
-        <span class="text-sm text-gray-600">{{ row.pegawai?.name || '-' }}</span>
+        <div class="flex items-center gap-3">
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="36" />
+          <span class="text-sm text-gray-600">{{ row.pegawai?.name || '-' }}</span>
+        </div>
       </template>
 
       <template #cell-parent="{ row }">
-        <span class="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded font-medium border border-gray-200 block w-fit" v-if="row.parent">
+        <span
+          class="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded font-medium border border-gray-200 block w-fit"
+          v-if="row.parent"
+        >
           {{ row.parent.title }}
         </span>
         <span v-else class="text-xs text-gray-400">-</span>
@@ -254,7 +265,10 @@ onMounted(() => {
       :mode="formMode"
       :initial-data="selectedStruktur"
       :loading="isSubmitting"
-      @close="showFormModal = false; selectedStruktur = null;"
+      @close="
+        showFormModal = false;
+        selectedStruktur = null;
+      "
       @success="fetchData"
     />
   </div>

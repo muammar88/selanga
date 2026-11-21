@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
+import { MobileAttendanceModule } from './absensi/mobile-attendance.module';
 import { AuthModule } from './auth/auth.module';
+import { MobileProfileModule } from './profil/mobile-profile.module';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, MobileAttendanceModule, MobileProfileModule],
 })
 export class MobileModule {}

@@ -5,9 +5,10 @@ import SelectField from '@/components/Form/SelectField.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { useNotification } from '@/composables/useNotification';
 import { pegawaiService } from '@/service/sekolah/pegawai';
-import { ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -28,25 +29,22 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-const errors = ref<Record<string, string>>();
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-const defaultForm = () => ({
-  name: '',
-  nip: '',
-  jabatan_id: '',
-  gender: '',
-  status_pegawai: '',
-  status_aktif: '',
-  username: '',
-  password: '',
-  konf_password: '',
-});
-
+const errors = ref<Record<string, string>>({});
 const form = ref(defaultForm());
-const jabatanOptions = ref([]);
-const isLoading = ref(false);
+const jabatanOptions = ref<Array<{ id: number | string; name: string }>>([]);
+const isFetching = ref(false);
+const isSubmitting = ref(false);
+const selectedPhoto = ref<File | null>(null);
+const photoPreview = ref('');
+const existingPhoto = ref('');
+const removePhoto = ref(false);
+const photoError = ref('');
+const photoInputVersion = ref(0);
+let loadSequence = 0;
 
-// Data Options
 const genderOptions = [
   { id: 'laki_laki', name: 'Laki-Laki' },
   { id: 'perempuan', name: 'Perempuan' },
@@ -65,36 +63,73 @@ const statusAktifOptions = [
   { id: 'pensiun', name: 'Pensiun' },
 ];
 
-const resetForm = () => {
+const avatarPreview = computed(() => (removePhoto.value ? '' : photoPreview.value));
+
+function defaultForm() {
+  return {
+    name: '',
+    nip: '',
+    jabatan_id: '' as string | number,
+    gender: '',
+    status_pegawai: '',
+    status_aktif: '',
+    username: '',
+    password: '',
+    konf_password: '',
+  };
+}
+
+function revokePreview() {
+  if (photoPreview.value.startsWith('blob:')) {
+    URL.revokeObjectURL(photoPreview.value);
+  }
+}
+
+function resetPhotoState() {
+  revokePreview();
+  selectedPhoto.value = null;
+  photoPreview.value = '';
+  existingPhoto.value = '';
+  removePhoto.value = false;
+  photoError.value = '';
+  photoInputVersion.value += 1;
+}
+
+function resetForm() {
   form.value = defaultForm();
   errors.value = {};
-};
+  resetPhotoState();
+}
 
-// Fungsi khusus untuk mengambil data jabatan
-const fetchOptionsData = async () => {
+async function fetchJabatanOptions() {
+  const response = await pegawaiService.getJabatanSekolahOptions();
+  jabatanOptions.value = Array.isArray(response.data) ? response.data : [];
+}
+
+function applyInitialPhoto(photo?: string | null) {
+  existingPhoto.value = photo?.trim() || '';
+  photoPreview.value = existingPhoto.value;
+  removePhoto.value = false;
+}
+
+async function loadFormData() {
+  const sequence = ++loadSequence;
+  errors.value = {};
+  photoError.value = '';
+  resetPhotoState();
+  isFetching.value = true;
   try {
-    isLoading.value = true;
-    const jabatanSekolahOptionsResponse = await pegawaiService.getJabatanSekolahOptions();
-    jabatanOptions.value = jabatanSekolahOptionsResponse.data;
-  } catch (error) {
-    console.error('Gagal mengambil data jabatan sekolah:', error);
-  } finally {
-    isLoading.value = false;
-  }
-};
+    await fetchJabatanOptions();
+    if (sequence !== loadSequence || !props.show) return;
 
-// Fungsi khusus untuk mengambil detail data pegawai saat mode Edit
-const loadFormData = async () => {
-  if (props.mode === 'edit' && props.initialData) {
-    isLoading.value = true;
-    try {
-      const response = await pegawaiService.getById(props.initialData.id.toString());
+    if (props.mode === 'edit' && props.initialData?.id) {
+      const response = await pegawaiService.getById(String(props.initialData.id));
+      if (sequence !== loadSequence || !props.show) return;
       const data = response.data;
-
       form.value = {
         name: data.name ?? '',
         nip: data.nip ?? '',
-        jabatan_id: data.jabatan_id || 1,
+        jabatan_id: data.jabatan_id ?? '',
         gender: data.gender ?? '',
         status_pegawai: data.status_pegawai ?? '',
         status_aktif: data.status_aktif ?? '',
@@ -102,134 +137,264 @@ const loadFormData = async () => {
         password: '',
         konf_password: '',
       };
-    } catch (error) {
+      applyInitialPhoto(data.photo);
+    } else if (sequence === loadSequence) {
+      form.value = defaultForm();
+      resetPhotoState();
+    }
+  } catch (error: any) {
+    if (sequence !== loadSequence || !props.show) return;
+    if (props.mode === 'edit' && props.initialData) {
       form.value = {
         ...defaultForm(),
-        name: props.initialData.name || '',
-        nip: props.initialData.nip || '',
-        username: props.initialData.username || '',
+        name: props.initialData.name ?? '',
+        nip: props.initialData.nip ?? '',
+        jabatan_id: props.initialData.jabatan_id ?? '',
+        gender: props.initialData.gender ?? '',
+        status_pegawai: props.initialData.status_pegawai ?? '',
+        status_aktif: props.initialData.status_aktif ?? '',
+        username: props.initialData.username ?? '',
       };
-    } finally {
-      isLoading.value = false;
+      applyInitialPhoto(props.initialData.photo);
     }
-  } else {
-    resetForm();
+    displayNotification(
+      error.response?.data?.message ||
+        'Sebagian data pegawai belum dapat dimuat. Periksa kembali sebelum menyimpan.',
+      'error',
+    );
+  } finally {
+    if (sequence === loadSequence) isFetching.value = false;
   }
-};
+}
 
-// Pengawas untuk trigger urutan pengambilan data saat modal terbuka
 watch(
-  () => props.show,
-  async (isShow) => {
+  () => [props.show, props.initialData?.id, props.mode],
+  ([isShow]) => {
+    loadSequence += 1;
     if (isShow) {
-      await fetchOptionsData();
-      await loadFormData();
+      void loadFormData();
+    } else {
+      resetForm();
     }
   },
 );
 
-const validateForm = () => {
-  let isValid = true;
-  errors.value = {}; // Reset errors
+function clearSelectedPhoto() {
+  if (!selectedPhoto.value) return;
+  revokePreview();
+  selectedPhoto.value = null;
+  photoPreview.value = removePhoto.value ? '' : existingPhoto.value;
+  photoInputVersion.value += 1;
+  photoError.value = '';
+}
 
-  if (form.value.name === '') {
-    errors.value.name = 'Nama pegawai tidak boleh kosong.';
-    isValid = false;
+function cancelRemovePhoto() {
+  removePhoto.value = false;
+  photoPreview.value = existingPhoto.value;
+  photoError.value = '';
+}
+
+function markPhotoForRemoval() {
+  if (selectedPhoto.value) {
+    clearSelectedPhoto();
   }
-  if (form.value.username === '') {
-    errors.value.username = 'Username tidak boleh kosong.';
-    isValid = false;
+  removePhoto.value = true;
+  photoPreview.value = '';
+  photoError.value = '';
+  photoInputVersion.value += 1;
+}
+
+function onPhotoSelected(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
+
+  if (!PHOTO_TYPES.has(file.type)) {
+    photoError.value = 'Foto harus berformat JPEG, PNG, atau WebP.';
+    target.value = '';
+    return;
+  }
+  if (file.size > MAX_PHOTO_BYTES) {
+    photoError.value = 'Ukuran foto maksimal 5 MiB.';
+    target.value = '';
+    return;
+  }
+
+  revokePreview();
+  selectedPhoto.value = file;
+  removePhoto.value = false;
+  photoPreview.value = URL.createObjectURL(file);
+  photoError.value = '';
+}
+
+function validateForm() {
+  const nextErrors: Record<string, string> = {};
+  if (!form.value.name.trim()) {
+    nextErrors.name = 'Nama pegawai tidak boleh kosong.';
+  }
+  if (!form.value.jabatan_id) {
+    nextErrors.jabatan_id = 'Pilih jabatan pegawai.';
+  }
+  if (!form.value.username.trim()) {
+    nextErrors.username = 'Username tidak boleh kosong.';
   }
   if (!form.value.gender) {
-    errors.value.gender = 'Pilih jenis kelamin pegawai.';
-    isValid = false;
+    nextErrors.gender = 'Pilih jenis kelamin pegawai.';
   }
   if (!form.value.status_pegawai) {
-    errors.value.status_pegawai = 'Pilih status pegawai.';
-    isValid = false;
+    nextErrors.status_pegawai = 'Pilih status pegawai.';
   }
   if (!form.value.status_aktif) {
-    errors.value.status_aktif = 'Pilih status aktif pegawai.';
-    isValid = false;
+    nextErrors.status_aktif = 'Pilih status aktif pegawai.';
   }
-
-  if (props.mode == 'add' && form.value.password === '') {
-    errors.value.password = 'Password tidak boleh kosong pada pegawai baru.';
-    isValid = false;
+  if (props.mode === 'add' && !form.value.password) {
+    nextErrors.password = 'Password tidak boleh kosong pada pegawai baru.';
   }
-  if (form.value.password !== '' && form.value.password.length < 6) {
-    errors.value.password = 'Password tidak boleh lebih kecil dari 6 karakter.';
-    isValid = false;
+  if (form.value.password && form.value.password.length < 6) {
+    nextErrors.password = 'Password tidak boleh lebih kecil dari 6 karakter.';
   }
   if (form.value.password !== form.value.konf_password) {
-    errors.value.konf_password = 'Konfirmasi password tidak sama dengan password.';
-    isValid = false;
+    nextErrors.konf_password = 'Konfirmasi password tidak sama dengan password.';
   }
-
-  return isValid;
-};
-
-const handleSubmit = async () => {
-  if (!validateForm()) return;
-
-  const payload: any = {
-    name: form.value.name,
-    username: form.value.username,
-    nip: form.value.nip || null,
-    jabatan_id: Number(form.value.jabatan_id),
-    gender: form.value.gender,
-    status_pegawai: form.value.status_pegawai,
-    status_aktif: form.value.status_aktif,
-  };
-
-  if (props.mode === 'add' || (props.mode === 'edit' && form.value.password)) {
-    payload.password = form.value.password;
+  if (selectedPhoto.value && removePhoto.value) {
+    photoError.value = 'Pilih salah satu: ganti foto atau hapus foto.';
   }
+  errors.value = nextErrors;
+  return !Object.keys(nextErrors).length && !photoError.value;
+}
 
-  isLoading.value = true;
+function buildPayload() {
+  const payload = new FormData();
+  payload.append('name', form.value.name.trim());
+  payload.append('username', form.value.username.trim());
+  payload.append('nip', form.value.nip.trim());
+  payload.append('jabatan_id', String(Number(form.value.jabatan_id)));
+  payload.append('gender', form.value.gender);
+  payload.append('status_pegawai', form.value.status_pegawai);
+  payload.append('status_aktif', form.value.status_aktif);
+  if (form.value.password) payload.append('password', form.value.password);
+  if (selectedPhoto.value) payload.append('photo', selectedPhoto.value);
+  if (removePhoto.value) payload.append('remove_photo', 'true');
+  return payload;
+}
+
+async function handleSubmit() {
+  if (isSubmitting.value || !validateForm()) return;
+  isSubmitting.value = true;
   try {
+    const payload = buildPayload();
     if (props.mode === 'add') {
       await pegawaiService.create(payload);
       displayNotification('Pegawai baru berhasil ditambahkan', 'success');
     } else {
-      await pegawaiService.update(props.initialData.id.toString(), payload);
+      await pegawaiService.update(String(props.initialData.id), payload);
       displayNotification('Data pegawai berhasil diperbarui', 'success');
     }
-
     emit('close');
-    resetForm();
   } catch (error: any) {
-    console.error('Submit error:', error);
-    const errMessage = error.response?.data?.message || 'Gagal menyimpan data pegawai';
-    displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
+    const message = error.response?.data?.message || 'Gagal menyimpan data pegawai';
+    displayNotification(Array.isArray(message) ? message.join(' ') : message, 'error');
   } finally {
-    isLoading.value = false;
+    isSubmitting.value = false;
   }
-};
+}
+
+function closeModal() {
+  if (!isSubmitting.value) {
+    emit('close');
+  }
+}
+
+onUnmounted(revokePreview);
 </script>
 
 <template>
   <BaseFormModal
     :show="show"
     :title="mode === 'add' ? 'Tambah Pegawai Baru' : 'Edit Data Pegawai'"
-    :loading="loading || isLoading"
+    :loading="loading || isFetching || isSubmitting"
     :submit-label="mode === 'add' ? 'Tambahkan Pegawai' : 'Perbarui Perubahan'"
-    @close="
-      emit('close');
-      resetForm();
-    "
-    @cancel="
-      emit('close');
-      resetForm();
-    "
+    @close="closeModal"
+    @cancel="closeModal"
     @submit="handleSubmit"
   >
-    <div v-if="isLoading" class="flex justify-center items-center py-20">
+    <div v-if="isFetching" class="flex items-center justify-center py-20">
       <LoadingSpinner label="Mengambil data terbaru..." />
     </div>
 
     <div v-else class="space-y-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section aria-labelledby="pegawai-photo-label">
+        <label id="pegawai-photo-label" class="mb-2 block text-sm font-medium text-gray-700">
+          Foto Pegawai
+          <span class="font-normal text-gray-500">(Opsional)</span>
+        </label>
+        <div
+          class="flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4"
+        >
+          <PegawaiAvatar :name="form.name" :photo="avatarPreview" :size="88" decorative />
+          <div class="min-w-[180px] flex-1 space-y-2">
+            <input
+              :id="`pegawai-photo-${photoInputVersion}`"
+              :key="photoInputVersion"
+              class="sr-only"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              :disabled="isSubmitting"
+              @change="onPhotoSelected"
+            />
+            <div class="flex flex-wrap gap-2">
+              <label
+                :for="`pegawai-photo-${photoInputVersion}`"
+                class="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 focus-within:ring-2 focus-within:ring-blue-500"
+              >
+                {{ selectedPhoto ? 'Ganti pilihan foto' : 'Pilih foto' }}
+              </label>
+              <button
+                v-if="selectedPhoto"
+                type="button"
+                class="min-h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                @click="clearSelectedPhoto"
+              >
+                Batal pilih
+              </button>
+              <button
+                v-if="existingPhoto && !removePhoto"
+                type="button"
+                class="min-h-10 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                @click="markPhotoForRemoval"
+              >
+                Hapus foto
+              </button>
+              <button
+                v-if="removePhoto"
+                type="button"
+                class="min-h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                @click="cancelRemovePhoto"
+              >
+                Batal hapus
+              </button>
+            </div>
+            <p class="text-xs text-gray-500">
+              JPEG, PNG, atau WebP. Maksimal 5 MiB. Foto akan diperkecil ke maksimal 512 x 512.
+            </p>
+            <p
+              v-if="selectedPhoto"
+              class="truncate text-xs font-medium text-gray-700"
+              :title="selectedPhoto.name"
+            >
+              Dipilih: {{ selectedPhoto.name }}
+            </p>
+            <p v-if="removePhoto" class="text-xs font-semibold text-rose-700">
+              Foto akan dihapus setelah perubahan disimpan.
+            </p>
+            <p v-if="photoError" class="text-sm text-red-600">
+              {{ photoError }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <InputText
           v-model="form.name"
           id="name"
@@ -238,7 +403,6 @@ const handleSubmit = async () => {
           required
           :errorMessage="errors?.name"
         />
-
         <InputText
           v-model="form.nip"
           id="nip"
@@ -248,7 +412,7 @@ const handleSubmit = async () => {
         />
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <SelectField
           v-model="form.gender"
           id="gender"
@@ -258,7 +422,6 @@ const handleSubmit = async () => {
           :error="errors?.gender"
           required
         />
-
         <SelectField
           v-model="form.jabatan_id"
           id="jabatan_id"
@@ -270,7 +433,7 @@ const handleSubmit = async () => {
         />
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <SelectField
           v-model="form.status_pegawai"
           id="status_pegawai"
@@ -280,7 +443,6 @@ const handleSubmit = async () => {
           :error="errors?.status_pegawai"
           required
         />
-
         <SelectField
           v-model="form.status_aktif"
           id="status_aktif"
@@ -295,18 +457,16 @@ const handleSubmit = async () => {
       <hr class="border-gray-200" />
       <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">Informasi Akun Login</h3>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <InputText
-          v-model="form.username"
-          id="username"
-          label="Username"
-          placeholder="Masukkan username login unik"
-          required
-          :errorMessage="errors?.username"
-        />
-      </div>
+      <InputText
+        v-model="form.username"
+        id="username"
+        label="Username"
+        placeholder="Masukkan username login unik"
+        required
+        :errorMessage="errors?.username"
+      />
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
         <InputPassword
           v-model="form.password"
           id="password"
@@ -319,7 +479,7 @@ const handleSubmit = async () => {
           v-model="form.konf_password"
           id="konf_password"
           label="Konfirmasi Password"
-          :placeholder="mode === 'add' ? 'Ketik ulang password' : 'Ketuk ulang password baru'"
+          :placeholder="mode === 'add' ? 'Ketik ulang password' : 'Ketik ulang password baru'"
           :required="mode === 'add'"
           :error="errors?.konf_password"
         />
@@ -327,7 +487,6 @@ const handleSubmit = async () => {
     </div>
   </BaseFormModal>
 
-  <!-- Notification Modal -->
   <Notification
     :show-notification="showNotification"
     :notification-type="notificationType"

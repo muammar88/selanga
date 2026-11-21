@@ -1,292 +1,371 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import axios from 'axios';
+import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
-import { onMounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import Notification from '@/components/Modal/Notification.vue';
+import { useNotification } from '@/composables/useNotification';
+import { apiErrorMessage, getSchoolLogoUrl } from './themeData';
 
+const router = useRouter();
 const sekolahStore = useSekolahStore();
-
-const route = useRoute();
+const { showNotification, notificationType, notificationMessage, displayNotification } =
+  useNotification();
 const username = ref('');
 const password = ref('');
 const isPasswordVisible = ref(false);
-const isProcessing = ref(false);
+const isSubmitting = ref(false);
+const formError = ref('');
 const currentTime = ref('');
 const currentDate = ref('');
-const showSuccess = ref(false);
-const confirmedID = ref('');
+const logoFailed = ref(false);
+let clockTimer: number | null = null;
 
-const updateTime = () => {
+const logoUrl = computed(() =>
+  getSchoolLogoUrl({
+    name: sekolahStore.pageMeta.title,
+    logo: sekolahStore.pageMeta.logo,
+    icon: sekolahStore.pageMeta.icon,
+  }),
+);
+
+function updateClock() {
   const now = new Date();
-  currentTime.value = now.toLocaleTimeString('id-ID', {
+  currentTime.value = new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-  });
-  currentDate.value = now.toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-};
+  }).format(now);
+  currentDate.value = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(now);
+}
+
+async function handleLogin() {
+  formError.value = '';
+  if (!username.value.trim() || !password.value) {
+    formError.value = 'Username dan kata sandi wajib diisi.';
+    return;
+  }
+  if (isSubmitting.value) return;
+
+  isSubmitting.value = true;
+  try {
+    const response = await axios.post(
+      `${API_URL}/sekolah/${sekolahStore.uuid}/login_pegawai`,
+      {
+        username: username.value.trim(),
+        password: password.value,
+      },
+      { withCredentials: true },
+    );
+    if (response.status === 201 && response.data?.data) {
+      localStorage.setItem('pegawai_data', JSON.stringify(response.data.data));
+      localStorage.setItem('user-role', 'pegawai');
+      displayNotification('Login pegawai berhasil. Membuka area pegawai...', 'success');
+      window.setTimeout(() => router.push('/pegawai'), 500);
+    } else {
+      throw new Error('Respons login tidak valid.');
+    }
+  } catch (error) {
+    formError.value = apiErrorMessage(
+      error,
+      'Login pegawai gagal. Periksa username dan kata sandi.',
+    );
+    displayNotification(formError.value, 'error');
+  } finally {
+    isSubmitting.value = false;
+  }
+}
 
 onMounted(() => {
-  updateTime();
-  setInterval(updateTime, 1000);
+  updateClock();
+  clockTimer = window.setInterval(updateClock, 1000);
 });
 
-const handleAttendance = () => {
-  if (!username.value || !password.value || isProcessing.value) return;
-  isProcessing.value = true;
-  confirmedID.value = username.value;
-
-  // Simulating API call
-  setTimeout(() => {
-    isProcessing.value = false;
-    showSuccess.value = true;
-    username.value = '';
-    password.value = '';
-
-    // Auto hide success after 4 seconds
-    setTimeout(() => {
-      showSuccess.value = false;
-    }, 4000);
-  }, 1200);
-};
-
-const togglePassword = () => {
-  isPasswordVisible.value = !isPasswordVisible.value;
-};
+onUnmounted(() => {
+  if (clockTimer !== null) window.clearInterval(clockTimer);
+});
 </script>
 
 <template>
-  <div
-    class="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 font-satoshi overflow-hidden relative"
-  >
-    <!-- Success Notification Overlay -->
-    <transition name="toast">
-      <div
-        v-if="showSuccess"
-        class="fixed top-10 left-1/2 -translate-x-1/2 z-[100] w-[calc(100%-2rem)] max-w-sm"
-      >
-        <div
-          class="bg-success text-white px-6 py-4 rounded-xl shadow-2xl flex items-center gap-4 border border-green-500/20"
-        >
-          <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center shrink-0">
-            <font-awesome-icon :icon="['fas', 'circle-check']" class="text-xl" />
-          </div>
-          <div>
-            <p class="text-[10px] font-black uppercase tracking-widest opacity-80">
-              Login Berhasil
-            </p>
-            <p class="text-xs font-bold">{{ confirmedID }} berhasil masuk ke sistem</p>
-          </div>
-        </div>
-      </div>
-    </transition>
-
-    <!-- Removed Background Animations -->
-
-    <!-- Live Clock & Date -->
-    <div class="text-center mb-8 z-10 animate-fade-in">
-      <h2 class="text-4xl md:text-5xl font-black text-seulanga-navy tracking-tight mb-2">
-        {{ currentTime }}
-      </h2>
-      <p class="text-seulanga-blue font-bold uppercase tracking-[0.3em] text-[10px] opacity-90">
-        {{ currentDate }}
-      </p>
-    </div>
-
-    <!-- Main Card -->
-    <div class="w-full max-w-[440px] z-10 animate-slide-up">
-      <div
-        class="bg-white rounded-2xl border border-gray-100 shadow-xl shadow-blue-100/10 p-8 md:p-10 transition-all hover:shadow-2xl hover:shadow-blue-100/20"
-      >
-        <!-- Branding -->
-        <div class="flex flex-col items-center mb-8">
-          <div
-            class="w-16 h-16 bg-seulanga-bg-light rounded-xl shadow-sm flex items-center justify-center mb-5 p-3 border border-seulanga-blue-soft/30 transition-transform hover:scale-105"
-          >
+  <div class="default-theme employee-login">
+    <main class="employee-login__shell">
+      <section class="employee-login__intro">
+        <router-link to="/" class="employee-brand">
+          <span>
             <img
-              :src="sekolahStore.iconUrl"
-              :alt="sekolahStore.pageMeta?.title"
-              class="w-full h-full object-contain"
+              v-if="logoUrl && !logoFailed"
+              :src="logoUrl"
+              :alt="`Logo ${sekolahStore.pageMeta.title}`"
+              @error="logoFailed = true"
             />
-          </div>
-          <h1 class="text-2xl font-black text-seulanga-navy tracking-tight mb-2">Portal Staff</h1>
-          <p class="text-gray-500 text-xs md:text-sm font-medium text-center leading-relaxed">
-            Silakan login untuk mencatat presensi harian Anda.
+            <span v-else>{{ sekolahStore.pageMeta.title?.charAt(0) || 'S' }}</span>
+          </span>
+          <strong>{{ sekolahStore.pageMeta.title || 'Sekolah' }}</strong>
+        </router-link>
+
+        <div class="employee-clock" aria-live="off">
+          <strong>{{ currentTime }}</strong>
+          <span>{{ currentDate }}</span>
+        </div>
+
+        <div class="employee-login__copy">
+          <p class="default-kicker">Area pegawai</p>
+          <h1>Masuk dengan akun pegawai sekolah.</h1>
+          <p>
+            Portal ini digunakan untuk mengakses data pegawai dan layanan presensi yang tersedia
+            setelah autentikasi server berhasil.
           </p>
         </div>
+      </section>
 
-        <!-- Form -->
-        <form @submit.prevent="handleAttendance" class="space-y-6">
-          <!-- Username -->
-          <div class="relative group/input">
-            <label
-              class="absolute -top-2 left-3 bg-white px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-wider z-10 transition-all group-focus-within/input:text-seulanga-navy"
-              >Username</label
-            >
-            <div class="relative">
-              <span
-                class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
-              >
-                <font-awesome-icon :icon="['fas', 'user']" />
-              </span>
+      <section class="employee-login__form-panel" aria-labelledby="employee-login-title">
+        <div class="employee-login__form-wrap">
+          <p class="default-kicker">Portal staff</p>
+          <h2 id="employee-login-title">Login pegawai</h2>
+          <p>Gunakan username dan kata sandi akun pegawai Anda.</p>
+
+          <form class="employee-form" @submit.prevent="handleLogin">
+            <div v-if="formError" class="default-alert default-alert--error" role="alert">
+              {{ formError }}
+            </div>
+            <label class="default-label">
+              Username / NIP
               <input
                 v-model="username"
+                class="default-input"
                 type="text"
-                placeholder="Masukkan username Anda"
-                class="w-full bg-white border border-gray-200 rounded-lg pl-11 pr-4 py-3.5 text-sm font-bold text-seulanga-navy placeholder:text-gray-400 focus:outline-none focus:border-seulanga-blue focus:ring-2 focus:ring-seulanga-blue-soft transition-all"
+                autocomplete="username"
                 required
               />
-            </div>
-          </div>
-
-          <!-- Password -->
-          <div class="relative group/input">
-            <label
-              class="absolute -top-2 left-3 bg-white px-2 text-[10px] font-black text-seulanga-blue uppercase tracking-wider z-10 transition-all group-focus-within/input:text-seulanga-navy"
-              >Password</label
-            >
-            <div class="relative">
-              <span
-                class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within/input:text-seulanga-blue transition-colors"
-              >
-                <font-awesome-icon :icon="['fas', 'lock']" />
+            </label>
+            <label class="default-label">
+              Kata sandi
+              <span class="employee-password">
+                <input
+                  v-model="password"
+                  class="default-input"
+                  :type="isPasswordVisible ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  :aria-label="
+                    isPasswordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  "
+                  :aria-pressed="isPasswordVisible"
+                  @click="isPasswordVisible = !isPasswordVisible"
+                >
+                  {{ isPasswordVisible ? 'Sembunyikan' : 'Tampilkan' }}
+                </button>
               </span>
-              <input
-                v-model="password"
-                :type="isPasswordVisible ? 'text' : 'password'"
-                placeholder="Masukkan password Anda"
-                class="w-full bg-white border border-gray-200 rounded-lg pl-11 pr-12 py-3.5 text-sm font-bold text-seulanga-navy placeholder:text-gray-400 focus:outline-none focus:border-seulanga-blue focus:ring-2 focus:ring-seulanga-blue-soft transition-all"
-                required
-              />
-              <button
-                @click="togglePassword"
-                type="button"
-                class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-seulanga-blue transition-colors outline-none cursor-pointer"
-              >
-                <font-awesome-icon :icon="['fas', isPasswordVisible ? 'eye-slash' : 'eye']" />
-              </button>
-            </div>
+            </label>
+            <button type="submit" class="default-button" :disabled="isSubmitting">
+              {{ isSubmitting ? 'Memverifikasi akun...' : 'Masuk ke area pegawai' }}
+            </button>
+          </form>
+
+          <div class="employee-login__links">
+            <router-link to="/login">Login sekolah / administrator</router-link>
+            <router-link to="/">Kembali ke beranda</router-link>
           </div>
+        </div>
+      </section>
+    </main>
 
-          <!-- Button -->
-          <button
-            v-if="!isProcessing"
-            type="submit"
-            :disabled="!username || !password"
-            class="w-full bg-seulanga-navy hover:bg-[#0a173d] disabled:bg-gray-100 disabled:text-gray-400 text-white rounded-lg py-3.5 font-black text-sm tracking-wider shadow-md shadow-seulanga-navy/10 transition-all active:scale-95 flex items-center justify-center gap-2 group/btn mt-4"
-          >
-            <font-awesome-icon
-              :icon="['fas', 'right-to-bracket']"
-              class="text-lg group-hover/btn:translate-x-1 transition-transform"
-            />
-            <span>Login Sekarang</span>
-          </button>
-
-          <button
-            v-else
-            type="button"
-            disabled
-            class="w-full bg-white text-seulanga-navy border border-gray-200 rounded-lg py-3.5 font-black text-sm tracking-wider flex items-center justify-center gap-2 mt-4"
-          >
-            <font-awesome-icon :icon="['fas', 'spinner']" spin class="text-seulanga-blue text-lg" />
-            <span>Memproses...</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- Footer Branding -->
-      <div class="mt-10 text-center">
-        <p class="text-[11px] font-black text-seulanga-navy/40 uppercase tracking-[0.4em]">
-          Integrated Attendance System &bull; {{ sekolahStore.pageMeta.title }}
-        </p>
-      </div>
-    </div>
-
-    <!-- Back Navigation -->
-    <router-link
-      :to="`/sekolah/${route.params.uuid}`"
-      class="mt-8 text-sm font-bold text-seulanga-blue/70 hover:text-seulanga-navy transition-all flex items-center gap-2 group z-10 bg-white border border-gray-100 px-5 py-2.5 rounded-lg shadow-sm hover:bg-gray-50"
-    >
-      <div
-        class="w-5 h-5 rounded-md bg-seulanga-blue-soft/50 flex items-center justify-center group-hover:bg-seulanga-blue group-hover:text-white transition-all text-seulanga-blue"
-      >
-        <font-awesome-icon :icon="['fas', 'arrow-left']" class="text-[10px]" />
-      </div>
-      <span class="text-xs md:text-sm">Kembali</span>
-    </router-link>
+    <Notification
+      :showNotification="showNotification"
+      :notificationType="notificationType"
+      :notificationMessage="notificationMessage"
+      @close="showNotification = false"
+    />
   </div>
 </template>
 
 <style scoped>
-.font-body {
-  font-family: 'Satoshi', sans-serif;
+.employee-login {
+  min-height: 100vh;
+  background: var(--default-canvas);
 }
 
-.animate-fade-in {
-  animation: fadeIn 1.2s ease-out both;
+.employee-login__shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(360px, 0.9fr) minmax(420px, 1.1fr);
 }
 
-.animate-slide-up {
-  animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+.employee-login__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 42px;
+  padding: clamp(26px, 5vw, 64px);
+  background:
+    linear-gradient(155deg, rgba(154, 79, 50, 0.28), transparent 45%), var(--default-primary);
+  color: rgba(255, 255, 255, 0.72);
 }
 
-.animate-pulse-slow {
-  animation: pulse 8s ease-in-out infinite;
+.employee-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  text-decoration: none;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
+.employee-brand > span {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.4rem;
+}
+
+.employee-brand img {
+  width: 100%;
+  height: 100%;
+  padding: 7px;
+  object-fit: contain;
+}
+
+.employee-brand strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.2rem;
+}
+
+.employee-clock {
+  display: grid;
+  gap: 5px;
+}
+
+.employee-clock strong {
+  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.6rem, 5vw, 4.7rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.employee-clock span {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.76rem;
+  text-transform: capitalize;
+}
+
+.employee-login__copy h1 {
+  max-width: 680px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(3rem, 6vw, 5.8rem);
+  line-height: 0.95;
+}
+
+.employee-login__copy .default-kicker {
+  color: #efb99f;
+}
+
+.employee-login__copy > p:last-child {
+  max-width: 570px;
+  margin: 20px 0 0;
+  line-height: 1.75;
+}
+
+.employee-login__form-panel {
+  display: grid;
+  place-items: center;
+  padding: 30px 20px;
+  background: var(--default-surface);
+}
+
+.employee-login__form-wrap {
+  width: min(100%, 480px);
+}
+
+.employee-login__form-wrap h2 {
+  margin: 0;
+  font-size: clamp(2.7rem, 5vw, 4.4rem);
+  line-height: 0.98;
+}
+
+.employee-login__form-wrap > p:not(.default-kicker) {
+  margin: 12px 0 26px;
+  color: var(--default-muted);
+  line-height: 1.65;
+}
+
+.employee-form {
+  display: grid;
+  gap: 18px;
+}
+
+.employee-password {
+  position: relative;
+}
+
+.employee-password .default-input {
+  padding-right: 104px;
+}
+
+.employee-password button {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  min-height: 34px;
+  padding: 5px 8px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--default-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.employee-login__links {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  color: var(--default-muted);
+  font-size: 0.74rem;
+}
+
+.employee-login__links a {
+  text-decoration: none;
+}
+
+.employee-login__links a:hover {
+  color: var(--default-accent);
+}
+
+@media (max-width: 900px) {
+  .employee-login__shell {
+    grid-template-columns: 1fr;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .employee-login__intro {
+    min-height: 46vh;
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
+@media (max-width: 520px) {
+  .employee-login__intro {
+    padding: 24px 16px 34px;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: scale(1) translate(0, 0);
+  .employee-login__form-panel {
+    padding: 28px 16px;
   }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.1) translate(20px, 20px);
-  }
-}
 
-/* Toast Transitions */
-.toast-enter-active {
-  animation: toast-in 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-.toast-leave-active {
-  animation: toast-in 0.4s reverse cubic-bezier(0.6, -0.28, 0.735, 0.045);
-}
-@keyframes toast-in {
-  0% {
-    transform: translate(-50%, -50px) scale(0.8);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, 0) scale(1);
-    opacity: 1;
+  .employee-login__links {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

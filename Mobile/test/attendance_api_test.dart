@@ -1,0 +1,353 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:selanga_mobile/core/config/api_config.dart';
+import 'package:selanga_mobile/core/network/api_client.dart';
+import 'package:selanga_mobile/core/network/api_exception.dart';
+import 'package:selanga_mobile/core/network/authenticated_client.dart';
+import 'package:selanga_mobile/features/attendance/data/attendance_api.dart';
+import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
+
+import 'test_helpers.dart';
+
+void main() {
+  AttendanceApi buildApi(MockClient httpClient) {
+    final config = ApiConfig(testConfig());
+    return AttendanceApi(
+      client: AuthenticatedClient(
+        apiClient: ApiClient(config: config, httpClient: httpClient),
+        sessionProvider: () async => testSession(),
+        refreshSession: () async => testSession(),
+      ),
+    );
+  }
+
+  test(
+    'hari ini memakai path mobile, bearer token, dan nullable check-in',
+    () async {
+      late http.Request captured;
+      final api = buildApi(
+        MockClient((request) async {
+          captured = request;
+          return http.Response(
+            jsonEncode({'data': employeeTodayPayload()}),
+            200,
+          );
+        }),
+      );
+
+      final today = await api.getEmployeeToday();
+
+      expect(
+        captured.url.path,
+        '/mobile/$testSchoolUuid/absensi-pegawai/hari-ini',
+      );
+      expect(captured.headers['Authorization'], 'Bearer access-old');
+      expect(today.checkIn, isNull);
+      expect(today.checkOut, isNull);
+      expect(today.workSchedule?.scheduledStartTime, '08:00');
+      expect(today.checkInCapability.allowed, isTrue);
+    },
+  );
+
+  test('POST masuk membaca status pada envelope action', () async {
+    late http.Request captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'action': {
+                'type': 'check_in',
+                'success': true,
+                'already_recorded': false,
+              },
+              'status': employeeTodayPayload(
+                checkIn: {
+                  'at': '2026-11-21T01:05:00.000Z',
+                  'display_time': '08:05',
+                  'attendance_evaluation': 'ON_TIME',
+                  'evaluation_label': 'Tepat waktu',
+                  'evaluation_reason': null,
+                },
+              ),
+            },
+          }),
+          200,
+        );
+      }),
+    );
+
+    final today = await api.checkIn();
+
+    expect(captured.method, 'POST');
+    expect(captured.url.path, '/mobile/$testSchoolUuid/absensi-pegawai/masuk');
+    expect(today.checkIn?.displayTime, '08:05');
+  });
+
+  test('riwayat pegawai mengirim bulan dan pagination', () async {
+    late Uri captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request.url;
+        return http.Response(
+          jsonEncode({'data': employeeHistoryPayload()}),
+          200,
+        );
+      }),
+    );
+
+    final history = await api.getEmployeeHistory(
+      month: '2026-11',
+      page: 2,
+      limit: 10,
+    );
+
+    expect(captured.path, '/mobile/$testSchoolUuid/absensi-pegawai/riwayat');
+    expect(captured.queryParameters, {
+      'month': '2026-11',
+      'page': '2',
+      'limit': '10',
+    });
+    expect(history.summary.present, 12);
+  });
+
+  test('kelas, roster, dan simpan siswa memakai kontrak mobile', () async {
+    final requests = <http.Request>[];
+    final api = buildApi(
+      MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/kelas')) {
+          return http.Response(
+            jsonEncode({'data': studentClassesPayload()}),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (request.method == 'POST') {
+          return http.Response(
+            jsonEncode({
+              'message': 'Absensi siswa berhasil disimpan',
+              'data': {
+                'created': 1,
+                'unchanged': 0,
+                'entry_count': 1,
+                'date': '2026-11-21',
+                'subject_schedule': schedulePayload(),
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response(
+          jsonEncode({'data': studentRosterPayload()}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final classes = await api.getStudentClasses();
+    final roster = await api.getStudentRoster(
+      scheduleId: 12,
+      date: '2026-11-21',
+      page: 1,
+      limit: 20,
+    );
+    final result = await api.saveStudentAttendance(
+      scheduleId: 12,
+      date: '2026-11-21',
+      entries: const [
+        StudentAttendanceEntryInput(
+          studentId: 82,
+          status: 'IZIN',
+          note: 'Surat dokter',
+        ),
+      ],
+    );
+
+    expect(classes.items.single.schedules.single.isScheduledToday, isTrue);
+    expect(roster.items.last.saved, isNull);
+    expect(result.entryCount, 1);
+    expect(requests[0].url.path, '/mobile/$testSchoolUuid/absensi-siswa/kelas');
+    expect(requests[1].url.queryParameters, {
+      'subject_schedule_id': '12',
+      'date': '2026-11-21',
+      'page': '1',
+      'limit': '20',
+    });
+    expect(requests[2].method, 'POST');
+    expect(jsonDecode(requests[2].body), {
+      'subject_schedule_id': 12,
+      'date': '2026-11-21',
+      'entries': [
+        {'siswa_id': 82, 'status': 'IZIN', 'note': 'Surat dokter'},
+      ],
+    });
+  });
+
+  test('konflik batch siswa dipertahankan sebagai error 409', () async {
+    final api = buildApi(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'message': 'Sebagian absensi sudah diubah. Muat ulang data sebelum menyimpan.',
+            'error': 'Conflict',
+          }),
+          409,
+        ),
+      ),
+    );
+
+    await expectLater(
+      api.saveStudentAttendance(
+        scheduleId: 12,
+        date: '2026-11-21',
+        entries: const [
+          StudentAttendanceEntryInput(studentId: 81, status: 'HADIR'),
+        ],
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.kind, 'kind', ApiErrorKind.conflict)
+            .having(
+              (error) => error.safeMessage,
+              'message',
+              contains('Muat ulang'),
+            ),
+      ),
+    );
+  });
+}
+
+Map<String, dynamic> employeeTodayPayload({Map<String, dynamic>? checkIn}) => {
+  'server_time': '2026-11-21T01:00:00.000Z',
+  'server_time_display': '08:00',
+  'timezone': 'Asia/Jakarta',
+  'date': '2026-11-21',
+  'weekday': 'Sabtu',
+  'holiday': null,
+  'permit': null,
+  'work_schedule': {
+    'work_time_id': 4,
+    'work_day_name': 'Sabtu',
+    'start_check_in': '07:00',
+    'end_check_in': '09:00',
+    'start_check_out': '15:00',
+    'end_check_out': '17:00',
+    'scheduled_start_time': '08:00',
+    'late_tolerance_minutes': 15,
+  },
+  'check_in': checkIn,
+  'check_out': null,
+  'capabilities': {
+    'check_in': {
+      'allowed': checkIn == null,
+      'reason_code': checkIn == null ? 'ready' : 'already_recorded',
+      'reason': 'Status tindakan absensi.',
+    },
+    'check_out': {
+      'allowed': checkIn != null,
+      'reason_code': checkIn == null ? 'check_in_required' : 'ready',
+      'reason': 'Status tindakan absensi.',
+    },
+  },
+};
+
+Map<String, dynamic> employeeHistoryPayload() => {
+  'server_time': '2026-11-21T01:00:00.000Z',
+  'timezone': 'Asia/Jakarta',
+  'month': '2026-11',
+  'items': [
+    {
+      'id': 22,
+      'date': '2026-11-20',
+      'check_in': {'at': '2026-11-20T01:00:00.000Z', 'display_time': '08:00'},
+      'check_out': {'at': '2026-11-20T09:00:00.000Z', 'display_time': '16:00'},
+      'attendance_evaluation': 'ON_TIME',
+      'evaluation_label': 'Tepat waktu',
+      'evaluation_reason': null,
+    },
+  ],
+  'total': 21,
+  'page': 2,
+  'limit': 10,
+  'summary': {
+    'total_records': 21,
+    'on_time': 10,
+    'late': 2,
+    'not_evaluated': 0,
+    'present': 12,
+    'late_included_in_present': true,
+    'check_out_recorded': 11,
+    'permit_days': {'izin': 1, 'sakit': 0, 'cuti_hamil': 0, 'dinas_luar': 0},
+  },
+};
+
+Map<String, dynamic> studentClassesPayload() => {
+  'server_time': '2026-11-21T01:00:00.000Z',
+  'timezone': 'Asia/Jakarta',
+  'date': '2026-11-21',
+  'weekday': 'Sabtu',
+  'items': [
+    {
+      'id': 3,
+      'name': 'XI IPA 1',
+      'level': 11,
+      'schedules': [
+        {
+          'id': 12,
+          'day': 'sabtu',
+          'start_time': '08:00',
+          'end_time': '09:30',
+          'subject_name': 'Matematika',
+          'room_name': 'Ruang 4',
+          'student_count': 2,
+          'is_scheduled_today': true,
+        },
+      ],
+    },
+  ],
+  'total': 1,
+};
+
+Map<String, dynamic> schedulePayload() => {
+  'id': 12,
+  'day': 'sabtu',
+  'start_time': '08:00',
+  'end_time': '09:30',
+  'subject_name': 'Matematika',
+  'kelas': {'id': 3, 'name': 'XI IPA 1'},
+  'room_name': 'Ruang 4',
+  'label': 'Matematika • XI IPA 1 • 08:00–09:30',
+};
+
+Map<String, dynamic> studentRosterPayload() => {
+  'server_time': '2026-11-21T01:00:00.000Z',
+  'timezone': 'Asia/Jakarta',
+  'date': '2026-11-21',
+  'subject_schedule': schedulePayload(),
+  'items': [
+    {
+      'siswa_id': 81,
+      'name': 'Siti Aminah',
+      'nis': '081',
+      'saved': {
+        'presensi_siswa_id': 71,
+        'status': 'HADIR',
+        'status_label': 'Hadir',
+        'note': null,
+        'updated_at': '2026-11-21T01:00:00.000Z',
+      },
+    },
+    {'siswa_id': 82, 'name': 'Rizky Pratama', 'nis': '082', 'saved': null},
+  ],
+  'total': 2,
+  'saved_total': 1,
+  'page': 1,
+  'limit': 20,
+};

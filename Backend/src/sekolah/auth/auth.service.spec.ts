@@ -27,6 +27,7 @@ describe('AuthService', () => {
           useValue: {
             signAsync: jest.fn(),
             verifyAsync: jest.fn(),
+            decode: jest.fn(),
           },
         },
         {
@@ -57,7 +58,9 @@ describe('AuthService', () => {
 
     it('should throw NotFoundException if admin sekolah not found', async () => {
       prismaMock.sekolah.findUnique.mockResolvedValue(null);
-      await expect(service.login(uuid, authDto as any)).rejects.toThrow(NotFoundException);
+      await expect(service.login(uuid, authDto as any)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should login successfully as admin', async () => {
@@ -66,6 +69,12 @@ describe('AuthService', () => {
         username: 'admin',
         password: 'hashed_password',
         name: 'SMA N 1',
+        access_token: 'dummy-stored-access',
+        refresh_token: 'dummy-stored-refresh',
+        jwt_secret_sekolah: 'dummy-jwt-secret',
+        jwt_secret_expires_sekolah: '1d',
+        jwt_refresh_secret_sekolah: 'dummy-refresh-secret',
+        jwt_refresh_secret_expires_sekolah: '7d',
       };
       prismaMock.sekolah.findUnique.mockResolvedValue(mockSekolah as any);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
@@ -74,8 +83,11 @@ describe('AuthService', () => {
 
       const result = await service.login(uuid, authDto as any);
 
-      expect(result.data.access_token).toBe('mock-token');
-      expect(result.data.refresh_token).toBe('mock-token');
+      expect(result.access_token).toBe('mock-token');
+      expect(result.refresh_token).toBe('mock-token');
+      expect(result.data).not.toHaveProperty('access_token');
+      expect(result.data).not.toHaveProperty('refresh_token');
+      expect(result.data).not.toHaveProperty('jwt_secret_sekolah');
       expect(prismaMock.sekolah.findUnique).toHaveBeenCalled();
     });
 
@@ -87,7 +99,15 @@ describe('AuthService', () => {
         username: 'pegawai1',
         password: 'hashed_password',
         name: 'Pegawai 1',
-        sekolah: { id: 1 },
+        sekolah: {
+          id: 1,
+          jwt_secret_sekolah: 'dummy-jwt-secret',
+          jwt_secret_expires_sekolah: '1d',
+          jwt_refresh_secret_sekolah: 'dummy-refresh-secret',
+          jwt_refresh_secret_expires_sekolah: '7d',
+          access_token: 'dummy-stored-access',
+          refresh_token: 'dummy-stored-refresh',
+        },
         userSekolah: [{ groupSekolah: { id: 1 } }],
       };
       prismaMock.pegawai.findFirst.mockResolvedValue(mockPegawai as any);
@@ -96,33 +116,58 @@ describe('AuthService', () => {
 
       const result = await service.login(uuid, pegawaiDto as any);
 
-      expect(result.data.access_token).toBe('mock-token');
+      expect(result.access_token).toBe('mock-token');
+      expect((result.data as any).sekolah).not.toHaveProperty('access_token');
+      expect((result.data as any).sekolah).not.toHaveProperty('refresh_token');
       expect(prismaMock.pegawai.findFirst).toHaveBeenCalled();
     });
 
     it('should throw UnauthorizedException if password incorrect', async () => {
-      prismaMock.sekolah.findUnique.mockResolvedValue({ password: 'hashed' } as any);
+      prismaMock.sekolah.findUnique.mockResolvedValue({
+        password: 'hashed',
+      } as any);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-      await expect(service.login(uuid, authDto as any)).rejects.toThrow(UnauthorizedException);
+      await expect(service.login(uuid, authDto as any)).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
   describe('refreshToken', () => {
     it('should refresh token successfully', async () => {
-      const mockPayload = { id: 1, username: 'admin', role: 'admin', name: 'Admin' };
+      const mockPayload = {
+        id: 1,
+        username: 'admin',
+        role: 'admin',
+        name: 'Admin',
+      };
+      (jwtService.decode as jest.Mock).mockReturnValue({
+        ...mockPayload,
+        uuid: 'sekolah-uuid',
+      });
       (jwtService.verifyAsync as jest.Mock).mockResolvedValue(mockPayload);
       (jwtService.signAsync as jest.Mock).mockResolvedValue('new-token');
+      prismaMock.sekolah.findUnique.mockResolvedValue({
+        uuid: 'sekolah-uuid',
+        jwt_secret_sekolah: 'dummy-jwt-secret',
+        jwt_secret_expires_sekolah: '1d',
+        jwt_refresh_secret_sekolah: 'dummy-refresh-secret',
+        jwt_refresh_secret_expires_sekolah: '7d',
+        site: { url: 'dummy.selanga.test' },
+      } as any);
 
       const result = await service.refreshToken('old-refresh-token');
 
-      expect(result.data.access_token).toBe('new-token');
-      expect(result.data.refresh_token).toBe('new-token');
+      expect(result.access_token).toBe('new-token');
+      expect(result.refresh_token).toBe('new-token');
     });
 
     it('should throw UnauthorizedException if token invalid', async () => {
       (jwtService.verifyAsync as jest.Mock).mockRejectedValue(new Error());
-      await expect(service.refreshToken('invalid-token')).rejects.toThrow(UnauthorizedException);
+      await expect(service.refreshToken('invalid-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 });

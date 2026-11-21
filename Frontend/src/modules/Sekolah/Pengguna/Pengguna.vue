@@ -15,6 +15,7 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -69,7 +70,12 @@ interface Pengguna {
   id: number;
   pegawai_id: number;
   group_id: number;
-  pegawai?: { id: number; name: string; nip: string | null };
+  pegawai?: {
+    id: number;
+    name: string;
+    nip: string | null;
+    photo?: string | null;
+  };
   groupSekolah?: { id: number; name: string };
   access?: any;
   updated_at?: string;
@@ -186,7 +192,8 @@ onMounted(async () => {
     >
       <!-- Kolom Nama Pegawai -->
       <template #cell-pegawai_name="{ row }">
-        <div class="flex items-center gap-4 py-2">
+        <div class="flex items-center gap-3 py-2">
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="40" />
           <div class="flex flex-col flex-1 truncate">
             <span class="text-sm font-semibold text-gray-800">{{ row.pegawai?.name || '-' }}</span>
           </div>

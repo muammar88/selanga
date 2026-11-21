@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { IconCrown, IconPhotoOff } from '@tabler/icons-vue';
+import { IconCrown } from '@tabler/icons-vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { LandingService } from '@/service/public/landing';
 import { StrukturService } from '@/service/public/struktur';
@@ -8,7 +8,7 @@ import Topbar from './components/TopBar.vue';
 import HeaderNav from './components/HeaderNav.vue';
 import FooterSection from './components/FooterSection.vue';
 import FullScreenLoader from '@/components/Loader/FullScreenLoader.vue';
-import { API_URL } from '@/config/config';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import PageUnavailable from './components/PageUnavailable.vue';
 
 const sekolahStore = useSekolahStore();
@@ -32,17 +32,6 @@ onMounted(async () => {
     isPageLoading.value = false;
   }
 });
-
-const imageErrors = ref<Record<string, boolean>>({});
-
-const getImageUrl = (logo: string, sekolahId: number) => {
-  if (!logo) return undefined;
-  return `${API_URL}/public/sekolah/${sekolahId}/pegawai/${logo}`;
-};
-
-const handleImageError = (id: string) => {
-  imageErrors.value[id] = true;
-};
 </script>
 
 <template>
@@ -104,18 +93,11 @@ const handleImageError = (id: string) => {
                 <div
                   class="w-40 h-40 md:w-48 md:h-48 rounded-full bg-sma-abu-terang overflow-hidden border-4 border-white flex items-center justify-center"
                 >
-                  <div
-                    v-if="imageErrors['main'] || !strukturList[0].pegawai?.photo"
-                    class="flex flex-col items-center text-sma-abu/50"
-                  >
-                    <IconPhotoOff class="h-10 w-10 mb-2" />
-                    <span class="text-xs uppercase font-bold tracking-widest">No Photo</span>
-                  </div>
-                  <img
-                    v-else
-                    :src="getImageUrl(strukturList[0].pegawai?.photo, strukturList[0].sekolah_id)"
+                  <PegawaiAvatar
+                    :name="strukturList[0].pegawai?.name"
+                    :photo="strukturList[0].pegawai?.photo"
+                    :size="160"
                     class="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
-                    @error="handleImageError('main')"
                   />
                 </div>
               </div>
@@ -170,17 +152,10 @@ const handleImageError = (id: string) => {
                 <div
                   class="w-28 h-28 rounded-3xl bg-sma-abu-terang overflow-hidden border-2 border-white shadow-lg group-hover:-translate-y-2 transition-all duration-500 flex items-center justify-center"
                 >
-                  <div
-                    v-if="imageErrors[item.id] || !item.pegawai?.photo"
-                    class="flex flex-col items-center text-sma-abu"
-                  >
-                    <IconPhotoOff class="h-8 w-8" />
-                  </div>
-                  <img
-                    v-else
-                    :src="getImageUrl(item.pegawai?.photo, item.sekolah_id)"
-                    class="w-full h-full object-cover"
-                    @error="handleImageError(item.id)"
+                  <PegawaiAvatar
+                    :name="item.pegawai?.name"
+                    :photo="item.pegawai?.photo"
+                    :size="112"
                   />
                 </div>
                 <div

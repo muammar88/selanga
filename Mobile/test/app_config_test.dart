@@ -4,6 +4,12 @@ import 'package:selanga_mobile/core/config/app_config.dart';
 
 void main() {
   group('AppConfig', () {
+    test('fallback primary default memakai hijau tema Frontend', () {
+      final config = AppConfig.fromEnvironment(releaseMode: false);
+
+      expect(config.primaryColor, const Color(0xFF173F35));
+    });
+
     test('release tanpa API_URL menghasilkan konfigurasi error', () {
       expect(
         () => AppConfig.fromValues(

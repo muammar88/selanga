@@ -3,6 +3,7 @@ enum ApiErrorKind {
   unauthorized,
   forbidden,
   notFound,
+  conflict,
   server,
   timeout,
   offline,

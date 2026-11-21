@@ -1,7 +1,13 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { $Enums } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import fs from 'fs';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePegawaiDto } from './dto/create-pegawai.dto';
 import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
@@ -21,8 +27,12 @@ describe('PegawaiService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
+    },
+    jabatanSekolah: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -47,6 +57,16 @@ describe('PegawaiService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('normalizes a legacy filename only in the API response', () => {
+    const response = service.toResponse({
+      id: 1,
+      sekolah_id: 10,
+      photo: 'legacy.webp',
+    } as PegawaiEntity);
+
+    expect(response.photo).toBe('/public/sekolah/10/pegawai/legacy.webp');
   });
 
   describe('findAll', () => {
@@ -85,6 +105,7 @@ describe('PegawaiService', () => {
 
     it('should throw NotFoundException if pegawai not found', async () => {
       mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue({ id: 2 });
 
       await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
     });
@@ -118,12 +139,57 @@ describe('PegawaiService', () => {
       expect(prisma.pegawai.create).toHaveBeenCalled();
     });
 
+    it('should persist a processed photo reference for a new pegawai', async () => {
+      mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue({ id: 2 });
+      (bcrypt.genSalt as jest.Mock).mockResolvedValue('salt');
+      (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
+      mockPrismaService.pegawai.create.mockImplementation(({ data }) => ({
+        id: 8,
+        ...data,
+      }));
+      const mkdir = jest
+        .spyOn(fs.promises, 'mkdir')
+        .mockResolvedValue(undefined);
+      const writeFile = jest
+        .spyOn(fs.promises, 'writeFile')
+        .mockResolvedValue(undefined);
+
+      const result = await service.create(1, createDto, {
+        buffer: Buffer.from('processed-webp'),
+        originalname: 'photo.webp',
+        mimetype: 'image/webp',
+        size: 13,
+      } as Express.Multer.File);
+
+      expect(mkdir).toHaveBeenCalled();
+      expect(writeFile).toHaveBeenCalled();
+      expect(result.photo).toMatch(
+        /^\/public\/sekolah\/1\/pegawai\/[0-9a-f-]+\.webp$/,
+      );
+    });
+
     it('should throw ConflictException if username is duplicated', async () => {
       mockPrismaService.pegawai.findFirst.mockResolvedValue({ id: 3 });
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue({ id: 2 });
 
       await expect(service.create(1, createDto)).rejects.toThrow(
         ConflictException,
       );
+    });
+
+    it('rejects a jabatan from another school before writing data', async () => {
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue(null);
+
+      await expect(service.create(7, createDto)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(prisma.jabatanSekolah.findFirst).toHaveBeenCalledWith({
+        where: { id: 2, sekolah_id: 7 },
+        select: { id: true },
+      });
+      expect(prisma.pegawai.create).not.toHaveBeenCalled();
     });
   });
 
@@ -147,12 +213,159 @@ describe('PegawaiService', () => {
       expect(prisma.pegawai.update).toHaveBeenCalled();
     });
 
+    it('does not replace the password when the edit password is empty', async () => {
+      mockPrismaService.pegawai.update.mockResolvedValue({
+        ...mockPegawai,
+        name: 'New Name',
+      });
+
+      await service.update(mockPegawai, {
+        name: 'New Name',
+        password: '',
+      });
+
+      expect(bcrypt.hash).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.pegawai.update.mock.calls[0][0].data,
+      ).not.toHaveProperty('password');
+    });
+
+    it('should remove the managed photo only after the database update', async () => {
+      const pegawaiWithPhoto = {
+        ...mockPegawai,
+        sekolah_id: 1,
+        photo: '/public/sekolah/1/pegawai/old.webp',
+        password: 'hashed',
+        refresh_token: null,
+      } as PegawaiEntity;
+      mockPrismaService.pegawai.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.pegawai.findUnique.mockResolvedValue({
+        ...pegawaiWithPhoto,
+        photo: null,
+      });
+      const unlink = jest
+        .spyOn(fs.promises, 'unlink')
+        .mockResolvedValue(undefined);
+
+      const result = await service.update(pegawaiWithPhoto, {
+        remove_photo: true,
+      });
+
+      expect(result.photo).toBeNull();
+      expect(prisma.pegawai.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 1,
+            sekolah_id: 1,
+            photo: '/public/sekolah/1/pegawai/old.webp',
+          }),
+          data: expect.objectContaining({ photo: null }),
+        }),
+      );
+      expect(unlink).toHaveBeenCalled();
+    });
+
+    it('rejects replacing and removing a photo in the same request', async () => {
+      await expect(
+        service.update(
+          {
+            ...mockPegawai,
+            sekolah_id: 1,
+            photo: '/public/sekolah/1/pegawai/old.webp',
+          } as PegawaiEntity,
+          { remove_photo: true },
+          {
+            buffer: Buffer.from('new'),
+            originalname: 'new.webp',
+            mimetype: 'image/webp',
+            size: 3,
+          } as Express.Multer.File,
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.pegawai.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('removes the new file when the database rejects the photo update', async () => {
+      const pegawaiWithPhoto = {
+        ...mockPegawai,
+        sekolah_id: 1,
+        photo: '/public/sekolah/1/pegawai/old.webp',
+      } as PegawaiEntity;
+      jest.spyOn(fs.promises, 'mkdir').mockResolvedValue(undefined);
+      jest.spyOn(fs.promises, 'writeFile').mockResolvedValue(undefined);
+      const unlink = jest
+        .spyOn(fs.promises, 'unlink')
+        .mockResolvedValue(undefined);
+      mockPrismaService.pegawai.updateMany.mockRejectedValue(
+        new Error('database unavailable'),
+      );
+
+      let caught: unknown;
+      try {
+        await service.update(pegawaiWithPhoto, {}, {
+          buffer: Buffer.from('new'),
+          originalname: 'new.webp',
+          mimetype: 'image/webp',
+          size: 3,
+        } as Express.Multer.File);
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(InternalServerErrorException);
+      expect(unlink).toHaveBeenCalledTimes(1);
+      expect(unlink.mock.calls[0][0]).toMatch(/pegawai[\\/].+\.webp$/);
+    });
+
+    it('does not clean the previous file when a concurrent edit wins', async () => {
+      const pegawaiWithPhoto = {
+        ...mockPegawai,
+        sekolah_id: 1,
+        photo: '/public/sekolah/1/pegawai/old.webp',
+      } as PegawaiEntity;
+      jest.spyOn(fs.promises, 'mkdir').mockResolvedValue(undefined);
+      jest.spyOn(fs.promises, 'writeFile').mockResolvedValue(undefined);
+      const unlink = jest
+        .spyOn(fs.promises, 'unlink')
+        .mockResolvedValue(undefined);
+      mockPrismaService.pegawai.updateMany.mockResolvedValue({ count: 0 });
+
+      let caught: unknown;
+      try {
+        await service.update(pegawaiWithPhoto, {}, {
+          buffer: Buffer.from('new'),
+          originalname: 'new.webp',
+          mimetype: 'image/webp',
+          size: 3,
+        } as Express.Multer.File);
+      } catch (error) {
+        caught = error;
+      }
+
+      expect(caught).toBeInstanceOf(ConflictException);
+      expect(unlink).toHaveBeenCalledTimes(1);
+      expect(unlink.mock.calls[0][0]).not.toContain('old.webp');
+    });
+
     it('should throw ConflictException if updating to an existing username', async () => {
       mockPrismaService.pegawai.findFirst.mockResolvedValue({ id: 2 });
 
       await expect(
         service.update(mockPegawai, { username: 'taken_uname' }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('rejects changing to a jabatan outside the employee school', async () => {
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update({ ...mockPegawai, sekolah_id: 1 } as PegawaiEntity, {
+          jabatan_id: 99,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.pegawai.update).not.toHaveBeenCalled();
     });
   });
 

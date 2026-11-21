@@ -1,0 +1,236 @@
+{
+  "generatedAt": "2026-11-20T08:57:37.682Z",
+  "frontendOrigin": "http://localhost:5173",
+  "fixture": "Browser Fetch interception; no production data was read or written.",
+  "routesChecked": 51,
+  "viewports": [
+    360,
+    768,
+    1440
+  ],
+  "routeFailures": [],
+  "overflowFailures": [],
+  "ppdbLayoutAudit": {
+    "sections": [
+      {
+        "text": "Persyaratan umum.",
+        "sectionRect": {
+          "x": 100,
+          "y": 1686.125,
+          "width": 575,
+          "height": 357.8125,
+          "top": 1686.125,
+          "right": 675,
+          "bottom": 2043.9375,
+          "left": 100
+        },
+        "headingRect": {
+          "x": 100,
+          "y": 1720.125,
+          "width": 575,
+          "height": 24,
+          "top": 1720.125,
+          "right": 675,
+          "bottom": 1744.125,
+          "left": 100
+        },
+        "sectionBorderTop": "0px",
+        "listTop": 1768.125
+      },
+      {
+        "text": "Tahapan pendaftaran.",
+        "sectionRect": {
+          "x": 765,
+          "y": 1686.125,
+          "width": 575,
+          "height": 357.8125,
+          "top": 1686.125,
+          "right": 1340,
+          "bottom": 2043.9375,
+          "left": 765
+        },
+        "headingRect": {
+          "x": 765,
+          "y": 1720.125,
+          "width": 575,
+          "height": 48,
+          "top": 1720.125,
+          "right": 1340,
+          "bottom": 1768.125,
+          "left": 765
+        },
+        "sectionBorderTop": "0px",
+        "listTop": 1792.125
+      }
+    ]
+  },
+  "interactions": {
+    "mobileMenu": {
+      "toggleExpanded": "true",
+      "panelVisible": true,
+      "scrollWidth": 360,
+      "viewportWidth": 360,
+      "closeWithinViewport": true,
+      "closedWithEscape": true
+    },
+    "ppdbFormOpen": {
+      "formVisible": true,
+      "focusedId": "ppdb-name",
+      "scrollWidth": 360,
+      "viewportWidth": 360
+    },
+    "galleryLightbox": {
+      "openedAndFocused": true,
+      "closedWithEscape": true
+    }
+  },
+  "styleLeakCheck": {
+    "defaultStylesAbsentFromOtherTheme": true
+  },
+  "otherThemeCheck": {
+    "hasSmaTheme": true,
+    "hasDefaultTheme": false,
+    "title": "Ruang tumbuh\nuntuk gagasan, karya, dan cerita.",
+    "bodyBackground": "rgb(233, 233, 233)"
+  },
+  "fallbackCheck": {
+    "hasDefaultTheme": true,
+    "title": "Ruang tumbuh\nuntuk gagasan, karya, dan cerita.",
+    "hasNotFound": false
+  },
+  "states": {
+    "empty": {
+      "hasEmptyTitle": true,
+      "hasResetAction": false
+    },
+    "error": {
+      "hasErrorTitle": true,
+      "hasRetry": true
+    },
+    "invalidDetail": {
+      "hasNotFoundTitle": true,
+      "hasBackLink": true
+    },
+    "ppdbWindow": {
+      "upcoming": {
+        "showsUpcoming": true,
+        "hasRegistrationButton": false
+      },
+      "closed": {
+        "showsClosed": true,
+        "hasRegistrationButton": false
+      }
+    },
+    "contactRetry": {
+      "hasErrorTitle": true,
+      "hasRetry": true
+    },
+    "employee": {
+      "redirectWithoutSession": {
+        "path": "/login-pegawai",
+        "hasLogin": true
+      },
+      "authenticatedView": {
+        "pageVisible": true,
+        "hasProfile": true,
+        "hasSchedule": true,
+        "hasFakeAttendance": false,
+        "explainsServerSessionLimit": true,
+        "usesHonestLeaveLabel": true
+      }
+    }
+  },
+  "zoom200": {
+    "method": "1440px physical desktop emulated as 720 CSS px at devicePixelRatio 2, equivalent reflow for 200% browser zoom",
+    "routesChecked": 7,
+    "failures": [],
+    "menu": {
+      "panelVisible": true,
+      "closeWithinViewport": true,
+      "scrollWidth": 720,
+      "innerWidth": 720
+    },
+    "routes": [
+      {
+        "route": "/",
+        "path": "/",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/berita",
+        "path": "/berita",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/agenda",
+        "path": "/agenda",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/kontak",
+        "path": "/kontak",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/ppdb",
+        "path": "/ppdb",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/login-pegawai",
+        "path": "/login-pegawai",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      },
+      {
+        "route": "/pegawai",
+        "path": "/pegawai",
+        "innerWidth": 720,
+        "scrollWidth": 720,
+        "devicePixelRatio": 2,
+        "overflow": false,
+        "horizontalOverflowControls": []
+      }
+    ]
+  },
+  "focusCheck": {
+    "focusedTag": "A",
+    "focusedText": "SMAN 3 Banda AcehBelajar, berkarya, dan bertumbuh bersama",
+    "outlineStyle": "solid",
+    "outlineWidth": "3px",
+    "outlineColor": "rgb(154, 79, 50)"
+  },
+  "consoleErrors": [],
+  "expectedConsoleErrorsFromIntentionalFailure": [
+    "AxiosError"
+  ],
+  "screenshots": [
+    "landing-desktop-1440.png",
+    "landing-mobile-360.png",
+    "mobile-menu-360.png",
+    "ppdb-desktop-1440.png"
+  ]
+}

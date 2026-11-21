@@ -12,13 +12,15 @@ export class PegawaiEntity implements PrismaPegawai {
   @Exclude()
   sekolah_id: number;
 
-  name: string;
+  name: string | null;
   nip: string | null;
   photo: string | null;
   jabatan_id: number;
   gender: $Enums.Gender;
   status_pegawai: $Enums.StatusPegawai;
   status_aktif: $Enums.StatusAktif;
+
+  @Exclude()
   refresh_token: string | null;
 
   username: string;

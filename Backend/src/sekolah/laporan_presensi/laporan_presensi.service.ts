@@ -11,6 +11,7 @@ import {
   SummaryLaporanPresensiEntity,
 } from './entities/laporan-presensi.entity';
 import moment from 'moment';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 import {
   ATTENDANCE_EVALUATION_LABELS,
   DEFAULT_SCHOOL_TIMEZONE,
@@ -105,6 +106,7 @@ export class LaporanPresensiService {
           id: p.id,
           pegawai_name: p.pegawai.name,
           nip: p.pegawai.nip,
+          pegawai_photo: toPegawaiPhotoUrl(sekolah_id, p.pegawai.photo),
           jabatan: p.pegawai.jabatanSekolah?.name,
           date: moment.utc(p.presensi_date).format('YYYY-MM-DD'),
           check_in_time: p.check_in_time
@@ -125,6 +127,7 @@ export class LaporanPresensiService {
         reportData.push({
           pegawai_name: p.pegawai.name,
           nip: p.pegawai.nip,
+          pegawai_photo: toPegawaiPhotoUrl(sekolah_id, p.pegawai.photo),
           jabatan: p.pegawai.jabatanSekolah?.name,
           date: `${moment.utc(p.start_permit_date).format('YYYY-MM-DD')} s/d ${moment.utc(p.end_permit_date).format('YYYY-MM-DD')}`,
           status:

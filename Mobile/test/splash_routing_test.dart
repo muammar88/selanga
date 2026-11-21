@@ -16,6 +16,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.restoreCalls, 1);
-    expect(find.byKey(const Key('dashboard-user-name')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-screen')), findsOneWidget);
   });
 }

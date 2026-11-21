@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePresensiDto } from './dto/create-presensi.dto';
 import { PresensiEntity } from './entities/presensi.entity';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 import { plainToInstance } from 'class-transformer';
 import moment from 'moment';
 import 'moment/locale/id';
@@ -124,6 +125,10 @@ export class PresensiService {
                     id: presensi.pegawai.id,
                     name: presensi.pegawai.name,
                     nip: presensi.pegawai.nip,
+                    photo: toPegawaiPhotoUrl(
+                      sekolah_id,
+                      presensi.pegawai.photo,
+                    ),
                     jabatan: presensi.pegawai.jabatanSekolah
                       ? presensi.pegawai.jabatanSekolah.name
                       : null,
@@ -199,6 +204,7 @@ export class PresensiService {
         data: pegawais.map((pegawai) => ({
           id: pegawai.id,
           name: pegawai.name + (pegawai.nip ? ` (NIP: ${pegawai.nip})` : ''),
+          photo: toPegawaiPhotoUrl(sekolah_id, pegawai.photo),
         })),
       };
     } catch (error) {

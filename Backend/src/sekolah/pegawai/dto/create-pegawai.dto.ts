@@ -1,5 +1,7 @@
 import { $Enums } from '@prisma/client';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -18,6 +20,7 @@ export class CreatePegawaiDto {
 
   @IsNumber({}, { message: '$property harus berupa angka' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
+  @Type(() => Number)
   jabatan_id!: number;
 
   @IsEnum($Enums.Gender, {
@@ -45,4 +48,15 @@ export class CreatePegawaiDto {
   @IsString({ message: '$property harus berupa teks' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   password: string;
+
+  @IsBoolean({ message: '$property harus berupa boolean' })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === true || value === 'true') return true;
+    if (value === false || value === 'false' || value === undefined) {
+      return false;
+    }
+    return value;
+  })
+  remove_photo?: boolean;
 }

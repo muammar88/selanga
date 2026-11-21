@@ -1,427 +1,470 @@
 <script setup lang="ts">
-import LoadingScreen from '@/components/LoadingScreen.vue';
+import { computed, ref } from 'vue';
+import { API_URL } from '@/config/config';
+import { useSekolahStore } from '@/stores/sekolahStore';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
-import { API_URL } from '@/config/config';
-import type { SekolahMeta } from '@/stores/sekolahStore';
-import { useSekolahStore } from '@/stores/sekolahStore';
 import axios from 'axios';
-import { computed, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { apiErrorMessage, getSchoolLogoUrl } from './themeData';
 
-// Composable:
+const sekolahStore = useSekolahStore();
 const { showNotification, notificationType, notificationMessage, displayNotification } =
   useNotification();
-const sekolahStore = useSekolahStore();
-const role = ref('pegawai');
+const role = ref<'pegawai' | 'admin'>('pegawai');
 const username = ref('');
 const password = ref('');
-const route = useRoute();
-const currentYear = new Date().getFullYear();
 const isPasswordVisible = ref(false);
-const errors = ref<Record<string, string>>({});
+const isSubmitting = ref(false);
+const formError = ref('');
+const fieldErrors = ref<Record<'username' | 'password', string>>({
+  username: '',
+  password: '',
+});
+const logoFailed = ref(false);
+const logoUrl = computed(() =>
+  getSchoolLogoUrl({
+    name: sekolahStore.pageMeta.title,
+    logo: sekolahStore.pageMeta.logo,
+    icon: sekolahStore.pageMeta.icon,
+  }),
+);
 
-// Meta
-const meta = computed<SekolahMeta>(() => (sekolahStore.pageMeta.meta as SekolahMeta) ?? {});
-const statsData = computed(() => meta.value.stats ?? []);
-const setRole = (newRole: string) => {
-  role.value = newRole;
-};
-const togglePassword = () => {
-  isPasswordVisible.value = !isPasswordVisible.value;
-};
-
-// Validasi
-const validateForm = () => {
-  let isValid = true;
-  errors.value = {};
-
-  if (!username.value) {
-    errors.value.username = 'Username tidak boleh kosong.';
-    isValid = false;
+function validateForm() {
+  fieldErrors.value = { username: '', password: '' };
+  let valid = true;
+  if (!username.value.trim()) {
+    fieldErrors.value.username = 'Username wajib diisi.';
+    valid = false;
   }
-
   if (!password.value) {
-    errors.value.password = 'Password tidak boleh kosong.';
-    isValid = false;
+    fieldErrors.value.password = 'Kata sandi wajib diisi.';
+    valid = false;
   }
+  return valid;
+}
 
-  return isValid;
-};
+function setRole(nextRole: 'pegawai' | 'admin') {
+  role.value = nextRole;
+  formError.value = '';
+  fieldErrors.value = { username: '', password: '' };
+}
 
-const handleLogin = async () => {
-  if (!validateForm()) return;
-
+async function handleLogin() {
+  if (isSubmitting.value || !validateForm()) return;
+  isSubmitting.value = true;
+  formError.value = '';
   try {
-    const response = await axios.post(API_URL + `/sekolah/${sekolahStore.uuid}/auth/login`, {
-      role: role.value,
-      username: username.value,
-      password: password.value,
-    });
+    const response = await axios.post(
+      `${API_URL}/sekolah/${sekolahStore.uuid}/auth/login`,
+      {
+        role: role.value,
+        username: username.value.trim(),
+        password: password.value,
+      },
+      { withCredentials: true },
+    );
 
     if (response.status === 201) {
       localStorage.setItem('uuid', sekolahStore.uuid);
       localStorage.setItem('user-role', role.value);
-
-      displayNotification('Proses login berhasil dilakukan.', 'success');
-      setTimeout(() => {
-        const param = `/dashboard`;
-        window.location.href = param;
-      }, 1200);
+      displayNotification('Login berhasil. Mengalihkan ke portal...', 'success');
+      window.setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 700);
     }
   } catch (error) {
-    console.log('Error');
-    console.log(error.response.data.message);
-    console.log('Error');
-    displayNotification(error.response.data.message, 'error');
+    formError.value = apiErrorMessage(
+      error,
+      'Login gagal. Periksa kembali username dan kata sandi.',
+    );
+    displayNotification(formError.value, 'error');
+  } finally {
+    isSubmitting.value = false;
   }
-};
+}
 </script>
 
 <template>
-  <div class="login-wrapper bg-white min-h-screen flex text-gray-800 font-body overflow-hidden">
-    <LoadingScreen
-      :appName="`${sekolahStore.pageMeta.title}`"
-      subLabel="Portal Sekolah"
-      :logo="`${sekolahStore.pageMeta.logo}`"
-      :alt_logo="`${sekolahStore.pageMeta.alt_logo}`"
-      variant="school"
-    />
-    <!-- LEFT PANEL -->
-    <div
-      class="left-panel hidden lg:flex w-[55%] bg-gradient-to-br from-[#0f2155] via-[#1d4ed8] to-[#2563eb] relative flex-col justify-between p-12 overflow-hidden"
-    >
-      <div
-        class="orb-1 absolute w-[500px] h-[500px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.3),transparent_70%)] -top-[150px] -right-[100px] pointer-events-none"
-      ></div>
-      <div
-        class="orb-2 absolute w-[400px] h-[400px] rounded-full bg-[radial-gradient(circle,rgba(15,33,85,0.5),transparent_70%)] -bottom-[100px] -left-[100px] pointer-events-none"
-      ></div>
-      <div class="relative z-10">
-        <router-link to="/" class="flex items-center gap-4 mb-16 group anim-1">
-          <div
-            class="w-12 h-12 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 group-hover:bg-white/20 transition-all"
-          >
+  <div class="default-theme login-page">
+    <main class="login-grid">
+      <section class="login-story" aria-labelledby="login-story-title">
+        <router-link to="/" class="login-brand">
+          <span class="login-brand__logo">
             <img
-              :src="sekolahStore.iconUrl"
-              :alt="`${sekolahStore.pageMeta?.title}`"
-              class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+              v-if="logoUrl && !logoFailed"
+              :src="logoUrl"
+              :alt="`Logo ${sekolahStore.pageMeta.title}`"
+              @error="logoFailed = true"
             />
-          </div>
-          <div>
-            <div class="font-display font-bold text-white text-2xl tracking-tight leading-tight">
-              {{ sekolahStore.pageMeta?.title }}
-            </div>
-            <div class="text-blue-100/60 text-[11px] font-bold uppercase tracking-widest mt-1">
-              Portal Akademik
-            </div>
-          </div>
+            <span v-else>{{ sekolahStore.pageMeta.title?.charAt(0) || 'S' }}</span>
+          </span>
+          <span>
+            <strong>{{ sekolahStore.pageMeta.title || 'Sekolah' }}</strong>
+            <small>Portal sekolah</small>
+          </span>
         </router-link>
-        <div class="anim-2">
-          <div
-            class="inline-flex items-center gap-2 bg-white/10 border border-white/20 text-white text-[11px] font-black uppercase tracking-[0.2em] px-4 py-2 rounded-lg mb-6 shadow-sm"
-          >
-            <span
-              class="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.5)]"
-            ></span>
-            Status: Sistem Online
-          </div>
+
+        <div>
+          <p class="default-kicker">Akses terpadu</p>
+          <h1 id="login-story-title">Kembali ke ruang kerja sekolah.</h1>
+          <p>
+            Masuk untuk mengelola layanan sekolah melalui akun pegawai atau administrator yang telah
+            terdaftar.
+          </p>
         </div>
-        <h1
-          class="anim-3 font-display text-5xl lg:text-6xl font-black text-white leading-[1.1] mb-8"
-        >
-          Selamat Datang<br />di Portal<br /><span class="text-blue-200">Akademik.</span>
-        </h1>
-        <p class="anim-4 text-blue-100/70 text-lg leading-relaxed max-w-sm font-medium">
-          Akses informasi akademik, jadwal pelajaran, nilai, dan layanan sekolah dalam satu platform
-          terpadu.
+
+        <p class="login-story__note">
+          Sesi autentikasi disimpan sebagai cookie aman oleh server. Jangan membagikan kata sandi
+          kepada siapa pun.
         </p>
-      </div>
-      <!-- Stats -->
-      <div v-if="statsData.length > 0" class="relative z-10 flex gap-4 anim-5">
-        <div
-          v-for="stat in statsData"
-          :key="stat.label"
-          class="bg-white/5 backdrop-blur-md border border-white/10 rounded-[1.5rem] p-5 flex-1"
-        >
-          <div class="font-display text-2xl font-black text-white">{{ stat.value }}</div>
-          <div class="text-blue-200/50 text-[10px] font-bold uppercase tracking-wider mt-1">
-            {{ stat.label }}
+      </section>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <div class="login-panel__inner">
+          <div>
+            <p class="default-kicker">Selamat datang kembali</p>
+            <h2 id="login-title">Masuk ke portal</h2>
+            <p class="login-panel__intro">
+              Pilih jenis akun, lalu gunakan kredensial yang diberikan sekolah.
+            </p>
           </div>
-        </div>
-      </div>
-    </div>
-    <!-- RIGHT PANEL -->
-    <div
-      class="right-panel w-full lg:w-[45%] bg-[#f8faff] flex items-center justify-center p-6 sm:p-10 lg:p-14 relative before:absolute before:top-0 before:left-0 before:w-1 before:h-full before:bg-gradient-to-b before:from-blue-600 before:to-[#0f2155]"
-    >
-      <div class="w-full max-w-[400px]">
-        <!-- Header -->
-        <div class="anim-r1 mb-10">
-          <h2 class="font-display text-4xl font-black text-[#0f2155] mb-3">Portal Masuk</h2>
-          <p class="text-gray-400 font-medium text-sm">
-            Masuk untuk mengelola aktivitas akademik Anda.
-          </p>
-        </div>
-        <!-- Role Selector -->
-        <div class="anim-r2 mb-8">
-          <p class="text-[11px] font-black text-gray-400 tracking-[0.2em] uppercase mb-4">
-            Masuk Sebagai
-          </p>
-          <div class="flex gap-2">
-            <button
-              @click="setRole('pegawai')"
-              class="role-tab flex-1 py-3 bg-white border-2 rounded-2xl text-[13px] transition-all"
-              :class="
-                role === 'pegawai'
-                  ? 'border-blue-600 bg-blue-50 text-blue-600 font-bold shadow-lg shadow-blue-100'
-                  : 'border-gray-100 text-gray-400 hover:border-gray-200 font-medium'
-              "
-            >
+
+          <div class="role-switcher" role="group" aria-label="Jenis akun">
+            <button type="button" :aria-pressed="role === 'pegawai'" @click="setRole('pegawai')">
               Pegawai
             </button>
-            <button
-              @click="setRole('admin')"
-              class="role-tab flex-1 py-3 bg-white border-2 rounded-2xl text-[13px] transition-all"
-              :class="
-                role === 'admin'
-                  ? 'border-blue-600 bg-blue-50 text-blue-600 font-bold shadow-lg shadow-blue-100'
-                  : 'border-gray-100 text-gray-400 hover:border-gray-200 font-medium'
-              "
-            >
+            <button type="button" :aria-pressed="role === 'admin'" @click="setRole('admin')">
               Administrator
             </button>
           </div>
-        </div>
-        <!-- Form -->
-        <form @submit.prevent="handleLogin" class="space-y-5">
-          <div class="anim-r3">
-            <label class="block text-[13px] font-bold text-gray-600 mb-2 ml-1">
-              {{ role === 'pegawai' ? 'NIP / User ID' : 'User ID Administrator' }}
-            </label>
-            <div class="input-group relative">
+
+          <form class="login-form" novalidate @submit.prevent="handleLogin">
+            <div v-if="formError" class="default-alert default-alert--error" role="alert">
+              {{ formError }}
+            </div>
+
+            <label class="default-label">
+              {{ role === 'pegawai' ? 'Username / NIP' : 'Username administrator' }}
               <input
-                type="text"
                 v-model="username"
-                :placeholder="role === 'siswa' ? 'Masukkan NIS' : 'Masukkan User ID'"
-                class="input-field w-full"
-                required
+                class="default-input"
+                type="text"
+                autocomplete="username"
+                :aria-invalid="Boolean(fieldErrors.username)"
+                :aria-describedby="fieldErrors.username ? 'login-username-error' : undefined"
               />
-              <span class="input-icon">
-                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
+              <span v-if="fieldErrors.username" id="login-username-error" class="field-error">
+                {{ fieldErrors.username }}
               </span>
-            </div>
-          </div>
-          <div class="anim-r4">
-            <label class="block text-[13px] font-bold text-gray-600 mb-2 ml-1">Kata Sandi</label>
-            <div class="input-group relative">
-              <input
-                :type="isPasswordVisible ? 'text' : 'password'"
-                v-model="password"
-                placeholder="Masukkan kata sandi"
-                class="input-field w-full"
-                required
-              />
-              <span class="input-icon">
-                <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2.5"
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                  />
-                </svg>
-              </span>
-              <button
-                type="button"
-                @click="togglePassword"
-                class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 transition-colors"
-                aria-label="Tampilkan kata sandi"
-              >
-                <svg
-                  v-if="!isPasswordVisible"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-                  />
-                </svg>
-                <svg
-                  v-else
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.888 9.888L5.122 5.122m7.878 7.878l4.757 4.757M21 21l-4.243-4.243m4.243-4.757A9.95 9.95 0 0012 5c-4.478 0-8.268 2.943-9.542 7 1.274 4.057-5.064 7-9.542 7 .53 0 1.054-.05 1.562-.143"
-                  />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div class="anim-r5 flex items-center justify-between py-1">
-            <label class="flex items-center gap-3 cursor-pointer group">
-              <input
-                type="checkbox"
-                class="w-5 h-5 accent-blue-600 rounded-lg border-2 border-gray-100"
-              />
-              <span
-                class="text-sm font-bold text-gray-500 group-hover:text-[#0f2155] transition-colors"
-                >Ingat Saya</span
-              >
             </label>
-            <a
-              href="#"
-              class="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors"
-              >Lupa Sandi?</a
-            >
+
+            <label class="default-label">
+              Kata sandi
+              <span class="password-field">
+                <input
+                  v-model="password"
+                  class="default-input"
+                  :type="isPasswordVisible ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  :aria-invalid="Boolean(fieldErrors.password)"
+                  :aria-describedby="fieldErrors.password ? 'login-password-error' : undefined"
+                />
+                <button
+                  type="button"
+                  :aria-label="
+                    isPasswordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+                  "
+                  :aria-pressed="isPasswordVisible"
+                  @click="isPasswordVisible = !isPasswordVisible"
+                >
+                  {{ isPasswordVisible ? 'Sembunyikan' : 'Tampilkan' }}
+                </button>
+              </span>
+              <span v-if="fieldErrors.password" id="login-password-error" class="field-error">
+                {{ fieldErrors.password }}
+              </span>
+            </label>
+
+            <div class="login-help">
+              <span>Lupa kata sandi? Hubungi administrator sekolah.</span>
+              <router-link to="/kontak">Bantuan akses</router-link>
+            </div>
+
+            <button type="submit" class="default-button login-submit" :disabled="isSubmitting">
+              {{ isSubmitting ? 'Memverifikasi akun...' : 'Masuk ke portal' }}
+            </button>
+          </form>
+
+          <div class="login-footer">
+            <router-link to="/">← Kembali ke beranda</router-link>
+            <router-link to="/login-pegawai">Portal khusus pegawai</router-link>
           </div>
-          <button
-            type="submit"
-            class="anim-r5 w-full bg-gradient-to-r from-blue-700 to-blue-600 text-white font-black py-4.5 rounded-2xl shadow-xl shadow-blue-200 hover:scale-[1.02] active:scale-[0.98] transition-all"
-          >
-            Masuk Sekarang
-          </button>
-        </form>
-        <div
-          class="anim-r5 mt-12 pt-8 border-t border-gray-100 text-center text-[11px] font-black text-gray-400 uppercase tracking-widest"
-        >
-          &copy; {{ currentYear }} {{ sekolahStore.pageMeta.title }}
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
+
+    <Notification
+      :showNotification="showNotification"
+      :notificationType="notificationType"
+      :notificationMessage="notificationMessage"
+      @close="showNotification = false"
+    />
   </div>
-  <!-- Notification -->
-  <Notification
-    :showNotification="showNotification"
-    :notificationType="notificationType"
-    :notificationMessage="notificationMessage"
-    @close="showNotification = false"
-  />
 </template>
+
 <style scoped>
-.font-display {
-  font-family: 'Satoshi', sans-serif;
+.login-page {
+  background: var(--default-surface);
 }
 
-.font-body {
-  font-family: 'Satoshi', sans-serif;
+.login-grid {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(360px, 0.95fr) minmax(420px, 1.05fr);
 }
 
-.left-panel::before {
-  content: '';
+.login-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 44px;
+  padding: clamp(26px, 5vw, 64px);
+  background:
+    linear-gradient(150deg, rgba(154, 79, 50, 0.25), transparent 42%), var(--default-primary);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.login-brand__logo {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.5rem;
+}
+
+.login-brand__logo img {
+  width: 100%;
+  height: 100%;
+  padding: 7px;
+  object-fit: contain;
+}
+
+.login-brand > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.login-brand strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.2rem;
+}
+
+.login-brand small {
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.login-story h1 {
+  max-width: 660px;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(3rem, 7vw, 6.4rem);
+  line-height: 0.94;
+}
+
+.login-story .default-kicker {
+  color: #efb99f;
+}
+
+.login-story > div > p:last-child {
+  max-width: 570px;
+  margin: 22px 0 0;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.login-story__note {
+  max-width: 560px;
+  margin: 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.login-panel {
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--default-canvas);
+}
+
+.login-panel__inner {
+  display: grid;
+  width: min(100%, 480px);
+  gap: 26px;
+}
+
+.login-panel h2 {
+  margin: 0;
+  font-size: clamp(2.6rem, 5vw, 4.4rem);
+  line-height: 0.98;
+}
+
+.login-panel__intro {
+  margin: 12px 0 0;
+  color: var(--default-muted);
+  line-height: 1.65;
+}
+
+.role-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--default-line);
+  border-radius: var(--default-radius);
+  background: var(--default-surface);
+}
+
+.role-switcher button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--default-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.role-switcher button[aria-pressed='true'] {
+  background: var(--default-primary);
+  color: #fff;
+}
+
+.login-form {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+  border: 1px solid var(--default-line);
+  border-radius: var(--default-radius);
+  background: var(--default-surface);
+}
+
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field .default-input {
+  padding-right: 104px;
+}
+
+.password-field button {
   position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle, rgba(191, 219, 254, 0.1) 1.5px, transparent 1.5px);
-  background-size: 32px 32px;
-}
-
-.input-field {
-  padding: 16px 16px 16px 56px;
-  border: 2px solid #e2e8f0;
-  border-radius: 1.25rem;
-  font-size: 15px;
-  background: white;
-  color: #1e293b;
-  outline: none;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.input-field:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08);
-}
-
-.input-icon {
-  position: absolute;
-  left: 22px;
   top: 50%;
+  right: 8px;
+  min-height: 34px;
+  padding: 5px 8px;
   transform: translateY(-50%);
-  color: #94a3b8;
-  pointer-events: none;
-  transition: color 0.3s;
+  border: 0;
+  background: transparent;
+  color: var(--default-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-.input-field:focus ~ .input-icon {
-  color: #2563eb;
+.field-error {
+  color: var(--default-danger);
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
+.login-help {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--default-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.login-help a {
+  color: var(--default-accent);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.login-submit {
+  width: 100%;
+  min-height: 48px;
+}
+
+.login-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--default-muted);
+  font-size: 0.74rem;
+}
+
+.login-footer a {
+  text-decoration: none;
+}
+
+.login-footer a:hover {
+  color: var(--default-accent);
+}
+
+@media (max-width: 900px) {
+  .login-grid {
+    grid-template-columns: 1fr;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .login-story {
+    min-height: 44vh;
   }
 }
 
-@keyframes fadeSlideLeft {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
+@media (max-width: 520px) {
+  .login-story {
+    padding: 24px 16px 34px;
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
+
+  .login-story h1 {
+    font-size: clamp(2.7rem, 15vw, 4.2rem);
   }
-}
 
-.anim-1 {
-  animation: fadeSlideUp 0.7s ease both;
-}
-.anim-2 {
-  animation: fadeSlideUp 0.7s 0.15s ease both;
-}
-.anim-3 {
-  animation: fadeSlideUp 0.7s 0.3s ease both;
-}
-.anim-4 {
-  animation: fadeSlideUp 0.7s 0.45s ease both;
-}
-.anim-5 {
-  animation: fadeSlideUp 0.7s 0.6s ease both;
-}
+  .login-panel {
+    padding: 24px 16px;
+  }
 
-.anim-r1 {
-  animation: fadeSlideLeft 0.7s 0.2s ease both;
-}
-.anim-r2 {
-  animation: fadeSlideLeft 0.7s 0.35s ease both;
-}
-.anim-r3 {
-  animation: fadeSlideLeft 0.7s 0.5s ease both;
-}
-.anim-r4 {
-  animation: fadeSlideLeft 0.7s 0.65s ease both;
-}
-.anim-r5 {
-  animation: fadeSlideLeft 0.7s 0.8s ease both;
+  .login-form {
+    padding: 20px;
+  }
+
+  .login-help,
+  .login-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>

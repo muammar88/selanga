@@ -4,9 +4,10 @@ import InputText from '@/components/Form/InputText.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
+import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { useNotification } from '@/composables/useNotification';
 import { presensiService } from '@/service/sekolah/presensi';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const {
   showNotification,
@@ -26,9 +27,8 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-const uuid = localStorage.getItem('uuid') || '';
 const errors = ref<Record<string, string>>({});
-const pegawaiOptions = ref<{ id: number; name: string }[]>([
+const pegawaiOptions = ref<{ id: number; name: string; photo?: string | null }[]>([
   { id: 0, name: '-- Pilih Pegawai --' },
 ]);
 
@@ -40,6 +40,9 @@ const defaultForm = () => ({
 });
 
 const form = ref(defaultForm());
+const selectedPegawai = computed(() =>
+  pegawaiOptions.value.find((pegawai) => String(pegawai.id) === String(form.value.pegawai_id)),
+);
 const isLoadingData = ref(false);
 
 const resetForm = () => {
@@ -99,9 +102,14 @@ const handleSubmit = async () => {
     await presensiService.create(payload);
     displayNotification('Presensi pegawai berhasil dilakukan.', 'success');
   } catch (error) {
+    const requestError = error as {
+      response?: { data?: { message?: string } };
+    };
     console.error('Submit error:', error);
-    console.error('Submit error:', error.response.data.message);
-    displayNotification(error.response.data.message, 'error');
+    displayNotification(
+      requestError.response?.data?.message || 'Gagal menyimpan presensi.',
+      'error',
+    );
   } finally {
     emit('close');
     resetForm();
@@ -116,7 +124,7 @@ watch(
       try {
         const response = await presensiService.getData();
         pegawaiOptions.value = response.data;
-      } catch (error) {
+      } catch {
         // Fallback ke initialData
       } finally {
         isLoadingData.value = false;
@@ -160,6 +168,15 @@ watch(
           :error="errors?.pegawai_id"
           required
         />
+        <div
+          v-if="selectedPegawai?.id"
+          class="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2"
+        >
+          <PegawaiAvatar :name="selectedPegawai.name" :photo="selectedPegawai.photo" :size="32" />
+          <span class="text-xs font-medium text-gray-600">
+            {{ selectedPegawai.name }}
+          </span>
+        </div>
         <!-- Tanggal Absensi -->
         <InputText
           v-model="form.date_presensi"

@@ -10,6 +10,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePenggunaDto } from './dto/create-pengguna.dto';
 import { UpdatePenggunaDto } from './dto/update-pengguna.dto';
 import { PenggunaEntity } from './entities/pengguna.entity';
+import { toPegawaiPhotoUrl } from '../pegawai/pegawai-photo';
 
 import moment from 'moment';
 import 'moment/locale/id';
@@ -44,7 +45,9 @@ export class PenggunaService {
         this.prisma.userSekolah.findMany({
           where,
           include: {
-            pegawai: { select: { id: true, name: true, nip: true } },
+            pegawai: {
+              select: { id: true, name: true, nip: true, photo: true },
+            },
             groupSekolah: { select: { id: true, name: true } },
           },
           orderBy: {
@@ -62,6 +65,12 @@ export class PenggunaService {
             PenggunaEntity,
             users.map((user) => ({
               ...user,
+              pegawai: user.pegawai
+                ? {
+                    ...user.pegawai,
+                    photo: toPegawaiPhotoUrl(sekolah_id, user.pegawai.photo),
+                  }
+                : null,
               updated_at: user.updated_at
                 ? moment(user.updated_at).format('DD MMMM YYYY HH:mm')
                 : null,
@@ -81,7 +90,9 @@ export class PenggunaService {
       const user = await this.prisma.userSekolah.findFirst({
         where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
         include: {
-          pegawai: { select: { id: true, name: true, nip: true } },
+          pegawai: {
+            select: { id: true, name: true, nip: true, photo: true },
+          },
           groupSekolah: { select: { id: true, name: true } },
         },
       });
@@ -90,7 +101,15 @@ export class PenggunaService {
         throw new NotFoundException(`Pengguna dengan ID ${id} tidak ditemukan`);
       }
 
-      return plainToInstance(PenggunaEntity, user);
+      return plainToInstance(PenggunaEntity, {
+        ...user,
+        pegawai: user.pegawai
+          ? {
+              ...user.pegawai,
+              photo: toPegawaiPhotoUrl(user.sekolah_id, user.pegawai.photo),
+            }
+          : null,
+      });
     } catch (error) {
       console.error('Error at findOne pengguna:', error);
       if (error instanceof NotFoundException) throw error;
@@ -98,14 +117,19 @@ export class PenggunaService {
     }
   }
 
-  async create(sekolah_id: number, dto: CreatePenggunaDto): Promise<PenggunaEntity> {
+  async create(
+    sekolah_id: number,
+    dto: CreatePenggunaDto,
+  ): Promise<PenggunaEntity> {
     try {
       const existing = await this.prisma.userSekolah.findFirst({
         where: { sekolah_id, pegawai_id: dto.pegawai_id },
       });
 
       if (existing) {
-        throw new ConflictException('Pegawai ini sudah terdaftar sebagai pengguna');
+        throw new ConflictException(
+          'Pegawai ini sudah terdaftar sebagai pengguna',
+        );
       }
 
       const data = await this.prisma.userSekolah.create({
@@ -113,15 +137,27 @@ export class PenggunaService {
           sekolah_id,
           pegawai_id: dto.pegawai_id,
           group_id: dto.group_id,
-          access: dto.access ? (dto.access as Prisma.InputJsonValue) : Prisma.JsonNull,
+          access: dto.access
+            ? (dto.access as Prisma.InputJsonValue)
+            : Prisma.JsonNull,
         },
         include: {
-          pegawai: { select: { id: true, name: true, nip: true } },
+          pegawai: {
+            select: { id: true, name: true, nip: true, photo: true },
+          },
           groupSekolah: { select: { id: true, name: true } },
         },
       });
 
-      return plainToInstance(PenggunaEntity, data);
+      return plainToInstance(PenggunaEntity, {
+        ...data,
+        pegawai: data.pegawai
+          ? {
+              ...data.pegawai,
+              photo: toPegawaiPhotoUrl(sekolah_id, data.pegawai.photo),
+            }
+          : null,
+      });
     } catch (error) {
       console.error('Error at create pengguna:', error);
       if (error instanceof ConflictException) throw error;
@@ -129,32 +165,56 @@ export class PenggunaService {
     }
   }
 
-  async update(pengguna: PenggunaEntity, dto: UpdatePenggunaDto): Promise<PenggunaEntity> {
+  async update(
+    pengguna: PenggunaEntity,
+    dto: UpdatePenggunaDto,
+  ): Promise<PenggunaEntity> {
     try {
       if (dto.pegawai_id && dto.pegawai_id !== pengguna.pegawai_id) {
         const existing = await this.prisma.userSekolah.findFirst({
-          where: { sekolah_id: pengguna.sekolah_id, pegawai_id: dto.pegawai_id },
+          where: {
+            sekolah_id: pengguna.sekolah_id,
+            pegawai_id: dto.pegawai_id,
+          },
         });
         if (existing) {
-          throw new ConflictException('Pegawai ini sudah terdaftar sebagai pengguna');
+          throw new ConflictException(
+            'Pegawai ini sudah terdaftar sebagai pengguna',
+          );
         }
       }
 
       const updateData: Prisma.UserSekolahUpdateInput = {};
-      if (dto.pegawai_id !== undefined) updateData.pegawai = { connect: { id: dto.pegawai_id } };
-      if (dto.group_id !== undefined) updateData.groupSekolah = { connect: { id: dto.group_id } };
-      if (dto.access !== undefined) updateData.access = dto.access as Prisma.InputJsonValue;
+      if (dto.pegawai_id !== undefined)
+        updateData.pegawai = { connect: { id: dto.pegawai_id } };
+      if (dto.group_id !== undefined)
+        updateData.groupSekolah = { connect: { id: dto.group_id } };
+      if (dto.access !== undefined)
+        updateData.access = dto.access as Prisma.InputJsonValue;
 
       const updated = await this.prisma.userSekolah.update({
         where: { id: pengguna.id },
         data: updateData,
         include: {
-          pegawai: { select: { id: true, name: true, nip: true } },
+          pegawai: {
+            select: { id: true, name: true, nip: true, photo: true },
+          },
           groupSekolah: { select: { id: true, name: true } },
         },
       });
 
-      return plainToInstance(PenggunaEntity, updated);
+      return plainToInstance(PenggunaEntity, {
+        ...updated,
+        pegawai: updated.pegawai
+          ? {
+              ...updated.pegawai,
+              photo: toPegawaiPhotoUrl(
+                pengguna.sekolah_id,
+                updated.pegawai.photo,
+              ),
+            }
+          : null,
+      });
     } catch (error) {
       console.error('Error at update pengguna:', error);
       if (error instanceof ConflictException) throw error;

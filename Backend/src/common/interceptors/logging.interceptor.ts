@@ -17,23 +17,7 @@ export class LoggingInterceptor implements NestInterceptor {
     const { method, url, body, user } = request;
     const now = Date.now();
 
-    // Mask sensitive fields
-    const maskedBody = { ...body };
-    const sensitiveFields = [
-      'password',
-      'token',
-      'accessToken',
-      'access_token',
-      'refreshToken',
-      'refresh_token',
-      'apiKey',
-      'api_key',
-    ];
-    sensitiveFields.forEach((field) => {
-      if (maskedBody[field]) {
-        maskedBody[field] = '*********';
-      }
-    });
+    const maskedBody = this.maskSensitiveData(body);
 
     // Log Request for changes/mutations
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
@@ -68,12 +52,40 @@ export class LoggingInterceptor implements NestInterceptor {
       }),
       catchError((err) => {
         const delay = Date.now() - now;
+        const status = err?.status || err?.statusCode || 500;
+        const code = err?.code || err?.name || 'Error';
         this.logger.error(
-          `[ERROR] ${method} ${url} ${err.status || 500} - ${delay}ms - ${err.message}`,
-          err.stack,
+          `[ERROR] ${method} ${url} ${status} - ${delay}ms - ${code}`,
         );
         return throwError(() => err);
       }),
+    );
+  }
+
+  private maskSensitiveData(value: unknown): any {
+    if (Array.isArray(value)) {
+      return value.map((item) => this.maskSensitiveData(item));
+    }
+    if (!value || typeof value !== 'object') return value;
+
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [
+        key,
+        this.isSensitiveKey(key) ? '*********' : this.maskSensitiveData(child),
+      ]),
+    );
+  }
+
+  private isSensitiveKey(key: string): boolean {
+    const normalized = key.toLowerCase();
+    return (
+      normalized.includes('password') ||
+      normalized.includes('secret') ||
+      normalized.endsWith('token') ||
+      normalized.includes('api_key') ||
+      normalized.includes('apikey') ||
+      normalized === 'authorization' ||
+      normalized === 'cookie'
     );
   }
 }

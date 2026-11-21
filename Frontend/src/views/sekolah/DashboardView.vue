@@ -13,9 +13,17 @@ const route = useRoute();
 const navigation = ref<Navigation>([]);
 const sekolah = ref<Sekolah>();
 const authStore = useAuthStore();
+const sekolahStore = useSekolahStore();
+
+useHead(() => ({
+  link: [
+    { rel: 'icon', href: sekolahStore.faviconUrl, sizes: 'any' },
+    { rel: 'icon', href: sekolahStore.iconUrl, sizes: '32x32' },
+    { rel: 'apple-touch-icon', href: sekolahStore.faviconUrl },
+  ],
+}));
 
 async function fetchData() {
-  const sekolahStore = useSekolahStore();
   try {
     const response = await get_main_data();
     navigation.value = response.data.menus;
@@ -46,13 +54,6 @@ async function fetchData() {
         {
           property: 'og:description',
           content: sekolah.value?.description || 'Dashboard Sekolah',
-        },
-      ],
-      link: [
-        {
-          rel: 'icon',
-          type: 'image/png',
-          href: sekolahStore.faviconUrl,
         },
       ],
     });

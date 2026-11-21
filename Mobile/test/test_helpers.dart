@@ -5,7 +5,11 @@ import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/session/auth_session.dart';
 import 'package:selanga_mobile/core/session/session_refresher.dart';
 import 'package:selanga_mobile/core/tenant/tenant_context.dart';
+import 'package:selanga_mobile/features/attendance/data/attendance_repository.dart';
+import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/auth/models/auth_models.dart';
+import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
+import 'package:selanga_mobile/features/profile/models/mobile_profile.dart';
 
 const testSchoolUuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const testUserUuid = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -83,6 +87,9 @@ class FakeSessionController extends SessionController {
   AuthSession? restoredSession;
   Completer<void>? loginGate;
   Object? loginError;
+  AuthSession? loginSession;
+  String? lastUsername;
+  String? lastPassword;
 
   @override
   AuthSession? get session => fakeSession;
@@ -100,8 +107,14 @@ class FakeSessionController extends SessionController {
     required String password,
   }) async {
     loginCalls++;
+    lastUsername = username;
+    lastPassword = password;
     await loginGate?.future;
     if (loginError != null) throw loginError!;
+    if (loginSession != null) {
+      fakeSession = loginSession;
+      notifyListeners();
+    }
   }
 
   @override
@@ -113,6 +126,381 @@ class FakeSessionController extends SessionController {
     fakeSession = null;
     notifyListeners();
   }
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  FakeProfileRepository({MobileProfile? profile})
+    : profile = profile ?? testMobileProfile();
+
+  MobileProfile profile;
+  ApiException? error;
+  Completer<void>? gate;
+  int calls = 0;
+
+  @override
+  Future<MobileProfile> getProfile() async {
+    calls++;
+    await gate?.future;
+    if (error != null) throw error!;
+    return profile;
+  }
+}
+
+MobileProfile testMobileProfile({
+  String? name = 'Pegawai dari Database',
+  String? nip = '1987 0615 2010 01 2 005',
+  String? photoUrl,
+  String? position = 'Guru',
+}) {
+  return MobileProfile(
+    id: 7,
+    uuid: testUserUuid,
+    username: 'pegawai_database',
+    school: const MobileProfileSchool(
+      uuid: testSchoolUuid,
+      name: 'Sekolah dari Database',
+    ),
+    name: name,
+    nip: nip,
+    photoUrl: photoUrl,
+    position: position == null
+        ? null
+        : MobileProfilePosition(id: 3, name: position),
+    gender: 'perempuan',
+    employeeStatus: 'honorer',
+    activeStatus: 'aktif',
+    email: null,
+    phone: null,
+    updatedAt: DateTime.utc(2026, 11, 21),
+  );
+}
+
+class FakeAttendanceRepository implements AttendanceRepository {
+  FakeAttendanceRepository({
+    EmployeeToday? employeeToday,
+    EmployeeHistory? employeeHistory,
+    StudentClasses? studentClasses,
+    StudentRoster? studentRoster,
+    StudentHistory? studentHistory,
+  }) : employeeToday = employeeToday ?? testEmployeeToday(),
+       employeeHistory = employeeHistory ?? testEmployeeHistory(),
+       studentClasses = studentClasses ?? testStudentClasses(),
+       studentRoster = studentRoster ?? testStudentRoster(),
+       studentHistory = studentHistory ?? testStudentHistory();
+
+  EmployeeToday employeeToday;
+  EmployeeHistory employeeHistory;
+  StudentClasses studentClasses;
+  StudentRoster studentRoster;
+  StudentHistory studentHistory;
+  ApiException? error;
+  Completer<void>? employeeGate;
+  int todayCalls = 0;
+  int employeeHistoryCalls = 0;
+  int classesCalls = 0;
+  int rosterCalls = 0;
+  int saveCalls = 0;
+  int historyCalls = 0;
+  String? lastMonth;
+  String? lastDate;
+  int? lastScheduleId;
+  List<StudentAttendanceEntryInput> lastEntries = const [];
+
+  @override
+  Future<EmployeeToday> getEmployeeToday() async {
+    todayCalls++;
+    await employeeGate?.future;
+    if (error != null) throw error!;
+    return employeeToday;
+  }
+
+  @override
+  Future<EmployeeHistory> getEmployeeHistory({
+    String? month,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    employeeHistoryCalls++;
+    lastMonth = month;
+    if (error != null) throw error!;
+    return employeeHistory;
+  }
+
+  @override
+  Future<EmployeeToday> checkIn() async {
+    if (error != null) throw error!;
+    employeeToday = testEmployeeToday(
+      checkIn: EmployeeCheckIn(
+        at: DateTime.utc(2026, 11, 21, 1, 5),
+        displayTime: '08:05',
+        evaluation: 'ON_TIME',
+        evaluationLabel: 'Tepat waktu',
+      ),
+    );
+    return employeeToday;
+  }
+
+  @override
+  Future<EmployeeToday> checkOut() async {
+    if (error != null) throw error!;
+    employeeToday = testEmployeeToday(
+      checkIn: employeeToday.checkIn,
+      checkOut: EmployeeCheckOut(
+        at: DateTime.utc(2026, 11, 21, 9),
+        displayTime: '16:00',
+      ),
+    );
+    return employeeToday;
+  }
+
+  @override
+  Future<StudentClasses> getStudentClasses() async {
+    classesCalls++;
+    if (error != null) throw error!;
+    return studentClasses;
+  }
+
+  @override
+  Future<StudentRoster> getStudentRoster({
+    required int scheduleId,
+    required String date,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    rosterCalls++;
+    lastScheduleId = scheduleId;
+    lastDate = date;
+    if (error != null) throw error!;
+    return studentRoster;
+  }
+
+  @override
+  Future<StudentSaveResult> saveStudentAttendance({
+    required int scheduleId,
+    required String date,
+    required List<StudentAttendanceEntryInput> entries,
+  }) async {
+    saveCalls++;
+    lastScheduleId = scheduleId;
+    lastDate = date;
+    lastEntries = entries;
+    if (error != null) throw error!;
+    return StudentSaveResult(
+      created: entries.length,
+      unchanged: 0,
+      entryCount: entries.length,
+      date: date,
+      schedule: studentRoster.schedule,
+      message: 'Absensi siswa berhasil disimpan',
+    );
+  }
+
+  @override
+  Future<StudentHistory> getStudentHistory({
+    required int classId,
+    String? month,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    historyCalls++;
+    lastMonth = month;
+    if (error != null) throw error!;
+    return studentHistory;
+  }
+}
+
+EmployeeToday testEmployeeToday({
+  EmployeeCheckIn? checkIn,
+  EmployeeCheckOut? checkOut,
+  AttendanceCapability? checkInCapability,
+  AttendanceCapability? checkOutCapability,
+  String serverTimeDisplay = '08:00',
+}) {
+  return EmployeeToday(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    serverTimeDisplay: serverTimeDisplay,
+    timezone: 'Asia/Jakarta',
+    date: '2026-11-21',
+    weekday: 'Sabtu',
+    workSchedule: const AttendanceWorkSchedule(
+      workTimeId: 4,
+      workDayName: 'Sabtu',
+      startCheckIn: '07:00',
+      endCheckIn: '09:00',
+      startCheckOut: '15:00',
+      endCheckOut: '17:00',
+      scheduledStartTime: '08:00',
+      lateToleranceMinutes: 15,
+    ),
+    checkIn: checkIn,
+    checkOut: checkOut,
+    checkInCapability:
+        checkInCapability ??
+        const AttendanceCapability(
+          allowed: true,
+          reasonCode: 'ready',
+          reason: 'Absensi dapat dicatat sekarang.',
+        ),
+    checkOutCapability:
+        checkOutCapability ??
+        const AttendanceCapability(
+          allowed: false,
+          reasonCode: 'check_in_required',
+          reason: 'Absensi masuk belum tercatat.',
+        ),
+  );
+}
+
+EmployeeHistory testEmployeeHistory() {
+  return EmployeeHistory(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    month: '2026-11',
+    items: const [
+      EmployeeHistoryItem(
+        id: 14,
+        date: '2026-11-20',
+        evaluation: 'ON_TIME',
+        evaluationLabel: 'Tepat waktu',
+      ),
+    ],
+    total: 1,
+    page: 1,
+    limit: 20,
+    summary: const EmployeeHistorySummary(
+      totalRecords: 12,
+      onTime: 10,
+      late: 2,
+      notEvaluated: 0,
+      present: 12,
+      lateIncludedInPresent: true,
+      checkOutRecorded: 11,
+      izinDays: 1,
+      sakitDays: 0,
+      cutiHamilDays: 0,
+      dinasLuarDays: 0,
+    ),
+  );
+}
+
+StudentClasses testStudentClasses() {
+  return StudentClasses(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    date: '2026-11-21',
+    weekday: 'Sabtu',
+    items: const [
+      StudentClassOption(
+        id: 3,
+        name: 'XI IPA 1',
+        level: 11,
+        schedules: [
+          TeachingSchedule(
+            id: 12,
+            day: 'sabtu',
+            startTime: '08:00',
+            endTime: '09:30',
+            subjectName: 'Matematika',
+            roomName: 'Ruang 4',
+            studentCount: 2,
+            isScheduledToday: true,
+          ),
+        ],
+      ),
+    ],
+    total: 1,
+  );
+}
+
+StudentRoster testStudentRoster({bool seeded = true, String? savedNote}) {
+  return StudentRoster(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    date: '2026-11-21',
+    schedule: testScheduleIdentity(),
+    items: [
+      StudentRosterEntry(
+        studentId: 81,
+        name: 'Siti Aminah',
+        nis: '081',
+        saved: seeded
+            ? SavedStudentAttendance(
+                id: 71,
+                status: 'HADIR',
+                statusLabel: 'Hadir',
+                note: savedNote,
+              )
+            : null,
+      ),
+      const StudentRosterEntry(
+        studentId: 82,
+        name: 'Rizky Pratama',
+        nis: '082',
+      ),
+    ],
+    total: 2,
+    savedTotal: seeded ? 1 : 0,
+    page: 1,
+    limit: 20,
+  );
+}
+
+StudentHistory testStudentHistory() {
+  return StudentHistory(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    month: '2026-11',
+    classId: 3,
+    className: 'XI IPA 1',
+    items: const [
+      StudentHistoryItem(
+        id: 91,
+        date: '2026-11-20',
+        studentId: 81,
+        studentName: 'Siti Aminah',
+        studentNis: '081',
+        schedule: StudentScheduleIdentity(
+          id: 12,
+          day: 'jumat',
+          startTime: '08:00',
+          endTime: '09:30',
+          classId: 3,
+          className: 'XI IPA 1',
+          subjectName: 'Matematika',
+          roomName: 'Ruang 4',
+          label: 'Matematika • XI IPA 1 • 08:00–09:30',
+        ),
+        status: 'HADIR',
+        statusLabel: 'Hadir',
+      ),
+    ],
+    total: 1,
+    page: 1,
+    limit: 20,
+    summary: const StudentHistorySummary(
+      totalRecords: 12,
+      hadir: 10,
+      izin: 1,
+      sakit: 1,
+      alpha: 0,
+      presentPercentage: 83.33,
+      percentageDenominator: 'student_schedule_record',
+    ),
+  );
+}
+
+StudentScheduleIdentity testScheduleIdentity() {
+  return const StudentScheduleIdentity(
+    id: 12,
+    day: 'sabtu',
+    startTime: '08:00',
+    endTime: '09:30',
+    classId: 3,
+    className: 'XI IPA 1',
+    subjectName: 'Matematika',
+    roomName: 'Ruang 4',
+    label: 'Matematika • XI IPA 1 • 08:00–09:30',
+  );
 }
 
 const unauthorizedApiException = ApiException(

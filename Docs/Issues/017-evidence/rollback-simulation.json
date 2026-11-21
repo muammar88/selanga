@@ -1,0 +1,40 @@
+{
+  "capturedAt": "2026-11-20T03:30:00Z",
+  "method": "Generated rollback script executed with a mock docker executable and temporary Compose files.",
+  "productionExecuted": false,
+  "initialState": {
+    "frontendImageId": "sha256:old",
+    "frontendImageRef": "muammar88/selanga-frontend:rollback-old",
+    "frontendRevision": "old-revision"
+  },
+  "cases": [
+    {
+      "name": "successful rollback",
+      "containerImageAfterRecreate": "sha256:old",
+      "expectedExitCode": 0,
+      "actualExitCode": 0,
+      "overrideRestored": true,
+      "currentStateWritten": true,
+      "message": "Rollback verified: sha256:old (muammar88/selanga-frontend:rollback-old)"
+    },
+    {
+      "name": "compose recreate failure",
+      "expectedExitCode": 2,
+      "actualExitCode": 2,
+      "reportedRollbackFailure": true,
+      "message": "ROLLBACK_FAILED: Docker Compose could not recreate the previous frontend."
+    },
+    {
+      "name": "running image mismatch",
+      "containerImageAfterRecreate": "sha256:unexpected",
+      "expectedExitCode": 2,
+      "actualExitCode": 2,
+      "reportedRollbackFailure": true,
+      "message": "ROLLBACK_FAILED: running image does not match the previous image ID."
+    }
+  ],
+  "limitations": [
+    "This validates rollback shell control flow, image-ID verification, override restoration, and state generation.",
+    "It does not validate the production Docker daemon, network state, or browser behavior."
+  ]
+}

@@ -36,7 +36,9 @@ describe('SekolahService', () => {
 
     it('should throw NotFoundException if sekolah not found', async () => {
       prismaMock.sekolah.findUnique.mockResolvedValue(null);
-      await expect(service.findOneByUUID('uuid-123')).rejects.toThrow(NotFoundException);
+      await expect(service.findOneByUUID('uuid-123')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -52,28 +54,46 @@ describe('SekolahService', () => {
     it('should return menus and sekolah data for admin', async () => {
       prismaMock.menu.findMany.mockResolvedValue([]);
       prismaMock.tab.findMany.mockResolvedValue([]);
-      prismaMock.sekolah.findUnique.mockResolvedValue({ id: 1, uuid: 'uuid-123', name: 'SMA 1' } as any);
+      prismaMock.sekolah.findUnique.mockResolvedValue({
+        id: 1,
+        uuid: 'uuid-123',
+        name: 'SMA 1',
+        access_token: 'dummy-stored-access',
+        refresh_token: 'dummy-stored-refresh',
+        jwt_secret_sekolah: 'dummy-jwt-secret',
+      } as any);
 
       const result = await service.index('uuid-123', 1, 'admin');
       expect(result.data.sekolah.name).toBe('SMA 1');
       expect(result.data.menus).toEqual([]);
+      expect(result.data.sekolah).not.toHaveProperty('access_token');
+      expect(result.data.sekolah).not.toHaveProperty('refresh_token');
+      expect(result.data.sekolah).not.toHaveProperty('jwt_secret_sekolah');
     });
 
     it('should filter menus for non-admin role', async () => {
       const mockPegawai = {
         id: 1,
-        userSekolah: [{
-          groupSekolah: {
-            access: { menus: [1], tabs: [], submenus: [] }
-          }
-        }]
+        userSekolah: [
+          {
+            groupSekolah: {
+              access: { menus: [1], tabs: [], submenus: [] },
+            },
+          },
+        ],
       };
-      const mockMenus = [{ id: 1, title: 'Menu 1', submenus: [] }, { id: 2, title: 'Menu 2', submenus: [] }];
-      
+      const mockMenus = [
+        { id: 1, title: 'Menu 1', submenus: [] },
+        { id: 2, title: 'Menu 2', submenus: [] },
+      ];
+
       prismaMock.pegawai.findFirst.mockResolvedValue(mockPegawai as any);
       prismaMock.menu.findMany.mockResolvedValue(mockMenus as any);
       prismaMock.tab.findMany.mockResolvedValue([]);
-      prismaMock.sekolah.findUnique.mockResolvedValue({ id: 1, uuid: 'uuid-123' } as any);
+      prismaMock.sekolah.findUnique.mockResolvedValue({
+        id: 1,
+        uuid: 'uuid-123',
+      } as any);
 
       const result = await service.index('uuid-123', 1, 'pegawai');
       expect(result.data.menus.length).toBe(1);
