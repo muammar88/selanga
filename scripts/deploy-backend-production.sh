@@ -14,11 +14,22 @@ frontend="muammar88/selanga-frontend:$revision"
 [[ $(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image") == "$revision" ]]
 [[ $(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_frontend) == "$revision" ]]
 release="$base/.selanga-releases/backend-$revision"
-mkdir "$release"
+resume=${2:-}
+if [ "$resume" = --resume ]; then
+  test -s "$release/database.before.dump"
+  test -s "$release/database.backup.manifest"
+  test -s "$release/compose.prepared.yml"
+  test -s "$release/env.prepared"
+  old_backend=$(cat "$release/backend.before")
+  old_database=$(docker inspect -f '{{.Id}}' selanga_postgres)
+  test "$(docker inspect -f '{{.Image}}' selanga_backend)" = "$old_backend"
+else
+test ! -e "$release/database.before.dump"
+mkdir -p "$release"
 old_backend=$(docker inspect -f '{{.Image}}' selanga_backend)
 old_database=$(docker inspect -f '{{.Id}}' selanga_postgres)
 cp -p docker-compose.yml "$release/compose.before.yml"
-cp -p .env "$release/env.before"
+if [ -f .env ]; then cp -p .env "$release/env.before"; fi
 docker image inspect "$old_backend" >/dev/null
 printf '%s\n' "$old_backend" > "$release/backend.before"
 docker tag "$old_backend" "muammar88/selanga-backend:rollback-${revision:0:12}"
@@ -40,7 +51,8 @@ backend = config['services']['backEnd']
 environment = backend.setdefault('environment', {})
 if not isinstance(environment, dict):
     raise SystemExit('Expected environment mapping')
-lines = (root / '.env').read_text().splitlines()
+env_path = root / '.env'
+lines = env_path.read_text().splitlines() if env_path.exists() else []
 values = dict(line.split('=', 1) for line in lines if '=' in line and not line.lstrip().startswith('#'))
 key = values.get('SETTINGS_ENCRYPTION_KEY', '').strip().strip('"').strip("'")
 if not key:
@@ -65,6 +77,7 @@ prepared = pathlib.Path(release) / 'compose.prepared.yml'
 prepared.write_text(yaml.safe_dump(config, sort_keys=False))
 os.chmod(prepared, 0o600)
 PY
+fi
 
 # A consistent final database backup is taken while the sole application writer
 # is stopped. Additive migrations are retained on application rollback.
@@ -76,7 +89,7 @@ rollback() {
   if [ "$status" -ne 0 ]; then
     if [ "$activated" = true ]; then
       cp -p "$release/compose.before.yml" docker-compose.yml
-      cp -p "$release/env.before" .env
+      if [ -f "$release/env.before" ]; then cp -p "$release/env.before" .env; fi
       docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
     elif [ "$stopped" = true ]; then
       docker start selanga_backend >/dev/null
@@ -88,19 +101,21 @@ rollback() {
 trap rollback ERR
 docker stop -t 30 selanga_backend >/dev/null
 stopped=true
-docker exec selanga_postgres pg_dump -U postgres -d selanga_db -Fc > "$release/database.before.dump"
-test -s "$release/database.before.dump"
-docker exec -i selanga_postgres pg_restore -l < "$release/database.before.dump" > "$release/database.backup.manifest"
+if [ "$resume" != --resume ]; then
+  docker exec selanga_postgres pg_dump -U postgres -d selanga_db -Fc > "$release/database.before.dump"
+  test -s "$release/database.before.dump"
+  docker exec -i selanga_postgres pg_restore -l < "$release/database.before.dump" > "$release/database.backup.manifest"
+fi
 cp "$release/env.prepared" .env
 cp "$release/compose.prepared.yml" docker-compose.yml
 activated=true
 docker compose -p selanga -f docker-compose.yml config --quiet
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx prisma migrate deploy
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/sync-production-navigation.ts
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-settings-secrets.ts --dry-run
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts > "$release/ppdb-dry-run.json"
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx prisma migrate deploy < /dev/null
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/sync-production-navigation.ts < /dev/null
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-settings-secrets.ts --dry-run < /dev/null
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts < /dev/null > "$release/ppdb-dry-run.json"
 # This copy is non-destructive and only runs after the dry-run returned zero.
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts --apply --confirm > "$release/ppdb-copy.json"
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts --apply --confirm < /dev/null > "$release/ppdb-copy.json"
 docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
 healthy=false
 for attempt in $(seq 1 15); do

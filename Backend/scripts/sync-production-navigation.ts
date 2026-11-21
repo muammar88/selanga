@@ -11,6 +11,7 @@ async function main() {
     for (const [path, name, desc] of [
       ['jenis_absensi_umum', 'Jenis Absensi Umum', 'Halaman pengelolaan kategori kegiatan absensi umum sekolah.'],
       ['jadwal_absensi_umum', 'Jadwal Absensi Umum', 'Halaman pengelolaan jadwal kegiatan absensi umum mingguan sekolah.'],
+      ['riwayat_absensi_mata_pelajaran', 'Riwayat Absensi Mata Pelajaran', 'Halaman riwayat absensi siswa per mata pelajaran.'],
     ]) {
       const existing = await tx.tab.findMany({ where: { path } });
       if (existing.length > 1) throw new Error(`Duplicate navigation path: ${path}`);
@@ -38,7 +39,8 @@ async function main() {
   console.log('Production navigation synchronized without full database seeding.');
 }
 
-main().catch(() => {
+main().catch((error: unknown) => {
   console.error('Navigation synchronization failed; transaction rolled back.');
+  console.error(error instanceof Error ? error.message : 'Unknown navigation error');
   process.exitCode = 1;
 }).finally(() => prisma.$disconnect());
