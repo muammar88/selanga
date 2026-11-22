@@ -15,6 +15,9 @@ import '../../attendance/presentation/student_attendance_pages.dart';
 import '../../attendance/presentation/student_attendance_controller.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/models/mobile_profile.dart';
+import '../../reports/data/reports_repository.dart';
+import '../../reports/presentation/reports_controller.dart';
+import '../../reports/presentation/reports_page.dart';
 import '../../../shared/widgets/mobile_avatar.dart';
 
 const _shellGreen = Color(0xFF173F36);
@@ -27,7 +30,7 @@ const _shellMuted = Color(0xFF5B6B66);
 const _shellDanger = Color(0xFF9B2C1F);
 const _shellDangerSurface = Color(0xFFFDF5F3);
 
-enum _ShellDestination { employee, student, account }
+enum _ShellDestination { employee, student, reports, account }
 
 enum _AttendanceView { attendance, history }
 
@@ -38,12 +41,14 @@ class DashboardScreen extends StatefulWidget {
     required this.tenant,
     required this.attendance,
     required this.profile,
+    this.reports,
   });
 
   final SessionController controller;
   final TenantContext tenant;
   final AttendanceRepository attendance;
   final ProfileRepository profile;
+  final ReportsRepository? reports;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -74,6 +79,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   String? _employeeAttendanceContextKey;
   String? _profileContextKey;
   StudentAttendanceController? _studentAttendanceController;
+  ReportsController? _reportsController;
+  bool _handlingReportForbidden = false;
 
   @override
   void initState() {
@@ -131,6 +138,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _clockTimer?.cancel();
     _employeeAttendanceController?.dispose();
     _studentAttendanceController?.dispose();
+    _reportsController?.dispose();
     _accountNameController
       ..removeListener(_handleAccountNameChanged)
       ..dispose();
@@ -172,6 +180,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     _employeeAttendanceController?.clearForLogout();
     _studentAttendanceController?.dispose();
     _studentAttendanceController = null;
+    _reportsController?.dispose();
+    _reportsController = null;
     if (mounted) {
       setState(() {
         _profile = null;
@@ -194,10 +204,17 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _selectDestination(_ShellDestination destination) {
+    if (destination == _ShellDestination.reports &&
+        (_profile?.canViewReports != true || widget.reports == null)) {
+      return;
+    }
     if (destination == _ShellDestination.student) {
       _studentAttendanceController ??= StudentAttendanceController(
         widget.attendance,
       );
+    }
+    if (destination == _ShellDestination.reports) {
+      _ensureReportsController();
     }
     final accountTransition =
         _destination == _ShellDestination.account ||
@@ -219,6 +236,63 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  void _ensureReportsController() {
+    final repository = widget.reports;
+    if (repository == null || _reportsController != null) return;
+    final controller = ReportsController(repository)
+      ..addListener(_handleReportStateChanged);
+    _reportsController = controller;
+  }
+
+  void _handleReportStateChanged() {
+    final controller = _reportsController;
+    if (!mounted ||
+        controller == null ||
+        !controller.forbidden ||
+        _handlingReportForbidden) {
+      return;
+    }
+    _handlingReportForbidden = true;
+    controller.removeListener(_handleReportStateChanged);
+    _reportsController = null;
+    setState(() {
+      _destination = _ShellDestination.employee;
+      _employeeView = _AttendanceView.attendance;
+      _instantDestinationSwitch = false;
+      _profile = _profile?.withReportAccess(false);
+    });
+    _scheduleCloseReportRoutes();
+    scheduleMicrotask(controller.dispose);
+    unawaited(_loadProfile());
+    _handlingReportForbidden = false;
+  }
+
+  void _leaveReportsIfForbidden() {
+    if (_destination != _ShellDestination.reports ||
+        _profile?.canViewReports == true) {
+      return;
+    }
+    final controller = _reportsController;
+    _reportsController = null;
+    controller
+      ?..removeListener(_handleReportStateChanged)
+      ..dispose();
+    setState(() {
+      _destination = _ShellDestination.employee;
+      _employeeView = _AttendanceView.attendance;
+      _instantDestinationSwitch = false;
+    });
+    _scheduleCloseReportRoutes();
+  }
+
+  void _scheduleCloseReportRoutes() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final navigator = Navigator.of(context, rootNavigator: true);
+      navigator.popUntil((route) => route.isFirst);
+    });
+  }
+
   void _handleSessionChanged() {
     final session = widget.controller.session;
     if (!mounted) return;
@@ -226,6 +300,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       final controller = _employeeAttendanceController;
       _studentAttendanceController?.dispose();
       _studentAttendanceController = null;
+      _reportsController?.dispose();
+      _reportsController = null;
       _profileRequestSequence++;
       setState(() {
         _employeeAttendanceController = null;
@@ -252,6 +328,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       _studentAttendanceController = _destination == _ShellDestination.student
           ? StudentAttendanceController(widget.attendance)
           : null;
+      _reportsController?.dispose();
+      _reportsController = null;
       _profileContextKey = contextKey;
       _profileRequestSequence++;
       setState(() {
@@ -265,6 +343,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         _accountEntrancePlayed = false;
         _syncAccountName('');
       });
+      _leaveReportsIfForbidden();
       unawaited(_loadProfile());
     } else if (attendanceChanged) {
       setState(() {});
@@ -318,6 +397,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           _profileSaving = false;
           _syncAccountName('');
         });
+        _leaveReportsIfForbidden();
         return;
       }
       setState(() {
@@ -331,12 +411,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           _accountGenderDraft = _normalizeGender(profile.gender);
         }
       });
+      _leaveReportsIfForbidden();
     } on ApiException catch (error) {
       if (!mounted || requestSequence != _profileRequestSequence) return;
       setState(() {
         _profileError = error;
         _profileLoading = false;
       });
+      _leaveReportsIfForbidden();
     } catch (_) {
       if (!mounted || requestSequence != _profileRequestSequence) return;
       setState(() {
@@ -346,6 +428,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         );
         _profileLoading = false;
       });
+      _leaveReportsIfForbidden();
     }
   }
 
@@ -464,6 +547,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         _profileSaving = false;
         _syncAccountDraft(profile);
       });
+      _leaveReportsIfForbidden();
     } on ApiException catch (error) {
       if (!mounted || requestSequence != _profileRequestSequence) return;
       setState(() {
@@ -536,6 +620,8 @@ class _DashboardScreenState extends State<DashboardScreen>
             backgroundColor: _shellCanvas,
             bottomNavigationBar: _BottomNavigation(
               selected: _destination,
+              canViewReports:
+                  _profile?.canViewReports == true && widget.reports != null,
               onSelected: _selectDestination,
             ),
             body: LayoutBuilder(
@@ -609,6 +695,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         'employee-${_employeeView == _AttendanceView.attendance ? 'attendance' : 'history'}',
       _ShellDestination.student =>
         'student-${_studentView == _AttendanceView.attendance ? 'attendance' : 'history'}',
+      _ShellDestination.reports => 'reports',
       _ShellDestination.account => 'account',
     };
 
@@ -639,6 +726,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                 attendance: widget.attendance,
                 controller: _studentAttendanceController!,
               ),
+      _ShellDestination.reports => ReportsPage(
+        key: const ValueKey('reports'),
+        controller: _reportsController!,
+        repository: widget.reports!,
+      ),
       _ShellDestination.account => _AccountPage(
         key: const ValueKey('account'),
         tenant: widget.tenant,
@@ -722,7 +814,14 @@ class _DashboardHeader extends StatelessWidget {
         ? mediaQuery.padding.top + 8
         : 28.0;
     final isAccount = destination == _ShellDestination.account;
-    final maxHeaderHeight = availableHeight * (isAccount ? 0.48 : 0.62);
+    final isReports = destination == _ShellDestination.reports;
+    final maxHeaderHeight =
+        availableHeight *
+        (isAccount
+            ? 0.48
+            : isReports
+            ? 0.38
+            : 0.62);
 
     return Container(
       key: const Key('dashboard-header'),
@@ -784,7 +883,7 @@ class _DashboardHeader extends StatelessWidget {
                   ),
                   if (isAccount)
                     const SizedBox(height: 24)
-                  else
+                  else if (!isReports)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
                       child: Center(
@@ -830,8 +929,11 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = destination == _ShellDestination.employee
         ? 'Absensi Pegawai'
-        : 'Absensi Siswa';
+        : destination == _ShellDestination.student
+        ? 'Absensi Siswa'
+        : 'Laporan';
     final isEmployee = destination == _ShellDestination.employee;
+    final isStudent = destination == _ShellDestination.student;
     final profileName = profile?.name?.trim();
     final attendanceController = employeeAttendance;
 
@@ -895,7 +997,7 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
           const SizedBox(height: 14),
           _AttendanceTodaySchedule(controller: attendanceController),
         ],
-        if (!isEmployee && studentAttendance != null) ...[
+        if (isStudent && studentAttendance != null) ...[
           const SizedBox(height: 14),
           _StudentTodaySchedule(controller: studentAttendance!),
         ],
@@ -1243,11 +1345,16 @@ class _DashboardHeaderPainter extends CustomPainter {
 }
 
 class _BottomNavigation extends StatelessWidget {
-  const _BottomNavigation({required this.selected, required this.onSelected});
+  const _BottomNavigation({
+    required this.selected,
+    required this.canViewReports,
+    required this.onSelected,
+  });
 
   static const _inactiveItemWidth = 48.0;
 
   final _ShellDestination selected;
+  final bool canViewReports;
   final ValueChanged<_ShellDestination> onSelected;
 
   @override
@@ -1274,43 +1381,61 @@ class _BottomNavigation extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 560),
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  final itemCount = canViewReports ? 4 : 3;
                   final activeItemWidth =
-                      constraints.maxWidth - (_inactiveItemWidth * 2);
-                  return Row(
-                    key: const Key('dashboard-bottom-navigation-items'),
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _BottomNavigationItem(
-                        key: const Key('dashboard-nav-employee'),
-                        width: selected == _ShellDestination.employee
-                            ? activeItemWidth
-                            : _inactiveItemWidth,
-                        icon: Icons.badge_outlined,
-                        label: 'Absensi Pegawai',
-                        selected: selected == _ShellDestination.employee,
-                        onTap: () => onSelected(_ShellDestination.employee),
-                      ),
-                      _BottomNavigationItem(
-                        key: const Key('dashboard-nav-student'),
-                        width: selected == _ShellDestination.student
-                            ? activeItemWidth
-                            : _inactiveItemWidth,
-                        icon: Icons.groups_2_outlined,
-                        label: 'Absensi Siswa',
-                        selected: selected == _ShellDestination.student,
-                        onTap: () => onSelected(_ShellDestination.student),
-                      ),
-                      _BottomNavigationItem(
-                        key: const Key('dashboard-nav-account'),
-                        width: selected == _ShellDestination.account
-                            ? activeItemWidth
-                            : _inactiveItemWidth,
-                        icon: Icons.account_circle_outlined,
-                        label: 'Akun',
-                        selected: selected == _ShellDestination.account,
-                        onTap: () => onSelected(_ShellDestination.account),
-                      ),
-                    ],
+                      constraints.maxWidth -
+                      (_inactiveItemWidth * (itemCount - 1));
+                  return KeyedSubtree(
+                    key: ValueKey(
+                      'dashboard-bottom-navigation-item-count-$itemCount',
+                    ),
+                    child: Row(
+                      key: const Key('dashboard-bottom-navigation-items'),
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _BottomNavigationItem(
+                          key: const Key('dashboard-nav-employee'),
+                          width: selected == _ShellDestination.employee
+                              ? activeItemWidth
+                              : _inactiveItemWidth,
+                          icon: Icons.badge_outlined,
+                          label: 'Absensi Pegawai',
+                          selected: selected == _ShellDestination.employee,
+                          onTap: () => onSelected(_ShellDestination.employee),
+                        ),
+                        _BottomNavigationItem(
+                          key: const Key('dashboard-nav-student'),
+                          width: selected == _ShellDestination.student
+                              ? activeItemWidth
+                              : _inactiveItemWidth,
+                          icon: Icons.groups_2_outlined,
+                          label: 'Absensi Siswa',
+                          selected: selected == _ShellDestination.student,
+                          onTap: () => onSelected(_ShellDestination.student),
+                        ),
+                        if (canViewReports)
+                          _BottomNavigationItem(
+                            key: const Key('dashboard-nav-reports'),
+                            width: selected == _ShellDestination.reports
+                                ? activeItemWidth
+                                : _inactiveItemWidth,
+                            icon: Icons.assessment_outlined,
+                            label: 'Laporan',
+                            selected: selected == _ShellDestination.reports,
+                            onTap: () => onSelected(_ShellDestination.reports),
+                          ),
+                        _BottomNavigationItem(
+                          key: const Key('dashboard-nav-account'),
+                          width: selected == _ShellDestination.account
+                              ? activeItemWidth
+                              : _inactiveItemWidth,
+                          icon: Icons.account_circle_outlined,
+                          label: 'Akun',
+                          selected: selected == _ShellDestination.account,
+                          onTap: () => onSelected(_ShellDestination.account),
+                        ),
+                      ],
+                    ),
                   );
                 },
               ),

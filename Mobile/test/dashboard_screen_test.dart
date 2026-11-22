@@ -11,10 +11,52 @@ import 'package:selanga_mobile/features/attendance/data/attendance_repository.da
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
+import 'package:selanga_mobile/features/reports/data/reports_repository.dart';
+import 'package:selanga_mobile/features/reports/models/report_models.dart';
 import 'package:selanga_mobile/shared/widgets/mobile_avatar.dart';
 import 'package:selanga_mobile/shared/widgets/tenant_logo.dart';
 
 import 'test_helpers.dart';
+
+class _ForbiddenSecondStudentDetailsRepository extends FakeReportsRepository {
+  int detailPageCalls = 0;
+
+  @override
+  Future<ReportStudentDetails> getStudentDetails({
+    required int classId,
+    required int scheduleId,
+    required String status,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    detailPageCalls++;
+    if (page > 1) {
+      throw const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses dicabut.',
+      );
+    }
+    return ReportStudentDetails(
+      status: status,
+      statusLabel: 'Hadir',
+      date: '2026-11-22',
+      schedule: testReportSchedule(),
+      items: [
+        for (var index = 1; index <= 20; index++)
+          ReportStudentDetailItem(
+            id: index,
+            name: 'Siswa $index',
+            className: 'XI IPA 1',
+            statusLabel: 'Hadir',
+          ),
+      ],
+      total: 40,
+      page: 1,
+      limit: 20,
+    );
+  }
+}
 
 class _RacingAttendanceRepository extends FakeAttendanceRepository {
   _RacingAttendanceRepository()
@@ -222,6 +264,7 @@ Widget dashboardHarness(
   EdgeInsets padding = EdgeInsets.zero,
   AttendanceRepository? attendance,
   ProfileRepository? profile,
+  ReportsRepository? reports,
 }) {
   return MaterialApp(
     navigatorKey: navigatorKey,
@@ -242,6 +285,7 @@ Widget dashboardHarness(
       tenant: tenant,
       attendance: attendance ?? FakeAttendanceRepository(),
       profile: profile ?? FakeProfileRepository(),
+      reports: reports ?? FakeReportsRepository(),
     ),
   );
 }
@@ -2661,4 +2705,241 @@ void main() {
     expect(controller.session, isNull);
     expect(find.byKey(const Key('login-username')), findsOneWidget);
   });
+
+  testWidgets('kepala sekolah melihat empat menu dan laporan nyata', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(
+            position: 'Kepala Sekolah',
+            canViewReports: true,
+          ),
+        ),
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-nav-account')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reports-page')), findsOneWidget);
+    expect(find.text('Sekolah Selanga'), findsOneWidget);
+    expect(
+      find.text('Kehadiran harian dari absensi umum belum tersedia.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('report-student-hadir')), findsOneWidget);
+    expect(reports.summaryCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pegawai biasa tetap tiga menu tanpa laporan', (tester) async {
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsNothing);
+    expect(find.byKey(const Key('dashboard-nav-account')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kartu status membuka rincian siswa dengan pagination', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    final hadir = find.byKey(const Key('report-student-hadir'));
+    await tester.ensureVisible(hadir);
+    await tester.pumpAndSettle();
+    await tester.tap(hadir);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('report-details-page')), findsOneWidget);
+    expect(find.text('Siti Aminah'), findsOneWidget);
+    expect(reports.studentDetailsCalls, 1);
+    expect(reports.lastClassId, 3);
+    expect(reports.lastScheduleId, 12);
+    expect(reports.lastStatus, 'HADIR');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('403 laporan mengeluarkan pengguna ke Absensi Pegawai', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository()
+      ..error = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses laporan dicabut.',
+      );
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('403 halaman rincian membersihkan data dan keluar dari Laporan', (
+    tester,
+  ) async {
+    final reports = _ForbiddenSecondStudentDetailsRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    final hadir = find.byKey(const Key('report-student-hadir'));
+    await tester.ensureVisible(hadir);
+    await tester.pumpAndSettle();
+    await tester.tap(hadir);
+    await tester.pumpAndSettle();
+    expect(find.text('Siswa 1'), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const Key('report-details-scroll')),
+      const Offset(0, -4000),
+    );
+    await tester.pumpAndSettle();
+
+    expect(reports.detailPageCalls, greaterThanOrEqualTo(2));
+    expect(find.byKey(const Key('report-details-page')), findsNothing);
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pencabutan akses saat resume menutup halaman rincian', (
+    tester,
+  ) async {
+    final profiles = FakeProfileRepository(
+      profile: testMobileProfile(canViewReports: true),
+    );
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: profiles,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    final hadir = find.byKey(const Key('report-student-hadir'));
+    await tester.ensureVisible(hadir);
+    await tester.pumpAndSettle();
+    await tester.tap(hadir);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('report-details-page')), findsOneWidget);
+
+    profiles.profile = testMobileProfile(canViewReports: false);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('report-details-page')), findsNothing);
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('navigasi empat item dan halaman laporan aman di 320px', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        textScale: 1.5,
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reports-page')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'perubahan capability 3 ke 4 menu tidak overflow saat animasi aktif',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final profiles = FakeProfileRepository(
+        profile: testMobileProfile(canViewReports: true),
+      )..gate = Completer<void>();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          textScale: 2,
+          disableAnimations: false,
+          profile: profiles,
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('dashboard-nav-reports')), findsNothing);
+
+      profiles.gate!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -44,6 +44,7 @@ class MobileProfile {
     this.email,
     this.phone,
     this.updatedAt,
+    this.canViewReports = false,
   });
 
   final int id;
@@ -60,6 +61,7 @@ class MobileProfile {
   final String? email;
   final String? phone;
   final DateTime? updatedAt;
+  final bool canViewReports;
 
   factory MobileProfile.fromJson(Map<String, dynamic> json) {
     final id = _asInt(json['id']);
@@ -89,6 +91,7 @@ class MobileProfile {
       phone: _asString(json['phone']),
       updatedAt: DateTime.tryParse(_asString(json['updated_at']) ?? '')
           ?.toUtc(),
+      canViewReports: json['can_view_reports'] == true,
     );
   }
 
@@ -107,6 +110,7 @@ class MobileProfile {
     email: email,
     phone: phone,
     updatedAt: updatedAt,
+    canViewReports: canViewReports,
   );
 
   MobileProfile withUpdates({
@@ -128,6 +132,25 @@ class MobileProfile {
     email: email,
     phone: phone,
     updatedAt: updatedAt ?? this.updatedAt,
+    canViewReports: canViewReports,
+  );
+
+  MobileProfile withReportAccess(bool value) => MobileProfile(
+    id: id,
+    uuid: uuid,
+    username: username,
+    school: school,
+    name: name,
+    nip: nip,
+    photoUrl: photoUrl,
+    position: position,
+    gender: gender,
+    employeeStatus: employeeStatus,
+    activeStatus: activeStatus,
+    email: email,
+    phone: phone,
+    updatedAt: updatedAt,
+    canViewReports: value,
   );
 }
 

@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { MobileReportAccessService } from '../laporan/mobile-report-access.service';
 import { MobileProfileService } from './mobile-profile.service';
 
 describe('MobileProfileService', () => {
@@ -15,6 +16,9 @@ describe('MobileProfileService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+  };
+  const reportAccess = {
+    canViewReports: jest.fn(),
   };
   const safeRecord = {
     id: 7,
@@ -33,10 +37,12 @@ describe('MobileProfileService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    reportAccess.canViewReports.mockResolvedValue(false);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MobileProfileService,
         { provide: PrismaService, useValue: prisma },
+        { provide: MobileReportAccessService, useValue: reportAccess },
       ],
     }).compile();
     service = module.get(MobileProfileService);
@@ -58,6 +64,7 @@ describe('MobileProfileService', () => {
     expect(result.nip).toBeNull();
     expect(result.email).toBeNull();
     expect(result.phone).toBeNull();
+    expect(result.can_view_reports).toBe(false);
     expect(result.photo_url).toBe('/public/sekolah/10/pegawai/profile.webp');
     expect(result).not.toHaveProperty('password');
     expect(result).not.toHaveProperty('refresh_token');
@@ -154,6 +161,24 @@ describe('MobileProfileService', () => {
 
     expect(prisma.pegawai.update.mock.calls[0][0].data).toEqual({
       gender: 'laki_laki',
+    });
+  });
+
+  it('returns the shared report capability from the backend decision', async () => {
+    prisma.pegawai.findFirst.mockResolvedValue(safeRecord);
+    reportAccess.canViewReports.mockResolvedValue(true);
+
+    const result = await service.getProfile({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: 'school-uuid',
+    });
+
+    expect(result.can_view_reports).toBe(true);
+    expect(reportAccess.canViewReports).toHaveBeenCalledWith({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: 'school-uuid',
     });
   });
 

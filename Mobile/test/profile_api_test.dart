@@ -66,6 +66,7 @@ void main() {
       expect(profile.nip, isNull);
       expect(profile.email, isNull);
       expect(profile.phone, isNull);
+      expect(profile.canViewReports, isFalse);
       expect(profile.position?.name, 'Guru');
       expect(profile.school.name, 'Sekolah Database');
       expect(
@@ -106,6 +107,42 @@ void main() {
 
     expect(profile.photoUrl, isNull);
     expect(profile.name, isNull);
+  });
+
+  test('capability laporan dari server dibaca tanpa disalin hilang', () async {
+    final api = buildApi(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'data': {
+              'id': 7,
+              'uuid': testUserUuid,
+              'name': 'Kepala Sekolah',
+              'username': 'kepsek',
+              'nip': null,
+              'photo_url': null,
+              'jabatan': {'id': 1, 'name': 'Kepala Sekolah'},
+              'gender': 'laki_laki',
+              'status_pegawai': 'pns',
+              'status_aktif': 'aktif',
+              'can_view_reports': true,
+              'email': null,
+              'phone': null,
+              'school': {'uuid': testSchoolUuid, 'name': 'Sekolah Database'},
+              'updated_at': '2026-11-22T00:00:00.000Z',
+            },
+          }),
+          200,
+        ),
+      ),
+    );
+
+    final profile = await api.getProfile();
+
+    expect(profile.canViewReports, isTrue);
+    expect(profile.withPhotoUrl(null).canViewReports, isTrue);
+    expect(profile.withReportAccess(false).canViewReports, isFalse);
+    expect(profile.withUpdates(name: 'Nama Baru').canViewReports, isTrue);
   });
 
   test('payload profil rusak dilaporkan sebagai respons malformed', () async {

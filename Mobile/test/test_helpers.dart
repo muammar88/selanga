@@ -10,6 +10,8 @@ import 'package:selanga_mobile/features/attendance/models/attendance_models.dart
 import 'package:selanga_mobile/features/auth/models/auth_models.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
 import 'package:selanga_mobile/features/profile/models/mobile_profile.dart';
+import 'package:selanga_mobile/features/reports/data/reports_repository.dart';
+import 'package:selanga_mobile/features/reports/models/report_models.dart';
 
 const testSchoolUuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const testUserUuid = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -170,6 +172,7 @@ MobileProfile testMobileProfile({
   String? gender = 'perempuan',
   String uuid = testUserUuid,
   String schoolUuid = testSchoolUuid,
+  bool canViewReports = false,
 }) {
   return MobileProfile(
     id: 7,
@@ -191,6 +194,216 @@ MobileProfile testMobileProfile({
     email: null,
     phone: null,
     updatedAt: DateTime.utc(2026, 11, 21),
+    canViewReports: canViewReports,
+  );
+}
+
+class FakeReportsRepository implements ReportsRepository {
+  FakeReportsRepository({ReportSummary? summary})
+    : summary = summary ?? testReportSummary();
+
+  ReportSummary summary;
+  ApiException? error;
+  ApiException? studentDetailsError;
+  ApiException? employeeDetailsError;
+  Completer<void>? summaryGate;
+  int summaryCalls = 0;
+  int studentDetailsCalls = 0;
+  int employeeDetailsCalls = 0;
+  int? lastClassId;
+  int? lastScheduleId;
+  String? lastStatus;
+
+  @override
+  Future<ReportSummary> getSummary({int? classId, int? scheduleId}) async {
+    summaryCalls++;
+    lastClassId = classId;
+    lastScheduleId = scheduleId;
+    await summaryGate?.future;
+    if (error != null) throw error!;
+    return summary;
+  }
+
+  @override
+  Future<ReportStudentDetails> getStudentDetails({
+    required int classId,
+    required int scheduleId,
+    required String status,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    studentDetailsCalls++;
+    lastClassId = classId;
+    lastScheduleId = scheduleId;
+    lastStatus = status;
+    if (studentDetailsError != null) throw studentDetailsError!;
+    return ReportStudentDetails(
+      status: status,
+      statusLabel: status == 'BELUM_DIABSEN' ? 'Belum diabsen' : 'Hadir',
+      date: '2026-11-22',
+      schedule: testReportSchedule(),
+      items: const [
+        ReportStudentDetailItem(
+          id: 81,
+          name: 'Siti Aminah',
+          nis: '081',
+          className: 'XI IPA 1',
+          statusLabel: 'Hadir',
+        ),
+      ],
+      total: 1,
+      page: page,
+      limit: limit,
+    );
+  }
+
+  @override
+  Future<ReportEmployeeDetails> getEmployeeDetails({
+    required String status,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    employeeDetailsCalls++;
+    lastStatus = status;
+    if (employeeDetailsError != null) throw employeeDetailsError!;
+    return ReportEmployeeDetails(
+      status: status,
+      statusLabel: status == 'TERLAMBAT' ? 'Terlambat' : 'Belum presensi',
+      date: '2026-11-22',
+      items: const [
+        ReportEmployeeDetailItem(
+          id: 7,
+          name: 'Ahmad Fauzi',
+          position: 'Guru',
+          statusLabel: 'Terlambat',
+          checkInTimeDisplay: '08:10',
+          evaluation: 'LATE',
+        ),
+      ],
+      total: 1,
+      page: page,
+      limit: limit,
+    );
+  }
+}
+
+ReportSchedule testReportSchedule() {
+  return const ReportSchedule(
+    id: 12,
+    classId: 3,
+    day: 'minggu',
+    startTime: '08:00',
+    endTime: '09:30',
+    label: 'Matematika • XI IPA 1 • 08:00–09:30',
+    subjectName: 'Matematika',
+    className: 'XI IPA 1',
+    teacherName: 'Ahmad Fauzi',
+    roomName: 'Ruang 4',
+  );
+}
+
+ReportSummary testReportSummary({
+  String date = '2026-11-22',
+  String dateLabel = '22 November 2026',
+  String weekday = 'Minggu',
+}) {
+  final schedule = testReportSchedule();
+  const classInfo = ReportSchoolClass(id: 3, name: 'XI IPA 1', level: 11);
+  return ReportSummary(
+    serverTime: DateTime.utc(2026, 11, 22, 1),
+    timezone: 'Asia/Jakarta',
+    date: date,
+    dateLabel: dateLabel,
+    weekday: weekday,
+    updatedAt: DateTime.utc(2026, 11, 22, 1),
+    updatedAtDisplay: '2026-11-22 08:00 Asia/Jakarta',
+    schoolUuid: testSchoolUuid,
+    schoolName: 'Sekolah Selanga',
+    academicYear: const ReportAcademicYear(
+      id: 2,
+      name: '2026/2027',
+      startDate: '2026-07-01',
+      endDate: '2027-06-30',
+    ),
+    totals: const ReportTotals(
+      studentsActive: 30,
+      employeesActive: 12,
+      classes: 4,
+      classesLabel: 'Kelas',
+    ),
+    studentAttendance: ReportStudentAttendance(
+      generalDaily: const ReportAvailability(
+        available: false,
+        reasonCode: 'general_transaction_unavailable',
+        message: 'Kehadiran harian dari absensi umum belum tersedia.',
+      ),
+      subjects: ReportSubjectAttendance(
+        available: true,
+        classes: [
+          ReportClassOption(classInfo: classInfo, schedules: [schedule]),
+        ],
+        selectedClass: classInfo,
+        selectedSchedule: schedule,
+        selectedCounts: const StudentAttendanceCounts(
+          studentTotal: 30,
+          hadir: 25,
+          sakit: 1,
+          izin: 1,
+          alpha: 1,
+          belumDiabsen: 2,
+        ),
+        classSummaries: [
+          ReportClassSummary(
+            classInfo: classInfo,
+            studentsActive: 30,
+            schedule: schedule,
+            counts: const StudentAttendanceCounts(
+              studentTotal: 30,
+              hadir: 25,
+              sakit: 1,
+              izin: 1,
+              alpha: 1,
+              belumDiabsen: 2,
+            ),
+          ),
+        ],
+      ),
+    ),
+    employeeAttendance: ReportEmployeeAttendance(
+      availability: const ReportAvailability(
+        available: true,
+        message: 'Batas pengisian presensi belum berakhir.',
+      ),
+      obligationAvailable: true,
+      attentionLabel: 'Belum diisi',
+      counts: const EmployeeAttendanceCounts(
+        employeeTotal: 12,
+        present: 7,
+        onTime: 6,
+        late: 1,
+        notEvaluated: 0,
+        sick: 1,
+        permit: 1,
+        notCheckedIn: 3,
+      ),
+      missingEmployees: const [
+        ReportEmployeeBrief(id: 12, name: 'Dewi Lestari', position: 'Guru'),
+      ],
+    ),
+    attention: ReportAttention(
+      classes: [
+        ReportClassAttention(
+          classInfo: classInfo,
+          schedule: schedule,
+          notRecorded: 2,
+        ),
+      ],
+      classesTotal: 1,
+      employees: const [
+        ReportEmployeeBrief(id: 12, name: 'Dewi Lestari', position: 'Guru'),
+      ],
+      employeesTotal: 1,
+    ),
   );
 }
 

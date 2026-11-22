@@ -9,6 +9,7 @@ import {
 import { Gender, Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { toPegawaiPhotoUrl } from 'src/sekolah/pegawai/pegawai-photo';
+import { MobileReportAccessService } from '../laporan/mobile-report-access.service';
 import { UpdateMobileProfileDto } from './dto/update-mobile-profile.dto';
 
 export interface MobileProfileIdentity {
@@ -48,7 +49,10 @@ type MobileProfileScope = {
 
 @Injectable()
 export class MobileProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reportAccess: MobileReportAccessService,
+  ) {}
 
   async getProfile(identity: MobileProfileIdentity) {
     const scope = this.readScope(identity);
@@ -67,7 +71,15 @@ export class MobileProfileService {
         throw new NotFoundException('Profil pegawai tidak ditemukan');
       }
 
-      return this.toProfile(pegawai, scope.sekolahId);
+      return this.toProfile(
+        pegawai,
+        scope.sekolahId,
+        await this.reportAccess.canViewReports({
+          pegawai_id: scope.pegawaiId,
+          sekolah_id: scope.sekolahId,
+          sekolah_uuid: scope.sekolahUuid,
+        }),
+      );
     } catch (error) {
       this.throwSafeError(
         error,
@@ -95,7 +107,15 @@ export class MobileProfileService {
         select: mobileProfileSelect,
       });
 
-      return this.toProfile(pegawai, scope.sekolahId);
+      return this.toProfile(
+        pegawai,
+        scope.sekolahId,
+        await this.reportAccess.canViewReports({
+          pegawai_id: scope.pegawaiId,
+          sekolah_id: scope.sekolahId,
+          sekolah_uuid: scope.sekolahUuid,
+        }),
+      );
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -170,7 +190,11 @@ export class MobileProfileService {
     return data;
   }
 
-  private toProfile(pegawai: MobileProfileRecord, sekolahId: number) {
+  private toProfile(
+    pegawai: MobileProfileRecord,
+    sekolahId: number,
+    canViewReports: boolean,
+  ) {
     return {
       id: pegawai.id,
       uuid: pegawai.uuid,
@@ -187,6 +211,7 @@ export class MobileProfileService {
       gender: pegawai.gender,
       status_pegawai: pegawai.status_pegawai,
       status_aktif: pegawai.status_aktif,
+      can_view_reports: canViewReports,
       email: null,
       phone: null,
       school: {

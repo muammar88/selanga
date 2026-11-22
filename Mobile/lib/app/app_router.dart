@@ -9,6 +9,7 @@ import '../features/attendance/data/attendance_api.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/profile/data/profile_api.dart';
+import '../features/reports/data/reports_api.dart';
 import '../features/splash/presentation/configuration_error_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
 
@@ -34,6 +35,7 @@ abstract final class AppRouter {
     );
     final attendance = AttendanceApi(client: authenticatedClient);
     final profile = ProfileApi(client: authenticatedClient);
+    final reports = ReportsApi(client: authenticatedClient);
     await navigator.pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (_) => DashboardScreen(
@@ -41,6 +43,7 @@ abstract final class AppRouter {
           tenant: tenant,
           attendance: attendance,
           profile: profile,
+          reports: reports,
         ),
       ),
       (_) => false,
