@@ -222,6 +222,45 @@ void main() {
       ),
     );
   });
+
+  test('pilihan kelas riwayat memakai endpoint historis khusus', () async {
+    late Uri captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request.url;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'server_time': '2026-11-22T01:00:00.000Z',
+              'timezone': 'Asia/Jakarta',
+              'date': '2026-11-22',
+              'weekday': 'Minggu',
+              'items': [
+                {
+                  'id': 9,
+                  'name': 'Kelas Tahun Lalu',
+                  'level': 10,
+                  'schedules': <Map<String, dynamic>>[],
+                },
+              ],
+              'total': 1,
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final classes = await api.getStudentHistoryClasses();
+
+    expect(
+      captured.path,
+      '/mobile/$testSchoolUuid/absensi-siswa/kelas-riwayat',
+    );
+    expect(classes.items.single.label, 'Kelas Tahun Lalu');
+    expect(classes.items.single.schedules, isEmpty);
+  });
 }
 
 Map<String, dynamic> employeeTodayPayload({Map<String, dynamic>? checkIn}) => {

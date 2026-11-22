@@ -15,6 +15,8 @@ abstract class AttendanceRepository {
 
   Future<StudentClasses> getStudentClasses();
 
+  Future<StudentClasses> getStudentHistoryClasses();
+
   Future<StudentRoster> getStudentRoster({
     required int scheduleId,
     required String date,

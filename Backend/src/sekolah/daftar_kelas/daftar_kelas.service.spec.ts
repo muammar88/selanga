@@ -97,11 +97,21 @@ describe('DaftarKelasService', () => {
   });
 
   describe('getOptions', () => {
-    it('should return class options', async () => {
-      prismaMock.kelas.findMany.mockResolvedValue([{ id: 1, name: '10A' }] as any);
-      
+    it('returns id, name, and level without changing the options envelope', async () => {
+      const options = [
+        { id: 1, name: '10A', level: 10 },
+        { id: 2, name: '11A', level: 11 },
+      ];
+      prismaMock.kelas.findMany.mockResolvedValue(options as any);
+
       const result = await service.getOptions('uuid-123');
-      expect(result.length).toBe(1);
+
+      expect(result).toEqual(options);
+      expect(prismaMock.kelas.findMany).toHaveBeenCalledWith({
+        where: { sekolah: { uuid: 'uuid-123' } },
+        select: { id: true, name: true, level: true },
+        orderBy: [{ name: 'asc' }],
+      });
     });
   });
 });

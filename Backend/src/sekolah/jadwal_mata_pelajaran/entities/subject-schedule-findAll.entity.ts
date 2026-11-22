@@ -111,6 +111,17 @@ export class RoomEntity {
   @Exclude() updated_at: Date;
 }
 
+export class TahunAjaranEntity {
+  id: number;
+  name: string | null;
+  start_date: string;
+  end_date: string;
+
+  @Exclude() sekolah_id: number;
+  @Exclude() created_at: Date;
+  @Exclude() updated_at: Date;
+}
+
 // =========================
 // MAIN ENTITY
 // =========================
@@ -121,6 +132,7 @@ export class SubjectScheduleEntity {
   @Exclude() sekolah_id: number;
   subject_id: number;
   pegawai_id: number;
+  tahun_ajaran_id: number | null;
   kelas_id: number;
   room_id: number;
 
@@ -149,4 +161,7 @@ export class SubjectScheduleEntity {
 
   @Type(() => RoomEntity)
   room?: RoomEntity;
+
+  @Type(() => TahunAjaranEntity)
+  tahunAjaran?: TahunAjaranEntity;
 }

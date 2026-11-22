@@ -16,6 +16,7 @@ import {
   parseSchoolDate,
   toSchoolDateOnly,
 } from 'src/sekolah/common/time/school-timezone';
+import { resolveCurrentAcademicYear } from 'src/sekolah/common/time/academic-year';
 import {
   SaveStudentAttendanceDto,
   StudentHistoryQueryDto,
@@ -43,10 +44,28 @@ export class MobileStudentAttendanceService {
     try {
       const school = await getAttendanceSchool(this.prisma, identity);
       const dateContext = getAttendanceDateContext(school.timezone, now);
+      const period = await resolveCurrentAcademicYear(
+        this.prisma,
+        identity.sekolah_id,
+        now,
+      );
+      if (!period.academic_year) {
+        return {
+          server_time: now.toISOString(),
+          timezone: school.timezone,
+          date: dateContext.date,
+          weekday: dateContext.weekdayName,
+          academic_year: null,
+          period_status: 'tidak_ada_tahun_ajaran',
+          items: [],
+          total: 0,
+        };
+      }
       const schedules = await this.prisma.subjectSchedule.findMany({
         where: {
           sekolah_id: identity.sekolah_id,
           pegawai_id: identity.pegawai_id,
+          tahun_ajaran_id: period.academic_year.id,
           kelas: { sekolah_id: identity.sekolah_id },
           subject: { sekolah_id: identity.sekolah_id },
           room: { sekolah_id: identity.sekolah_id },
@@ -124,6 +143,8 @@ export class MobileStudentAttendanceService {
         timezone: school.timezone,
         date: dateContext.date,
         weekday: dateContext.weekdayName,
+        academic_year: period.academic_year,
+        period_status: 'tersedia',
         items: Array.from(classes.values()),
         total: classes.size,
       };
@@ -131,6 +152,60 @@ export class MobileStudentAttendanceService {
       if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException(
         'Gagal mengambil kelas dan jadwal mengajar',
+      );
+    }
+  }
+
+  async getHistoryClasses(
+    identity: MobileAttendanceIdentity,
+    now: Date = new Date(),
+  ) {
+    try {
+      const school = await getAttendanceSchool(this.prisma, identity);
+      const dateContext = getAttendanceDateContext(school.timezone, now);
+      const schedules = await this.prisma.subjectSchedule.findMany({
+        where: {
+          sekolah_id: identity.sekolah_id,
+          pegawai_id: identity.pegawai_id,
+          kelas: { sekolah_id: identity.sekolah_id },
+          subject: { sekolah_id: identity.sekolah_id },
+          room: { sekolah_id: identity.sekolah_id },
+        },
+        select: {
+          kelas: {
+            select: {
+              id: true,
+              name: true,
+              level: true,
+            },
+          },
+        },
+      });
+      const classes = new Map<
+        number,
+        { id: number; name: string | null; level: number | null; schedules: [] }
+      >();
+      for (const schedule of schedules) {
+        classes.set(schedule.kelas.id, {
+          ...schedule.kelas,
+          schedules: [],
+        });
+      }
+      const items = Array.from(classes.values()).sort((left, right) =>
+        (left.name ?? '').localeCompare(right.name ?? '', 'id'),
+      );
+      return {
+        server_time: now.toISOString(),
+        timezone: school.timezone,
+        date: dateContext.date,
+        weekday: dateContext.weekdayName,
+        items,
+        total: items.length,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException(
+        'Gagal mengambil kelas yang memiliki riwayat absensi',
       );
     }
   }
@@ -147,6 +222,7 @@ export class MobileStudentAttendanceService {
         identity,
         query.subject_schedule_id,
       );
+      this.assertSchedulePeriod(schedule, query.date);
       this.assertScheduleDay(schedule.day, query.date, school.timezone);
       const presensiDate = toSchoolDateOnly(query.date);
       const page = query.page ?? 1;
@@ -281,17 +357,27 @@ export class MobileStudentAttendanceService {
             select: {
               id: true,
               kelas_id: true,
+              tahun_ajaran_id: true,
               day: true,
               start_time: true,
               end_time: true,
               subject: { select: { name: true } },
               kelas: { select: { id: true, name: true } },
               room: { select: { name: true } },
+              tahunAjaran: {
+                select: {
+                  id: true,
+                  name: true,
+                  start_date: true,
+                  end_date: true,
+                },
+              },
             },
           });
           if (!schedule) {
             throw new NotFoundException('Jadwal tidak tersedia untuk akun ini');
           }
+          this.assertSchedulePeriod(schedule, dto.date);
           this.assertScheduleDay(schedule.day, dto.date, school.timezone);
 
           const validStudents = await tx.siswa.findMany({
@@ -516,12 +602,21 @@ export class MobileStudentAttendanceService {
       select: {
         id: true,
         kelas_id: true,
+        tahun_ajaran_id: true,
         day: true,
         start_time: true,
         end_time: true,
         subject: { select: { name: true } },
         kelas: { select: { id: true, name: true } },
         room: { select: { name: true } },
+        tahunAjaran: {
+          select: {
+            id: true,
+            name: true,
+            start_date: true,
+            end_date: true,
+          },
+        },
       },
     });
     if (!schedule) {
@@ -538,6 +633,12 @@ export class MobileStudentAttendanceService {
     subject: { name: string | null };
     kelas: { id: number; name: string | null };
     room: { name: string | null };
+    tahunAjaran?: {
+      id: number;
+      name: string | null;
+      start_date: Date;
+      end_date: Date;
+    } | null;
   }) {
     return {
       id: schedule.id,
@@ -547,10 +648,45 @@ export class MobileStudentAttendanceService {
       subject_name: schedule.subject.name,
       kelas: schedule.kelas,
       room_name: schedule.room.name,
+      tahun_ajaran: schedule.tahunAjaran
+        ? {
+            id: schedule.tahunAjaran.id,
+            name: schedule.tahunAjaran.name,
+            start_date: formatDateOnly(schedule.tahunAjaran.start_date),
+            end_date: formatDateOnly(schedule.tahunAjaran.end_date),
+          }
+        : null,
       label: `${schedule.subject.name ?? 'Mata pelajaran'} • ${
         schedule.kelas.name ?? 'Kelas'
       } • ${schedule.start_time}–${schedule.end_time}`,
     };
+  }
+
+  private assertSchedulePeriod(
+    schedule: {
+      tahun_ajaran_id: number | null;
+      tahunAjaran?: {
+        start_date: Date;
+        end_date: Date;
+      } | null;
+    },
+    date: string,
+  ) {
+    if (schedule.tahun_ajaran_id === null || !schedule.tahunAjaran) {
+      throw new BadRequestException(
+        'Jadwal lama belum memiliki tahun ajaran. Hubungi admin untuk menetapkannya sebelum membuat presensi baru.',
+      );
+    }
+
+    const presensiDate = toSchoolDateOnly(date);
+    if (
+      presensiDate.getTime() < schedule.tahunAjaran.start_date.getTime() ||
+      presensiDate.getTime() > schedule.tahunAjaran.end_date.getTime()
+    ) {
+      throw new BadRequestException(
+        'Tanggal presensi berada di luar rentang tahun ajaran jadwal.',
+      );
+    }
   }
 
   private assertScheduleDay(

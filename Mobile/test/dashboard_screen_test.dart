@@ -194,6 +194,25 @@ class _SequencedStudentClassesRepository extends FakeAttendanceRepository {
   }
 }
 
+class _HistoricalOnlyAttendanceRepository extends FakeAttendanceRepository {
+  @override
+  Future<StudentClasses> getStudentClasses() async {
+    return StudentClasses(
+      serverTime: DateTime.utc(2026, 11, 21, 1),
+      timezone: 'Asia/Jakarta',
+      date: '2026-11-21',
+      weekday: 'Sabtu',
+      items: const [],
+      total: 0,
+    );
+  }
+
+  @override
+  Future<StudentClasses> getStudentHistoryClasses() async {
+    return testStudentClasses();
+  }
+}
+
 Widget dashboardHarness(
   FakeSessionController controller,
   TenantContext tenant, {
@@ -475,6 +494,32 @@ void main() {
       );
       expect(attendance.classesCalls, 2);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'tab Riwayat tetap dapat memilih kelas dari penugasan tahun lama',
+    (tester) async {
+      final attendance = _HistoricalOnlyAttendanceRepository();
+      final sessions = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(sessions, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('student-history-class-filter')),
+        findsOneWidget,
+      );
+      expect(find.text('XI IPA 1'), findsWidgets);
+      expect(
+        find.byKey(const Key('student-history-classes-empty')),
+        findsNothing,
+      );
     },
   );
 

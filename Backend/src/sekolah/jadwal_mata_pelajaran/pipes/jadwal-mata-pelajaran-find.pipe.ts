@@ -28,6 +28,10 @@ export class FindJadwalMataPelajaranPipe implements PipeTransform {
     const result = await this.jadwalMataPelajaranService.findOne(
       id,
       sekolah_id,
+      {
+        role: this.request.user?.role,
+        pegawai_id: this.request.user?.id,
+      },
     );
     return result.data;
   }

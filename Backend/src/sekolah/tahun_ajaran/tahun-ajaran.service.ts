@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -12,6 +13,12 @@ import { CreateTahunAjaranDto } from './dto/create.dto';
 import { UpdateTahunAjaranDto } from './dto/update.dto';
 import { FindAllOption } from './entities/find-all-option.entity';
 import { TahunAjaranEntity } from './entities/tahun-ajaran.entity';
+import {
+  DEFAULT_SCHOOL_TIMEZONE,
+  getSchoolDateString,
+  isSupportedSchoolTimezone,
+  toSchoolDateOnly,
+} from '../common/time/school-timezone';
 
 import moment from 'moment';
 
@@ -48,30 +55,47 @@ export class TahunAjaranService {
     }
   }
 
-  async findAllOption(uuid: string): Promise<{ data: { list: any[] } }> {
+  async findAllOption(
+    uuid: string,
+  ): Promise<{ data: { list: any[]; current_count: number } }> {
     try {
-      const where: Prisma.TahunAjaranWhereInput = {
-        sekolah: {
-          uuid,
-        },
-      };
+      const school = await this.prisma.sekolah.findUnique({
+        where: { uuid },
+        select: { id: true, timezone: true },
+      });
+      if (!school) {
+        throw new NotFoundException('Sekolah tidak ditemukan');
+      }
 
       const tahunAjarans = await this.prisma.tahunAjaran.findMany({
-        where,
+        where: { sekolah_id: school.id },
         orderBy: { start_date: 'desc' },
-        include: {
-          sekolah: true,
-        },
       });
+      const timezone =
+        school.timezone && isSupportedSchoolTimezone(school.timezone)
+          ? school.timezone
+          : DEFAULT_SCHOOL_TIMEZONE;
+      const today = toSchoolDateOnly(getSchoolDateString(new Date(), timezone));
+      const list = tahunAjarans.map((tahunAjaran) => ({
+        id: tahunAjaran.id,
+        name: tahunAjaran.name,
+        start_date: moment.utc(tahunAjaran.start_date).format('YYYY-MM-DD'),
+        end_date: moment.utc(tahunAjaran.end_date).format('YYYY-MM-DD'),
+        is_current:
+          tahunAjaran.start_date.getTime() <= today.getTime() &&
+          tahunAjaran.end_date.getTime() >= today.getTime(),
+      }));
 
       return {
         data: {
-          list: plainToInstance(FindAllOption, tahunAjarans, {
+          list: plainToInstance(FindAllOption, list, {
             excludeExtraneousValues: true,
           }),
+          current_count: list.filter((item) => item.is_current).length,
         },
       };
     } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException(
         'Gagal mengambil data opsi tahun ajaran',
       );
@@ -175,13 +199,24 @@ export class TahunAjaranService {
     }
 
     try {
-      const tahunAjaran = await this.prisma.tahunAjaran.update({
-        where: { id: rec.id },
-        data,
-      });
+      const dateRangeChanged =
+        updateTahunAjaranDto.start_date !== undefined ||
+        updateTahunAjaranDto.end_date !== undefined;
+      const tahunAjaran = dateRangeChanged
+        ? await this.updateDateRangeWithAttendanceGuard(
+            rec.id,
+            startDate,
+            endDate,
+            data,
+          )
+        : await this.prisma.tahunAjaran.update({
+            where: { id: rec.id },
+            data,
+          });
 
       return this.toEntity(tahunAjaran);
     } catch (error) {
+      if (error instanceof ConflictException) throw error;
       if (this.isDateRangeConstraintError(error)) {
         throw new BadRequestException(DATE_RANGE_MESSAGE);
       }
@@ -189,7 +224,79 @@ export class TahunAjaranService {
     }
   }
 
+  private async updateDateRangeWithAttendanceGuard(
+    id: number,
+    startDate: Date,
+    endDate: Date,
+    data: Prisma.TahunAjaranUpdateInput,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const lockedYear = await tx.$queryRaw<Array<{ id: number }>>(
+        Prisma.sql`
+          SELECT "id"
+          FROM "TahunAjaran"
+          WHERE "id" = ${id}
+          FOR UPDATE
+        `,
+      );
+      if (lockedYear.length !== 1) {
+        throw new NotFoundException('Tahun ajaran tidak ditemukan');
+      }
+
+      // Serialize with new attendance writes, which lock the same schedule rows.
+      await tx.$queryRaw<Array<{ id: number }>>(
+        Prisma.sql`
+          SELECT "id"
+          FROM "SubjectSchedule"
+          WHERE "tahun_ajaran_id" = ${id}
+          ORDER BY "id"
+          FOR UPDATE
+        `,
+      );
+
+      const outsideRangeWhere: Prisma.PresensiSiswaWhereInput = {
+        subjectSchedule: { tahun_ajaran_id: id },
+        OR: [
+          { presensi_date: { lt: startDate } },
+          { presensi_date: { gt: endDate } },
+        ],
+      };
+      const [outsideCount, samples] = await Promise.all([
+        tx.presensiSiswa.count({ where: outsideRangeWhere }),
+        tx.presensiSiswa.findMany({
+          where: outsideRangeWhere,
+          orderBy: { presensi_date: 'asc' },
+          take: 5,
+          select: { presensi_date: true },
+        }),
+      ]);
+      if (outsideCount > 0) {
+        const dates = samples
+          .map((item) => moment.utc(item.presensi_date).format('DD MMM YYYY'))
+          .join(', ');
+        throw new ConflictException(
+          `Rentang tahun ajaran tidak dapat dipersempit karena ${outsideCount} absensi jadwal berada di luar ${moment.utc(startDate).format('DD MMM YYYY')} - ${moment.utc(endDate).format('DD MMM YYYY')}. Contoh tanggal: ${dates}.`,
+        );
+      }
+
+      return tx.tahunAjaran.update({
+        where: { id },
+        data,
+      });
+    });
+  }
+
   async remove(rec: TahunAjaranEntity) {
+    const scheduleCount = await this.prisma.subjectSchedule.count({
+      where: { tahun_ajaran_id: rec.id },
+    });
+
+    if (scheduleCount > 0) {
+      throw new ConflictException(
+        'Tahun ajaran tidak dapat dihapus karena masih digunakan oleh jadwal mata pelajaran.',
+      );
+    }
+
     const siswaCount = await this.prisma.siswa.count({
       where: { tahun_ajaran_id: rec.id },
     });
@@ -219,6 +326,14 @@ export class TahunAjaranService {
         message: 'Tahun ajaran berhasil dihapus',
       };
     } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(
+          'Tahun ajaran tidak dapat dihapus karena masih digunakan oleh data lain.',
+        );
+      }
       throw new InternalServerErrorException('Gagal menghapus tahun ajaran');
     }
   }

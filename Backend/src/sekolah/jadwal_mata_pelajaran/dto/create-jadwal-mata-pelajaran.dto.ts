@@ -1,21 +1,37 @@
-import { IsEnum, IsInt, IsNotEmpty, IsString, Matches } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  Min,
+} from 'class-validator';
 import { DayEnum } from '../entities/subject-schedule-findAll.entity';
 
 export class CreateJadwalMataPelajaranDto {
   @IsInt({ message: 'Mata pelajaran harus berupa angka' })
   @IsNotEmpty({ message: 'Mata pelajaran harus diisi' })
+  @Min(1, { message: 'Mata pelajaran tidak valid' })
   subject_id: number;
 
   @IsInt({ message: 'Pegawai harus berupa angka' })
   @IsNotEmpty({ message: 'Pegawai harus diisi' })
+  @Min(1, { message: 'Pegawai tidak valid' })
   pegawai_id: number;
+
+  @IsInt({ message: 'Tahun ajaran harus berupa angka' })
+  @IsNotEmpty({ message: 'Tahun ajaran harus diisi' })
+  @Min(1, { message: 'Tahun ajaran tidak valid' })
+  tahun_ajaran_id: number;
 
   @IsInt({ message: 'Kelas harus berupa angka' })
   @IsNotEmpty({ message: 'Kelas harus diisi' })
+  @Min(1, { message: 'Kelas tidak valid' })
   kelas_id: number;
 
   @IsInt({ message: 'Ruangan harus berupa angka' })
   @IsNotEmpty({ message: 'Ruangan harus diisi' })
+  @Min(1, { message: 'Ruangan tidak valid' })
   room_id: number;
 
   @IsEnum(DayEnum, { message: 'Hari tidak valid' })

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { resolveCurrentAcademicYear } from '../common/time/academic-year';
 import moment from 'moment';
 moment.locale('id');
 
@@ -28,16 +29,33 @@ export class JadwalMengajarPegawaiService {
     limit: number = 10,
   ) {
     const skip = (page - 1) * limit;
+    const period = await resolveCurrentAcademicYear(
+      this.prisma,
+      sekolahId,
+    );
+    if (!period.academic_year) {
+      return {
+        list: [],
+        total: 0,
+        period_status: 'tidak_ada_tahun_ajaran',
+        academic_year: null,
+      };
+    }
 
     const where = {
       sekolah_id: sekolahId,
       pegawai_id: pegawaiId,
+      tahun_ajaran_id: period.academic_year.id,
     };
 
     const [list, total] = await Promise.all([
       this.prisma.subjectSchedule.findMany({
         where,
-        orderBy: { created_at: 'asc' },
+        orderBy: [
+          { day: 'asc' },
+          { start_time: 'asc' },
+          { id: 'asc' },
+        ],
         skip,
         take: Number(limit),
         include: {
@@ -52,6 +70,8 @@ export class JadwalMengajarPegawaiService {
     return {
       list: list.map((s) => this.transformEntity(s)),
       total,
+      period_status: 'tersedia',
+      academic_year: period.academic_year,
     };
   }
 }

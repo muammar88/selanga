@@ -76,9 +76,18 @@ describeIntegration('Mobile student attendance PostgreSQL integration', () => {
     const room = await prisma.room.create({
       data: { sekolah_id: school.id, name: 'Ruang 4' },
     });
+    const tahunAjaran = await prisma.tahunAjaran.create({
+      data: {
+        sekolah_id: school.id,
+        name: '2026/2027',
+        start_date: new Date('2026-07-01T00:00:00.000Z'),
+        end_date: new Date('2027-06-30T00:00:00.000Z'),
+      },
+    });
     const schedule = await prisma.subjectSchedule.create({
       data: {
         sekolah_id: school.id,
+        tahun_ajaran_id: tahunAjaran.id,
         subject_id: subject.id,
         pegawai_id: pegawai.id,
         kelas_id: kelas.id,
@@ -89,14 +98,6 @@ describeIntegration('Mobile student attendance PostgreSQL integration', () => {
       },
     });
     scheduleId = schedule.id;
-    const tahunAjaran = await prisma.tahunAjaran.create({
-      data: {
-        sekolah_id: school.id,
-        name: '2026/2027',
-        start_date: new Date('2026-07-01T00:00:00.000Z'),
-        end_date: new Date('2027-06-30T00:00:00.000Z'),
-      },
-    });
     const parent = await prisma.parent.create({
       data: {
         sekolah_id: school.id,

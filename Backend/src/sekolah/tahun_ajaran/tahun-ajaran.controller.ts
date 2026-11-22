@@ -14,7 +14,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import { CreateTahunAjaranDto } from './dto/create.dto';
 import { UpdateTahunAjaranDto } from './dto/update.dto';
 import { TahunAjaranEntity } from './entities/tahun-ajaran.entity';
@@ -22,7 +25,7 @@ import { FindTahunAjaranPipe } from './pipes/tahun-ajaran-find.pipe';
 import { TahunAjaranService } from './tahun-ajaran.service';
 
 @Controller('sekolah/:uuid/tahun-ajaran')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class TahunAjaranController {
   constructor(private readonly tahunAjaranService: TahunAjaranService) {}

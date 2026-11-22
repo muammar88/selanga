@@ -46,10 +46,10 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       path: 'daftar_siswa',
       tab_paths: [
         'daftar_siswa',
-        'jadwal_mata_pelajaran',
-        'daftar_kelas',
+
+
         'orang_tua_wali',
-        'tahun_ajaran',
+
       ],
     },
     {
@@ -64,7 +64,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Akademik',
       icon: 'books',
       path: 'akademik',
-      tab_paths: ['daftar_mata_pelajaran'],
+      tab_paths: ['daftar_mata_pelajaran', 'jadwal_mata_pelajaran', 'daftar_kelas', 'tahun_ajaran'],
     },
     {
       menu_name: 'Siswa',

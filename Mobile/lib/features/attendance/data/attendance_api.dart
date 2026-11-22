@@ -63,6 +63,12 @@ class AttendanceApi implements AttendanceRepository {
   }
 
   @override
+  Future<StudentClasses> getStudentHistoryClasses() async {
+    final response = await client.get('absensi-siswa/kelas-riwayat');
+    return _parse(() => StudentClasses.fromJson(response.data));
+  }
+
+  @override
   Future<StudentRoster> getStudentRoster({
     required int scheduleId,
     required String date,

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import moment from 'moment';
+import { resolveCurrentAcademicYear } from '../common/time/academic-year';
 import {
   ATTENDANCE_EVALUATION_LABELS,
-  DEFAULT_SCHOOL_TIMEZONE,
   formatSchoolTime,
   getSchoolDateString,
   isSupportedSchoolTimezone,
@@ -16,14 +16,8 @@ export class DashboardPegawaiService {
   constructor(private prisma: PrismaService) {}
 
   async getDashboardStatsAndActivities(pegawaiId: number, sekolahId: number) {
-    const sekolah = await this.prisma.sekolah.findUnique({
-      where: { id: sekolahId },
-      select: { timezone: true },
-    });
-    const timezone =
-      sekolah?.timezone && isSupportedSchoolTimezone(sekolah.timezone)
-        ? sekolah.timezone
-        : DEFAULT_SCHOOL_TIMEZONE;
+    const period = await resolveCurrentAcademicYear(this.prisma, sekolahId);
+    const timezone = period.timezone;
     const todayStr = getSchoolDateString(new Date(), timezone);
     const [yearValue, monthValue] = todayStr.split('-').map(Number);
     const startOfMonth = toSchoolDateOnly(
@@ -34,9 +28,15 @@ export class DashboardPegawaiService {
     const today = toSchoolDateOnly(todayStr);
 
     // 1. Fetch total weekly schedules count
-    const totalSchedules = await this.prisma.subjectSchedule.count({
-      where: { pegawai_id: pegawaiId, sekolah_id: sekolahId },
-    });
+    const totalSchedules = period.academic_year
+      ? await this.prisma.subjectSchedule.count({
+          where: {
+            pegawai_id: pegawaiId,
+            sekolah_id: sekolahId,
+            tahun_ajaran_id: period.academic_year.id,
+          },
+        })
+      : 0;
 
     // 2. Fetch total check-ins this month
     const totalPresensiBulanIni = await this.prisma.presensi.count({
@@ -170,6 +170,11 @@ export class DashboardPegawaiService {
         evaluasiKehadiranHariIni: todayPresensi
           ? ATTENDANCE_EVALUATION_LABELS[todayPresensi.attendance_evaluation]
           : null,
+      },
+      periode: {
+        status: period.academic_year ? 'tersedia' : 'tidak_ada_tahun_ajaran',
+        tanggal: period.date,
+        academic_year: period.academic_year,
       },
       recentActivities: activities.slice(0, 5),
     };

@@ -105,6 +105,10 @@ class StudentAttendanceController extends ChangeNotifier
     return classes;
   }
 
+  Future<StudentClasses> getHistoryClasses() {
+    return _attendance.getStudentHistoryClasses();
+  }
+
   Future<void> _loadClasses({int? preferredClassId, int? preferredScheduleId}) {
     final load = _fetchClasses(
       preferredClassId: preferredClassId,

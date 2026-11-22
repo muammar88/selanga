@@ -14,7 +14,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
-import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
+import {
+  JwtSekolahAuthGuard,
+  SekolahTenantGuard,
+} from '../common/guards/jwt-auth.guard';
 import { DaftarKelasService } from './daftar_kelas.service';
 import { CreateDaftarKelasDto } from './dto/create-daftar-kelas.dto';
 import { UpdateDaftarKelasDto } from './dto/update-daftar-kelas.dto';
@@ -22,7 +25,7 @@ import { DaftarKelasEntity } from './entities/daftar-kelas.entity';
 import { FindDaftarKelasPipe } from './pipes/daftar-kelas-find.pipe';
 
 @Controller('sekolah/:sekolah_uuid/daftar-kelas')
-@UseGuards(JwtSekolahAuthGuard)
+@UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class DaftarKelasController {
   constructor(private readonly daftarKelasService: DaftarKelasService) {}

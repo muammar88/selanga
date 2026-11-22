@@ -14,6 +14,8 @@ describe('FindJadwalMataPelajaranPipe', () => {
 
   const mockRequest = {
     user: {
+      id: 8,
+      role: 'pegawai',
       sekolah_id: 1,
     },
   };
@@ -53,7 +55,10 @@ describe('FindJadwalMataPelajaranPipe', () => {
       const result = await pipe.transform('1');
 
       expect(result).toBe(mockResult.data);
-      expect(service.findOne).toHaveBeenCalledWith(1, 1);
+      expect(service.findOne).toHaveBeenCalledWith(1, 1, {
+        role: 'pegawai',
+        pegawai_id: 8,
+      });
     });
 
     it('should throw NotFoundException if ID is not a number', async () => {

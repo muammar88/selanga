@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
@@ -48,6 +49,18 @@ describe('TahunAjaranService', () => {
     ppdb: {
       count: jest.fn(),
     },
+    subjectSchedule: {
+      count: jest.fn(),
+    },
+    sekolah: {
+      findUnique: jest.fn(),
+    },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
+    presensiSiswa: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+    },
   };
 
   const storedRecord = (
@@ -77,6 +90,19 @@ describe('TahunAjaranService', () => {
 
     service = module.get<TahunAjaranService>(TahunAjaranService);
     jest.clearAllMocks();
+    mockPrismaService.$queryRaw.mockReset();
+    mockPrismaService.$transaction.mockReset();
+    mockPrismaService.presensiSiswa.count.mockReset();
+    mockPrismaService.presensiSiswa.findMany.mockReset();
+    mockPrismaService.$queryRaw
+      .mockResolvedValueOnce([{ id: 1 }])
+      .mockResolvedValueOnce([]);
+    mockPrismaService.$transaction.mockImplementation(
+      (callback: (client: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    );
+    mockPrismaService.presensiSiswa.count.mockResolvedValue(0);
+    mockPrismaService.presensiSiswa.findMany.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -303,12 +329,27 @@ describe('TahunAjaranService', () => {
 
   describe('findAllOption', () => {
     it('returns mapped options', async () => {
-      const mockData = [{ id: 1, name: '2023/2024' }];
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 1,
+        timezone: 'Asia/Jakarta',
+      });
+      const mockData = [
+        {
+          id: 1,
+          name: '2023/2024',
+          start_date: new Date('2023-07-01T00:00:00.000Z'),
+          end_date: new Date('2024-06-30T00:00:00.000Z'),
+        },
+      ];
       mockPrismaService.tahunAjaran.findMany.mockResolvedValue(mockData);
 
       const result = await service.findAllOption('uuid-123');
 
-      expect(result.data.list).toBeDefined();
+      expect(result.data.list[0]).toMatchObject({
+        id: 1,
+        start_date: '2023-07-01',
+        end_date: '2024-06-30',
+      });
       expect(mockPrismaService.tahunAjaran.findMany).toHaveBeenCalled();
     });
   });
@@ -542,10 +583,49 @@ describe('TahunAjaranService', () => {
         response: { message: DATE_RANGE_MESSAGE },
       });
     });
+
+    it('rejects a narrowed range when linked attendance falls outside it', async () => {
+      mockPrismaService.presensiSiswa.count.mockResolvedValue(2);
+      mockPrismaService.presensiSiswa.findMany.mockResolvedValue([
+        { presensi_date: new Date('2027-06-01T00:00:00.000Z') },
+      ]);
+
+      await expect(
+        service.update(storedRecord(), { end_date: '2027-05-31' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.tahunAjaran.update).not.toHaveBeenCalled();
+    });
+
+    it('locks the year and schedules before changing a valid range', async () => {
+      mockPrismaService.tahunAjaran.update.mockResolvedValue({
+        ...storedRecord(),
+        end_date: new Date('2027-05-31T00:00:00.000Z'),
+      });
+
+      await service.update(storedRecord(), { end_date: '2027-05-31' });
+
+      expect(mockPrismaService.$queryRaw).toHaveBeenNthCalledWith(
+        1,
+        expect.anything(),
+      );
+      expect(mockPrismaService.$queryRaw).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+      );
+      expect(mockPrismaService.presensiSiswa.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          subjectSchedule: { tahun_ajaran_id: 1 },
+        }),
+      });
+    });
   });
 
   describe('remove', () => {
     it('throws BadRequestException if siswa exists', async () => {
+      mockPrismaService.subjectSchedule.count.mockResolvedValue(0);
       mockPrismaService.siswa.count.mockResolvedValue(1);
       await expect(
         service.remove({ id: 1 } as TahunAjaranEntity),
@@ -553,6 +633,7 @@ describe('TahunAjaranService', () => {
     });
 
     it('throws BadRequestException if ppdb exists', async () => {
+      mockPrismaService.subjectSchedule.count.mockResolvedValue(0);
       mockPrismaService.siswa.count.mockResolvedValue(0);
       mockPrismaService.ppdb.count.mockResolvedValue(1);
       await expect(
@@ -561,6 +642,7 @@ describe('TahunAjaranService', () => {
     });
 
     it('deletes entity if no relations exist', async () => {
+      mockPrismaService.subjectSchedule.count.mockResolvedValue(0);
       mockPrismaService.siswa.count.mockResolvedValue(0);
       mockPrismaService.ppdb.count.mockResolvedValue(0);
       mockPrismaService.tahunAjaran.delete.mockResolvedValue({});
@@ -570,6 +652,17 @@ describe('TahunAjaranService', () => {
       expect(mockPrismaService.tahunAjaran.delete).toHaveBeenCalledWith({
         where: { id: 1 },
       });
+    });
+
+    it('keeps a year that is still used by schedules', async () => {
+      mockPrismaService.subjectSchedule.count.mockResolvedValue(2);
+
+      await expect(
+        service.remove({ id: 1 } as TahunAjaranEntity),
+      ).rejects.toThrow(
+        'Tahun ajaran tidak dapat dihapus karena masih digunakan oleh jadwal mata pelajaran.',
+      );
+      expect(mockPrismaService.tahunAjaran.delete).not.toHaveBeenCalled();
     });
   });
 });

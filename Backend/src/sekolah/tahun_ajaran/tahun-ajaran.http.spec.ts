@@ -64,6 +64,12 @@ describe('TahunAjaranController HTTP validation', () => {
     ppdb: {
       count: jest.fn(),
     },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
+    presensiSiswa: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+    },
   };
 
   beforeAll(async () => {
@@ -103,6 +109,15 @@ describe('TahunAjaranController HTTP validation', () => {
       ...storedRecord,
       ...data,
     }));
+    prisma.$queryRaw.mockReset();
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ id: 1 }])
+      .mockResolvedValueOnce([]);
+    prisma.$transaction.mockImplementation((callback: any) =>
+      callback(prisma),
+    );
+    prisma.presensiSiswa.count.mockResolvedValue(0);
+    prisma.presensiSiswa.findMany.mockResolvedValue([]);
   });
 
   afterAll(async () => {

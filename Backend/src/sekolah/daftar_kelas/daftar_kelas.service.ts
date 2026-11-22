@@ -147,7 +147,7 @@ export class DaftarKelasService {
     try {
       return this.prisma.kelas.findMany({
         where: { sekolah: { uuid } },
-        select: { id: true, name: true },
+        select: { id: true, name: true, level: true },
         orderBy: [{ name: 'asc' }],
       });
     } catch (error) {

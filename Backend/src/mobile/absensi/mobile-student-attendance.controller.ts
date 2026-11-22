@@ -52,6 +52,18 @@ export class MobileStudentAttendanceController {
   }
 
   @ApiOperation({
+    summary: 'Kelas yang pernah diajar dan dapat dibuka pada riwayat',
+  })
+  @Get('kelas-riwayat')
+  async getHistoryClasses(@CurrentMobileUser() user: MobileUser) {
+    return {
+      data: await this.attendanceService.getHistoryClasses(
+        this.identity(user),
+      ),
+    };
+  }
+
+  @ApiOperation({
     summary: 'Riwayat absensi siswa untuk kelas yang diajar',
   })
   @Get('riwayat')

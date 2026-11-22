@@ -45,6 +45,7 @@ describe('Mobile attendance HTTP contract', () => {
   };
   const studentService = {
     getClasses: jest.fn(),
+    getHistoryClasses: jest.fn(),
     getRoster: jest.fn(),
     saveRoster: jest.fn(),
     getHistory: jest.fn(),
@@ -191,5 +192,27 @@ describe('Mobile attendance HTTP contract', () => {
       .expect(400);
 
     expect(employeeService.getHistory).not.toHaveBeenCalled();
+  });
+
+  it('uses a dedicated historical class endpoint scoped by session', async () => {
+    studentService.getHistoryClasses.mockResolvedValue({
+      items: [{ id: 9, name: 'Kelas Lama', schedules: [] }],
+      total: 1,
+    });
+
+    const response = await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/absensi-siswa/kelas-riwayat`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(response.body.data.items[0]).toMatchObject({
+      id: 9,
+      name: 'Kelas Lama',
+    });
+    expect(studentService.getHistoryClasses).toHaveBeenCalledWith({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: SCHOOL_UUID,
+    });
   });
 });

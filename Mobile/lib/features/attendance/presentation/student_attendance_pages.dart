@@ -297,7 +297,7 @@ class _StudentHistoryPageState extends State<StudentHistoryPage> {
       _error = null;
     });
     try {
-      final classes = await widget.controller.getClasses();
+      final classes = await widget.controller.getHistoryClasses();
       if (!mounted || generation != _generation) return;
       StudentClassOption? selected;
       for (final option in classes.items) {

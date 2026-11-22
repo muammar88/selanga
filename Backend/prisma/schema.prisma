@@ -443,23 +443,28 @@ model Kelas {
 }
 
 model SubjectSchedule {
-  id            Int             @id @default(autoincrement())
-  sekolah_id    Int
-  subject_id    Int
-  pegawai_id    Int
-  kelas_id      Int
-  room_id       Int
-  day           Day
-  start_time    String
-  end_time      String
-  created_at    DateTime        @default(now())
-  updated_at    DateTime        @default(now()) @updatedAt
-  presensiSiswa PresensiSiswa[]
-  kelas         Kelas           @relation(fields: [kelas_id], references: [id])
-  pegawai       Pegawai         @relation(fields: [pegawai_id], references: [id])
-  room          Room            @relation(fields: [room_id], references: [id])
-  sekolah       Sekolah         @relation(fields: [sekolah_id], references: [id])
-  subject       Subject         @relation(fields: [subject_id], references: [id])
+  id              Int             @id @default(autoincrement())
+  sekolah_id      Int
+  tahun_ajaran_id Int?
+  subject_id      Int
+  pegawai_id      Int
+  kelas_id        Int
+  room_id         Int
+  day             Day
+  start_time      String
+  end_time        String
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @default(now()) @updatedAt
+  presensiSiswa   PresensiSiswa[]
+  tahunAjaran     TahunAjaran?    @relation(fields: [tahun_ajaran_id], references: [id], onDelete: Restrict)
+  kelas           Kelas           @relation(fields: [kelas_id], references: [id])
+  pegawai         Pegawai         @relation(fields: [pegawai_id], references: [id])
+  room            Room            @relation(fields: [room_id], references: [id])
+  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id])
+  subject         Subject         @relation(fields: [subject_id], references: [id])
+
+  @@index([sekolah_id, tahun_ajaran_id, kelas_id, day, start_time])
+  @@index([sekolah_id, kelas_id, tahun_ajaran_id])
 }
 
 model Parent {
@@ -588,16 +593,17 @@ model SppPayment {
 }
 
 model TahunAjaran {
-  id         Int      @id @default(autoincrement())
-  sekolah_id Int
-  name       String?
-  start_date DateTime @db.Date
-  end_date   DateTime @db.Date
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now()) @updatedAt
-  ppdb       Ppdb[]
-  siswa      Siswa[]
-  sekolah    Sekolah  @relation(fields: [sekolah_id], references: [id])
+  id              Int               @id @default(autoincrement())
+  sekolah_id      Int
+  name            String?
+  start_date      DateTime          @db.Date
+  end_date        DateTime          @db.Date
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @default(now()) @updatedAt
+  ppdb            Ppdb[]
+  siswa           Siswa[]
+  subjectSchedule SubjectSchedule[]
+  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
 }

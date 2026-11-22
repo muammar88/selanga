@@ -13,12 +13,19 @@ describe('MobileStudentAttendanceService', () => {
   const schedule = {
     id: 12,
     kelas_id: 3,
+    tahun_ajaran_id: 4,
     day: 'sabtu',
     start_time: '08:00',
     end_time: '09:30',
     subject: { name: 'Matematika' },
     kelas: { id: 3, name: 'XI IPA 1' },
     room: { name: 'Ruang 4' },
+    tahunAjaran: {
+      id: 4,
+      name: '2026/2027',
+      start_date: new Date('2026-07-01T00:00:00.000Z'),
+      end_date: new Date('2027-06-30T00:00:00.000Z'),
+    },
   };
   const tx = {
     $queryRaw: jest.fn(),
@@ -33,7 +40,8 @@ describe('MobileStudentAttendanceService', () => {
     },
   };
   const prisma = {
-    sekolah: { findFirst: jest.fn() },
+    sekolah: { findFirst: jest.fn(), findUnique: jest.fn() },
+    tahunAjaran: { findMany: jest.fn() },
     subjectSchedule: { findMany: jest.fn(), findFirst: jest.fn() },
     siswa: { findMany: jest.fn(), count: jest.fn() },
     presensiSiswa: {
@@ -53,6 +61,17 @@ describe('MobileStudentAttendanceService', () => {
       timezone: 'Asia/Jakarta',
       name: 'Sekolah A',
     });
+    prisma.sekolah.findUnique.mockResolvedValue({
+      timezone: 'Asia/Jakarta',
+    });
+    prisma.tahunAjaran.findMany.mockResolvedValue([
+      {
+        id: 4,
+        name: '2026/2027',
+        start_date: new Date('2026-07-01T00:00:00.000Z'),
+        end_date: new Date('2027-06-30T00:00:00.000Z'),
+      },
+    ]);
     prisma.$transaction.mockImplementation(
       (callback: (client: typeof tx) => unknown) => callback(tx),
     );
@@ -218,6 +237,7 @@ describe('MobileStudentAttendanceService', () => {
         where: expect.objectContaining({
           sekolah_id: 10,
           pegawai_id: 7,
+          tahun_ajaran_id: 4,
           kelas: { sekolah_id: 10 },
         }),
       }),
@@ -227,6 +247,39 @@ describe('MobileStudentAttendanceService', () => {
       id: 12,
       is_scheduled_today: true,
     });
+  });
+
+  it('keeps historical classes available without a current-year filter', async () => {
+    prisma.subjectSchedule.findMany.mockResolvedValue([
+      { kelas: { id: 3, name: 'XI IPA 1', level: 11 } },
+      { kelas: { id: 4, name: 'X IPA 2', level: 10 } },
+      { kelas: { id: 3, name: 'XI IPA 1', level: 11 } },
+    ]);
+
+    const result = await service.getHistoryClasses(identity, now);
+
+    expect(prisma.subjectSchedule.findMany).toHaveBeenCalledWith({
+      where: {
+        sekolah_id: 10,
+        pegawai_id: 7,
+        kelas: { sekolah_id: 10 },
+        subject: { sekolah_id: 10 },
+        room: { sekolah_id: 10 },
+      },
+      select: {
+        kelas: {
+          select: {
+            id: true,
+            name: true,
+            level: true,
+          },
+        },
+      },
+    });
+    expect(result.items).toEqual([
+      { id: 4, name: 'X IPA 2', level: 10, schedules: [] },
+      { id: 3, name: 'XI IPA 1', level: 11, schedules: [] },
+    ]);
   });
 
   it('keeps history summaries scoped to the employee and selected class', async () => {
@@ -270,5 +323,18 @@ describe('MobileStudentAttendanceService', () => {
       present_percentage: 80,
       percentage_denominator: 'student_schedule_record',
     });
+  });
+
+  it('rejects new attendance for a legacy or out-of-period schedule', async () => {
+    tx.subjectSchedule.findFirst.mockResolvedValue({
+      ...schedule,
+      tahun_ajaran_id: null,
+      tahunAjaran: null,
+    });
+
+    await expect(
+      service.saveRoster(identity, dto, now),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.presensiSiswa.createMany).not.toHaveBeenCalled();
   });
 });

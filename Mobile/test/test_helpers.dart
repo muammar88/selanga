@@ -280,6 +280,12 @@ class FakeAttendanceRepository implements AttendanceRepository {
   }
 
   @override
+  Future<StudentClasses> getStudentHistoryClasses() async {
+    if (error != null) throw error!;
+    return studentClasses;
+  }
+
+  @override
   Future<StudentRoster> getStudentRoster({
     required int scheduleId,
     required String date,
