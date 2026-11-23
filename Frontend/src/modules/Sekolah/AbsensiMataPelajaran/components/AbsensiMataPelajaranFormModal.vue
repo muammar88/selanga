@@ -64,9 +64,8 @@ const siswaOptions = ref<any[]>([]);
 const scheduleOptions = ref<any[]>([]);
 
 const getErrorMessage = (error: unknown, fallback: string) => {
-  const message = (
-    error as { response?: { data?: { message?: unknown } } }
-  )?.response?.data?.message;
+  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data
+    ?.message;
   if (typeof message === 'string' && message.trim()) return message;
   if (Array.isArray(message) && typeof message[0] === 'string') {
     return message[0];
@@ -83,10 +82,7 @@ const fetchStudents = async () => {
       name: student.name,
     }));
   } catch (error) {
-    displayNotification(
-      getErrorMessage(error, 'Gagal memuat daftar siswa.'),
-      'error',
-    );
+    displayNotification(getErrorMessage(error, 'Gagal memuat daftar siswa.'), 'error');
   } finally {
     isLoadingData.value = false;
   }
@@ -102,9 +98,7 @@ const fetchSchedules = async () => {
 
   isLoadingSchedules.value = true;
   try {
-    const studentResponse = await siswaService.getById(
-      form.value.siswa_id as number | string,
-    );
+    const studentResponse = await siswaService.getById(form.value.siswa_id as number | string);
     const kelasId = studentResponse.data?.kelas_id;
     if (!kelasId) {
       throw new Error('Siswa belum memiliki kelas.');
@@ -127,8 +121,7 @@ const fetchSchedules = async () => {
         studentResponse.data?.name ?? 'Siswa'
       }`;
     } else {
-      scheduleError.value =
-        'Tidak ada tahun ajaran yang mencakup tanggal presensi ini.';
+      scheduleError.value = 'Tidak ada tahun ajaran yang mencakup tanggal presensi ini.';
     }
   } catch (error) {
     if (requestId !== latestScheduleRequest) return;
@@ -204,10 +197,7 @@ const handleSubmit = async () => {
     emit('close');
     resetForm();
   } catch (error) {
-    displayNotification(
-      getErrorMessage(error, 'Gagal menyimpan absensi'),
-      'error',
-    );
+    displayNotification(getErrorMessage(error, 'Gagal menyimpan absensi'), 'error');
   } finally {
     isSubmitting.value = false;
   }
@@ -217,7 +207,7 @@ const handleSubmit = async () => {
 <template>
   <BaseFormModal
     :show="show"
-    title="Tambah Absensi Siswa"
+    title="Tambah Absensi Mata Pelajaran"
     size="max-w-2xl"
     :loading="loading || isLoadingData || isLoadingSchedules || isSubmitting"
     submit-label="Simpan Absensi"
@@ -225,10 +215,7 @@ const handleSubmit = async () => {
     @cancel="emit('close')"
     @submit="handleSubmit"
   >
-    <div
-      v-if="isLoadingData"
-      class="flex items-center justify-center py-20"
-    >
+    <div v-if="isLoadingData" class="flex items-center justify-center py-20">
       <LoadingSpinner label="Mengambil data..." />
     </div>
     <div v-else class="space-y-5">
@@ -271,11 +258,7 @@ const handleSubmit = async () => {
         v-model="form.subject_schedule_id"
         id="absensi-jadwal"
         label="Pilih Jadwal Pelajaran"
-        :placeholder="
-          isLoadingSchedules
-            ? 'Memuat jadwal...'
-            : 'Pilih jadwal pada tanggal ini'
-        "
+        :placeholder="isLoadingSchedules ? 'Memuat jadwal...' : 'Pilih jadwal pada tanggal ini'"
         :options="scheduleOptions"
         required
         :error="errors.subject_schedule_id"

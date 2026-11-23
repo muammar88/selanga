@@ -48,13 +48,6 @@ async function loadComponent(uuid: string) {
           content: sekolahStore.pageMeta.description,
         },
       ],
-      link: [
-        {
-          rel: 'icon',
-          type: 'image/png',
-          href: sekolahStore.faviconUrl,
-        },
-      ],
     });
 
     const module = await import(`@/themes/${sekolahStore.pageMeta.theme}/LoginSekolah.vue`);

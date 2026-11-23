@@ -87,6 +87,7 @@ describe('JadwalMataPelajaran view', () => {
             name: '2026/2027',
             start_date: '2026-07-01',
             end_date: '2027-06-30',
+            active: true,
             is_current: true,
           },
           {
@@ -94,6 +95,7 @@ describe('JadwalMataPelajaran view', () => {
             name: '2027/2028',
             start_date: '2027-07-01',
             end_date: '2028-06-30',
+            active: false,
             is_current: false,
           },
         ],
@@ -173,9 +175,15 @@ describe('JadwalMataPelajaran view', () => {
     expect(field).not.toBeNull();
     field!.querySelector<HTMLElement>('div')!.click();
     await nextTick();
+    const normalizeLabel = (label: string) =>
+      label.trim().replace(/\s+\(Aktif\)$/, '');
     const option = Array.from(
       document.querySelectorAll<HTMLElement>('.max-h-48 > div'),
-    ).find((item) => item.textContent?.trim() === optionLabel);
+    ).find(
+      (item) =>
+        normalizeLabel(item.textContent ?? '') ===
+        normalizeLabel(optionLabel),
+    );
     expect(option, `Option ${optionLabel} should exist`).not.toBeUndefined();
     option!.click();
     await settlePromises();
@@ -241,11 +249,36 @@ describe('JadwalMataPelajaran view', () => {
     ).toHaveLength(1);
   });
 
+  it('marks the active academic year in schedule and summary filters', async () => {
+    localStorage.setItem('user-role', 'admin');
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp(JadwalMataPelajaran);
+    app.mount(host);
+    await settlePromises();
+
+    expect(await optionLabels('jadwal-filter-tahun-ajaran')).toEqual([
+      '2026/2027 (Aktif)',
+      '2027/2028',
+    ]);
+
+    const summaryTab = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button'),
+    ).find((button) => button.textContent?.includes('Rekap Hari Kosong'));
+    summaryTab!.click();
+    await settlePromises();
+
+    expect(await optionLabels('rekap-tahun-ajaran')).toEqual([
+      '2026/2027 (Aktif)',
+      '2027/2028',
+    ]);
+  });
+
   it('reveals each dropdown only after its parent is selected and clears descendants', async () => {
     yearMock.getAllOption.mockResolvedValue({
       data: { list: [
-        { id: 4, name: '2026/2027', is_current: false },
-        { id: 5, name: '2027/2028', is_current: false },
+        { id: 4, name: '2026/2027', active: false, is_current: false },
+        { id: 5, name: '2027/2028', active: false, is_current: false },
       ] },
     });
     host = document.createElement('div');

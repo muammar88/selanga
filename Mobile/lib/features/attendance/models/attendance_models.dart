@@ -3,6 +3,11 @@ Map<String, dynamic> _asMap(Object? value) {
   throw const FormatException('Objek respons tidak valid');
 }
 
+Map<String, dynamic>? _optionalMap(Object? value) {
+  if (value == null) return null;
+  return _asMap(value);
+}
+
 List<dynamic> _asList(Object? value) {
   if (value is List) return value;
   throw const FormatException('Daftar respons tidak valid');
@@ -38,6 +43,15 @@ double? _optionalDouble(Object? value) {
 
 DateTime _requiredDateTime(Object? value) {
   final parsed = DateTime.tryParse(value?.toString() ?? '');
+  if (parsed == null) {
+    throw const FormatException('Waktu server tidak valid');
+  }
+  return parsed;
+}
+
+DateTime? _optionalDateTime(Object? value) {
+  if (value == null) return null;
+  final parsed = DateTime.tryParse(value.toString());
   if (parsed == null) {
     throw const FormatException('Waktu server tidak valid');
   }
@@ -446,6 +460,7 @@ class StudentClasses {
     required this.weekday,
     required this.items,
     required this.total,
+    this.academicYears = const [],
   });
 
   final DateTime serverTime;
@@ -454,6 +469,7 @@ class StudentClasses {
   final String weekday;
   final List<StudentClassOption> items;
   final int total;
+  final List<StudentAcademicYear> academicYears;
 
   factory StudentClasses.fromJson(Map<String, dynamic> json) {
     return StudentClasses(
@@ -465,6 +481,37 @@ class StudentClasses {
           .map(StudentClassOption.fromJson)
           .toList(growable: false),
       total: _requiredInt(json['total']),
+      academicYears: _asList(json['academic_years'] ?? const [])
+          .map(StudentAcademicYear.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+class StudentHistoryOptions {
+  const StudentHistoryOptions({
+    required this.serverTime,
+    required this.timezone,
+    required this.date,
+    required this.weekday,
+    required this.academicYears,
+  });
+
+  final DateTime serverTime;
+  final String timezone;
+  final String date;
+  final String weekday;
+  final List<StudentAcademicYear> academicYears;
+
+  factory StudentHistoryOptions.fromJson(Map<String, dynamic> json) {
+    return StudentHistoryOptions(
+      serverTime: _requiredDateTime(json['server_time']),
+      timezone: _requiredString(json['timezone']),
+      date: _requiredString(json['date']),
+      weekday: _requiredString(json['weekday']),
+      academicYears: _asList(json['academic_years'])
+          .map(StudentAcademicYear.fromJson)
+          .toList(growable: false),
     );
   }
 }
@@ -480,6 +527,7 @@ class StudentScheduleIdentity {
     this.subjectName,
     this.className,
     this.roomName,
+    this.academicYear,
   });
 
   final int id;
@@ -491,6 +539,7 @@ class StudentScheduleIdentity {
   final String? subjectName;
   final String? className;
   final String? roomName;
+  final StudentAcademicYear? academicYear;
 
   factory StudentScheduleIdentity.fromJson(Object? value) {
     final map = _asMap(value);
@@ -505,6 +554,9 @@ class StudentScheduleIdentity {
       subjectName: _optionalString(map['subject_name']),
       roomName: _optionalString(map['room_name']),
       label: _requiredString(map['label']),
+      academicYear: map['tahun_ajaran'] == null
+          ? null
+          : StudentAcademicYear.fromJson(map['tahun_ajaran']),
     );
   }
 }
@@ -693,6 +745,9 @@ class StudentHistoryItem {
     required this.statusLabel,
     this.studentNis,
     this.note,
+    this.recordedAt,
+    this.recordedTime,
+    this.recordedBy,
   });
 
   final int id;
@@ -704,6 +759,9 @@ class StudentHistoryItem {
   final String status;
   final String statusLabel;
   final String? note;
+  final DateTime? recordedAt;
+  final String? recordedTime;
+  final StudentRecordedBy? recordedBy;
 
   factory StudentHistoryItem.fromJson(Object? value) {
     final map = _asMap(value);
@@ -718,6 +776,11 @@ class StudentHistoryItem {
       status: _requiredString(map['status']),
       statusLabel: _requiredString(map['status_label']),
       note: _optionalString(map['note']),
+      recordedAt: _optionalDateTime(map['recorded_at']),
+      recordedTime: _optionalString(map['recorded_time']),
+      recordedBy: map['recorded_by'] == null
+          ? null
+          : StudentRecordedBy.fromJson(map['recorded_by']),
     );
   }
 }
@@ -757,6 +820,381 @@ class StudentHistory {
       className: _optionalString(kelas['name']),
       items: _asList(json['items'])
           .map(StudentHistoryItem.fromJson)
+          .toList(growable: false),
+      total: _requiredInt(json['total']),
+      page: _requiredInt(json['page']),
+      limit: _requiredInt(json['limit']),
+      summary: StudentHistorySummary.fromJson(json['summary']),
+    );
+  }
+}
+
+enum StudentAttendanceCategory {
+  umum('umum', 'Absensi Umum'),
+  mataPelajaran('mata_pelajaran', 'Absensi Mata Pelajaran');
+
+  const StudentAttendanceCategory(this.apiValue, this.label);
+
+  final String apiValue;
+  final String label;
+
+  static StudentAttendanceCategory? fromApi(String? value) {
+    for (final category in values) {
+      if (category.apiValue == value) return category;
+    }
+    return null;
+  }
+}
+
+class StudentAcademicYear {
+  const StudentAcademicYear({
+    required this.id,
+    required this.startDate,
+    required this.endDate,
+    this.name,
+  });
+
+  final int id;
+  final String? name;
+  final String startDate;
+  final String endDate;
+
+  String get label {
+    final value = name?.trim();
+    if (value != null && value.isNotEmpty) return value;
+    return '$startDate - $endDate';
+  }
+
+  factory StudentAcademicYear.fromJson(Object? value) {
+    final map = _asMap(value);
+    return StudentAcademicYear(
+      id: _requiredInt(map['id']),
+      name: _optionalString(map['name']),
+      startDate: _optionalString(map['start_date']) ?? '',
+      endDate: _optionalString(map['end_date']) ?? '',
+    );
+  }
+}
+
+class StudentRecordedBy {
+  const StudentRecordedBy({required this.id, this.name});
+
+  final int id;
+  final String? name;
+
+  String get label {
+    final value = name?.trim();
+    return value == null || value.isEmpty ? 'Pencatat tidak tersedia' : value;
+  }
+
+  factory StudentRecordedBy.fromJson(Object? value) {
+    final map = _asMap(value);
+    return StudentRecordedBy(
+      id: _requiredInt(map['id']),
+      name: _optionalString(map['name']),
+    );
+  }
+}
+
+class StudentClassAtScan {
+  const StudentClassAtScan({
+    required this.available,
+    this.name,
+    this.displayName,
+  });
+
+  final bool available;
+  final String? name;
+  final String? displayName;
+
+  String get label {
+    final explicit = displayName?.trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    if (!available) return 'Kelas saat scan tidak tersedia';
+    final value = name?.trim();
+    return value == null || value.isEmpty ? 'Tanpa kelas saat scan' : value;
+  }
+
+  factory StudentClassAtScan.fromJson(Object? value) {
+    if (value == null) {
+      return const StudentClassAtScan(available: false);
+    }
+    final map = _asMap(value);
+    return StudentClassAtScan(
+      available: map['available'] == true,
+      name: _optionalString(map['name']),
+      displayName: _optionalString(map['display_name']),
+    );
+  }
+}
+
+class StudentGeneralType {
+  const StudentGeneralType({
+    required this.id,
+    required this.name,
+    this.description,
+  });
+
+  final int id;
+  final String name;
+  final String? description;
+
+  factory StudentGeneralType.fromJson(Object? value) {
+    final map = _asMap(value);
+    return StudentGeneralType(
+      id: _requiredInt(map['id']),
+      name: _requiredString(map['name']),
+      description: _optionalString(map['description']),
+    );
+  }
+}
+
+class StudentScanSchedule {
+  const StudentScanSchedule({
+    required this.id,
+    required this.day,
+    required this.startTime,
+    required this.endTime,
+    required this.classId,
+    required this.label,
+    this.subjectName,
+    this.className,
+    this.roomName,
+  });
+
+  final int id;
+  final String day;
+  final String startTime;
+  final String endTime;
+  final int classId;
+  final String label;
+  final String? subjectName;
+  final String? className;
+  final String? roomName;
+
+  String get contextLabel => '$subjectName • $className • $startTime–$endTime';
+
+  factory StudentScanSchedule.fromJson(Object? value) {
+    final map = _asMap(value);
+    final kelas = _asMap(map['kelas']);
+    return StudentScanSchedule(
+      id: _requiredInt(map['id']),
+      day: _requiredString(map['day']),
+      startTime: _requiredString(map['start_time']),
+      endTime: _requiredString(map['end_time']),
+      classId: _requiredInt(kelas['id']),
+      className: _optionalString(kelas['name']),
+      subjectName: _optionalString(map['subject_name']),
+      roomName: _optionalString(map['room_name']),
+      label: _requiredString(map['label']),
+    );
+  }
+}
+
+class StudentScanOptions {
+  const StudentScanOptions({
+    required this.serverTime,
+    required this.timezone,
+    required this.date,
+    required this.weekday,
+    required this.periodStatus,
+    required this.generalTypes,
+    required this.schedules,
+    this.academicYear,
+  });
+
+  final DateTime serverTime;
+  final String timezone;
+  final String date;
+  final String weekday;
+  final StudentAcademicYear? academicYear;
+  final String periodStatus;
+  final List<StudentGeneralType> generalTypes;
+  final List<StudentScanSchedule> schedules;
+
+  bool get canScan => periodStatus == 'tersedia' && academicYear != null;
+
+  factory StudentScanOptions.fromJson(Map<String, dynamic> json) {
+    return StudentScanOptions(
+      serverTime: _requiredDateTime(json['server_time']),
+      timezone: _requiredString(json['timezone']),
+      date: _requiredString(json['date']),
+      weekday: _requiredString(json['weekday']),
+      academicYear: json['academic_year'] == null
+          ? null
+          : StudentAcademicYear.fromJson(json['academic_year']),
+      periodStatus: _requiredString(json['period_status']),
+      generalTypes: _asList(json['general_types'])
+          .map(StudentGeneralType.fromJson)
+          .toList(growable: false),
+      schedules: _asList(json['subject_schedules'])
+          .map(StudentScanSchedule.fromJson)
+          .toList(growable: false),
+    );
+  }
+}
+
+class StudentScanResult {
+  const StudentScanResult({
+    required this.outcome,
+    required this.category,
+    required this.date,
+    required this.studentId,
+    required this.studentName,
+    required this.contextLabel,
+    required this.status,
+    required this.statusLabel,
+    this.recordedAt,
+    this.recordedTime,
+    this.studentNis,
+    this.className,
+  });
+
+  final String outcome;
+  final StudentAttendanceCategory category;
+  final String date;
+  final int studentId;
+  final String studentName;
+  final String? studentNis;
+  final String? className;
+  final String contextLabel;
+  final String status;
+  final String statusLabel;
+  final DateTime? recordedAt;
+  final String? recordedTime;
+
+  bool get isNew => outcome == 'tercatat';
+
+  factory StudentScanResult.fromJson(Map<String, dynamic> json) {
+    final student = _asMap(json['siswa']);
+    final kelas = _optionalMap(student['kelas']);
+    final category =
+        StudentAttendanceCategory.fromApi(json['category']?.toString()) ??
+        (throw const FormatException('Kategori hasil scan tidak valid'));
+    final context = _asMap(json['attendance_context']);
+    final hasRecordedTime = json['recorded_time_available'] != false;
+    return StudentScanResult(
+      outcome: _requiredString(json['outcome']),
+      category: category,
+      date: _requiredString(json['date']),
+      studentId: _requiredInt(student['id']),
+      studentName: _requiredString(student['name']),
+      studentNis: _optionalString(student['nis']),
+      className: _optionalString(kelas?['name']),
+      contextLabel: _requiredString(context['label']),
+      status: _requiredString(json['status']),
+      statusLabel: _requiredString(json['status_label']),
+      recordedAt: hasRecordedTime
+          ? _optionalDateTime(json['recorded_at'])
+          : null,
+      recordedTime: hasRecordedTime
+          ? _optionalString(json['recorded_time'])
+          : null,
+    );
+  }
+}
+
+class StudentGeneralHistoryItem {
+  const StudentGeneralHistoryItem({
+    required this.id,
+    required this.date,
+    required this.studentId,
+    required this.studentName,
+    required this.typeName,
+    required this.label,
+    required this.status,
+    required this.statusLabel,
+    required this.recordedTime,
+    this.studentNis,
+    this.className,
+    this.currentClassName,
+    this.academicYear,
+    this.recordedAt,
+    this.recordedBy,
+    this.classAtScan = const StudentClassAtScan(available: false),
+  });
+
+  final int id;
+  final String date;
+  final int studentId;
+  final String studentName;
+  final String? studentNis;
+  final String? className;
+  final String? currentClassName;
+  final String typeName;
+  final String label;
+  final String status;
+  final String statusLabel;
+  final String recordedTime;
+  final StudentAcademicYear? academicYear;
+  final DateTime? recordedAt;
+  final StudentRecordedBy? recordedBy;
+  final StudentClassAtScan classAtScan;
+
+  factory StudentGeneralHistoryItem.fromJson(Object? value) {
+    final map = _asMap(value);
+    final student = _asMap(map['siswa']);
+    final kelas = _optionalMap(student['kelas']);
+    final type = _asMap(map['jenis_absensi_umum']);
+    final snapshotAvailable = map['class_snapshot_available'] == true;
+    final snapshotName = _optionalString(map['class_name_at_scan']);
+    return StudentGeneralHistoryItem(
+      id: _requiredInt(map['id']),
+      date: _requiredString(map['date']),
+      studentId: _requiredInt(student['id']),
+      studentName: _requiredString(student['name']),
+      studentNis: _optionalString(student['nis']),
+      className: _optionalString(kelas?['name']),
+      currentClassName: _optionalString(
+        _optionalMap(map['current_kelas'])?['name'],
+      ),
+      typeName: _requiredString(type['name']),
+      label: _requiredString(map['label']),
+      status: _requiredString(map['status']),
+      statusLabel: _requiredString(map['status_label']),
+      recordedTime: _requiredString(map['recorded_time']),
+      academicYear: map['tahun_ajaran'] == null
+          ? null
+          : StudentAcademicYear.fromJson(map['tahun_ajaran']),
+      recordedAt: _optionalDateTime(map['recorded_at']),
+      recordedBy: map['recorded_by'] == null
+          ? null
+          : StudentRecordedBy.fromJson(map['recorded_by']),
+      classAtScan: map['class_at_scan'] == null
+          ? StudentClassAtScan(available: snapshotAvailable, name: snapshotName)
+          : StudentClassAtScan.fromJson(map['class_at_scan']),
+    );
+  }
+}
+
+class StudentGeneralHistory {
+  const StudentGeneralHistory({
+    required this.serverTime,
+    required this.timezone,
+    required this.month,
+    required this.items,
+    required this.total,
+    required this.page,
+    required this.limit,
+    required this.summary,
+  });
+
+  final DateTime serverTime;
+  final String timezone;
+  final String month;
+  final List<StudentGeneralHistoryItem> items;
+  final int total;
+  final int page;
+  final int limit;
+  final StudentHistorySummary summary;
+
+  factory StudentGeneralHistory.fromJson(Map<String, dynamic> json) {
+    return StudentGeneralHistory(
+      serverTime: _requiredDateTime(json['server_time']),
+      timezone: _requiredString(json['timezone']),
+      month: _requiredString(json['month']),
+      items: _asList(json['items'])
+          .map(StudentGeneralHistoryItem.fromJson)
           .toList(growable: false),
       total: _requiredInt(json['total']),
       page: _requiredInt(json['page']),

@@ -414,18 +414,30 @@ class FakeAttendanceRepository implements AttendanceRepository {
     StudentClasses? studentClasses,
     StudentRoster? studentRoster,
     StudentHistory? studentHistory,
+    StudentScanOptions? studentScanOptions,
+    StudentScanResult? studentScanResult,
+    StudentGeneralHistory? studentGeneralHistory,
   }) : employeeToday = employeeToday ?? testEmployeeToday(),
        employeeHistory = employeeHistory ?? testEmployeeHistory(),
        studentClasses = studentClasses ?? testStudentClasses(),
        studentRoster = studentRoster ?? testStudentRoster(),
-       studentHistory = studentHistory ?? testStudentHistory();
+       studentHistory = studentHistory ?? testStudentHistory(),
+       studentScanOptions = studentScanOptions ?? testStudentScanOptions(),
+       studentScanResult = studentScanResult ?? testStudentScanResult(),
+       studentGeneralHistory =
+           studentGeneralHistory ?? testStudentGeneralHistory();
 
   EmployeeToday employeeToday;
   EmployeeHistory employeeHistory;
   StudentClasses studentClasses;
   StudentRoster studentRoster;
   StudentHistory studentHistory;
+  StudentScanOptions studentScanOptions;
+  StudentScanResult studentScanResult;
+  StudentGeneralHistory studentGeneralHistory;
   ApiException? error;
+  ApiException? historyClassesError;
+  ApiException? historyOptionsError;
   Completer<void>? employeeGate;
   int todayCalls = 0;
   int employeeHistoryCalls = 0;
@@ -433,10 +445,20 @@ class FakeAttendanceRepository implements AttendanceRepository {
   int rosterCalls = 0;
   int saveCalls = 0;
   int historyCalls = 0;
+  int historyClassesCalls = 0;
+  int historyOptionsCalls = 0;
+  int scanOptionsCalls = 0;
+  int scanCalls = 0;
+  int generalHistoryCalls = 0;
   String? lastMonth;
   String? lastDate;
   int? lastScheduleId;
+  int? lastHistoryAcademicYearId;
   List<StudentAttendanceEntryInput> lastEntries = const [];
+  StudentAttendanceCategory? lastScanCategory;
+  String? lastQrPayload;
+  String? lastScanDate;
+  int? lastAcademicYearId;
 
   @override
   Future<EmployeeToday> getEmployeeToday() async {
@@ -494,8 +516,63 @@ class FakeAttendanceRepository implements AttendanceRepository {
 
   @override
   Future<StudentClasses> getStudentHistoryClasses() async {
+    historyClassesCalls++;
+    if (historyClassesError != null) throw historyClassesError!;
     if (error != null) throw error!;
     return studentClasses;
+  }
+
+  @override
+  Future<StudentHistoryOptions> getStudentHistoryOptions() async {
+    historyOptionsCalls++;
+    if (historyOptionsError != null) throw historyOptionsError!;
+    if (error != null) throw error!;
+    return StudentHistoryOptions(
+      serverTime: studentClasses.serverTime,
+      timezone: studentClasses.timezone,
+      date: studentClasses.date,
+      weekday: studentClasses.weekday,
+      academicYears: studentClasses.academicYears,
+    );
+  }
+
+  @override
+  Future<StudentScanOptions> getStudentScanOptions() async {
+    scanOptionsCalls++;
+    if (error != null) throw error!;
+    return studentScanOptions;
+  }
+
+  @override
+  Future<StudentScanResult> scanStudentAttendance({
+    required StudentAttendanceCategory category,
+    required String qrPayload,
+    required String date,
+    required int academicYearId,
+    int? generalTypeId,
+    int? scheduleId,
+  }) async {
+    scanCalls++;
+    lastScanCategory = category;
+    lastQrPayload = qrPayload;
+    lastScanDate = date;
+    lastAcademicYearId = academicYearId;
+    if (error != null) throw error!;
+    return studentScanResult;
+  }
+
+  @override
+  Future<StudentGeneralHistory> getStudentGeneralHistory({
+    String? month,
+    int? academicYearId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    generalHistoryCalls++;
+    lastMonth = month;
+    lastHistoryAcademicYearId = academicYearId;
+    if (error != null) throw error!;
+    return studentGeneralHistory;
   }
 
   @override
@@ -537,11 +614,13 @@ class FakeAttendanceRepository implements AttendanceRepository {
   Future<StudentHistory> getStudentHistory({
     required int classId,
     String? month,
+    int? academicYearId,
     int page = 1,
     int limit = 20,
   }) async {
     historyCalls++;
     lastMonth = month;
+    lastHistoryAcademicYearId = academicYearId;
     if (error != null) throw error!;
     return studentHistory;
   }
@@ -652,6 +731,20 @@ StudentClasses testStudentClasses() {
       ),
     ],
     total: 1,
+    academicYears: const [
+      StudentAcademicYear(
+        id: 4,
+        name: '2026/2027',
+        startDate: '2026-07-01',
+        endDate: '2027-06-30',
+      ),
+      StudentAcademicYear(
+        id: 3,
+        name: '2025/2026',
+        startDate: '2025-07-01',
+        endDate: '2026-06-30',
+      ),
+    ],
   );
 }
 
@@ -711,10 +804,18 @@ StudentHistory testStudentHistory() {
           className: 'XI IPA 1',
           subjectName: 'Matematika',
           roomName: 'Ruang 4',
+          academicYear: StudentAcademicYear(
+            id: 4,
+            name: '2026/2027',
+            startDate: '2026-07-01',
+            endDate: '2027-06-30',
+          ),
           label: 'Matematika • XI IPA 1 • 08:00–09:30',
         ),
         status: 'HADIR',
         statusLabel: 'Hadir',
+        recordedTime: '08:05',
+        recordedBy: StudentRecordedBy(id: 7, name: 'Guru A'),
       ),
     ],
     total: 1,
@@ -728,6 +829,113 @@ StudentHistory testStudentHistory() {
       alpha: 0,
       presentPercentage: 83.33,
       percentageDenominator: 'student_schedule_record',
+    ),
+  );
+}
+
+StudentScanOptions testStudentScanOptions({
+  bool active = true,
+  List<StudentGeneralType> generalTypes = const [
+    StudentGeneralType(id: 21, name: 'Apel Pagi'),
+  ],
+  List<StudentScanSchedule> schedules = const [
+    StudentScanSchedule(
+      id: 12,
+      day: 'sabtu',
+      startTime: '08:00',
+      endTime: '09:30',
+      classId: 3,
+      className: 'XI IPA 1',
+      subjectName: 'Matematika',
+      roomName: 'Ruang 4',
+      label: 'Matematika • XI IPA 1 • 08:00–09:30',
+    ),
+  ],
+}) {
+  return StudentScanOptions(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    date: '2026-11-21',
+    weekday: 'Sabtu',
+    academicYear: active
+        ? const StudentAcademicYear(
+            id: 4,
+            name: '2026/2027',
+            startDate: '2026-07-01',
+            endDate: '2027-06-30',
+          )
+        : null,
+    periodStatus: active ? 'tersedia' : 'tidak_ada_tahun_ajaran',
+    generalTypes: generalTypes,
+    schedules: schedules,
+  );
+}
+
+StudentScanResult testStudentScanResult({
+  String outcome = 'tercatat',
+  String studentName = 'Siti Aminah',
+  String? recordedTime = '08:05',
+}) {
+  return StudentScanResult(
+    outcome: outcome,
+    category: StudentAttendanceCategory.umum,
+    date: '2026-11-21',
+    studentId: 81,
+    studentName: studentName,
+    studentNis: '081',
+    className: 'XI IPA 1',
+    contextLabel: 'Apel Pagi',
+    status: 'HADIR',
+    statusLabel: 'Hadir',
+    recordedAt: recordedTime == null ? null : DateTime.utc(2026, 11, 21, 1, 5),
+    recordedTime: recordedTime,
+  );
+}
+
+StudentGeneralHistory testStudentGeneralHistory() {
+  return StudentGeneralHistory(
+    serverTime: DateTime.utc(2026, 11, 21, 1),
+    timezone: 'Asia/Jakarta',
+    month: '2026-11',
+    items: const [
+      StudentGeneralHistoryItem(
+        id: 31,
+        date: '2026-11-21',
+        studentId: 81,
+        studentName: 'Siti Aminah',
+        studentNis: '081',
+        className: 'XI IPA 1',
+        typeName: 'Apel Pagi',
+        label: 'Apel Pagi • XI IPA 1',
+        status: 'HADIR',
+        statusLabel: 'Hadir',
+        recordedTime: '08:05',
+        currentClassName: 'XI IPA 1',
+        academicYear: StudentAcademicYear(
+          id: 4,
+          name: '2026/2027',
+          startDate: '2026-07-01',
+          endDate: '2027-06-30',
+        ),
+        recordedBy: StudentRecordedBy(id: 7, name: 'Guru A'),
+        classAtScan: StudentClassAtScan(
+          available: true,
+          name: 'XI IPA 1',
+          displayName: 'XI IPA 1',
+        ),
+      ),
+    ],
+    total: 1,
+    page: 1,
+    limit: 20,
+    summary: const StudentHistorySummary(
+      totalRecords: 1,
+      hadir: 1,
+      izin: 0,
+      sakit: 0,
+      alpha: 0,
+      presentPercentage: 100,
+      percentageDenominator: 'student_general_record',
     ),
   );
 }

@@ -39,13 +39,6 @@ async function loadComponent(uuid: string) {
           content: `Detail album foto ${sekolahStore.pageMeta.title}`,
         },
       ],
-      link: [
-        {
-          rel: 'icon',
-          type: 'image/png',
-          href: sekolahStore.faviconUrl,
-        },
-      ],
     });
 
     // 🔥 load theme dynamic

@@ -719,6 +719,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 key: ValueKey(
                   'student-attendance-${_sessionContextKey(session)}',
                 ),
+                attendance: widget.attendance,
                 controller: _studentAttendanceController!,
               )
             : StudentHistoryPage(
@@ -1033,26 +1034,36 @@ class _StudentTodaySchedule extends StatelessWidget {
     listenable: controller,
     builder: (context, _) {
       final _AttendanceScheduleCopy copy;
-      final classes = controller.classes;
-      final selectedClass = controller.selectedClass;
-      final schedule = controller.selectedSchedule;
+      final options = controller.options;
+      final schedule =
+          controller.selectedSchedule ??
+          (options?.schedules.isNotEmpty == true
+              ? options!.schedules.first
+              : null);
+      final selectedClass = schedule?.className == null
+          ? null
+          : (label: schedule!.className!);
       if (controller.loading) {
-        copy = const _AttendanceScheduleCopy('Memuat jadwal hari ini...');
+        copy = const _AttendanceScheduleCopy('Memuat konteks absensi...');
       } else if (controller.error != null) {
-        copy = const _AttendanceScheduleCopy('Jadwal belum dapat dimuat');
-      } else if (classes == null || classes.items.isEmpty) {
-        copy = const _AttendanceScheduleCopy('Belum ada penugasan kelas');
+        copy = const _AttendanceScheduleCopy(
+          'Konteks absensi belum dapat dimuat',
+        );
+      } else if (options == null) {
+        copy = const _AttendanceScheduleCopy('Konteks absensi belum tersedia');
+      } else if (options.schedules.isEmpty) {
+        copy = const _AttendanceScheduleCopy('Tidak ada jadwal hari ini');
       } else if (schedule == null) {
         copy = _AttendanceScheduleCopy(
-          'Belum ada jadwal hari ini',
-          selectedClass?.label,
+          'Pilih konteks absensi',
+          '${options.schedules.length} jadwal tersedia hari ini',
         );
       } else {
         final subject = schedule.subjectName?.trim();
         final room = schedule.roomName?.trim();
         copy = _AttendanceScheduleCopy(
           subject == null || subject.isEmpty
-              ? 'Jadwal mengajar hari ini'
+              ? 'Jadwal absensi hari ini'
               : 'Jadwal hari ini • $subject',
           [
             if (selectedClass != null) selectedClass.label,

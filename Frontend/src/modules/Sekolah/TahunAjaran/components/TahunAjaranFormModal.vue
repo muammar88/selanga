@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputDate from '@/components/Form/InputDate.vue';
+import InputCheckbox from '@/components/Form/InputCheckbox.vue';
 import InputText from '@/components/Form/InputText.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import BaseFormModal from '@/components/Modal/Form.vue';
@@ -33,6 +34,7 @@ const defaultForm = () => ({
   name: '',
   start_date: '',
   end_date: '',
+  active: true,
 });
 
 const form = ref(defaultForm());
@@ -58,6 +60,7 @@ watch(
             name: data.name ?? '',
             start_date: data.start_date ?? '',
             end_date: data.end_date ?? '',
+            active: data.active ?? props.initialData.active ?? false,
           };
         } catch (error) {
           // Fallback ke initialData
@@ -65,6 +68,7 @@ watch(
             name: props.initialData.name || '',
             start_date: props.initialData.start_date || '',
             end_date: props.initialData.end_date || '',
+            active: props.initialData.active ?? false,
           };
         } finally {
           isLoadingData.value = false;
@@ -114,6 +118,7 @@ const handleSubmit = async () => {
     name: form.value.name,
     start_date: form.value.start_date,
     end_date: form.value.end_date,
+    active: form.value.active,
   };
 
   isLoadingData.value = true;
@@ -191,6 +196,19 @@ const handleSubmit = async () => {
           required
           :errorMessage="errors?.end_date"
         />
+
+        <div>
+          <InputCheckbox
+            v-model="form.active"
+            id="tahun-ajaran-active"
+            :label_status="false"
+            text="Jadikan tahun ajaran aktif/default"
+            :disabled="isLoadingData"
+          />
+          <p class="mt-2 text-xs text-gray-500">
+            Mengaktifkan tahun ini akan menonaktifkan tahun ajaran aktif lain di sekolah yang sama.
+          </p>
+        </div>
       </div>
     </div>
   </BaseFormModal>

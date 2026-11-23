@@ -1,4 +1,7 @@
-import { PresensiSiswa as PrismaPresensiSiswa, StatusPresensiSiswa } from '@prisma/client';
+import {
+  PresensiSiswa as PrismaPresensiSiswa,
+  StatusPresensiSiswa,
+} from '@prisma/client';
 import { Exclude } from 'class-transformer';
 
 export class AbsensiSiswaEntity implements PrismaPresensiSiswa {
@@ -8,6 +11,9 @@ export class AbsensiSiswaEntity implements PrismaPresensiSiswa {
   presensi_date: Date;
   status: StatusPresensiSiswa;
   note: string | null;
+  scanned_at: Date | null;
+  recorded_by_pegawai_id: number | null;
+  recordedByPegawai?: { id: number; name: string | null } | null;
 
   @Exclude()
   sekolah_id: number;

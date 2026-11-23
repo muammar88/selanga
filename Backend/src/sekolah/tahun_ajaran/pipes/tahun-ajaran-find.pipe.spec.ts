@@ -11,7 +11,7 @@ describe('FindTahunAjaranPipe', () => {
   let requestObj: any;
 
   beforeEach(() => {
-    requestObj = { user: { id: 1 } };
+    requestObj = { user: { id: 999, sekolah_id: 1 } };
     pipe = new FindTahunAjaranPipe(
       requestObj,
       mockTahunAjaranService as any as TahunAjaranService,
@@ -30,7 +30,12 @@ describe('FindTahunAjaranPipe', () => {
   });
 
   it('should return record if found', async () => {
-    const mockRecord = { id: 2, name: 'Tahun Ajaran', start_date: new Date(), end_date: new Date() };
+    const mockRecord = {
+      id: 2,
+      name: 'Tahun Ajaran',
+      start_date: new Date(),
+      end_date: new Date(),
+    };
     mockTahunAjaranService.findOne.mockResolvedValue(mockRecord);
 
     const result = await pipe.transform('2');
@@ -47,4 +52,3 @@ describe('FindTahunAjaranPipe', () => {
     expect(mockTahunAjaranService.findOne).toHaveBeenCalledWith(99, 1);
   });
 });
-

@@ -1,99 +1,122 @@
 <script setup lang="ts">
-import { useConfirmation } from '@/composables/useConfirmation';
-import { useNotification } from '@/composables/useNotification';
+import { computed, onMounted, ref } from 'vue';
+
+import BaseTable from '@/components/Table/BaseTable.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { formatDate } from '@/libs/dateFormatter';
-import { absensiSiswaService } from '@/service/sekolah/absensi_siswa';
-import { onMounted, ref } from 'vue';
+import {
+  absensiSiswaService,
+  type AbsensiSiswaHistorySummary,
+} from '@/service/sekolah/absensi_siswa';
+import { tahunAjaranService } from '@/service/sekolah/tahun_ajaran';
 
-// Modal Page
-import AbsensiSiswaFormModal from './components/AbsensiSiswaFormModal.vue';
+type HistoryRow = Record<string, any>;
 
-// Table
-import BaseTable from '@/components/Table/BaseTable.vue';
-// Modal
-import Confirmation from '@/components/Modal/Confirmation.vue';
-import Notification from '@/components/Modal/Notification.vue';
-// Button
-import DangerButton from '@/components/Button/DangerButton.vue';
-import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
-// Icon
-import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
+const currentMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
 
-const {
-  showNotification,
-  notificationType,
-  notificationMessage,
-  displayNotification,
-  hideNotification,
-} = useNotification();
-
-const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
-  useConfirmation();
-
-const tableColumns = [
-  {
-    key: 'student_name',
-    label: 'Nama Siswa',
-    headerClass: 'text-left w-[20%] pl-4',
-    cellClass: 'text-left pl-4 font-medium',
-  },
-  {
-    key: 'subject_name',
-    label: 'Mata Pelajaran',
-    headerClass: 'text-left w-[15%]',
-    cellClass: 'text-left',
-  },
-  {
-    key: 'schedule_time',
-    label: 'Waktu Pelajaran',
-    headerClass: 'text-center w-[15%]',
-    cellClass: 'text-center',
-  },
-  {
-    key: 'teacher_name',
-    label: 'Nama Guru',
-    headerClass: 'text-left w-[15%]',
-    cellClass: 'text-left',
-  },
-  {
-    key: 'attendance_time',
-    label: 'Waktu Kehadiran',
-    headerClass: 'text-center w-[10%]',
-    cellClass: 'text-center',
-  },
-  {
-    key: 'status',
-    label: 'Status',
-    headerClass: 'text-center w-[10%]',
-    cellClass: 'text-center',
-  },
-  {
-    key: 'note',
-    label: 'Catatan',
-    headerClass: 'text-left w-[10%]',
-    cellClass: 'text-left text-xs',
-  },
-  {
-    key: 'action',
-    label: 'Aksi',
-    headerClass: 'text-center w-[5%]',
-    cellClass: 'text-center',
-  },
-];
-
-const data = ref<any[]>([]);
+const data = ref<HistoryRow[]>([]);
+const summary = ref<AbsensiSiswaHistorySummary | null>(null);
+const selectedMonth = ref(currentMonth());
+const selectedYearId = ref<number | null>(null);
+const yearOptions = ref<
+  Array<{ id: number; name: string | null; start_date: string; end_date: string }>
+>([]);
 const isLoading = ref(false);
+const isLoadingYears = ref(false);
+const historyError = ref('');
+const yearError = ref('');
 const searchQuery = ref('');
-
-// Form State
-const showFormModal = ref(false);
-const isSubmitting = ref(false);
+let requestGeneration = 0;
+let yearRequestGeneration = 0;
 
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
   () => fetchData(),
   { perPage: 10, totalRow: 0 },
 );
+
+const tableColumns = [
+  {
+    key: 'student_name',
+    label: 'Nama Siswa',
+    headerClass: 'text-left w-[18%] pl-4',
+    cellClass: 'text-left pl-4 font-medium',
+  },
+  {
+    key: 'attendance_type',
+    label: 'Jenis Absensi',
+    headerClass: 'text-left w-[14%]',
+    cellClass: 'text-left',
+  },
+  {
+    key: 'academic_year',
+    label: 'Tahun Ajaran',
+    headerClass: 'text-left w-[13%]',
+    cellClass: 'text-left text-xs',
+  },
+  {
+    key: 'attendance_date',
+    label: 'Tanggal Absensi',
+    headerClass: 'text-center w-[11%]',
+    cellClass: 'text-center text-xs',
+  },
+  {
+    key: 'class_at_scan',
+    label: 'Kelas Saat Scan',
+    headerClass: 'text-left w-[14%]',
+    cellClass: 'text-left text-xs',
+  },
+  {
+    key: 'scan_time',
+    label: 'Waktu Scan',
+    headerClass: 'text-center w-[10%]',
+    cellClass: 'text-center text-xs',
+  },
+  {
+    key: 'recorded_by',
+    label: 'Pencatat',
+    headerClass: 'text-left w-[12%]',
+    cellClass: 'text-left text-xs',
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    headerClass: 'text-center w-[8%]',
+    cellClass: 'text-center',
+  },
+];
+
+const paginationProps = computed(() => ({
+  currentPage: currentPage.value,
+  totalPages: totalPages.value,
+  pages: pages.value,
+  totalRow: totalRow.value,
+  perPage: perPage.value,
+}));
+
+const yearLabel = (row: HistoryRow) => {
+  const year = row.tahun_ajaran;
+  if (!year) return 'Tahun ajaran tidak tersedia';
+  return year.name?.trim() || `${year.start_date ?? '?'} - ${year.end_date ?? '?'}`;
+};
+
+const scanTime = (row: HistoryRow) =>
+  row.scanned_time_available === false || !row.scanned_time
+    ? 'Waktu scan tidak tersedia'
+    : row.scanned_time;
+
+const recorder = (row: HistoryRow) => row.recorded_by?.name?.trim() || 'Pencatat tidak tersedia';
+
+const classAtScan = (row: HistoryRow) =>
+  row.class_at_scan?.display_name ||
+  (row.class_snapshot_available
+    ? row.class_name_at_scan || 'Tanpa kelas saat scan'
+    : 'Kelas saat scan tidak tersedia');
+
+const yearSelectLabel = (year: { name: string | null; start_date: string; end_date: string }) =>
+  year.name?.trim() || `${year.start_date} - ${year.end_date}`;
 
 const fetchData = async (keyword?: string | Event) => {
   if (typeof keyword === 'string') {
@@ -101,68 +124,128 @@ const fetchData = async (keyword?: string | Event) => {
     currentPage.value = 1;
   }
 
+  const generation = ++requestGeneration;
   isLoading.value = true;
+  historyError.value = '';
+  data.value = [];
+  summary.value = null;
   try {
-    const response = await absensiSiswaService.getAll(
+    const response = await absensiSiswaService.getGeneralHistory(
       searchQuery.value,
       perPage.value,
       currentPage.value,
+      {
+        month: selectedMonth.value || undefined,
+        tahunAjaranId: selectedYearId.value,
+      },
     );
-
-    data.value = response.data.list;
+    if (generation !== requestGeneration) return;
+    data.value = response.data.list.map((row) => ({
+      ...row,
+      record_key: row.record_key ?? `umum:${row.id}`,
+    }));
     totalRow.value = response.data.total;
+    summary.value = response.data.summary;
   } catch (error) {
-    console.error('Gagal mengambil data:', error);
+    if (generation !== requestGeneration) return;
+    historyError.value = 'Riwayat absensi umum gagal dimuat. Periksa koneksi lalu coba lagi.';
+    console.error('Gagal mengambil riwayat absensi umum:', error);
   } finally {
-    isLoading.value = false;
+    if (generation === requestGeneration) isLoading.value = false;
   }
 };
 
-const paginationProps = ref({
-  currentPage,
-  totalPages,
-  pages,
-  totalRow,
-  perPage,
-});
-
-const handleAdd = () => {
-  showFormModal.value = true;
+const loadAcademicYears = async () => {
+  const generation = ++yearRequestGeneration;
+  isLoadingYears.value = true;
+  yearError.value = '';
+  try {
+    const response = await tahunAjaranService.getAllOption();
+    if (generation !== yearRequestGeneration) return;
+    yearOptions.value = response.data.list;
+  } catch (error) {
+    if (generation !== yearRequestGeneration) return;
+    yearError.value = 'Opsi tahun ajaran gagal dimuat. Riwayat umum tetap dapat dibaca.';
+    console.error('Gagal mengambil tahun ajaran:', error);
+  } finally {
+    if (generation === yearRequestGeneration) isLoadingYears.value = false;
+  }
 };
 
-const handleDelete = (row: any) => {
-  displayConfirmation(
-    'Konfirmasi Hapus',
-    `Apakah Anda yakin ingin menghapus data absensi siswa <strong>${row.siswa?.name}</strong>?`,
-    async () => {
-      try {
-        await absensiSiswaService.delete(row.id);
-        displayNotification('Absensi siswa berhasil dihapus', 'success');
-        fetchData();
-      } catch (error) {
-        displayNotification('Gagal menghapus absensi siswa', 'error');
-        console.error('Error saat menghapus absensi siswa:', error);
-      }
-    },
-  );
+const resetAndFetch = () => {
+  currentPage.value = 1;
+  void fetchData();
+};
+
+const handleYearChange = (event: Event) => {
+  const value = (event.target as HTMLSelectElement).value;
+  selectedYearId.value = value ? Number(value) : null;
+  resetAndFetch();
 };
 
 onMounted(() => {
-  fetchData();
+  void loadAcademicYears();
+  void fetchData();
 });
 </script>
 
 <template>
   <div class="px-8 py-6">
-    <div class="mb-10">
+    <div class="mb-8">
       <h1
-        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="mb-2 text-3xl font-semibold uppercase tracking-tight text-[#0f2155] dark:text-white"
       >
         Absensi Siswa
       </h1>
-      <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Kehadiran Siswa
+      <p class="text-xs font-medium uppercase tracking-[0.2em] text-gray-400">
+        Riwayat Absensi Umum
       </p>
+    </div>
+
+    <div class="mb-4 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+      Cakupan: riwayat absensi umum seluruh sekolah pada bulan dan tahun ajaran yang dipilih.
+    </div>
+
+    <div
+      v-if="yearError"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      role="alert"
+    >
+      <span>{{ yearError }}</span>
+      <button type="button" class="font-semibold underline" @click="loadAcademicYears">
+        Muat ulang tahun
+      </button>
+    </div>
+
+    <div
+      v-if="historyError"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+      role="alert"
+    >
+      <span>{{ historyError }}</span>
+      <button type="button" class="font-semibold underline" @click="fetchData()">Coba lagi</button>
+    </div>
+
+    <div
+      v-if="summary"
+      class="mb-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div>
+        <p class="text-sm font-semibold text-slate-800">{{ summary.label }}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ summary.explanation }}</p>
+      </div>
+      <div class="text-left sm:text-right">
+        <p class="text-2xl font-bold text-emerald-700">
+          {{ summary.present_percentage == null ? '—' : `${summary.present_percentage}%` }}
+        </p>
+        <p class="text-xs text-slate-500">
+          {{
+            summary.total_records === 0
+              ? 'Belum ada catatan tersimpan'
+              : `${summary.hadir} Hadir dari ${summary.total_records} catatan`
+          }}
+        </p>
+      </div>
     </div>
 
     <BaseTable
@@ -170,45 +253,82 @@ onMounted(() => {
       :data="data"
       :loading="isLoading"
       :pagination="paginationProps"
+      row-key="record_key"
       search-placeholder="Cari Siswa..."
-      add-label="Tambah Absensi"
+      :show-add="false"
       @search="fetchData"
-      @add="handleAdd"
       @page-change="pageNow"
       :showNumbering="false"
       :showActions="false"
     >
-      <template #cell-student_name="{ row }">
-        {{ row.siswa?.name || '-' }}
-      </template>
-
-      <template #cell-subject_name="{ row }">
-        {{ row.subjectSchedule?.subject?.name || '-' }}
-      </template>
-
-      <template #cell-schedule_time="{ row }">
-        {{ row.subjectSchedule?.start_time }} - {{ row.subjectSchedule?.end_time }}
-      </template>
-
-      <template #cell-teacher_name="{ row }">
-        <div class="flex items-center gap-2">
-          <PegawaiAvatar
-            :name="row.subjectSchedule?.pegawai?.name"
-            :photo="row.subjectSchedule?.pegawai?.photo"
-            :size="32"
-          />
-          <span>{{ row.subjectSchedule?.pegawai?.name || '-' }}</span>
+      <template #filters>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-xs font-medium text-slate-500">
+            Bulan
+            <input
+              v-model="selectedMonth"
+              id="general-attendance-history-month"
+              type="month"
+              class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+              @change="resetAndFetch"
+            />
+          </label>
+          <label class="text-xs font-medium text-slate-500">
+            Tahun ajaran
+            <select
+              id="general-attendance-history-year"
+              :value="selectedYearId ?? ''"
+              class="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+              :disabled="isLoadingYears"
+              @change="handleYearChange"
+            >
+              <option value="">Semua tahun ajaran</option>
+              <option v-for="year in yearOptions" :key="year.id" :value="year.id">
+                {{ yearSelectLabel(year) }}
+              </option>
+            </select>
+          </label>
         </div>
       </template>
 
-      <template #cell-attendance_time="{ row }">
-        <span class="text-xs text-gray-500">{{ formatDate(row.presensi_date) }}</span>
+      <template #cell-student_name="{ row }">
+        <div>
+          <div>{{ row.siswa?.name || '-' }}</div>
+          <div v-if="row.siswa?.nis" class="text-xs text-slate-400">NIS {{ row.siswa.nis }}</div>
+        </div>
+      </template>
+
+      <template #cell-attendance_type="{ row }">
+        {{ row.jenis_absensi_umum?.name || '-' }}
+      </template>
+
+      <template #cell-academic_year="{ row }">{{ yearLabel(row) }}</template>
+
+      <template #cell-attendance_date="{ row }">
+        {{ formatDate(row.presensi_date) }}
+      </template>
+
+      <template #cell-class_at_scan="{ row }">
+        <div>
+          <div>{{ classAtScan(row) }}</div>
+          <div v-if="row.current_kelas?.name" class="text-xs text-slate-400">
+            Kelas saat ini: {{ row.current_kelas.name }}
+          </div>
+        </div>
+      </template>
+
+      <template #cell-scan_time="{ row }">
+        <span class="text-xs text-slate-500">{{ scanTime(row) }}</span>
+      </template>
+
+      <template #cell-recorded_by="{ row }">
+        <span class="text-xs text-slate-600">{{ recorder(row) }}</span>
       </template>
 
       <template #cell-status="{ row }">
         <span
           :class="[
-            'px-2 py-1 rounded-full text-xs font-medium',
+            'rounded-full px-2 py-1 text-xs font-medium',
             row.status === 'HADIR'
               ? 'bg-green-100 text-green-800'
               : row.status === 'SAKIT'
@@ -221,59 +341,6 @@ onMounted(() => {
           {{ row.status }}
         </span>
       </template>
-
-      <template #cell-note="{ row }">
-        {{ row.note || '-' }}
-      </template>
-
-      <template #cell-action="{ row }">
-        <div class="flex justify-center gap-2">
-          <DangerButton @click="handleDelete(row)" title="Hapus Absensi">
-            <DeleteIcon />
-          </DangerButton>
-        </div>
-      </template>
     </BaseTable>
-
-    <!-- Notification Modal -->
-    <Notification
-      :show-notification="showNotification"
-      :notification-type="notificationType"
-      :notification-message-html="notificationMessage"
-      @close="hideNotification"
-    />
-
-    <Confirmation
-      :show-confirm-dialog="showConfirmDialog"
-      :confirm-title="confirmTitle"
-      :confirm-message="confirmMessage"
-    >
-      <button
-        @click="cancel"
-        class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none"
-      >
-        Batal
-      </button>
-      <button
-        @click="confirm"
-        class="rounded-md bg-rose-600 hover:bg-rose-700 shadow-[0_0_15px_rgba(225,29,72,0.5)] px-4 py-2 text-sm font-medium text-white focus:outline-none"
-      >
-        Hapus
-      </button>
-    </Confirmation>
-
-    <!-- Form Modal Add/Edit -->
-    <AbsensiSiswaFormModal
-      :show="showFormModal"
-      :loading="isSubmitting"
-      @close="showFormModal = false"
-      @success="fetchData"
-    />
   </div>
 </template>
-
-<style scoped>
-.font-black {
-  font-weight: 900;
-}
-</style>

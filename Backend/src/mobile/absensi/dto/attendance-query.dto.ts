@@ -13,11 +13,22 @@ import {
   Max,
   MaxLength,
   Min,
+  Validate,
   ValidateNested,
+  ValidateIf,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
 } from 'class-validator';
+import type { ValidationArguments } from 'class-validator';
 
 export const STUDENT_ATTENDANCE_BATCH_LIMIT = 100;
 export const STUDENT_ATTENDANCE_NOTE_MAX_LENGTH = 500;
+export const STUDENT_QR_PAYLOAD_MAX_LENGTH = 128;
+
+export enum StudentAttendanceCategory {
+  UMUM = 'umum',
+  MATA_PELAJARAN = 'mata_pelajaran',
+}
 
 export class AttendanceHistoryQueryDto {
   @ApiPropertyOptional({
@@ -30,6 +41,17 @@ export class AttendanceHistoryQueryDto {
     message: 'Bulan harus menggunakan format YYYY-MM',
   })
   month?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter tahun ajaran. Bila kosong, semua tahun ajaran dan jadwal legacy ditampilkan.',
+    example: 4,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'tahun_ajaran_id harus berupa bilangan bulat' })
+  @Min(1, { message: 'tahun_ajaran_id tidak valid' })
+  tahun_ajaran_id?: number;
 
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
@@ -82,6 +104,92 @@ export class StudentHistoryQueryDto extends AttendanceHistoryQueryDto {
   @IsInt({ message: 'kelas_id harus berupa bilangan bulat' })
   @Min(1, { message: 'kelas_id tidak valid' })
   kelas_id!: number;
+}
+
+@ValidatorConstraint({ name: 'studentAttendanceScanContext', async: false })
+export class StudentAttendanceScanContextConstraint implements ValidatorConstraintInterface {
+  validate(_value: unknown, args: ValidationArguments): boolean {
+    const dto = args.object as ScanStudentAttendanceDto;
+    if (dto.category === StudentAttendanceCategory.UMUM) {
+      return (
+        Number.isInteger(dto.jenis_absensi_umum_id) &&
+        Number(dto.jenis_absensi_umum_id) > 0 &&
+        dto.subject_schedule_id == null
+      );
+    }
+    if (dto.category === StudentAttendanceCategory.MATA_PELAJARAN) {
+      return (
+        Number.isInteger(dto.subject_schedule_id) &&
+        Number(dto.subject_schedule_id) > 0 &&
+        dto.jenis_absensi_umum_id == null
+      );
+    }
+    return false;
+  }
+
+  defaultMessage(): string {
+    return 'Pilih tepat satu konteks absensi yang sesuai dengan kategorinya';
+  }
+}
+
+export class ScanStudentAttendanceDto {
+  @ApiProperty({ enum: StudentAttendanceCategory })
+  @IsEnum(StudentAttendanceCategory, {
+    message: 'Kategori absensi siswa tidak valid',
+  })
+  @Validate(StudentAttendanceScanContextConstraint)
+  category!: StudentAttendanceCategory;
+
+  @ApiProperty({
+    description: 'ID tahun ajaran yang sedang ditampilkan mobile',
+    example: 4,
+  })
+  @Type(() => Number)
+  @IsInt({ message: 'academic_year_id harus berupa bilangan bulat' })
+  @Min(1, { message: 'academic_year_id tidak valid' })
+  academic_year_id!: number;
+
+  @ApiProperty({
+    description: 'Tanggal sekolah yang sedang ditampilkan mobile',
+    example: '2026-11-21',
+  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'Tanggal harus menggunakan format YYYY-MM-DD',
+  })
+  date!: string;
+
+  @ApiPropertyOptional({ example: 4 })
+  @ValidateIf(
+    (dto: ScanStudentAttendanceDto) =>
+      dto.category === StudentAttendanceCategory.UMUM,
+  )
+  @Type(() => Number)
+  @IsInt({ message: 'jenis_absensi_umum_id harus berupa bilangan bulat' })
+  @Min(1, { message: 'jenis_absensi_umum_id tidak valid' })
+  jenis_absensi_umum_id?: number;
+
+  @ApiPropertyOptional({ example: 12 })
+  @ValidateIf(
+    (dto: ScanStudentAttendanceDto) =>
+      dto.category === StudentAttendanceCategory.MATA_PELAJARAN,
+  )
+  @Type(() => Number)
+  @IsInt({ message: 'subject_schedule_id harus berupa bilangan bulat' })
+  @Min(1, { message: 'subject_schedule_id tidak valid' })
+  subject_schedule_id?: number;
+
+  @ApiProperty({
+    description: 'Payload QR siswa dengan format selanga:student:v1:<uuid>',
+    maxLength: STUDENT_QR_PAYLOAD_MAX_LENGTH,
+  })
+  @IsString({ message: 'QR payload harus berupa teks' })
+  @MaxLength(STUDENT_QR_PAYLOAD_MAX_LENGTH, {
+    message: `QR payload maksimal ${STUDENT_QR_PAYLOAD_MAX_LENGTH} karakter`,
+  })
+  @Matches(/^selanga:student:v1:[0-9a-fA-F-]{36}$/, {
+    message: 'QR siswa tidak valid',
+  })
+  qr_payload!: string;
 }
 
 export class StudentAttendanceEntryDto {

@@ -34,7 +34,7 @@ describe('TahunAjaranController HTTP validation', () => {
   const jwtService = new JwtService();
   const token = jwtService.sign(
     {
-      id: 17,
+      id: 999,
       sekolah_id: 17,
       uuid: 'school-a',
       role: 'admin',
@@ -49,6 +49,7 @@ describe('TahunAjaranController HTTP validation', () => {
     name: '2026/2027',
     start_date: new Date('2026-07-01T00:00:00.000Z'),
     end_date: new Date('2027-06-30T00:00:00.000Z'),
+    active: true,
     created_at: new Date(),
     updated_at: new Date(),
   };
@@ -57,6 +58,7 @@ describe('TahunAjaranController HTTP validation', () => {
       create: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     siswa: {
       count: jest.fn(),
@@ -110,14 +112,26 @@ describe('TahunAjaranController HTTP validation', () => {
       ...data,
     }));
     prisma.$queryRaw.mockReset();
-    prisma.$queryRaw
-      .mockResolvedValueOnce([{ id: 1 }])
-      .mockResolvedValueOnce([]);
-    prisma.$transaction.mockImplementation((callback: any) =>
-      callback(prisma),
-    );
+    prisma.$queryRaw.mockImplementation((query: { sql: string }) => {
+      if (query.sql.includes('FROM "Sekolah"')) {
+        return Promise.resolve([{ id: 17 }]);
+      }
+      if (query.sql.includes('FROM "TahunAjaran"')) {
+        return Promise.resolve([
+          {
+            id: 1,
+            start_date: storedRecord.start_date,
+            end_date: storedRecord.end_date,
+            active: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    prisma.$transaction.mockImplementation((callback: any) => callback(prisma));
     prisma.presensiSiswa.count.mockResolvedValue(0);
     prisma.presensiSiswa.findMany.mockResolvedValue([]);
+    prisma.tahunAjaran.updateMany.mockResolvedValue({ count: 1 });
   });
 
   afterAll(async () => {
@@ -141,6 +155,7 @@ describe('TahunAjaranController HTTP validation', () => {
       name: '2026/2027',
       start_date: '2026-07-01',
       end_date: '2027-06-30',
+      sekolah_id: 99,
     }).expect(201);
 
     expect(response.body).toEqual({
@@ -151,6 +166,7 @@ describe('TahunAjaranController HTTP validation', () => {
         name: '2026/2027',
         start_date: '2026-07-01',
         end_date: '2027-06-30',
+        active: true,
       }),
     });
     expect(prisma.tahunAjaran.create).toHaveBeenCalledWith({
@@ -159,9 +175,68 @@ describe('TahunAjaranController HTTP validation', () => {
         name: '2026/2027',
         start_date: new Date('2026-07-01T00:00:00.000Z'),
         end_date: new Date('2027-06-30T00:00:00.000Z'),
+        active: true,
       },
     });
   });
+
+  it('accepts a strict false on create without changing the previous active year', async () => {
+    await createRequest({
+      name: 'Arsip',
+      start_date: '2025-07-01',
+      end_date: '2026-06-30',
+      active: false,
+    }).expect(201);
+
+    expect(prisma.tahunAjaran.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ active: false }),
+    });
+    expect(prisma.tahunAjaran.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('activates a year through a partial status update', async () => {
+    const response = await updateRequest(1, { active: true }).expect(200);
+
+    expect(response.body.data).toMatchObject({ id: 1, active: true });
+    expect(prisma.tahunAjaran.updateMany).toHaveBeenCalledWith({
+      where: {
+        sekolah_id: 17,
+        active: true,
+        id: { not: 1 },
+      },
+      data: { active: false },
+    });
+    expect(prisma.tahunAjaran.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { active: true },
+    });
+  });
+
+  it('deactivates only the selected year when active is false', async () => {
+    await updateRequest(1, { active: false }).expect(200);
+
+    expect(prisma.tahunAjaran.updateMany).not.toHaveBeenCalled();
+    expect(prisma.tahunAjaran.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { active: false },
+    });
+  });
+
+  it.each([null, 'false', 'true', 0, 1, ''])(
+    'rejects non-boolean active value %p',
+    async (active) => {
+      await createRequest({
+        name: 'Invalid active',
+        start_date: '2026-07-01',
+        end_date: '2027-06-30',
+        active,
+      }).expect(400);
+      await updateRequest(1, { active }).expect(400);
+
+      expect(prisma.tahunAjaran.create).not.toHaveBeenCalled();
+      expect(prisma.tahunAjaran.update).not.toHaveBeenCalled();
+    },
+  );
 
   it('returns HTTP 400 and the business message for a reversed create', async () => {
     const response = await createRequest({
@@ -175,6 +250,26 @@ describe('TahunAjaranController HTTP validation', () => {
       error: 'Bad Request',
     });
     expect(prisma.tahunAjaran.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing sessions and a mismatched school UUID before writing', async () => {
+    await request(app.getHttpServer())
+      .post('/sekolah/school-a/tahun-ajaran')
+      .send({
+        name: 'No session',
+        start_date: '2026-07-01',
+        end_date: '2027-06-30',
+      })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .put('/sekolah/school-b/tahun-ajaran/1')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ active: false })
+      .expect(403);
+
+    expect(prisma.tahunAjaran.create).not.toHaveBeenCalled();
+    expect(prisma.tahunAjaran.update).not.toHaveBeenCalled();
   });
 
   it('accepts equal start and end dates', async () => {
@@ -271,6 +366,7 @@ describe('TahunAjaranController HTTP validation', () => {
         name: 'Lowercase UTC',
         start_date: new Date('2026-07-01T00:00:00.000Z'),
         end_date: new Date('2027-06-30T00:00:00.000Z'),
+        active: true,
       },
     });
   });

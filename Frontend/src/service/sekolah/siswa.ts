@@ -29,6 +29,16 @@ export const siswaService = {
     }
   },
 
+  getQr: async (id: string | number) => {
+    try {
+      const response = await api.get(`/siswa/${id}/qr`);
+      return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+
   // CREATE
   create: async (data: any) => {
     try {

@@ -39,13 +39,6 @@ async function loadComponent(uuid: string) {
           content: `Daftar kegiatan ekstrakurikuler di ${sekolahStore.pageMeta.title}`,
         },
       ],
-      link: [
-        {
-          rel: 'icon',
-          type: 'image/png',
-          href: sekolahStore.faviconUrl,
-        },
-      ],
     });
 
     // 🔥 load theme dynamic

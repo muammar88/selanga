@@ -1,5 +1,32 @@
 import api from '@/service/api_sekolah';
 
+export interface TahunAjaran {
+  id: number;
+  name: string | null;
+  start_date: string;
+  end_date: string;
+  active: boolean;
+  is_current?: boolean;
+}
+
+export interface TahunAjaranOption extends TahunAjaran {
+  is_current: boolean;
+}
+
+export interface TahunAjaranPayload {
+  name: string;
+  start_date: string;
+  end_date: string;
+  active?: boolean;
+}
+
+export interface TahunAjaranOptionsResponse {
+  data: {
+    list: TahunAjaranOption[];
+    current_count: number;
+  };
+}
+
 export const tahunAjaranService = {
   getAll: async (search?: string, limit?: number, page?: number) => {
     try {
@@ -16,7 +43,7 @@ export const tahunAjaranService = {
       throw error;
     }
   },
-  getAllOption: async () => {
+  getAllOption: async (): Promise<TahunAjaranOptionsResponse> => {
     try {
       const response = await api.get('/tahun-ajaran/options');
       return response.data;
@@ -34,7 +61,7 @@ export const tahunAjaranService = {
       throw error;
     }
   },
-  create: async (data: any) => {
+  create: async (data: TahunAjaranPayload) => {
     try {
       const response = await api.post('/tahun-ajaran', data);
       return response.data;
@@ -43,7 +70,7 @@ export const tahunAjaranService = {
       throw error;
     }
   },
-  update: async (id: string, data: any) => {
+  update: async (id: string, data: Partial<TahunAjaranPayload>) => {
     try {
       const response = await api.put(`/tahun-ajaran/${id}`, data);
       return response.data;

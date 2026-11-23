@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import moment from 'moment';
 import 'moment/locale/id';
@@ -147,6 +148,53 @@ export class SiswaService {
     }
   }
 
+  async getQr(sekolah_id: number, id: number) {
+    let siswa = await this.prisma.siswa.findFirst({
+      where: { id, sekolah_id },
+      select: {
+        id: true,
+        name: true,
+        nis: true,
+        status: true,
+        qr_token: true,
+      },
+    });
+    if (!siswa) {
+      throw new NotFoundException('Siswa tidak ditemukan pada sekolah ini');
+    }
+
+    if (!siswa.qr_token) {
+      // Conditional update makes first-time issuance idempotent under parallel
+      // requests without replacing a token that another request just issued.
+      await this.prisma.siswa.updateMany({
+        where: { id, sekolah_id, qr_token: null },
+        data: { qr_token: randomUUID() },
+      });
+      siswa = await this.prisma.siswa.findFirst({
+        where: { id, sekolah_id },
+        select: {
+          id: true,
+          name: true,
+          nis: true,
+          status: true,
+          qr_token: true,
+        },
+      });
+    }
+    if (!siswa?.qr_token) {
+      throw new InternalServerErrorException('QR siswa gagal diterbitkan');
+    }
+
+    return {
+      siswa_id: siswa.id,
+      name: siswa.name,
+      nis: siswa.nis,
+      status: siswa.status,
+      format: 'selanga:student:v1',
+      qr_payload: `selanga:student:v1:${siswa.qr_token}`,
+    };
+  }
+
   async create(
     sekolah_id: number,
     createSiswaDto: CreateSiswaDto,
@@ -231,6 +279,21 @@ export class SiswaService {
 
   async remove(sekolah_id: number, siswa: SiswaEntity): Promise<void> {
     try {
+      const [hasStudentAttendance, hasGeneralAttendance] = await Promise.all([
+        this.prisma.presensiSiswa.findFirst({
+          where: { sekolah_id, siswa_id: siswa.id },
+          select: { id: true },
+        }),
+        this.prisma.presensiSiswaUmum.findFirst({
+          where: { sekolah_id, siswa_id: siswa.id },
+          select: { id: true },
+        }),
+      ]);
+      if (hasStudentAttendance || hasGeneralAttendance) {
+        throw new ConflictException(
+          'Siswa tidak dapat dihapus karena memiliki riwayat absensi. Ubah status siswa menjadi "Keluar" atau "Lulus" sebagai gantinya.',
+        );
+      }
       const hasSpp = await this.prisma.sppSiswa.findFirst({
         where: { siswa_id: siswa.id },
       });

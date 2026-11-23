@@ -9,18 +9,24 @@ import { REQUEST } from '@nestjs/core';
 import { TahunAjaranEntity } from '../entities/tahun-ajaran.entity';
 import { TahunAjaranService } from '../tahun-ajaran.service';
 
+type TahunAjaranRequest = {
+  user?: {
+    sekolah_id?: number;
+  };
+};
+
 @Injectable({ scope: Scope.REQUEST })
 export class FindTahunAjaranPipe implements PipeTransform {
   constructor(
-    @Inject(REQUEST) private request: any,
+    @Inject(REQUEST) private request: TahunAjaranRequest,
     private readonly tahunAjaranService: TahunAjaranService,
   ) {}
 
-  async transform(value: any): Promise<TahunAjaranEntity> {
+  async transform(value: string): Promise<TahunAjaranEntity> {
     const id = parseInt(value, 10);
-    const sekolah_id = this.request.user?.id;
+    const sekolah_id = this.request.user?.sekolah_id;
 
-    if (isNaN(id)) {
+    if (!Number.isInteger(id) || id < 1 || !sekolah_id) {
       throw new NotFoundException('Format ID tahun ajaran tidak valid');
     }
 

@@ -1,4 +1,10 @@
-import { IsDateString, IsNotEmpty, IsString } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  IsString,
+  ValidateIf,
+} from 'class-validator';
 
 export class CreateTahunAjaranDto {
   @IsNotEmpty({
@@ -34,4 +40,10 @@ export class CreateTahunAjaranDto {
     },
   )
   end_date: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsBoolean({
+    message: 'Status aktif tahun ajaran harus berupa boolean',
+  })
+  active?: boolean;
 }

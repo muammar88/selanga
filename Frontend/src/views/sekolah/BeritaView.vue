@@ -39,13 +39,6 @@ async function loadComponent(uuid: string) {
           content: `Berita dan Pengumuman dari ${sekolahStore.pageMeta.title}`,
         },
       ],
-      link: [
-        {
-          rel: 'icon',
-          type: 'image/png',
-          href: sekolahStore.faviconUrl,
-        },
-      ],
     });
 
     // Load theme dynamic

@@ -39,11 +39,6 @@ useHead({
   title: 'Selanga - Aplikasi SaaS Manajemen Sekolah',
   link: [
     {
-      rel: 'icon',
-      type: 'image/x-icon',
-      href: '/favicon.ico',
-    },
-    {
       rel: 'canonical',
       href: 'https://selanga.com',
     },

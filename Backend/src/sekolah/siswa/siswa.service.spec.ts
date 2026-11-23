@@ -14,6 +14,7 @@ jest.mock('fs', () => ({
   mkdirSync: jest.fn(),
   writeFileSync: jest.fn(),
   promises: {
+    writeFile: jest.fn().mockResolvedValue(undefined),
     unlink: jest.fn().mockResolvedValue(undefined),
   },
 }));
@@ -28,10 +29,17 @@ describe('SiswaService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
     sppSiswa: {
+      findFirst: jest.fn(),
+    },
+    presensiSiswa: {
+      findFirst: jest.fn(),
+    },
+    presensiSiswaUmum: {
       findFirst: jest.fn(),
     },
   };
@@ -102,6 +110,57 @@ describe('SiswaService', () => {
     });
   });
 
+  describe('QR siswa', () => {
+    it('issues a stable versioned QR for a student without a token', async () => {
+      mockPrismaService.siswa.findFirst
+        .mockResolvedValueOnce({
+          id: 1,
+          name: 'John Doe',
+          nis: '123',
+          status: 'aktif',
+          qr_token: null,
+        })
+        .mockResolvedValueOnce({
+          id: 1,
+          name: 'John Doe',
+          nis: '123',
+          status: 'aktif',
+          qr_token: '11111111-1111-4111-8111-111111111111',
+        })
+        .mockResolvedValue({
+          id: 1,
+          name: 'John Doe',
+          nis: '123',
+          status: 'aktif',
+          qr_token: '11111111-1111-4111-8111-111111111111',
+        });
+      mockPrismaService.siswa.updateMany.mockResolvedValue({ count: 1 });
+
+      const first = await service.getQr(1, 1);
+      const second = await service.getQr(1, 1);
+
+      expect(mockPrismaService.siswa.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, sekolah_id: 1, qr_token: null },
+        data: {
+          qr_token: expect.stringMatching(
+            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+          ),
+        },
+      });
+      expect(first.qr_payload).toMatch(/^selanga:student:v1:/);
+      expect(second.qr_payload).toBe(first.qr_payload);
+    });
+
+    it('does not expose a QR outside the active tenant', async () => {
+      mockPrismaService.siswa.findFirst.mockResolvedValue(null);
+
+      await expect(service.getQr(2, 1)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockPrismaService.siswa.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create', () => {
     const createDto: CreateSiswaDto = {
       name: 'John Doe',
@@ -122,9 +181,12 @@ describe('SiswaService', () => {
     });
 
     it('should create a new siswa with photo', async () => {
-      const mockFile = { originalname: 'photo.jpg', buffer: Buffer.from('test') } as Express.Multer.File;
+      const mockFile = {
+        originalname: 'photo.jpg',
+        buffer: Buffer.from('test'),
+      } as Express.Multer.File;
       (fs.existsSync as jest.Mock).mockReturnValue(true);
-      (fs.writeFileSync as jest.Mock).mockReturnValue(undefined);
+      (fs.promises.writeFile as jest.Mock).mockResolvedValue(undefined);
 
       mockPrismaService.siswa.create.mockResolvedValue({
         id: 1,
@@ -135,7 +197,7 @@ describe('SiswaService', () => {
       const result = await service.create(1, createDto, mockFile);
 
       expect(result).toBeDefined();
-      expect(fs.writeFileSync).toHaveBeenCalled();
+      expect(fs.promises.writeFile).toHaveBeenCalled();
       expect(prisma.siswa.create).toHaveBeenCalled();
     });
   });
@@ -168,6 +230,8 @@ describe('SiswaService', () => {
       (mockPrismaService.sppSiswa.findFirst as jest.Mock).mockResolvedValue(
         null,
       );
+      mockPrismaService.presensiSiswa.findFirst.mockResolvedValue(null);
+      mockPrismaService.presensiSiswaUmum.findFirst.mockResolvedValue(null);
 
       await service.remove(1, mockSiswa);
 
@@ -189,6 +253,18 @@ describe('SiswaService', () => {
       await expect(service.remove(1, mockSiswa)).rejects.toThrow(
         'Siswa tidak dapat dihapus karena memiliki riwayat pembayaran SPP. Silakan ubah status siswa menjadi \"Keluar\" atau \"Lulus\" sebagai gantinya',
       );
+    });
+
+    it('protects a student that already has attendance history', async () => {
+      const mockSiswa = { id: 1, sekolah_id: 1 } as SiswaEntity;
+      mockPrismaService.presensiSiswa.findFirst.mockResolvedValue({ id: 8 });
+      mockPrismaService.presensiSiswaUmum.findFirst.mockResolvedValue(null);
+      mockPrismaService.sppSiswa.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove(1, mockSiswa)).rejects.toThrow(
+        'memiliki riwayat absensi',
+      );
+      expect(mockPrismaService.siswa.delete).not.toHaveBeenCalled();
     });
   });
 

@@ -19,7 +19,9 @@ import { CurrentMobileUser } from '../common/decorators/current-mobile-user.deco
 import { JwtMobileAuthGuard } from '../common/guards/jwt-auth.guard';
 import { MobileAttendanceIdentity } from './attendance-support';
 import {
+  AttendanceHistoryQueryDto,
   SaveStudentAttendanceDto,
+  ScanStudentAttendanceDto,
   StudentHistoryQueryDto,
   StudentRosterQueryDto,
 } from './dto/attendance-query.dto';
@@ -42,6 +44,31 @@ export class MobileStudentAttendanceController {
   ) {}
 
   @ApiOperation({
+    summary:
+      'Pilihan kategori, jenis umum, dan jadwal guru pada tanggal sekolah hari ini',
+  })
+  @Get('opsi')
+  async getScanOptions(@CurrentMobileUser() user: MobileUser) {
+    return {
+      data: await this.attendanceService.getScanOptions(this.identity(user)),
+    };
+  }
+
+  @ApiOperation({
+    summary: 'Catat satu kehadiran siswa dari QR dan konteks absensi',
+  })
+  @Post('scan')
+  @HttpCode(HttpStatus.OK)
+  async scanStudent(
+    @CurrentMobileUser() user: MobileUser,
+    @Body() body: ScanStudentAttendanceDto,
+  ) {
+    return {
+      data: await this.attendanceService.scanStudent(this.identity(user), body),
+    };
+  }
+
+  @ApiOperation({
     summary: 'Kelas dan jadwal mengajar yang dimiliki pegawai sesi',
   })
   @Get('kelas')
@@ -57,9 +84,17 @@ export class MobileStudentAttendanceController {
   @Get('kelas-riwayat')
   async getHistoryClasses(@CurrentMobileUser() user: MobileUser) {
     return {
-      data: await this.attendanceService.getHistoryClasses(
-        this.identity(user),
-      ),
+      data: await this.attendanceService.getHistoryClasses(this.identity(user)),
+    };
+  }
+
+  @ApiOperation({
+    summary: 'Opsi tahun ajaran sekolah untuk riwayat umum',
+  })
+  @Get('opsi-riwayat')
+  async getHistoryOptions(@CurrentMobileUser() user: MobileUser) {
+    return {
+      data: await this.attendanceService.getHistoryOptions(this.identity(user)),
     };
   }
 
@@ -73,6 +108,22 @@ export class MobileStudentAttendanceController {
   ) {
     return {
       data: await this.attendanceService.getHistory(this.identity(user), query),
+    };
+  }
+
+  @ApiOperation({
+    summary: 'Riwayat kehadiran dari absensi umum pada satu bulan',
+  })
+  @Get('riwayat-umum')
+  async getGeneralHistory(
+    @CurrentMobileUser() user: MobileUser,
+    @Query() query: AttendanceHistoryQueryDto,
+  ) {
+    return {
+      data: await this.attendanceService.getGeneralHistory(
+        this.identity(user),
+        query,
+      ),
     };
   }
 

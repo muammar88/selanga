@@ -12,6 +12,8 @@ import { useNotification } from '@/composables/useNotification';
 import { daftarKelasService } from '@/service/sekolah/daftar_kelas';
 import { orangTuaWaliService } from '@/service/sekolah/orang_tua_wali';
 import { siswaService } from '@/service/sekolah/siswa';
+import { tahunAjaranService, type TahunAjaranOption } from '@/service/sekolah/tahun_ajaran';
+import { findUniqueActiveAcademicYear } from '@/utils/tahun-ajaran';
 import { ref, watch } from 'vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -62,15 +64,18 @@ const defaultForm = (): SiswaForm => ({
   kelas_id: '',
   level: '',
   status_siswa: 'aktif',
-  tahun_ajaran_id: 1, // Default or fetch latest
+  tahun_ajaran_id: 0,
   photo: null,
 });
 
 const form = ref<SiswaForm>(defaultForm());
 const parentOptions = ref([]);
 const kelasOptions = ref([]);
+const tahunAjaranOptions = ref<TahunAjaranOption[]>([]);
 const isLoading = ref(false);
 const photoPreview = ref<string | null>(null);
+const optionsError = ref('');
+let latestInitializationRequest = 0;
 
 const genderOptions = [
   { id: 'laki_laki', name: 'Laki-Laki' },
@@ -104,27 +109,67 @@ const resetForm = () => {
   errors.value = {};
 };
 
-const fetchOptionsData = async () => {
-  try {
-    isLoading.value = true;
-    const [parents, classes] = await Promise.all([
-      orangTuaWaliService.getOptions(),
-      daftarKelasService.getOptions(),
-    ]);
-    parentOptions.value = parents.data;
-    kelasOptions.value = classes.data;
-  } catch (error) {
-    console.error('Gagal mengambil data opsi:', error);
-  } finally {
-    isLoading.value = false;
+const isLatestInitialization = (requestId: number) =>
+  requestId === latestInitializationRequest;
+
+const applyActiveYearIfUnset = () => {
+  if (form.value.tahun_ajaran_id) return;
+  const activeYear = findUniqueActiveAcademicYear(tahunAjaranOptions.value);
+  if (activeYear) {
+    form.value.tahun_ajaran_id = activeYear.id;
   }
 };
 
-const loadFormData = async () => {
+const fetchOptionsData = async (requestId: number) => {
+  optionsError.value = '';
+  parentOptions.value = [];
+  kelasOptions.value = [];
+  tahunAjaranOptions.value = [];
+
+  try {
+    isLoading.value = true;
+    const [parents, classes, years] = await Promise.all([
+      orangTuaWaliService.getOptions(),
+      daftarKelasService.getOptions(),
+      tahunAjaranService.getAllOption(),
+    ]);
+    if (!isLatestInitialization(requestId)) return false;
+    parentOptions.value = parents.data;
+    kelasOptions.value = classes.data;
+    tahunAjaranOptions.value = years.data.list ?? [];
+    return true;
+  } catch (error) {
+    if (!isLatestInitialization(requestId)) return false;
+    parentOptions.value = [];
+    kelasOptions.value = [];
+    tahunAjaranOptions.value = [];
+    optionsError.value =
+      'Opsi siswa gagal dimuat. Tahun ajaran belum dipilih; tekan Muat ulang opsi untuk mencoba lagi.';
+    console.error('Gagal mengambil data opsi:', error);
+    return false;
+  } finally {
+    if (isLatestInitialization(requestId)) {
+      isLoading.value = false;
+    }
+  }
+};
+
+const retryOptions = async () => {
+  const requestId = ++latestInitializationRequest;
+  const loaded = await fetchOptionsData(requestId);
+  if (loaded && isLatestInitialization(requestId) && props.mode === 'add') {
+    applyActiveYearIfUnset();
+  }
+};
+
+const loadFormData = async (requestId: number) => {
+  if (!isLatestInitialization(requestId)) return;
+
   if (props.mode === 'edit' && props.initialData) {
     isLoading.value = true;
     try {
       const response = await siswaService.getById(props.initialData.id);
+      if (!isLatestInitialization(requestId)) return;
       const data = response.data;
 
       form.value = {
@@ -137,17 +182,20 @@ const loadFormData = async () => {
         kelas_id: data.kelas_id ?? '',
         level: data.level ?? '',
         status_siswa: data.status ?? 'aktif',
-        tahun_ajaran_id: data.tahun_ajaran_id ?? 1,
+        tahun_ajaran_id: data.tahun_ajaran_id ?? 0,
         photo: null,
       };
       photoPreview.value = data.photo ? `${API_URL}${data.photo}` : null;
     } catch (error) {
       console.error('Gagal mengambil detail siswa:', error);
     } finally {
-      isLoading.value = false;
+      if (isLatestInitialization(requestId)) {
+        isLoading.value = false;
+      }
     }
   } else {
     resetForm();
+    applyActiveYearIfUnset();
     photoPreview.value = null;
   }
 };
@@ -165,8 +213,19 @@ watch(
   () => props.show,
   async (isShow) => {
     if (isShow) {
-      await fetchOptionsData();
-      await loadFormData();
+      const requestId = ++latestInitializationRequest;
+      resetForm();
+      photoPreview.value = null;
+      const optionsLoaded = await fetchOptionsData(requestId);
+      if (
+        !isLatestInitialization(requestId) ||
+        (!optionsLoaded && props.mode === 'add')
+      ) {
+        return;
+      }
+      await loadFormData(requestId);
+    } else {
+      latestInitializationRequest += 1;
     }
   },
 );
@@ -189,6 +248,10 @@ const validateForm = () => {
   }
   if (!form.value.level) {
     errors.value.level = 'Pilih tingkat / level.';
+    isValid = false;
+  }
+  if (!form.value.tahun_ajaran_id) {
+    errors.value.tahun_ajaran_id = 'Pilih tahun ajaran.';
     isValid = false;
   }
 
@@ -255,6 +318,21 @@ const handleSubmit = async () => {
     </div>
 
     <div v-else class="space-y-8">
+      <div
+        v-if="optionsError"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        role="alert"
+      >
+        <span>{{ optionsError }}</span>
+        <button
+          type="button"
+          class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          @click="retryOptions"
+        >
+          Muat ulang opsi
+        </button>
+      </div>
+
       <!-- Photo Section -->
       <div
         class="flex flex-col items-center justify-center space-y-4 py-2 border-b border-gray-100 pb-8"
@@ -345,7 +423,7 @@ const handleSubmit = async () => {
               Informasi Akademik
             </h4>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <SelectField
               v-model="form.level"
               id="level"
@@ -370,6 +448,16 @@ const handleSubmit = async () => {
               label="Status"
               :options="statusSiswaOptions"
               required
+            />
+
+            <SelectField
+              v-model="form.tahun_ajaran_id"
+              id="tahun_ajaran_id"
+              label="Tahun Ajaran"
+              placeholder="Pilih Tahun Ajaran"
+              :options="tahunAjaranOptions"
+              required
+              :error="errors.tahun_ajaran_id"
             />
           </div>
         </div>

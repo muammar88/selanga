@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Delete, Query, UseGuards, ParseIntPipe, UseInterceptors, ClassSerializerInterceptor } from '@nestjs/common';
 import { AbsensiSiswaService } from './absensi_siswa.service';
 import { CreateAbsensiSiswaDto } from './dto/create-absensi_siswa.dto';
+import { AbsensiSiswaHistoryQueryDto } from './dto/absensi-siswa-history-query.dto';
 import {
   JwtSekolahAuthGuard,
   SekolahTenantGuard,
@@ -18,11 +19,20 @@ export class AbsensiSiswaController {
   @Get()
   findAll(
     @Param('uuid') uuid: string,
-    @Query('search') search?: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
+    @Query() query: AbsensiSiswaHistoryQueryDto,
   ) {
-    return this.absensiSiswaService.findAll(uuid, search, page, limit);
+    return this.absensiSiswaService.findAll(uuid, query);
+  }
+
+  @Get('riwayat-umum')
+  findGeneralHistory(
+    @Param('uuid') uuid: string,
+    @Query() query: AbsensiSiswaHistoryQueryDto,
+  ) {
+    return this.absensiSiswaService.findAll(uuid, {
+      ...query,
+      category: 'umum',
+    });
   }
 
   @Get('detail/:id')

@@ -14,6 +14,10 @@ export class SiswaEntity implements PrismaSiswa {
 
   name: string;
   nis: string | null;
+
+  @Exclude()
+  qr_token: string | null;
+
   photo: string | null;
   gender: $Enums.Gender;
   birth_place: string | null;

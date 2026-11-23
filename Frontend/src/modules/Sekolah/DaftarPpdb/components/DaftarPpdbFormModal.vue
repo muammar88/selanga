@@ -7,6 +7,10 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { tahunAjaranService } from '@/service/sekolah/tahun_ajaran';
+import {
+  findUniqueActiveAcademicYear,
+  type TahunAjaranOption,
+} from '@/utils/tahun-ajaran';
 
 import PrimaryButtonLight from '@/components/Button/PrimaryButtonLight.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
@@ -37,7 +41,9 @@ const emit = defineEmits<{
 
 const uuid = localStorage.getItem('uuid') || '';
 const errors = ref<Record<string, string>>({});
-const tahunAjaranOptions = ref([{ id: 0, name: '-- Pilih Tahun Ajaran --' }]);
+const tahunAjaranOptions = ref<Array<Pick<TahunAjaranOption, 'id' | 'name'>>>([
+  { id: 0, name: '-- Pilih Tahun Ajaran --' },
+]);
 
 const defaultForm = () => ({
   name: '',
@@ -69,7 +75,7 @@ watch(
   () => props.show,
   async (isShow) => {
     if (isShow) {
-      await fetchOptions();
+      const options = await fetchOptions();
       if (props.mode === 'edit' && props.initialData) {
         isLoadingData.value = true;
         try {
@@ -98,6 +104,10 @@ watch(
         }
       } else {
         resetForm();
+        const activeYear = findUniqueActiveAcademicYear(options);
+        if (activeYear) {
+          form.value.tahun_ajaran_id = activeYear.id;
+        }
       }
     }
   },
@@ -109,6 +119,11 @@ const validateForm = () => {
 
   if (form.value.name.trim() === '') {
     errors.value.name = 'Nama ppdb tidak boleh kosong.';
+    isValid = false;
+  }
+
+  if (!form.value.tahun_ajaran_id) {
+    errors.value.tahun_ajaran = 'Pilih tahun ajaran.';
     isValid = false;
   }
 
@@ -163,14 +178,21 @@ const handleSubmit = async () => {
   }
 };
 
-const fetchOptions = async () => {
+const fetchOptions = async (): Promise<TahunAjaranOption[]> => {
   isLoadingOptions.value = true;
   try {
     const res = await tahunAjaranService.getAllOption();
+    const options = res.data.list ?? [];
     tahunAjaranOptions.value = [];
-    tahunAjaranOptions.value.push({ id: 0, name: '--- Pilih Tahun Ajaran ---' }, ...res.data.list);
+    tahunAjaranOptions.value.push(
+      { id: 0, name: '--- Pilih Tahun Ajaran ---' },
+      ...options,
+    );
+    return options;
   } catch (error) {
     console.error('Failed to fetch options:', error);
+    tahunAjaranOptions.value = [{ id: 0, name: '--- Pilih Tahun Ajaran ---' }];
+    return [];
   } finally {
     isLoadingOptions.value = false;
   }

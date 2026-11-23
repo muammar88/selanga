@@ -30,7 +30,18 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Absensi Siswa',
       icon: 'calendar-check',
       path: 'absensi_siswa',
-      tab_paths: ['riwayat_absensi_siswa', 'riwayat_absensi_mata_pelajaran', 'jenis_absensi_umum', "jadwal_absensi_umum"],
+      tab_paths: [
+        'riwayat_absensi_siswa',
+        'jenis_absensi_umum',
+        'jadwal_absensi_umum',
+      ],
+    },
+    {
+      menu_name: 'Absensi',
+      name: 'Absensi Mata Pelajaran',
+      icon: 'book',
+      path: 'absensi_mata_pelajaran',
+      tab_paths: ['riwayat_absensi_mata_pelajaran'],
     },
     {
       menu_name: 'Pegawai',
@@ -44,13 +55,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Daftar Siswa',
       icon: 'school',
       path: 'daftar_siswa',
-      tab_paths: [
-        'daftar_siswa',
-
-
-        'orang_tua_wali',
-
-      ],
+      tab_paths: ['daftar_siswa', 'orang_tua_wali'],
     },
     {
       menu_name: 'Siswa',
@@ -64,7 +69,12 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Akademik',
       icon: 'books',
       path: 'akademik',
-      tab_paths: ['daftar_mata_pelajaran', 'jadwal_mata_pelajaran', 'daftar_kelas', 'tahun_ajaran'],
+      tab_paths: [
+        'daftar_mata_pelajaran',
+        'jadwal_mata_pelajaran',
+        'daftar_kelas',
+        'tahun_ajaran',
+      ],
     },
     {
       menu_name: 'Siswa',

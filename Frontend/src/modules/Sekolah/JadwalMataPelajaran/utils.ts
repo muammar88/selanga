@@ -2,6 +2,19 @@ import type {
   JadwalDaySummary,
   JadwalHari,
 } from '@/service/sekolah/jadwal_mata_pelajaran';
+import {
+  findUniqueActiveAcademicYear,
+  getTahunAjaranLabel,
+  toTahunAjaranSelectOptions,
+  type TahunAjaranOption,
+} from '@/utils/tahun-ajaran';
+
+export {
+  findUniqueActiveAcademicYear,
+  getTahunAjaranLabel,
+  toTahunAjaranSelectOptions,
+  type TahunAjaranOption,
+};
 
 export const JADWAL_HARI_OPTIONS: Array<{
   id: JadwalHari;
@@ -84,20 +97,9 @@ export const buildDayCoverageRows = (
   };
 };
 
-export type TahunAjaranOption = {
-  id: number;
-  name: string | null;
-  start_date: string;
-  end_date: string;
-  is_current: boolean;
-};
-
 export const findUniqueCurrentAcademicYear = (
   options: TahunAjaranOption[],
-): TahunAjaranOption | null => {
-  const current = options.filter((option) => option.is_current);
-  return current.length === 1 ? current[0] : null;
-};
+): TahunAjaranOption | null => findUniqueActiveAcademicYear(options);
 
 export const getApiErrorMessage = (
   error: unknown,

@@ -15,5 +15,8 @@ export class FindAllOption {
   end_date!: string;
 
   @Expose()
+  active!: boolean;
+
+  @Expose()
   is_current!: boolean;
 }

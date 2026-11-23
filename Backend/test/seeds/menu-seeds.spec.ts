@@ -77,6 +77,9 @@ const SCHOOL_TAB_PATHS = [
   'daftar_hari_libur_tahunan',
   'waktu_kerja',
   'riwayat_absensi_siswa',
+  'riwayat_absensi_mata_pelajaran',
+  'jenis_absensi_umum',
+  'jadwal_absensi_umum',
   'daftar_pegawai',
   'daftar_siswa',
   'jadwal_mata_pelajaran',
@@ -140,17 +143,21 @@ const EXPECTED_SCHOOL_SUBMENU_TABS: Record<string, string[]> = {
     'daftar_hari_libur_tahunan',
     'waktu_kerja',
   ],
-  'Absensi Siswa': ['riwayat_absensi_siswa'],
+  'Absensi Siswa': [
+    'riwayat_absensi_siswa',
+    'jenis_absensi_umum',
+    'jadwal_absensi_umum',
+  ],
+  'Absensi Mata Pelajaran': ['riwayat_absensi_mata_pelajaran'],
   'Daftar Pegawai': ['daftar_pegawai'],
-  'Daftar Siswa': [
-    'daftar_siswa',
+  'Daftar Siswa': ['daftar_siswa', 'orang_tua_wali'],
+  'Ruangan & Jurusan': ['daftar_ruangan', 'daftar_jurusan'],
+  Akademik: [
+    'daftar_mata_pelajaran',
     'jadwal_mata_pelajaran',
     'daftar_kelas',
-    'orang_tua_wali',
     'tahun_ajaran',
   ],
-  'Ruangan & Jurusan': ['daftar_ruangan', 'daftar_jurusan'],
-  'Mata Pelajaran': ['daftar_mata_pelajaran'],
   SPP: [
     'riwayat_pembayaran_spp',
     'siswa_belum_bayar_spp',
@@ -272,7 +279,7 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
 
     expect(prisma.menu.items).toHaveLength(7);
     expect(prisma.menuAdmin.items).toHaveLength(4);
-    expect(prisma.submenu.items).toHaveLength(18);
+    expect(prisma.submenu.items).toHaveLength(19);
     expect(prisma.subMenuAdmin.items).toHaveLength(4);
 
     for (const [name, paths] of Object.entries(EXPECTED_SCHOOL_MENU_TABS)) {

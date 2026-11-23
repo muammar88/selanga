@@ -244,6 +244,15 @@ void main() {
                 },
               ],
               'total': 1,
+              'academic_years': [
+                {
+                  'id': 4,
+                  'name': '2026/2027',
+                  'start_date': '2026-07-01',
+                  'end_date': '2027-06-30',
+                  'active': true,
+                },
+              ],
             },
           }),
           200,
@@ -260,6 +269,350 @@ void main() {
     );
     expect(classes.items.single.label, 'Kelas Tahun Lalu');
     expect(classes.items.single.schedules, isEmpty);
+    expect(classes.academicYears.single.name, '2026/2027');
+  });
+
+  test('opsi tahun riwayat umum tidak membutuhkan kelas mengajar', () async {
+    late Uri captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request.url;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'server_time': '2026-11-22T01:00:00.000Z',
+              'timezone': 'Asia/Jakarta',
+              'date': '2026-11-22',
+              'weekday': 'Minggu',
+              'academic_years': [
+                {
+                  'id': 3,
+                  'name': '2025/2026',
+                  'start_date': '2025-07-01',
+                  'end_date': '2026-06-30',
+                  'active': false,
+                },
+              ],
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final options = await api.getStudentHistoryOptions();
+
+    expect(captured.path, '/mobile/$testSchoolUuid/absensi-siswa/opsi-riwayat');
+    expect(options.academicYears.single.name, '2025/2026');
+    expect(options.academicYears.single.id, 3);
+  });
+
+  test('opsi scan memakai tahun ajaran aktif dan jadwal hari ini', () async {
+    late Uri captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request.url;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'server_time': '2026-11-21T01:00:00.000Z',
+              'timezone': 'Asia/Jakarta',
+              'date': '2026-11-21',
+              'weekday': 'Sabtu',
+              'academic_year': {
+                'id': 4,
+                'name': '2026/2027',
+                'start_date': '2026-07-01',
+                'end_date': '2027-06-30',
+              },
+              'period_status': 'tersedia',
+              'general_types': [
+                {'id': 21, 'name': 'Apel Pagi', 'description': null},
+              ],
+              'subject_schedules': [
+                {
+                  'id': 12,
+                  'day': 'sabtu',
+                  'start_time': '08:00',
+                  'end_time': '09:30',
+                  'subject_name': 'Matematika',
+                  'kelas': {'id': 3, 'name': 'XI IPA 1'},
+                  'room_name': 'Ruang 4',
+                  'label': 'Matematika • XI IPA 1 • 08:00–09:30',
+                },
+              ],
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final options = await api.getStudentScanOptions();
+
+    expect(captured.path, '/mobile/$testSchoolUuid/absensi-siswa/opsi');
+    expect(options.academicYear?.name, '2026/2027');
+    expect(options.generalTypes.single.name, 'Apel Pagi');
+    expect(options.schedules.single.label, contains('08:00–09:30'));
+  });
+
+  test('scan mengirim satu QR dengan konteks kategori yang dipilih', () async {
+    late http.Request captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'message': 'Kehadiran siswa berhasil dicatat.',
+            'data': {
+              'outcome': 'tercatat',
+              'category': 'umum',
+              'date': '2026-11-21',
+              'siswa': {
+                'id': 81,
+                'name': 'Siti Aminah',
+                'nis': '081',
+                'kelas': {'id': 3, 'name': 'XI IPA 1'},
+              },
+              'attendance_context': {
+                'category': 'umum',
+                'jenis_absensi_umum': {'id': 21, 'name': 'Apel Pagi'},
+                'label': 'Apel Pagi',
+              },
+              'presensi_siswa_umum_id': 31,
+              'status': 'HADIR',
+              'status_label': 'Hadir',
+              'recorded_at': '2026-11-21T01:05:00.000Z',
+              'recorded_time': '08:05',
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final result = await api.scanStudentAttendance(
+      category: StudentAttendanceCategory.umum,
+      generalTypeId: 21,
+      date: '2026-11-21',
+      academicYearId: 4,
+      qrPayload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+    );
+
+    expect(captured.url.path, '/mobile/$testSchoolUuid/absensi-siswa/scan');
+    expect(jsonDecode(captured.body), {
+      'category': 'umum',
+      'date': '2026-11-21',
+      'academic_year_id': 4,
+      'jenis_absensi_umum_id': 21,
+      'qr_payload': 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+    });
+    expect(result.outcome, 'tercatat');
+    expect(result.studentName, 'Siti Aminah');
+    expect(result.contextLabel, 'Apel Pagi');
+  });
+
+  test(
+    'riwayat pelajaran mengirim filter tahun dan menerima metadata lama null',
+    () async {
+      late Uri captured;
+      final api = buildApi(
+        MockClient((request) async {
+          captured = request.url;
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'server_time': '2026-11-21T01:00:00.000Z',
+                'timezone': 'Asia/Jakarta',
+                'month': '2026-11',
+                'kelas': {'id': 3, 'name': 'XI IPA 1', 'level': 11},
+                'items': [
+                  {
+                    'id': 71,
+                    'category': 'mata_pelajaran',
+                    'date': '2026-11-21',
+                    'siswa': {'id': 81, 'name': 'Siti Aminah', 'nis': '081'},
+                    'subject_schedule': {
+                      'id': 12,
+                      'day': 'sabtu',
+                      'start_time': '08:00',
+                      'end_time': '09:30',
+                      'subject_name': 'Matematika',
+                      'kelas': {'id': 3, 'name': 'XI IPA 1'},
+                      'room_name': 'Ruang 4',
+                      'tahun_ajaran': {
+                        'id': 4,
+                        'name': '2026/2027',
+                        'start_date': '2026-07-01',
+                        'end_date': '2027-06-30',
+                      },
+                      'label': 'Matematika • XI IPA 1 • 08:00–09:30',
+                    },
+                    'status': 'HADIR',
+                    'status_label': 'Hadir',
+                    'note': null,
+                    'recorded_at': null,
+                    'recorded_time': null,
+                    'recorded_time_available': false,
+                    'recorded_by': null,
+                  },
+                ],
+                'total': 1,
+                'page': 2,
+                'limit': 10,
+                'summary': {
+                  'total_records': 1,
+                  'hadir': 1,
+                  'izin': 0,
+                  'sakit': 0,
+                  'alpha': 0,
+                  'present_percentage': 100,
+                  'percentage_denominator': 'student_schedule_record',
+                },
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+
+      final history = await api.getStudentHistory(
+        classId: 3,
+        month: '2026-11',
+        academicYearId: 4,
+        page: 2,
+        limit: 10,
+      );
+
+      expect(captured.queryParameters, {
+        'kelas_id': '3',
+        'month': '2026-11',
+        'tahun_ajaran_id': '4',
+        'page': '2',
+        'limit': '10',
+      });
+      expect(history.items.single.schedule.academicYear?.name, '2026/2027');
+      expect(history.items.single.recordedTime, isNull);
+      expect(history.items.single.recordedBy, isNull);
+    },
+  );
+
+  test('riwayat umum membaca label jenis, siswa, dan waktu scan', () async {
+    late Uri captured;
+    final api = buildApi(
+      MockClient((request) async {
+        captured = request.url;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'server_time': '2026-11-21T01:00:00.000Z',
+              'timezone': 'Asia/Jakarta',
+              'month': '2026-11',
+              'category': 'umum',
+              'items': [
+                {
+                  'id': 31,
+                  'category': 'umum',
+                  'date': '2026-11-21',
+                  'siswa': {
+                    'id': 81,
+                    'name': 'Siti Aminah',
+                    'nis': '081',
+                    'kelas': {'id': 3, 'name': 'XI IPA 1'},
+                  },
+                  'jenis_absensi_umum': {'id': 21, 'name': 'Apel Pagi'},
+                  'tahun_ajaran': {
+                    'id': 4,
+                    'name': '2026/2027',
+                    'start_date': '2026-07-01',
+                    'end_date': '2027-06-30',
+                  },
+                  'status': 'HADIR',
+                  'status_label': 'Hadir',
+                  'recorded_at': '2026-11-21T01:05:00.000Z',
+                  'recorded_time': '08:05',
+                  'recorded_by': {'id': 7, 'name': 'Guru A'},
+                  'class_name_at_scan': 'XI IPA 1',
+                  'class_snapshot_available': true,
+                  'class_at_scan': {
+                    'available': true,
+                    'name': 'XI IPA 1',
+                    'display_name': 'XI IPA 1',
+                  },
+                  'current_kelas': {'id': 4, 'name': 'XI IPA 2'},
+                  'label': 'Apel Pagi • XI IPA 1',
+                },
+              ],
+              'total': 1,
+              'page': 2,
+              'limit': 10,
+              'summary': {
+                'total_records': 1,
+                'hadir': 1,
+                'izin': 0,
+                'sakit': 0,
+                'alpha': 0,
+                'present_percentage': 100,
+                'percentage_denominator': 'student_general_record',
+              },
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final history = await api.getStudentGeneralHistory(
+      month: '2026-11',
+      academicYearId: 3,
+      page: 2,
+      limit: 10,
+    );
+
+    expect(captured.path, '/mobile/$testSchoolUuid/absensi-siswa/riwayat-umum');
+    expect(captured.queryParameters, {
+      'month': '2026-11',
+      'tahun_ajaran_id': '3',
+      'page': '2',
+      'limit': '10',
+    });
+    expect(history.items.single.typeName, 'Apel Pagi');
+    expect(history.items.single.recordedTime, '08:05');
+    expect(history.items.single.academicYear?.name, '2026/2027');
+    expect(history.items.single.classAtScan.label, 'XI IPA 1');
+    expect(history.items.single.currentClassName, 'XI IPA 2');
+  });
+
+  test('hasil scan historis menerima waktu scan yang tidak tersedia', () {
+    final result = StudentScanResult.fromJson({
+      'outcome': 'sudah_tercatat',
+      'category': 'mata_pelajaran',
+      'date': '2026-11-21',
+      'siswa': {
+        'id': 81,
+        'name': 'Siti Aminah',
+        'nis': '081',
+        'kelas': {'id': 3, 'name': 'XI IPA 1'},
+      },
+      'attendance_context': {
+        'category': 'mata_pelajaran',
+        'label': 'Matematika • XI IPA 1 • 08:00–09:30',
+      },
+      'status': 'HADIR',
+      'status_label': 'Hadir',
+      'recorded_at': null,
+      'recorded_time': null,
+      'recorded_time_available': false,
+    });
+
+    expect(result.isNew, isFalse);
+    expect(result.recordedAt, isNull);
+    expect(result.recordedTime, isNull);
   });
 }
 

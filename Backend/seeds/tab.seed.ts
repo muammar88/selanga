@@ -316,7 +316,6 @@ export default async function tabSeed(prisma: PrismaClient) {
         updated_at: new Date(),
       },
 
-      
       {
         name: 'Daftar Pengumuman',
         icon: 'speakerphone',
@@ -393,7 +392,7 @@ export default async function tabSeed(prisma: PrismaClient) {
         name: 'Riwayat Absensi Mata Pelajaran',
         icon: 'list-details',
         path: 'riwayat_absensi_mata_pelajaran',
-        desc: 'Halaman yang menampilkan Jalur PPDB sekolah.',
+        desc: 'Halaman riwayat absensi siswa per mata pelajaran.',
         created_at: new Date(),
         updated_at: new Date(),
       },

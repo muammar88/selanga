@@ -4,12 +4,13 @@ import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { siswaService } from '@/service/sekolah/siswa';
 import { onMounted, ref } from 'vue';
-import { IconChevronsUp } from '@tabler/icons-vue';
+import { IconChevronsUp, IconQrcode } from '@tabler/icons-vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
 // Modal Page
 import SiswaFormModal from './components/SiswaFormModal.vue';
+import SiswaQrModal from './components/SiswaQrModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -83,6 +84,8 @@ const showFormModal = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
 const selectedSiswa = ref(null);
 const isSubmitting = ref(false);
+const showQrModal = ref(false);
+const siswaForQr = ref(null);
 
 // Delete State
 const showDeleteModal = ref(false);
@@ -139,6 +142,11 @@ const handleEdit = (row: any) => {
   showFormModal.value = true;
 };
 
+const handleQr = (row: any) => {
+  siswaForQr.value = { ...row };
+  showQrModal.value = true;
+};
+
 const handleDelete = (row: any) => {
   siswaToDelete.value = row;
   showDeleteModal.value = true;
@@ -192,12 +200,14 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Daftar Siswa
-      </h1>
+        <h1
+          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Daftar Siswa
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Manajemen Data Siswa & Kenaikan Kelas
-      </p>
+          Manajemen Data Siswa & Kenaikan Kelas
+        </p>
       </div>
     </div>
 
@@ -271,6 +281,9 @@ onMounted(() => {
 
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
+          <LightButton @click="handleQr(row)" title="Tampilkan QR Siswa">
+            <IconQrcode size="16" class="text-emerald-700" />
+          </LightButton>
           <LightButton v-if="row.level < 12" @click="handlePromote(row)" title="Naik Kelas">
             <IconChevronsUp size="16" class="text-green-600" />
           </LightButton>
@@ -292,6 +305,8 @@ onMounted(() => {
       @close="showFormModal = false"
       @success="fetchData"
     />
+
+    <SiswaQrModal :show="showQrModal" :siswa="siswaForQr" @close="showQrModal = false" />
 
     <Notification
       :show-notification="showNotification"

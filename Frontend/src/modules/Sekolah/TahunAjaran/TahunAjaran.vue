@@ -16,6 +16,7 @@ import Notification from '@/components/Modal/Notification.vue';
 // Button
 import DangerButton from '@/components/Button/DangerButton.vue';
 import LightButton from '@/components/Button/LightButton.vue';
+import ToggleSwitch from '@/components/Button/ToggleSwitch.vue';
 // Icon
 import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
@@ -38,25 +39,31 @@ const tableColumns = [
   {
     key: 'name',
     label: 'Tahun Ajaran',
-    headerClass: 'text-left w-[40%] pl-4',
+    headerClass: 'text-left w-[28%] pl-4',
     cellClass: 'text-left pl-4',
   },
   {
     key: 'start_date',
     label: 'Tanggal Mulai',
-    headerClass: 'text-center w-[25%]',
+    headerClass: 'text-center w-[20%]',
     cellClass: 'text-center',
   },
   {
     key: 'end_date',
     label: 'Tanggal Akhir',
-    headerClass: 'text-center w-[25%]',
+    headerClass: 'text-center w-[20%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'active',
+    label: 'Aktif',
+    headerClass: 'text-center w-[18%]',
     cellClass: 'text-center',
   },
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'text-center w-[10%]',
+    headerClass: 'text-center w-[14%]',
     cellClass: 'text-center',
   },
 ];
@@ -66,11 +73,18 @@ interface TahunAjaran {
   name: string;
   start_date: string;
   end_date: string;
+  active: boolean;
 }
 
 const dataTahunAjaran = ref<TahunAjaran[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
+const loadError = ref('');
+const refreshAfterMutationFailed = ref(false);
+const isTogglingStatus = ref(false);
+const pendingStatusId = ref<number | null>(null);
+const pendingStatusValue = ref(false);
+let latestFetchRequest = 0;
 
 // Form State
 const showFormModal = ref(false);
@@ -84,13 +98,15 @@ const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagina
   { perPage: 10, totalRow: 0 },
 );
 
-const fetchData = async (keyword?: string | Event) => {
+const fetchData = async (keyword?: string | Event): Promise<boolean> => {
   if (typeof keyword === 'string') {
     searchQuery.value = keyword;
     currentPage.value = 1;
   }
 
+  const requestId = ++latestFetchRequest;
   isLoading.value = true;
+  loadError.value = '';
   try {
     const response = await tahunAjaranService.getAll(
       searchQuery.value,
@@ -98,12 +114,22 @@ const fetchData = async (keyword?: string | Event) => {
       currentPage.value,
     );
 
+    if (requestId !== latestFetchRequest) return false;
     dataTahunAjaran.value = response.data.list;
     totalRow.value = response.data.total;
+    refreshAfterMutationFailed.value = false;
+    return true;
   } catch (error) {
+    if (requestId !== latestFetchRequest) return false;
+    loadError.value = refreshAfterMutationFailed.value
+      ? 'Status tahun ajaran sudah tersimpan, tetapi daftar terbaru gagal dimuat.'
+      : 'Daftar tahun ajaran gagal dimuat. Periksa koneksi lalu coba lagi.';
     console.error('Gagal mengambil data:', error);
+    return false;
   } finally {
-    isLoading.value = false;
+    if (requestId === latestFetchRequest) {
+      isLoading.value = false;
+    }
   }
 };
 
@@ -126,6 +152,67 @@ const handleEdit = (row: any) => {
   formMode.value = 'edit';
   selectedTahunAjaran.value = { ...row };
   showFormModal.value = true;
+};
+
+const displayedActive = (row: TahunAjaran) =>
+  pendingStatusId.value === row.id ? pendingStatusValue.value : row.active;
+
+const getStatusErrorMessage = (error: unknown) => {
+  const message = (
+    error as { response?: { data?: { message?: unknown } } }
+  )?.response?.data?.message;
+  if (typeof message === 'string' && message.trim()) return message;
+  if (Array.isArray(message) && typeof message[0] === 'string') {
+    return message[0];
+  }
+  return 'Gagal mengubah status tahun ajaran';
+};
+
+const handleStatusChange = async (row: TahunAjaran, active: boolean) => {
+  if (isTogglingStatus.value) return;
+
+  isTogglingStatus.value = true;
+  pendingStatusId.value = row.id;
+  pendingStatusValue.value = active;
+  refreshAfterMutationFailed.value = false;
+
+  try {
+    await tahunAjaranService.update(row.id.toString(), { active });
+    dataTahunAjaran.value = dataTahunAjaran.value.map((item) =>
+      active
+        ? { ...item, active: item.id === row.id }
+        : item.id === row.id
+          ? { ...item, active: false }
+          : item,
+    );
+    displayNotification(
+      active
+        ? `Tahun ajaran ${row.name} dijadikan aktif/default`
+        : `Tahun ajaran ${row.name} dinonaktifkan`,
+      'success',
+    );
+
+    const refreshed = await fetchData();
+    if (!refreshed) {
+      refreshAfterMutationFailed.value = true;
+      loadError.value = 'Status tahun ajaran sudah tersimpan, tetapi daftar terbaru gagal dimuat.';
+      displayNotification(
+        'Status tersimpan, tetapi daftar gagal dimuat ulang. Silakan muat ulang.',
+        'error',
+      );
+    }
+  } catch (error: unknown) {
+    displayNotification(getStatusErrorMessage(error), 'error');
+
+    const refreshed = await fetchData();
+    if (!refreshed) {
+      loadError.value =
+        'Perubahan status gagal dan daftar server tidak dapat dimuat ulang. Data di tabel mungkin sudah tidak terbaru.';
+    }
+  } finally {
+    isTogglingStatus.value = false;
+    pendingStatusId.value = null;
+  }
 };
 
 const handleDelete = (row: any) => {
@@ -169,6 +256,21 @@ onMounted(() => {
       </div>
     </div>
 
+    <div
+      v-if="loadError"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+      role="alert"
+    >
+      <span>{{ loadError }}</span>
+      <button
+        type="button"
+        class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+        @click="fetchData()"
+      >
+        Muat ulang
+      </button>
+    </div>
+
     <BaseTable
       :columns="tableColumns"
       :data="dataTahunAjaran"
@@ -184,12 +286,38 @@ onMounted(() => {
     >
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleEdit(row)" title="Edit Tahun Ajaran"
+          <LightButton
+            @click="handleEdit(row)"
+            title="Edit Tahun Ajaran"
+            :disabled="isTogglingStatus"
             ><EditIcon></EditIcon
           ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Tahun Ajaran"
+          <DangerButton
+            @click="handleDelete(row)"
+            title="Hapus Tahun Ajaran"
+            :disabled="isTogglingStatus"
             ><DeleteIcon
           /></DangerButton>
+        </div>
+      </template>
+      <template #cell-active="{ row }">
+        <div class="flex flex-col items-center gap-1">
+          <ToggleSwitch
+            :id="`tahun-ajaran-${row.id}`"
+            :checked="displayedActive(row)"
+            :disabled="isTogglingStatus"
+            :aria-label="`${row.name}: ${displayedActive(row) ? 'Aktif' : 'Nonaktif'}. Ubah status tahun ajaran`"
+            @change="handleStatusChange(row, $event)"
+          />
+          <span class="text-[11px] font-semibold text-gray-500">
+            {{
+              isTogglingStatus && pendingStatusId === row.id
+                ? 'Menyimpan...'
+                : displayedActive(row)
+                  ? 'Aktif'
+                  : 'Nonaktif'
+            }}
+          </span>
         </div>
       </template>
     </BaseTable>

@@ -17,6 +17,26 @@ abstract class AttendanceRepository {
 
   Future<StudentClasses> getStudentHistoryClasses();
 
+  Future<StudentHistoryOptions> getStudentHistoryOptions();
+
+  Future<StudentScanOptions> getStudentScanOptions();
+
+  Future<StudentScanResult> scanStudentAttendance({
+    required StudentAttendanceCategory category,
+    required String qrPayload,
+    required String date,
+    required int academicYearId,
+    int? generalTypeId,
+    int? scheduleId,
+  });
+
+  Future<StudentGeneralHistory> getStudentGeneralHistory({
+    String? month,
+    int? academicYearId,
+    int page = 1,
+    int limit = 20,
+  });
+
   Future<StudentRoster> getStudentRoster({
     required int scheduleId,
     required String date,
@@ -33,6 +53,7 @@ abstract class AttendanceRepository {
   Future<StudentHistory> getStudentHistory({
     required int classId,
     String? month,
+    int? academicYearId,
     int page = 1,
     int limit = 20,
   });

@@ -101,9 +101,9 @@ describe('TahunAjaranController', () => {
 
       mockTahunAjaranService.update.mockResolvedValue(mockResult);
 
-      const result = await controller.update(rec, dto);
+      const result = await controller.update(17, rec, dto);
       expect(result).toEqual({ data: mockResult });
-      expect(mockTahunAjaranService.update).toHaveBeenCalledWith(rec, dto);
+      expect(mockTahunAjaranService.update).toHaveBeenCalledWith(rec, dto, 17);
     });
   });
 

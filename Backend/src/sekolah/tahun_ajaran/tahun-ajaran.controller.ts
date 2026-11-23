@@ -46,7 +46,7 @@ export class TahunAjaranController {
   }
 
   @Get(':id')
-  async findOne(@Param('id', FindTahunAjaranPipe) rec: TahunAjaranEntity) {
+  findOne(@Param('id', FindTahunAjaranPipe) rec: TahunAjaranEntity) {
     return { data: rec };
   }
 
@@ -64,12 +64,14 @@ export class TahunAjaranController {
 
   @Put(':id')
   async update(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindTahunAjaranPipe) rec: TahunAjaranEntity,
     @Body() updateTahunAjaranDto: UpdateTahunAjaranDto,
   ) {
     const result = await this.tahunAjaranService.update(
       rec,
       updateTahunAjaranDto,
+      sekolah_id,
     );
     return { data: result };
   }

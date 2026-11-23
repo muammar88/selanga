@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from '@/stores/authStore';
+import { useSekolahStore } from '@/stores/sekolahStore';
 import type { Navigation } from '@/types/navigation';
 import { onMounted, ref } from 'vue';
 import { useHead } from '@vueuse/head';
@@ -10,6 +11,8 @@ import { get_main_data } from '@/service/administrator';
 
 const navigation = ref<Navigation>([]);
 const authStore = useAuthStore();
+const sekolahStore = useSekolahStore();
+sekolahStore.adminPageMeta();
 
 useHead({
   meta: {

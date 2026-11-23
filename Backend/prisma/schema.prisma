@@ -170,6 +170,7 @@ model Sekolah {
   ppdbFaq                            PpdbFaq[]
   presensi                           Presensi[]
   presensiSiswa                      PresensiSiswa[]
+  presensiSiswaUmum                  PresensiSiswaUmum[]
   room                               Room[]
   site                               Site                 @relation(fields: [site_id], references: [id])
   siswa                              Siswa[]
@@ -197,6 +198,7 @@ model JenisAbsensiUmum {
   created_at        DateTime            @default(now())
   updated_at        DateTime            @default(now()) @updatedAt
   jadwalAbsensiUmum JadwalAbsensiUmum[] @relation("JenisAbsensiUmumJadwal")
+  presensiSiswaUmum PresensiSiswaUmum[] @relation("JenisAbsensiUmumPresensi")
   sekolah           Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
 
   @@unique([sekolah_id, name_normalized])
@@ -237,31 +239,34 @@ model JabatanSekolah {
 }
 
 model Pegawai {
-  id              Int                  @id @default(autoincrement())
-  uuid            String               @unique @default(uuid()) @db.Uuid
-  sekolah_id      Int
-  name            String?
-  nip             String?
-  photo           String?
-  jabatan_id      Int
-  gender          Gender
-  status_pegawai  StatusPegawai
-  status_aktif    StatusAktif
-  refresh_token   String?
-  username        String
-  password        String
-  created_at      DateTime             @default(now())
-  updated_at      DateTime             @default(now()) @updatedAt
-  jabatanSekolah  JabatanSekolah       @relation(fields: [jabatan_id], references: [id])
-  mobileSessions  MobileSession[]
-  sekolah         Sekolah              @relation(fields: [sekolah_id], references: [id])
-  permit          Permit[]
-  presensi        Presensi[]
-  sppPayment      SppPayment[]
-  struktur        StrukturOrganisasi[]
-  subjectSchedule SubjectSchedule[]
-  userSekolah     UserSekolah[]
+  id                       Int                  @id @default(autoincrement())
+  uuid                     String               @unique @default(uuid()) @db.Uuid
+  sekolah_id               Int
+  name                     String?
+  nip                      String?
+  photo                    String?
+  jabatan_id               Int
+  gender                   Gender
+  status_pegawai           StatusPegawai
+  status_aktif             StatusAktif
+  refresh_token            String?
+  username                 String
+  password                 String
+  created_at               DateTime             @default(now())
+  updated_at               DateTime             @default(now()) @updatedAt
+  jabatanSekolah           JabatanSekolah       @relation(fields: [jabatan_id], references: [id])
+  mobileSessions           MobileSession[]
+  sekolah                  Sekolah              @relation(fields: [sekolah_id], references: [id])
+  permit                   Permit[]
+  presensi                 Presensi[]
+  presensiSiswaDicatat     PresensiSiswa[]      @relation("PresensiSiswaDicatat")
+  presensiSiswaUmumDicatat PresensiSiswaUmum[]  @relation("PresensiSiswaUmumDicatat")
+  sppPayment               SppPayment[]
+  struktur                 StrukturOrganisasi[]
+  subjectSchedule          SubjectSchedule[]
+  userSekolah              UserSekolah[]
 
+  @@unique([sekolah_id, id])
   @@index([sekolah_id])
 }
 
@@ -482,32 +487,35 @@ model Parent {
 }
 
 model Siswa {
-  id              Int             @id @default(autoincrement())
-  sekolah_id      Int
-  parent_id       Int
-  kelas_id        Int?
-  photo           String?
-  name            String
-  nis             String?
-  gender          Gender
-  birth_place     String?
-  birth_date      DateTime?
-  address         String?
-  level           Int
-  status          StatusSiswa
-  created_at      DateTime        @default(now())
-  updated_at      DateTime        @default(now()) @updatedAt
-  tahun_ajaran_id Int
-  spp_id          Int?
-  pendaftarPpdb   PendaftarPpdb?
-  presensiSiswa   PresensiSiswa[]
-  kelas           Kelas?          @relation(fields: [kelas_id], references: [id])
-  parent          Parent          @relation(fields: [parent_id], references: [id])
-  sekolah         Sekolah         @relation(fields: [sekolah_id], references: [id])
-  spp             Spp?            @relation(fields: [spp_id], references: [id])
-  tahunAjaran     TahunAjaran     @relation(fields: [tahun_ajaran_id], references: [id])
-  sppSiswa        SppSiswa[]
+  id                Int                 @id @default(autoincrement())
+  sekolah_id        Int
+  parent_id         Int
+  kelas_id          Int?
+  photo             String?
+  name              String
+  nis               String?
+  qr_token          String?             @unique @db.Uuid
+  gender            Gender
+  birth_place       String?
+  birth_date        DateTime?
+  address           String?
+  level             Int
+  status            StatusSiswa
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @default(now()) @updatedAt
+  tahun_ajaran_id   Int
+  spp_id            Int?
+  pendaftarPpdb     PendaftarPpdb?
+  presensiSiswa     PresensiSiswa[]
+  presensiSiswaUmum PresensiSiswaUmum[]
+  kelas             Kelas?              @relation(fields: [kelas_id], references: [id])
+  parent            Parent              @relation(fields: [parent_id], references: [id])
+  sekolah           Sekolah             @relation(fields: [sekolah_id], references: [id])
+  spp               Spp?                @relation(fields: [spp_id], references: [id])
+  tahunAjaran       TahunAjaran         @relation(fields: [tahun_ajaran_id], references: [id])
+  sppSiswa          SppSiswa[]
 
+  @@unique([sekolah_id, id])
   @@index([sekolah_id])
   @@index([tahun_ajaran_id])
   @@index([spp_id])
@@ -593,18 +601,21 @@ model SppPayment {
 }
 
 model TahunAjaran {
-  id              Int               @id @default(autoincrement())
-  sekolah_id      Int
-  name            String?
-  start_date      DateTime          @db.Date
-  end_date        DateTime          @db.Date
-  created_at      DateTime          @default(now())
-  updated_at      DateTime          @default(now()) @updatedAt
-  ppdb            Ppdb[]
-  siswa           Siswa[]
-  subjectSchedule SubjectSchedule[]
-  sekolah         Sekolah           @relation(fields: [sekolah_id], references: [id])
+  id                Int                 @id @default(autoincrement())
+  sekolah_id        Int
+  name              String?
+  start_date        DateTime            @db.Date
+  end_date          DateTime            @db.Date
+  active            Boolean             @default(false)
+  created_at        DateTime            @default(now())
+  updated_at        DateTime            @default(now()) @updatedAt
+  ppdb              Ppdb[]
+  siswa             Siswa[]
+  presensiSiswaUmum PresensiSiswaUmum[]
+  subjectSchedule   SubjectSchedule[]
+  sekolah           Sekolah             @relation(fields: [sekolah_id], references: [id])
 
+  @@unique([sekolah_id, id])
   @@index([sekolah_id])
 }
 
@@ -772,22 +783,51 @@ model Pengumuman {
 }
 
 model PresensiSiswa {
-  id                  Int                 @id @default(autoincrement())
-  sekolah_id          Int
-  siswa_id            Int
-  subject_schedule_id Int
-  presensi_date       DateTime            @db.Date
-  status              StatusPresensiSiswa
-  note                String?
-  created_at          DateTime            @default(now())
-  updated_at          DateTime            @default(now()) @updatedAt
-  sekolah             Sekolah             @relation(fields: [sekolah_id], references: [id])
-  siswa               Siswa               @relation(fields: [siswa_id], references: [id])
-  subjectSchedule     SubjectSchedule     @relation(fields: [subject_schedule_id], references: [id])
+  id                     Int                 @id @default(autoincrement())
+  sekolah_id             Int
+  siswa_id               Int
+  subject_schedule_id    Int
+  presensi_date          DateTime            @db.Date
+  status                 StatusPresensiSiswa
+  note                   String?
+  scanned_at             DateTime?
+  recorded_by_pegawai_id Int?
+  created_at             DateTime            @default(now())
+  updated_at             DateTime            @default(now()) @updatedAt
+  sekolah                Sekolah             @relation(fields: [sekolah_id], references: [id])
+  siswa                  Siswa               @relation(fields: [siswa_id], references: [id])
+  subjectSchedule        SubjectSchedule     @relation(fields: [subject_schedule_id], references: [id])
+  recordedByPegawai      Pegawai?            @relation("PresensiSiswaDicatat", fields: [recorded_by_pegawai_id], references: [id], onDelete: Restrict)
 
   @@unique([siswa_id, subject_schedule_id, presensi_date])
   @@index([sekolah_id])
   @@index([subject_schedule_id])
+  @@index([recorded_by_pegawai_id])
+}
+
+model PresensiSiswaUmum {
+  id                     Int                 @id @default(autoincrement())
+  sekolah_id             Int
+  siswa_id               Int
+  tahun_ajaran_id        Int
+  jenis_absensi_umum_id  Int
+  status                 StatusPresensiSiswa @default(HADIR)
+  presensi_date          DateTime            @db.Date
+  scanned_at             DateTime
+  recorded_by_pegawai_id Int
+  class_name_at_scan     String?
+  class_snapshot_available Boolean           @default(false)
+  created_at             DateTime            @default(now())
+  updated_at             DateTime            @default(now()) @updatedAt
+  sekolah                Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  siswa                  Siswa               @relation(fields: [sekolah_id, siswa_id], references: [sekolah_id, id], onDelete: Restrict)
+  tahunAjaran            TahunAjaran         @relation(fields: [sekolah_id, tahun_ajaran_id], references: [sekolah_id, id], onDelete: Restrict)
+  jenisAbsensiUmum       JenisAbsensiUmum    @relation("JenisAbsensiUmumPresensi", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
+  recordedByPegawai      Pegawai             @relation("PresensiSiswaUmumDicatat", fields: [sekolah_id, recorded_by_pegawai_id], references: [sekolah_id, id], onDelete: Restrict)
+
+  @@unique([sekolah_id, tahun_ajaran_id, jenis_absensi_umum_id, presensi_date, siswa_id], map: "PresensiSiswaUmum_scan_identity")
+  @@index([sekolah_id, presensi_date, jenis_absensi_umum_id])
+  @@index([sekolah_id, siswa_id, presensi_date])
 }
 
 model Logs {

@@ -41,6 +41,7 @@ describe('TahunAjaranService', () => {
       count: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
     },
     siswa: {
@@ -72,6 +73,7 @@ describe('TahunAjaranService', () => {
       name: '2026/2027',
       start_date: '2026-07-01',
       end_date: '2027-06-30',
+      active: true,
       created_at: new Date(),
       updated_at: new Date(),
       ...overrides,
@@ -92,17 +94,31 @@ describe('TahunAjaranService', () => {
     jest.clearAllMocks();
     mockPrismaService.$queryRaw.mockReset();
     mockPrismaService.$transaction.mockReset();
+    mockPrismaService.tahunAjaran.updateMany.mockReset();
     mockPrismaService.presensiSiswa.count.mockReset();
     mockPrismaService.presensiSiswa.findMany.mockReset();
-    mockPrismaService.$queryRaw
-      .mockResolvedValueOnce([{ id: 1 }])
-      .mockResolvedValueOnce([]);
+    mockPrismaService.$queryRaw.mockImplementation((query: Prisma.Sql) => {
+      const sql = query.sql;
+      if (sql.includes('FROM "Sekolah"')) return Promise.resolve([{ id: 1 }]);
+      if (sql.includes('FROM "TahunAjaran"')) {
+        return Promise.resolve([
+          {
+            id: 1,
+            start_date: new Date('2026-07-01T00:00:00.000Z'),
+            end_date: new Date('2027-06-30T00:00:00.000Z'),
+            active: true,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
     mockPrismaService.$transaction.mockImplementation(
       (callback: (client: typeof mockPrismaService) => unknown) =>
         callback(mockPrismaService),
     );
     mockPrismaService.presensiSiswa.count.mockResolvedValue(0);
     mockPrismaService.presensiSiswa.findMany.mockResolvedValue([]);
+    mockPrismaService.tahunAjaran.updateMany.mockResolvedValue({ count: 1 });
   });
 
   it('should be defined', () => {
@@ -132,6 +148,7 @@ describe('TahunAjaranService', () => {
           name: VALID_DTO.name,
           start_date: new Date('2026-07-01T00:00:00.000Z'),
           end_date: new Date('2027-06-30T00:00:00.000Z'),
+          active: true,
         },
       });
     });
@@ -170,6 +187,59 @@ describe('TahunAjaranService', () => {
       await expect(service.create(1, dto)).resolves.toMatchObject({
         start_date: '2026-07-01',
         end_date: '2026-07-01',
+      });
+    });
+
+    it('does not change the existing active year when creating an inactive year', async () => {
+      mockPrismaService.tahunAjaran.create.mockResolvedValue({
+        id: 2,
+        sekolah_id: 1,
+        name: 'Arsip',
+        start_date: new Date('2025-07-01T00:00:00.000Z'),
+        end_date: new Date('2026-06-30T00:00:00.000Z'),
+        active: false,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      const result = await service.create(1, {
+        ...VALID_DTO,
+        name: 'Arsip',
+        active: false,
+      });
+
+      expect(result.active).toBe(false);
+      expect(mockPrismaService.tahunAjaran.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.tahunAjaran.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ active: false }),
+      });
+    });
+
+    it('deactivates the previous year before creating a new active year', async () => {
+      mockPrismaService.tahunAjaran.create.mockResolvedValue({
+        id: 2,
+        sekolah_id: 1,
+        name: '2027/2028',
+        start_date: new Date('2027-07-01T00:00:00.000Z'),
+        end_date: new Date('2028-06-30T00:00:00.000Z'),
+        active: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await service.create(1, {
+        ...VALID_DTO,
+        name: '2027/2028',
+        start_date: '2027-07-01',
+        end_date: '2028-06-30',
+      });
+
+      expect(mockPrismaService.tahunAjaran.updateMany).toHaveBeenCalledWith({
+        where: { sekolah_id: 1, active: true },
+        data: { active: false },
+      });
+      expect(mockPrismaService.tahunAjaran.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ active: true }),
       });
     });
 
@@ -309,7 +379,7 @@ describe('TahunAjaranService', () => {
           database_error: 'violates check constraint "other_constraint"',
         }),
       ],
-      ['another database error', prismaError('P2002', 'duplicate')],
+      ['a non-active duplicate error', prismaError('P2002', 'duplicate')],
       [
         'an unrelated unknown database error',
         new Prisma.PrismaClientUnknownRequestError(
@@ -318,12 +388,21 @@ describe('TahunAjaranService', () => {
         ),
       ],
       ['a generic error', new Error('database unavailable')],
-    ])('keeps %s as a server error', async (_label, error) => {
+    ])('maps %s appropriately', async (_label, error) => {
       mockPrismaService.tahunAjaran.create.mockRejectedValue(error);
 
-      await expect(service.create(1, VALID_DTO)).rejects.toBeInstanceOf(
-        InternalServerErrorException,
-      );
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        await expect(service.create(1, VALID_DTO)).rejects.toBeInstanceOf(
+          ConflictException,
+        );
+      } else {
+        await expect(service.create(1, VALID_DTO)).rejects.toBeInstanceOf(
+          InternalServerErrorException,
+        );
+      }
     });
   });
 
@@ -339,6 +418,14 @@ describe('TahunAjaranService', () => {
           name: '2023/2024',
           start_date: new Date('2023-07-01T00:00:00.000Z'),
           end_date: new Date('2024-06-30T00:00:00.000Z'),
+          active: false,
+        },
+        {
+          id: 2,
+          name: '2099/2100',
+          start_date: new Date('2099-07-01T00:00:00.000Z'),
+          end_date: new Date('2100-06-30T00:00:00.000Z'),
+          active: true,
         },
       ];
       mockPrismaService.tahunAjaran.findMany.mockResolvedValue(mockData);
@@ -349,7 +436,14 @@ describe('TahunAjaranService', () => {
         id: 1,
         start_date: '2023-07-01',
         end_date: '2024-06-30',
+        active: false,
+        is_current: false,
       });
+      expect(result.data.list[1]).toMatchObject({
+        active: true,
+        is_current: true,
+      });
+      expect(result.data.current_count).toBe(1);
       expect(mockPrismaService.tahunAjaran.findMany).toHaveBeenCalled();
     });
   });
@@ -515,9 +609,64 @@ describe('TahunAjaranService', () => {
         where: { id: 1 },
         data: { name: 'New Name' },
       });
+      expect(mockPrismaService.tahunAjaran.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('activates a target atomically through the shared service path', async () => {
+      mockPrismaService.tahunAjaran.update.mockResolvedValue({
+        ...storedRecord(),
+        active: true,
+      });
+
+      await service.update(storedRecord({ active: false }), { active: true });
+
+      expect(mockPrismaService.tahunAjaran.updateMany).toHaveBeenCalledWith({
+        where: {
+          sekolah_id: 1,
+          active: true,
+          id: { not: 1 },
+        },
+        data: { active: false },
+      });
+      expect(mockPrismaService.tahunAjaran.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { active: true },
+      });
+    });
+
+    it('deactivates only the target and is idempotent', async () => {
+      mockPrismaService.tahunAjaran.update.mockResolvedValue({
+        ...storedRecord(),
+        active: false,
+      });
+
+      await service.update(storedRecord({ active: true }), { active: false });
+
+      expect(mockPrismaService.tahunAjaran.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.tahunAjaran.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { active: false },
+      });
     });
 
     it('rejects a name-only update when the stored legacy range is reversed', async () => {
+      mockPrismaService.$queryRaw.mockImplementation((query: Prisma.Sql) => {
+        if (query.sql.includes('FROM "Sekolah"')) {
+          return Promise.resolve([{ id: 1 }]);
+        }
+        if (query.sql.includes('FROM "TahunAjaran"')) {
+          return Promise.resolve([
+            {
+              id: 1,
+              start_date: new Date('2027-01-01T00:00:00.000Z'),
+              end_date: new Date('2026-12-31T00:00:00.000Z'),
+              active: true,
+            },
+          ]);
+        }
+        return Promise.resolve([]);
+      });
+
       await expect(
         service.update(
           storedRecord({
@@ -595,7 +744,24 @@ describe('TahunAjaranService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
 
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(3);
+      expect(mockPrismaService.tahunAjaran.update).not.toHaveBeenCalled();
+    });
+
+    it('does not activate the target when the same request fails the attendance guard', async () => {
+      mockPrismaService.presensiSiswa.count.mockResolvedValue(1);
+      mockPrismaService.presensiSiswa.findMany.mockResolvedValue([
+        { presensi_date: new Date('2027-06-01T00:00:00.000Z') },
+      ]);
+
+      await expect(
+        service.update(storedRecord({ active: false }), {
+          active: true,
+          end_date: '2027-05-31',
+        }),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      expect(mockPrismaService.tahunAjaran.updateMany).not.toHaveBeenCalled();
       expect(mockPrismaService.tahunAjaran.update).not.toHaveBeenCalled();
     });
 
@@ -619,6 +785,38 @@ describe('TahunAjaranService', () => {
         where: expect.objectContaining({
           subjectSchedule: { tahun_ajaran_id: 1 },
         }),
+      });
+    });
+
+    it('uses a no-key update school lock so attendance FK checks do not deadlock', async () => {
+      mockPrismaService.tahunAjaran.update.mockResolvedValue({
+        ...storedRecord(),
+        end_date: new Date('2027-07-31T00:00:00.000Z'),
+      });
+
+      await service.update(storedRecord(), { end_date: '2027-07-31' });
+
+      const schoolLock = mockPrismaService.$queryRaw.mock
+        .calls[0][0] as Prisma.Sql;
+      expect(schoolLock.sql).toContain('FROM "Sekolah"');
+      expect(schoolLock.sql).toContain('FOR NO KEY UPDATE');
+    });
+
+    it('maps the active-year unique index to a safe conflict', async () => {
+      mockPrismaService.tahunAjaran.update.mockRejectedValue(
+        prismaError('P2002', 'unique constraint failed', {
+          target: ['sekolah_id'],
+        }),
+      );
+
+      await expect(
+        service.update(storedRecord({ active: false }), { active: true }),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: {
+          message:
+            'Tahun ajaran aktif lain baru saja diubah. Silakan muat ulang lalu coba lagi.',
+        },
       });
     });
   });

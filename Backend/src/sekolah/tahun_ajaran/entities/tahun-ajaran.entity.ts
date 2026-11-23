@@ -9,6 +9,7 @@ export class TahunAjaranEntity {
 
   start_date: string;
   end_date: string;
+  active: boolean;
 
   @Exclude()
   created_at: Date;

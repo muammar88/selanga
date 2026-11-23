@@ -69,6 +69,59 @@ class AttendanceApi implements AttendanceRepository {
   }
 
   @override
+  Future<StudentHistoryOptions> getStudentHistoryOptions() async {
+    final response = await client.get('absensi-siswa/opsi-riwayat');
+    return _parse(() => StudentHistoryOptions.fromJson(response.data));
+  }
+
+  @override
+  Future<StudentScanOptions> getStudentScanOptions() async {
+    final response = await client.get('absensi-siswa/opsi');
+    return _parse(() => StudentScanOptions.fromJson(response.data));
+  }
+
+  @override
+  Future<StudentScanResult> scanStudentAttendance({
+    required StudentAttendanceCategory category,
+    required String qrPayload,
+    required String date,
+    required int academicYearId,
+    int? generalTypeId,
+    int? scheduleId,
+  }) async {
+    final response = await client.post(
+      'absensi-siswa/scan',
+      body: {
+        'category': category.apiValue,
+        'date': date,
+        'academic_year_id': academicYearId,
+        'jenis_absensi_umum_id': ?generalTypeId,
+        'subject_schedule_id': ?scheduleId,
+        'qr_payload': qrPayload,
+      },
+    );
+    return _parse(() => StudentScanResult.fromJson(response.data));
+  }
+
+  @override
+  Future<StudentGeneralHistory> getStudentGeneralHistory({
+    String? month,
+    int? academicYearId,
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await client.get(
+      _withQuery('absensi-siswa/riwayat-umum', {
+        'month': ?month,
+        'tahun_ajaran_id': ?academicYearId?.toString(),
+        'page': '$page',
+        'limit': '$limit',
+      }),
+    );
+    return _parse(() => StudentGeneralHistory.fromJson(response.data));
+  }
+
+  @override
   Future<StudentRoster> getStudentRoster({
     required int scheduleId,
     required String date,
@@ -109,6 +162,7 @@ class AttendanceApi implements AttendanceRepository {
   Future<StudentHistory> getStudentHistory({
     required int classId,
     String? month,
+    int? academicYearId,
     int page = 1,
     int limit = 20,
   }) async {
@@ -116,6 +170,7 @@ class AttendanceApi implements AttendanceRepository {
       _withQuery('absensi-siswa/riwayat', {
         'kelas_id': '$classId',
         'month': ?month,
+        'tahun_ajaran_id': ?academicYearId?.toString(),
         'page': '$page',
         'limit': '$limit',
       }),

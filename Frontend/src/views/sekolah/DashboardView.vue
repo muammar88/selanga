@@ -15,14 +15,6 @@ const sekolah = ref<Sekolah>();
 const authStore = useAuthStore();
 const sekolahStore = useSekolahStore();
 
-useHead(() => ({
-  link: [
-    { rel: 'icon', href: sekolahStore.faviconUrl, sizes: 'any' },
-    { rel: 'icon', href: sekolahStore.iconUrl, sizes: '32x32' },
-    { rel: 'apple-touch-icon', href: sekolahStore.faviconUrl },
-  ],
-}));
-
 async function fetchData() {
   try {
     const response = await get_main_data();

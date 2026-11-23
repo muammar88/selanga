@@ -26,7 +26,7 @@ describe('academic year resolution', () => {
     };
   });
 
-  it('selects exactly one year using the school calendar date', async () => {
+  it('uses the explicit active year as the default outside its date range', async () => {
     prisma.tahunAjaran.findMany.mockResolvedValue([currentYear]);
 
     const result = await resolveCurrentAcademicYear(
@@ -44,11 +44,11 @@ describe('academic year resolution', () => {
     });
     expect(prisma.tahunAjaran.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
+        where: {
           sekolah_id: 10,
-          start_date: { lte: new Date('2026-11-23T00:00:00.000Z') },
-          end_date: { gte: new Date('2026-11-23T00:00:00.000Z') },
-        }),
+          active: true,
+        },
+        take: 2,
       }),
     );
   });
@@ -79,5 +79,27 @@ describe('academic year resolution', () => {
         'Asia/Jakarta',
       ),
     ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('keeps date-based resolution tied to the selected date', async () => {
+    prisma.tahunAjaran.findMany.mockResolvedValue([currentYear]);
+
+    const result = await resolveAcademicYearForDate(
+      prisma as PrismaService,
+      10,
+      '2026-11-23',
+      'Asia/Jakarta',
+    );
+
+    expect(result.academic_year).toMatchObject({ id: 2 });
+    expect(prisma.tahunAjaran.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          sekolah_id: 10,
+          start_date: { lte: new Date('2026-11-23T00:00:00.000Z') },
+          end_date: { gte: new Date('2026-11-23T00:00:00.000Z') },
+        },
+      }),
+    );
   });
 });

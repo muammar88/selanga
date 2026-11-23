@@ -40,7 +40,40 @@ export const resolveCurrentAcademicYear = async (
       ? school.timezone
       : DEFAULT_SCHOOL_TIMEZONE;
   const date = getSchoolDateString(now, timezone);
-  return resolveAcademicYearForDate(prisma, sekolahId, date, timezone);
+  const years = await prisma.tahunAjaran.findMany({
+    where: {
+      sekolah_id: sekolahId,
+      active: true,
+    },
+    orderBy: [{ id: 'asc' }],
+    take: 2,
+    select: {
+      id: true,
+      name: true,
+      start_date: true,
+      end_date: true,
+    },
+  });
+
+  if (years.length > 1) {
+    throw new ConflictException(
+      'Lebih dari satu tahun ajaran aktif. Perbaiki status tahun ajaran terlebih dahulu.',
+    );
+  }
+
+  const year = years[0] ?? null;
+  return {
+    date,
+    timezone,
+    academic_year: year
+      ? {
+          id: year.id,
+          name: year.name,
+          start_date: formatDateOnly(year.start_date),
+          end_date: formatDateOnly(year.end_date),
+        }
+      : null,
+  };
 };
 
 export const resolveAcademicYearForDate = async (

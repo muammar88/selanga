@@ -10,6 +10,7 @@ import {
   HttpStatus,
   MaxFileSizeValidator,
   Param,
+  ParseIntPipe,
   ParseFilePipe,
   Post,
   Put,
@@ -63,6 +64,16 @@ export class SiswaController {
   @Get(':id')
   findOne(@Param('id', FindSiswaPipe) siswa: SiswaEntity) {
     return { data: siswa };
+  }
+
+  @Get(':id/qr')
+  async getQr(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return {
+      data: await this.siswaService.getQr(sekolah_id, id),
+    };
   }
 
   @Post()

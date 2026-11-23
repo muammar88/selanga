@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { MobileEmployeeAttendanceService } from './mobile-employee-attendance.service';
 
 const integrationUrl =
@@ -10,7 +11,9 @@ describeIntegration('Mobile employee attendance PostgreSQL integration', () => {
   const prisma = new PrismaClient({
     datasourceUrl: integrationUrl,
   });
-  const service = new MobileEmployeeAttendanceService(prisma);
+  const service = new MobileEmployeeAttendanceService(
+    prisma as unknown as PrismaService,
+  );
   const nowCheckIn = new Date('2026-11-21T01:05:00.000Z');
   const nowCheckOut = new Date('2026-11-21T09:00:00.000Z');
   let siteId: number;

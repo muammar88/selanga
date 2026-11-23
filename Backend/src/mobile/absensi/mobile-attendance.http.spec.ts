@@ -44,11 +44,15 @@ describe('Mobile attendance HTTP contract', () => {
     getHistory: jest.fn(),
   };
   const studentService = {
+    getScanOptions: jest.fn(),
+    scanStudent: jest.fn(),
     getClasses: jest.fn(),
     getHistoryClasses: jest.fn(),
+    getHistoryOptions: jest.fn(),
     getRoster: jest.fn(),
     saveRoster: jest.fn(),
     getHistory: jest.fn(),
+    getGeneralHistory: jest.fn(),
   };
   const accessToken = jwtService.sign(
     {
@@ -93,6 +97,19 @@ describe('Mobile attendance HTTP contract', () => {
       message: 'Absensi siswa berhasil disimpan',
       created: 1,
       unchanged: 0,
+    });
+    studentService.getScanOptions.mockResolvedValue({
+      date: '2026-11-21',
+      general_types: [],
+      subject_schedules: [],
+    });
+    studentService.scanStudent.mockResolvedValue({
+      outcome: 'tercatat',
+      siswa: { id: 81, name: 'Siti Aminah' },
+    });
+    studentService.getGeneralHistory.mockResolvedValue({
+      items: [],
+      total: 0,
     });
   });
 
@@ -214,5 +231,179 @@ describe('Mobile attendance HTTP contract', () => {
       sekolah_id: 10,
       sekolah_uuid: SCHOOL_UUID,
     });
+  });
+
+  it('serves general-history year options without teacher schedules', async () => {
+    studentService.getHistoryOptions.mockResolvedValue({
+      academic_years: [{ id: 3, name: '2025/2026' }],
+    });
+
+    const response = await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/absensi-siswa/opsi-riwayat`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(response.body.data.academic_years[0]).toMatchObject({
+      id: 3,
+      name: '2025/2026',
+    });
+    expect(studentService.getHistoryOptions).toHaveBeenCalledWith({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: SCHOOL_UUID,
+    });
+    expect(studentService.getHistoryClasses).not.toHaveBeenCalled();
+  });
+
+  it('loads scan options from the mobile session scope', async () => {
+    const response = await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/absensi-siswa/opsi`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(response.body.data.date).toBe('2026-11-21');
+    expect(studentService.getScanOptions).toHaveBeenCalledWith({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: SCHOOL_UUID,
+    });
+  });
+
+  it('forwards one strict QR scan with session-owned identity', async () => {
+    const body = {
+      sekolah_id: 999,
+      pegawai_id: 999,
+      category: 'umum',
+      date: '2026-11-21',
+      academic_year_id: 4,
+      jenis_absensi_umum_id: 21,
+      qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+    };
+    await request(app.getHttpServer())
+      .post(`/mobile/${SCHOOL_UUID}/absensi-siswa/scan`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(body)
+      .expect(200);
+
+    expect(studentService.scanStudent).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: SCHOOL_UUID,
+      },
+      {
+        category: 'umum',
+        date: '2026-11-21',
+        academic_year_id: 4,
+        jenis_absensi_umum_id: 21,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    );
+  });
+
+  it.each([
+    [
+      'missing category context',
+      {
+        category: 'umum',
+        date: '2026-11-21',
+        academic_year_id: 4,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    ],
+    [
+      'both context identifiers',
+      {
+        category: 'umum',
+        date: '2026-11-21',
+        academic_year_id: 4,
+        jenis_absensi_umum_id: 21,
+        subject_schedule_id: 12,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    ],
+    [
+      'unknown category',
+      {
+        category: 'pegawai',
+        date: '2026-11-21',
+        academic_year_id: 4,
+        jenis_absensi_umum_id: 21,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    ],
+    [
+      'non QR payload',
+      {
+        category: 'umum',
+        date: '2026-11-21',
+        academic_year_id: 4,
+        jenis_absensi_umum_id: 21,
+        qr_payload: '81',
+      },
+    ],
+    [
+      'missing academic year context',
+      {
+        category: 'umum',
+        date: '2026-11-21',
+        jenis_absensi_umum_id: 21,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    ],
+    [
+      'missing school date context',
+      {
+        category: 'umum',
+        academic_year_id: 4,
+        jenis_absensi_umum_id: 21,
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      },
+    ],
+  ])('rejects %s during scan DTO validation', async (_label, body) => {
+    await request(app.getHttpServer())
+      .post(`/mobile/${SCHOOL_UUID}/absensi-siswa/scan`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(body)
+      .expect(400);
+
+    expect(studentService.scanStudent).not.toHaveBeenCalled();
+  });
+
+  it('serves general attendance history with month pagination', async () => {
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/absensi-siswa/riwayat-umum`)
+      .query({
+        month: '2026-11',
+        tahun_ajaran_id: 3,
+        page: 2,
+        limit: 10,
+      })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    expect(studentService.getGeneralHistory).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: SCHOOL_UUID,
+      },
+      {
+        month: '2026-11',
+        tahun_ajaran_id: 3,
+        page: 2,
+        limit: 10,
+      },
+    );
+  });
+
+  it('rejects an invalid academic-year filter on history routes', async () => {
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/absensi-siswa/riwayat-umum`)
+      .query({ tahun_ajaran_id: 0 })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+
+    expect(studentService.getGeneralHistory).not.toHaveBeenCalled();
   });
 });

@@ -28,11 +28,6 @@ useHead({
   title: 'Login Area || Aplikasi Selanga',
   link: [
     {
-      rel: 'icon',
-      type: 'image/x-icon',
-      href: '/favicon.ico',
-    },
-    {
       rel: 'canonical',
       href: 'https://selanga.com',
     },

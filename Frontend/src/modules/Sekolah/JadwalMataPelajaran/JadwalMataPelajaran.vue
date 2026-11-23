@@ -30,6 +30,7 @@ import {
   getApiErrorMessage,
   JADWAL_HARI_LABELS,
   JADWAL_HARI_OPTIONS,
+  toTahunAjaranSelectOptions,
   type TahunAjaranOption,
 } from './utils';
 
@@ -146,6 +147,9 @@ const legacyTotal = ref(0);
 
 const years = ref<TahunAjaranOption[]>([]);
 const classes = ref<KelasOption[]>([]);
+const yearSelectOptions = computed(() =>
+  toTahunAjaranSelectOptions(years.value),
+);
 const selectedTahunAjaranId = ref<number | string>('');
 const selectedLevel = ref('');
 const selectedKelasId = ref<number | string>('');
@@ -460,9 +464,11 @@ const loadMasters = async () => {
     ) {
       selectedKelasId.value = '';
     }
-    const current = findUniqueCurrentAcademicYear(years.value);
-    if (current) {
-      selectedTahunAjaranId.value = current.id;
+    if (!selectedTahunAjaranId.value) {
+      const activeYear = findUniqueCurrentAcademicYear(years.value);
+      if (activeYear) {
+        selectedTahunAjaranId.value = activeYear.id;
+      }
     }
     await fetchLegacyCount();
   } catch (error) {
@@ -715,12 +721,12 @@ onMounted(loadMasters);
           v-model="selectedTahunAjaranId"
           id="jadwal-filter-tahun-ajaran"
           label="Tahun Ajaran"
-          :options="years"
+          :options="yearSelectOptions"
           placeholder="Pilih tahun ajaran"
           required
           :note="
             years.length && !selectedTahunAjaranId
-              ? 'Tidak ada satu tahun ajaran yang pasti mencakup hari ini. Pilih tahun secara manual.'
+              ? 'Belum ada satu tahun ajaran aktif/default. Pilih tahun ajaran secara manual.'
               : undefined
           "
         />
@@ -761,7 +767,7 @@ onMounted(loadMasters);
             v-model="selectedTahunAjaranId"
             id="rekap-tahun-ajaran"
             label="Tahun Ajaran"
-            :options="years"
+            :options="yearSelectOptions"
             placeholder="Pilih tahun ajaran"
             required
           />
@@ -1182,7 +1188,7 @@ onMounted(loadMasters);
     <LegacyScheduleYearModal
       :show="showLegacyModal"
       :schedule="selectedLegacyJadwal"
-      :years="years"
+      :years="yearSelectOptions"
       @close="
         showLegacyModal = false;
         selectedLegacyJadwal = null;
