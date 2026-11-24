@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -16,7 +18,9 @@ const _reportDanger = Color(0xFF9B2C1F);
 const _reportDangerSurface = Color(0xFFFDF5F3);
 const _reportWarningSurface = Color(0xFFFFF7DF);
 
-class ReportsPage extends StatelessWidget {
+enum _ReportTab { summary, students, employees }
+
+class ReportsPage extends StatefulWidget {
   const ReportsPage({
     super.key,
     required this.controller,
@@ -27,87 +31,131 @@ class ReportsPage extends StatelessWidget {
   final ReportsRepository repository;
 
   @override
+  State<ReportsPage> createState() => _ReportsPageState();
+}
+
+class _ReportsPageState extends State<ReportsPage> {
+  _ReportTab _selectedTab = _ReportTab.summary;
+
+  void _selectTab(_ReportTab tab) {
+    if (_selectedTab == tab) return;
+    setState(() => _selectedTab = tab);
+  }
+
+  void _openStudentContext({required int classId, required int scheduleId}) {
+    setState(() => _selectedTab = _ReportTab.students);
+    unawaited(
+      widget.controller.selectContext(classId: classId, scheduleId: scheduleId),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
-        final report = controller.report;
-        if (controller.loading && report == null) {
+        final report = widget.controller.report;
+        if (widget.controller.loading && report == null) {
           return const _ReportLoading();
         }
         if (report == null) {
           return _ReportInitialError(
-            error: controller.error,
-            onRetry: () => controller.load(),
+            error: widget.controller.error,
+            onRetry: () => widget.controller.load(),
           );
         }
-        return RefreshIndicator(
-          color: _reportGreen,
-          onRefresh: controller.refresh,
-          child: CustomScrollView(
-            key: const Key('reports-page'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (controller.refreshing)
-                const SliverToBoxAdapter(
-                  child: LinearProgressIndicator(
-                    minHeight: 3,
-                    color: _reportGold,
-                    backgroundColor: _reportSurface,
+        return KeyedSubtree(
+          key: const Key('reports-page'),
+          child: RefreshIndicator(
+            color: _reportGreen,
+            onRefresh: widget.controller.refresh,
+            child: CustomScrollView(
+              key: ValueKey('reports-scroll-${_selectedTab.name}'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                if (widget.controller.refreshing)
+                  const SliverToBoxAdapter(
+                    child: LinearProgressIndicator(
+                      key: Key('report-refresh-progress'),
+                      minHeight: 3,
+                      color: _reportGold,
+                      backgroundColor: _reportSurface,
+                    ),
+                  ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    MediaQuery.sizeOf(context).width < 360 ? 16 : 20,
+                    16,
+                    MediaQuery.sizeOf(context).width < 360 ? 16 : 20,
+                    24,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      if (widget.controller.showingPrevious)
+                        _StaleReportBanner(
+                          updatedAt: report.updatedAtDisplay,
+                          onRetry: widget.controller.refresh,
+                        ),
+                      if (widget.controller.error != null &&
+                          widget.controller.error!.kind !=
+                              ApiErrorKind.forbidden)
+                        _RefreshErrorBanner(
+                          message: widget.controller.error!.safeMessage,
+                          onRetry: widget.controller.refresh,
+                        ),
+                      _ReportHeader(report: report),
+                      const SizedBox(height: 16),
+                      _ReportTabs(
+                        selected: _selectedTab,
+                        onSelected: _selectTab,
+                      ),
+                      const SizedBox(height: 16),
+                      AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: KeyedSubtree(
+                          key: ValueKey(_selectedTab),
+                          child: switch (_selectedTab) {
+                            _ReportTab.summary => _SummarySection(
+                              report: report,
+                              onOpenStudentContext: _openStudentContext,
+                              onOpenStudents: () =>
+                                  _selectTab(_ReportTab.students),
+                              onOpenEmployees: () =>
+                                  _selectTab(_ReportTab.employees),
+                            ),
+                            _ReportTab.students => _StudentSection(
+                              report: report,
+                              controller: widget.controller,
+                              repository: widget.repository,
+                            ),
+                            _ReportTab.employees => _EmployeeSection(
+                              report: report,
+                              repository: widget.repository,
+                              controller: widget.controller,
+                            ),
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Laporan hanya mencakup data sekolah dari sesi yang aktif. '
+                        'Angka tidak tersedia tidak dianggap sebagai nol.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _reportMuted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  MediaQuery.sizeOf(context).width < 360 ? 16 : 20,
-                  20,
-                  MediaQuery.sizeOf(context).width < 360 ? 16 : 20,
-                  24,
-                ),
-                sliver: SliverList.list(
-                  children: [
-                    if (controller.showingPrevious)
-                      _StaleReportBanner(
-                        updatedAt: report.updatedAtDisplay,
-                        onRetry: controller.refresh,
-                      ),
-                    if (controller.error != null &&
-                        controller.error!.kind != ApiErrorKind.forbidden)
-                      _RefreshErrorBanner(
-                        message: controller.error!.safeMessage,
-                        onRetry: controller.refresh,
-                      ),
-                    _ReportHeader(report: report),
-                    const SizedBox(height: 14),
-                    _SummarySection(report: report),
-                    const SizedBox(height: 14),
-                    _StudentSection(
-                      report: report,
-                      controller: controller,
-                      repository: repository,
-                    ),
-                    const SizedBox(height: 14),
-                    _EmployeeSection(
-                      report: report,
-                      repository: repository,
-                      controller: controller,
-                    ),
-                    const SizedBox(height: 14),
-                    _AttentionSection(report: report, controller: controller),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Laporan hanya mencakup data sekolah dari sesi yang aktif. '
-                      'Angka tidak tersedia tidak dianggap sebagai nol.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: _reportMuted,
-                        fontSize: 11,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -122,219 +170,734 @@ class _ReportHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Column(
       key: const Key('report-header'),
-      padding: const EdgeInsets.all(20),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          report.schoolName,
+          key: const Key('report-school-name'),
+          style: const TextStyle(
+            color: _reportGreen,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 3,
+          children: [
+            Text(
+              '${report.weekday}, ${report.dateLabel}',
+              style: const TextStyle(
+                color: _reportMuted,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
+            ),
+            if (report.academicYear != null)
+              Text(
+                'Tahun ajaran ${report.academicYear!.name ?? '${report.academicYear!.startDate}–${report.academicYear!.endDate}'}',
+                style: const TextStyle(
+                  color: _reportMuted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              margin: const EdgeInsets.only(top: 5),
+              decoration: const BoxDecoration(
+                color: _reportGreen,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'Diperbarui ',
+                      style: TextStyle(
+                        color: _reportGreen,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    TextSpan(text: report.updatedAtDisplay),
+                  ],
+                ),
+                key: const Key('report-updated-at'),
+                style: const TextStyle(
+                  color: _reportMuted,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportTabs extends StatelessWidget {
+  const _ReportTabs({required this.selected, required this.onSelected});
+
+  final _ReportTab selected;
+  final ValueChanged<_ReportTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('report-tabs'),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _reportGreen,
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: _reportGreen.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+        color: _reportSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _reportBorder),
+      ),
+      child: Row(
+        children: [
+          _ReportTabButton(
+            key: const Key('report-tab-summary'),
+            label: 'Ringkasan',
+            selected: selected == _ReportTab.summary,
+            onTap: () => onSelected(_ReportTab.summary),
+          ),
+          _ReportTabButton(
+            key: const Key('report-tab-students'),
+            label: 'Siswa',
+            selected: selected == _ReportTab.students,
+            onTap: () => onSelected(_ReportTab.students),
+          ),
+          _ReportTabButton(
+            key: const Key('report-tab-employees'),
+            label: 'Pegawai',
+            selected: selected == _ReportTab.employees,
+            onTap: () => onSelected(_ReportTab.employees),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -20,
-            top: -26,
-            child: Container(
-              width: 110,
-              height: 110,
+    );
+  }
+}
+
+class _ReportTabButton extends StatelessWidget {
+  const _ReportTabButton({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : _reportGreen;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _reportGold.withValues(alpha: 0.12),
+                color: selected ? _reportGreen : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 13.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.assessment_outlined,
-                      color: _reportGold,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'Laporan',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                report.schoolName,
-                key: const Key('report-school-name'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${report.weekday}, ${report.dateLabel}',
-                style: const TextStyle(
-                  color: Color(0xFFD8E4DF),
-                  fontSize: 12.5,
-                  height: 1.4,
-                ),
-              ),
-              if (report.academicYear != null)
-                Text(
-                  'Tahun ajaran ${report.academicYear!.name ?? '${report.academicYear!.startDate}–${report.academicYear!.endDate}'}',
-                  style: const TextStyle(
-                    color: Color(0xFFD8E4DF),
-                    fontSize: 11.5,
-                    height: 1.45,
-                  ),
-                ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Diperbarui ${report.updatedAtDisplay}',
-                  key: const Key('report-updated-at'),
-                  style: const TextStyle(
-                    color: Color(0xFFD8E4DF),
-                    fontSize: 10.5,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _SummarySection extends StatelessWidget {
-  const _SummarySection({required this.report});
+  const _SummarySection({
+    required this.report,
+    required this.onOpenStudentContext,
+    required this.onOpenStudents,
+    required this.onOpenEmployees,
+  });
+
+  final ReportSummary report;
+  final void Function({required int classId, required int scheduleId})
+  onOpenStudentContext;
+  final VoidCallback onOpenStudents;
+  final VoidCallback onOpenEmployees;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('report-summary-section'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SummaryTotals(report: report),
+        const SizedBox(height: 16),
+        _AttentionSummary(
+          report: report,
+          onOpenClass: (item) => onOpenStudentContext(
+            classId: item.classInfo.id,
+            scheduleId: item.schedule.id,
+          ),
+        ),
+        const SizedBox(height: 16),
+        _QuickAccessSection(
+          report: report,
+          onOpenStudents: onOpenStudents,
+          onOpenEmployees: onOpenEmployees,
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryTotals extends StatelessWidget {
+  const _SummaryTotals({required this.report});
 
   final ReportSummary report;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final itemWidth = constraints.maxWidth < 350
-            ? constraints.maxWidth
-            : (constraints.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _SummaryCard(
-              width: itemWidth,
+    final totals = report.totals;
+    return _ReportSurface(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final useRow = constraints.maxWidth >= 330 * scale.clamp(1.0, 1.35);
+          final stats = [
+            _SummaryStat(
+              key: const Key('report-summary-students'),
+              value: '${totals.studentsActive}',
               label: 'Siswa aktif',
-              value: '${report.totals.studentsActive}',
-              icon: Icons.school_outlined,
             ),
-            _SummaryCard(
-              width: itemWidth,
+            _SummaryStat(
+              key: const Key('report-summary-employees'),
+              value: '${totals.employeesActive}',
               label: 'Pegawai aktif',
-              value: '${report.totals.employeesActive}',
-              icon: Icons.badge_outlined,
             ),
-            _SummaryCard(
-              width: itemWidth,
-              label: report.totals.classesLabel,
-              value: '${report.totals.classes}',
-              icon: Icons.meeting_room_outlined,
+            _SummaryStat(
+              key: const Key('report-summary-classes'),
+              value: '${totals.classes}',
+              label: totals.classesLabel,
             ),
-          ],
-        );
-      },
+          ];
+          if (!useRow) {
+            return Column(
+              children: [
+                for (var index = 0; index < stats.length; index++) ...[
+                  stats[index],
+                  if (index < stats.length - 1)
+                    const Divider(height: 20, color: _reportBorder),
+                ],
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < stats.length; index++) ...[
+                Expanded(child: stats[index]),
+                if (index < stats.length - 1)
+                  const SizedBox(
+                    height: 56,
+                    child: VerticalDivider(width: 20, color: _reportBorder),
+                  ),
+              ],
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
-    required this.width,
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({super.key, required this.value, required this.label});
 
-  final double width;
-  final String label;
   final String value;
-  final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _reportSurface,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, color: _reportGreen, size: 20),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            color: _reportGreen,
+            fontSize: 26,
+            height: 1.05,
+            fontWeight: FontWeight.w700,
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _reportMuted,
+            fontSize: 12,
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttentionSummary extends StatelessWidget {
+  const _AttentionSummary({required this.report, required this.onOpenClass});
+
+  final ReportSummary report;
+  final ValueChanged<ReportClassAttention> onOpenClass;
+
+  @override
+  Widget build(BuildContext context) {
+    final attention = report.attention;
+    final employee = report.employeeAttendance;
+    final subjects = report.studentAttendance.subjects;
+    final studentStatusAvailable =
+        subjects.available && subjects.classes.isNotEmpty;
+    final allComplete =
+        attention.classesTotal == 0 &&
+        attention.employeesTotal == 0 &&
+        employee.obligationAvailable &&
+        studentStatusAvailable;
+
+    return _ReportSurface(
+      key: const Key('report-attention-section'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionHeader(
+            title: 'Perlu diperiksa',
+            subtitle: 'Data yang belum lengkap ditampilkan netral selama batas pengisian masih berlangsung.',
+          ),
+          const SizedBox(height: 12),
+          if (allComplete)
+            const _NeutralMessage(
+              message: 'Tidak ada data yang perlu diperiksa hari ini.',
+            )
+          else ...[
+            _AttentionOverviewRow(
+              title: 'Absensi kelas',
+              detail: !subjects.available
+                  ? subjects.message ??
+                        'Data jadwal siswa hari ini belum tersedia.'
+                  : subjects.classes.isEmpty
+                  ? 'Belum ada kelas atau jadwal siswa yang dapat diperiksa hari ini.'
+                  : attention.classesTotal == 0
+                  ? 'Semua kelas pada konteks hari ini sudah lengkap.'
+                  : 'Masih ada data siswa yang belum diisi.',
+              countLabel: studentStatusAvailable
+                  ? '${attention.classesTotal}'
+                  : '—',
+            ),
+            const SizedBox(height: 8),
+            if (!employee.obligationAvailable)
+              _UnavailableBox(
+                message: _employeeObligationUnavailableMessage(employee),
+              )
+            else
+              _AttentionOverviewRow(
+                title: 'Presensi pegawai',
+                detail: attention.employeesTotal == 0
+                    ? 'Semua pegawai yang wajib hadir sudah memiliki data.'
+                    : employee.attentionLabel,
+                countLabel: '${attention.employeesTotal}',
+              ),
+            if (attention.classes.isNotEmpty ||
+                attention.employees.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _ReportDisclosure(
+                key: const Key('report-attention-disclosure'),
+                title: 'Lihat yang belum lengkap',
+                subtitle: 'Daftar singkat dari data yang tersedia.',
+                children: [
+                  for (final item in attention.classes)
+                    _AttentionRow(
+                      key: Key('report-attention-class-${item.classInfo.id}'),
+                      title: item.classInfo.label,
+                      detail:
+                          '${item.notRecorded} siswa belum diabsen · ${item.schedule.label}',
+                      onTap: () => onOpenClass(item),
+                    ),
+                  if (attention.classes.length < attention.classesTotal)
+                    _PreviewLimitNote(
+                      previewCount: attention.classes.length,
+                      total: attention.classesTotal,
+                      unit: 'kelas',
+                    ),
+                  if (attention.classes.isNotEmpty &&
+                      attention.employees.isNotEmpty)
+                    const Divider(height: 20, color: _reportBorder),
+                  for (final employee in attention.employees)
+                    _AttentionRow(
+                      title: employee.name,
+                      detail: employee.position ?? 'Pegawai',
+                    ),
+                  if (attention.employees.length < attention.employeesTotal)
+                    _PreviewLimitNote(
+                      previewCount: attention.employees.length,
+                      total: attention.employeesTotal,
+                      unit: 'pegawai',
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AttentionOverviewRow extends StatelessWidget {
+  const _AttentionOverviewRow({
+    required this.title,
+    required this.detail,
+    required this.countLabel,
+  });
+
+  final String title;
+  final String detail;
+  final String countLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: _reportGreen,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                style: const TextStyle(
+                  color: _reportMuted,
+                  fontSize: 11.5,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: _reportSurface,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            countLabel,
+            style: const TextStyle(
+              color: _reportGreen,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreviewLimitNote extends StatelessWidget {
+  const _PreviewLimitNote({
+    required this.previewCount,
+    required this.total,
+    required this.unit,
+  });
+
+  final int previewCount;
+  final int total;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        'Menampilkan $previewCount dari $total $unit. Gunakan tab terkait untuk melihat rincian lengkap.',
+        style: const TextStyle(
+          color: _reportMuted,
+          fontSize: 10.5,
+          height: 1.4,
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAccessSection extends StatelessWidget {
+  const _QuickAccessSection({
+    required this.report,
+    required this.onOpenStudents,
+    required this.onOpenEmployees,
+  });
+
+  final ReportSummary report;
+  final VoidCallback onOpenStudents;
+  final VoidCallback onOpenEmployees;
+
+  @override
+  Widget build(BuildContext context) {
+    final employee = report.employeeAttendance;
+    return _ReportSurface(
+      child: Column(
+        children: [
+          _QuickAccessRow(
+            key: const Key('report-open-students'),
+            title: 'Siswa',
+            subtitle: 'Lihat berdasarkan kelas dan jadwal',
+            onTap: onOpenStudents,
+          ),
+          const Divider(height: 1, color: _reportBorder),
+          _QuickAccessRow(
+            key: const Key('report-open-employees'),
+            title: 'Pegawai',
+            subtitle: employee.availability.available
+                ? '${employee.counts.present} dari ${employee.counts.employeeTotal} sudah masuk'
+                : 'Detail kehadiran pegawai belum tersedia',
+            onTap: onOpenEmployees,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAccessRow extends StatelessWidget {
+  const _QuickAccessRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Buka laporan $title',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
               children: [
-                Text(
-                  value,
-                  style: const TextStyle(
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: _reportGreen,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: _reportMuted,
+                          fontSize: 11.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Lihat',
+                  style: TextStyle(
                     color: _reportGreen,
-                    fontSize: 24,
-                    height: 1.1,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: _reportMuted,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: _reportGreen,
+                  size: 20,
                 ),
               ],
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReportSurface extends StatelessWidget {
+  const _ReportSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(),
+      child: child,
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: _reportGreen,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            color: _reportMuted,
+            fontSize: 12,
+            height: 1.45,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReportDisclosure extends StatelessWidget {
+  const _ReportDisclosure({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.children,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 4),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      iconColor: _reportGreen,
+      collapsedIconColor: _reportGreen,
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: _reportGreen,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(
+          color: _reportMuted,
+          fontSize: 10.5,
+          height: 1.4,
+        ),
+      ),
+      children: children,
+    );
+  }
+}
+
+class _NeutralMessage extends StatelessWidget {
+  const _NeutralMessage({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _reportSurface,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Text(
+        message,
+        style: const TextStyle(
+          color: _reportGreen,
+          fontSize: 11.5,
+          height: 1.45,
+        ),
       ),
     );
   }
@@ -354,128 +917,205 @@ class _StudentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subjects = report.studentAttendance.subjects;
-    return _ReportCard(
+    return Column(
       key: const Key('report-student-section'),
-      title: 'Kehadiran siswa',
-      subtitle:
-          'Kehadiran umum ditampilkan terpisah dari data per mata pelajaran.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _AvailabilityNotice(
-            available: report.studentAttendance.generalDaily.available,
-            message:
-                report.studentAttendance.generalDaily.message ??
-                'Kehadiran harian dari absensi umum belum tersedia.',
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeader(
+          title: 'Kehadiran siswa',
+          subtitle: 'Berdasarkan mata pelajaran hari ini',
+        ),
+        const SizedBox(height: 12),
+        _AvailabilityNotice(
+          available: report.studentAttendance.generalDaily.available,
+          message:
+              report.studentAttendance.generalDaily.message ??
+              (report.studentAttendance.generalDaily.available
+                  ? 'Kehadiran harian umum tersedia.'
+                  : 'Kehadiran harian dari absensi umum belum tersedia.'),
+        ),
+        const SizedBox(height: 16),
+        if (!subjects.available)
+          _UnavailableBox(
+            message: subjects.message ?? 'Data jadwal belum tersedia.',
+          )
+        else if (subjects.classes.isEmpty)
+          const _UnavailableBox(
+            message: 'Belum ada kelas dengan jadwal untuk dihitung hari ini.',
+          )
+        else
+          _ReportSurface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Kehadiran per mata pelajaran',
+                  style: TextStyle(
+                    color: _reportGreen,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Satu jadwal dipilih untuk setiap hitungan.',
+                  style: TextStyle(
+                    color: _reportMuted,
+                    fontSize: 11.5,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _ContextSelectors(
+                  subjects: subjects,
+                  disabled: controller.refreshing,
+                  onClassChanged: (classId) {
+                    final option = subjects.classes.firstWhere(
+                      (item) => item.classInfo.id == classId,
+                    );
+                    final schedule = option.schedules.firstOrNull;
+                    if (schedule != null) {
+                      unawaited(
+                        controller.selectContext(
+                          classId: classId,
+                          scheduleId: schedule.id,
+                        ),
+                      );
+                    }
+                  },
+                  onScheduleChanged: (scheduleId) {
+                    final selectedClass = subjects.selectedClass;
+                    if (selectedClass != null) {
+                      unawaited(
+                        controller.selectContext(
+                          classId: selectedClass.id,
+                          scheduleId: scheduleId,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                if (subjects.selectedSchedule != null &&
+                    subjects.selectedClass != null &&
+                    subjects.selectedCounts != null) ...[
+                  const SizedBox(height: 14),
+                  _SelectedStudentContext(
+                    classInfo: subjects.selectedClass!,
+                    schedule: subjects.selectedSchedule!,
+                    counts: subjects.selectedCounts!,
+                  ),
+                  const SizedBox(height: 10),
+                  const _NeutralMessage(
+                    message: 'Angka berikut hanya untuk kelas dan jadwal yang dipilih, bukan total kehadiran sekolah.',
+                  ),
+                  const SizedBox(height: 12),
+                  _StudentCountGrid(
+                    counts: subjects.selectedCounts!,
+                    onOpen: (status, label) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ReportDetailsPage.student(
+                            repository: repository,
+                            onForbidden: controller.markForbidden,
+                            status: status,
+                            statusLabel: label,
+                            classId: subjects.selectedClass!.id,
+                            scheduleId: subjects.selectedSchedule!.id,
+                            contextTitle: subjects.selectedSchedule!.label,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  _UnavailableBox(
+                    message:
+                        subjects.selectedClass != null &&
+                            subjects.selectedSchedule != null
+                        ? 'Jumlah kehadiran untuk kelas dan jadwal ini belum tersedia.'
+                        : 'Kelas ini belum memiliki jadwal mata pelajaran yang dapat dihitung hari ini.',
+                  ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          const Text(
-            'Kehadiran per mata pelajaran',
-            style: TextStyle(
+        const SizedBox(height: 16),
+        if (subjects.classSummaries.isEmpty)
+          const _UnavailableBox(message: 'Belum ada kelas pada sekolah ini.')
+        else
+          _ReportSurface(
+            child: _ReportDisclosure(
+              key: const Key('report-class-recap'),
+              title: 'Rekap per kelas',
+              subtitle: 'Setiap kelas memakai jadwal paling awal hari ini. Ketuk kelas untuk memilih konteksnya.',
+              children: [
+                for (final summary in subjects.classSummaries)
+                  _ClassSummaryRow(
+                    summary: summary,
+                    onTap: summary.schedule == null
+                        ? null
+                        : () => unawaited(
+                            controller.selectContext(
+                              classId: summary.classInfo.id,
+                              scheduleId: summary.schedule!.id,
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SelectedStudentContext extends StatelessWidget {
+  const _SelectedStudentContext({
+    required this.classInfo,
+    required this.schedule,
+    required this.counts,
+  });
+
+  final ReportSchoolClass classInfo;
+  final ReportSchedule schedule;
+  final StudentAttendanceCounts counts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('report-selected-context'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _reportSurface,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            classInfo.label,
+            style: const TextStyle(
               color: _reportGreen,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 5),
-          const Text(
-            'Satu jadwal dipilih untuk setiap hitungan. Status antarkelas dapat '
-            'berasal dari mata pelajaran berbeda dan tidak dijumlahkan sebagai '
-            'total sekolah.',
-            style: TextStyle(color: _reportMuted, fontSize: 11.5, height: 1.45),
-          ),
-          if (!subjects.available) ...[
-            const SizedBox(height: 12),
-            _UnavailableBox(
-              message: subjects.message ?? 'Data jadwal belum tersedia.',
+          const SizedBox(height: 3),
+          Text(
+            schedule.label,
+            key: const Key('report-selected-schedule'),
+            style: const TextStyle(
+              color: _reportMuted,
+              fontSize: 11.5,
+              height: 1.4,
             ),
-          ] else ...[
-            const SizedBox(height: 14),
-            _ContextSelectors(
-              subjects: subjects,
-              disabled: controller.refreshing,
-              onClassChanged: (classId) {
-                final option = subjects.classes.firstWhere(
-                  (item) => item.classInfo.id == classId,
-                );
-                final schedule = option.schedules.firstOrNull;
-                if (schedule != null) {
-                  controller.selectContext(
-                    classId: classId,
-                    scheduleId: schedule.id,
-                  );
-                }
-              },
-              onScheduleChanged: (scheduleId) {
-                final selectedClass = subjects.selectedClass;
-                if (selectedClass != null) {
-                  controller.selectContext(
-                    classId: selectedClass.id,
-                    scheduleId: scheduleId,
-                  );
-                }
-              },
-            ),
-            if (subjects.selectedSchedule != null &&
-                subjects.selectedClass != null &&
-                subjects.selectedCounts != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                subjects.selectedSchedule!.label,
-                key: const Key('report-selected-schedule'),
-                style: const TextStyle(
-                  color: _reportMuted,
-                  fontSize: 11.5,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _StudentCountGrid(
-                counts: subjects.selectedCounts!,
-                onOpen: (status, label) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ReportDetailsPage.student(
-                        repository: repository,
-                        onForbidden: controller.markForbidden,
-                        status: status,
-                        statusLabel: label,
-                        classId: subjects.selectedClass!.id,
-                        scheduleId: subjects.selectedSchedule!.id,
-                        contextTitle: subjects.selectedSchedule!.label,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ] else ...[
-              const SizedBox(height: 12),
-              const _UnavailableBox(
-                message: 'Kelas ini belum memiliki jadwal mata pelajaran yang dapat dihitung hari ini.',
-              ),
-            ],
-          ],
-          const SizedBox(height: 16),
-          const _SectionDividerTitle(
-            title: 'Rekap per kelas',
-            subtitle: 'Setiap kelas memakai jadwal paling awal hari ini. Ketuk baris untuk memilih konteksnya.',
           ),
-          const SizedBox(height: 10),
-          if (subjects.classSummaries.isEmpty)
-            const _UnavailableBox(message: 'Belum ada kelas pada sekolah ini.')
-          else
-            for (final summary in subjects.classSummaries) ...[
-              _ClassSummaryRow(
-                summary: summary,
-                onTap: summary.schedule == null
-                    ? null
-                    : () => controller.selectContext(
-                        classId: summary.classInfo.id,
-                        scheduleId: summary.schedule!.id,
-                      ),
-              ),
-              const SizedBox(height: 8),
-            ],
+          const SizedBox(height: 3),
+          Text(
+            '${counts.studentTotal} siswa dalam kelas ini',
+            style: const TextStyle(color: _reportMuted, fontSize: 11),
+          ),
         ],
       ),
     );
@@ -580,7 +1220,7 @@ class _StudentCountGrid extends StatelessWidget {
               _CountButton(
                 width: width,
                 label: item.$2,
-                value: item.$3,
+                value: '${item.$3}',
                 key: Key('report-student-${item.$1.toLowerCase()}'),
                 onTap: () => onOpen(item.$1, item.$2),
               ),
@@ -698,236 +1338,247 @@ class _EmployeeSection extends StatelessWidget {
     final attendance = report.employeeAttendance;
     final counts = attendance.counts;
     final items = [
-      ('SUDAH_MASUK', 'Sudah masuk', counts.present, 'Termasuk keterlambatan'),
-      ('TERLAMBAT', 'Terlambat', counts.late, 'Bagian dari sudah masuk'),
-      ('SAKIT', 'Sakit', counts.sick, 'Izin valid hari ini'),
-      ('IZIN', 'Izin', counts.permit, 'Termasuk dinas luar'),
+      (
+        'SUDAH_MASUK',
+        'Sudah masuk',
+        '${counts.present}',
+        'Termasuk keterlambatan',
+        true,
+      ),
+      (
+        'TERLAMBAT',
+        'Terlambat',
+        '${counts.late}',
+        'Bagian dari sudah masuk',
+        true,
+      ),
+      ('SAKIT', 'Sakit', '${counts.sick}', 'Izin valid hari ini', true),
+      ('IZIN', 'Izin', '${counts.permit}', 'Termasuk dinas luar', true),
       (
         'BELUM_PRESENSI',
         attendance.attentionLabel,
-        counts.notCheckedIn,
-        'Sesuai jadwal wajib hadir',
+        attendance.obligationAvailable ? '${counts.notCheckedIn}' : '—',
+        attendance.obligationAvailable
+            ? 'Sesuai jadwal wajib hadir'
+            : 'Kewajiban hadir belum dapat ditentukan',
+        attendance.obligationAvailable,
       ),
     ];
-    return _ReportCard(
+    return Column(
       key: const Key('report-employee-section'),
-      title: 'Kehadiran pegawai',
-      subtitle: 'Masuk dihitung dari waktu check-in. Terlambat tidak ditambahkan lagi ke total masuk.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _AvailabilityNotice(
-            available: attendance.availability.available,
-            message:
-                attendance.availability.message ??
-                'Jadwal presensi hari ini belum tersedia.',
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          title: 'Kehadiran pegawai',
+          subtitle: '${report.weekday}, ${report.dateLabel}',
+        ),
+        const SizedBox(height: 12),
+        _AvailabilityNotice(
+          available: attendance.availability.available,
+          message:
+              attendance.availability.message ??
+              (attendance.availability.available
+                  ? 'Data presensi pegawai tersedia.'
+                  : 'Jadwal presensi hari ini belum tersedia.'),
+        ),
+        if (attendance.holiday != null) ...[
+          const SizedBox(height: 10),
+          _NeutralMessage(
+            message: attendance.holiday!.description?.isNotEmpty == true
+                ? 'Hari libur: ${attendance.holiday!.description}'
+                : 'Hari ini hari libur sekolah.',
           ),
-          if (attendance.holiday != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              attendance.holiday!.description?.isNotEmpty == true
-                  ? 'Hari libur: ${attendance.holiday!.description}'
-                  : 'Hari ini hari libur sekolah.',
-              style: const TextStyle(
-                color: _reportMuted,
-                fontSize: 11.5,
-                height: 1.45,
-              ),
-            ),
-          ],
+        ],
+        if (attendance.workSchedule != null) ...[
+          const SizedBox(height: 10),
+          _EmployeeWorkScheduleNote(schedule: attendance.workSchedule!),
+        ],
+        if (!attendance.availability.available) ...[
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth < 340
-                  ? constraints.maxWidth
-                  : (constraints.maxWidth - 10) / 2;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final item in items)
-                    _CountButton(
-                      width: width,
-                      label: item.$2,
-                      value: item.$3,
-                      detail: item.$4,
-                      key: Key('report-employee-${item.$1.toLowerCase()}'),
-                      onTap:
-                          item.$1 == 'BELUM_PRESENSI' &&
-                              !attendance.obligationAvailable
-                          ? null
-                          : () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ReportDetailsPage.employee(
-                                    repository: repository,
-                                    onForbidden: controller.markForbidden,
-                                    status: item.$1,
-                                    statusLabel: item.$2,
-                                    dateLabel:
-                                        '${report.weekday}, ${report.dateLabel}',
+          const _UnavailableBox(
+            message: 'Angka kehadiran pegawai tidak ditampilkan karena data presensi hari ini belum tersedia.',
+          ),
+        ] else ...[
+          const SizedBox(height: 14),
+          _ReportSurface(
+            key: const Key('report-employee-summary'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Sudah masuk',
+                  style: TextStyle(color: _reportMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${counts.present}',
+                  key: const Key('report-employee-present'),
+                  style: const TextStyle(
+                    color: _reportGreen,
+                    fontSize: 28,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'dari ${counts.employeeTotal} pegawai aktif',
+                  style: const TextStyle(color: _reportMuted, fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: _reportBorder),
+                const SizedBox(height: 10),
+                Text(
+                  '${counts.onTime} tepat waktu · ${counts.late} terlambat',
+                  style: const TextStyle(
+                    color: _reportGreen,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Terlambat sudah termasuk dalam jumlah sudah masuk.',
+                  style: TextStyle(
+                    color: _reportMuted,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ReportSurface(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                final width = constraints.maxWidth < 340 || scale > 1.3
+                    ? constraints.maxWidth
+                    : (constraints.maxWidth - 10) / 2;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final item in items)
+                      _CountButton(
+                        width: width,
+                        label: item.$2,
+                        value: item.$3,
+                        detail: item.$4,
+                        key: Key('report-employee-${item.$1.toLowerCase()}'),
+                        onTap: item.$5
+                            ? () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ReportDetailsPage.employee(
+                                      repository: repository,
+                                      onForbidden: controller.markForbidden,
+                                      status: item.$1,
+                                      statusLabel: item.$2,
+                                      dateLabel:
+                                          '${report.weekday}, ${report.dateLabel}',
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                    ),
-                ],
-              );
-            },
+                                );
+                              }
+                            : null,
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
           if (counts.notEvaluated > 0) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(11),
-              decoration: BoxDecoration(
-                color: _reportWarningSurface,
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Text(
-                '${counts.notEvaluated} pegawai sudah masuk tetapi belum dievaluasi '
-                'tepat waktu atau terlambat. Data tersebut tidak diklaim sebagai tepat waktu.',
-                style: const TextStyle(
-                  color: _reportMuted,
-                  fontSize: 11,
-                  height: 1.45,
-                ),
+            _NeutralMessage(
+              message:
+                  '${counts.notEvaluated} pegawai sudah masuk tetapi belum dievaluasi tepat waktu atau terlambat. Data tersebut tidak diklaim sebagai tepat waktu.',
+            ),
+          ],
+          if (!attendance.obligationAvailable) ...[
+            const SizedBox(height: 10),
+            _UnavailableBox(
+              message: _employeeObligationUnavailableMessage(attendance),
+            ),
+          ] else if (report.attention.employeesTotal > 0) ...[
+            const SizedBox(height: 10),
+            _ReportSurface(
+              child: _ReportDisclosure(
+                key: const Key('report-employee-missing'),
+                title:
+                    '${attendance.attentionLabel} · ${report.attention.employeesTotal} pegawai',
+                subtitle:
+                    'Daftar singkat pegawai yang belum memiliki data presensi.',
+                children: [
+                  for (final employee in report.attention.employees)
+                    _AttentionRow(
+                      title: employee.name,
+                      detail: employee.position ?? 'Pegawai',
+                    ),
+                  if (report.attention.employees.length <
+                      report.attention.employeesTotal)
+                    _PreviewLimitNote(
+                      previewCount: report.attention.employees.length,
+                      total: report.attention.employeesTotal,
+                      unit: 'pegawai',
+                    ),
+                ],
               ),
             ),
           ],
         ],
+      ],
+    );
+  }
+}
+
+class _EmployeeWorkScheduleNote extends StatelessWidget {
+  const _EmployeeWorkScheduleNote({required this.schedule});
+
+  final ReportWorkSchedule schedule;
+
+  @override
+  Widget build(BuildContext context) {
+    final checkIn = [
+      schedule.startCheckIn,
+      schedule.endCheckIn,
+    ].whereType<String>().where((value) => value.trim().isNotEmpty).join('–');
+    final checkOut = [
+      schedule.startCheckOut,
+      schedule.endCheckOut,
+    ].whereType<String>().where((value) => value.trim().isNotEmpty).join('–');
+    final details = [
+      if (schedule.scheduledStartTime?.isNotEmpty == true)
+        'Jadwal mulai ${schedule.scheduledStartTime}',
+      if (checkIn.isNotEmpty) 'Masuk $checkIn',
+      if (checkOut.isNotEmpty) 'Pulang $checkOut',
+      'Toleransi ${schedule.lateToleranceMinutes} menit',
+    ];
+
+    return Container(
+      key: const Key('report-employee-work-schedule'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _reportCanvas,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: _reportBorder),
       ),
-    );
-  }
-}
-
-class _AttentionSection extends StatelessWidget {
-  const _AttentionSection({required this.report, required this.controller});
-
-  final ReportSummary report;
-  final ReportsController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final attention = report.attention;
-    final empty =
-        attention.classesTotal == 0 &&
-        attention.employeesTotal == 0 &&
-        report.employeeAttendance.obligationAvailable;
-    return _ReportCard(
-      key: const Key('report-attention-section'),
-      title: 'Perlu perhatian',
-      subtitle: 'Data belum lengkap ditampilkan netral selama batas pengisian masih berlangsung.',
-      child: empty
-          ? const _UnavailableBox(
-              message:
-                  'Tidak ada kelas atau pegawai yang memerlukan perhatian.',
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _AttentionHeading(
-                  title: 'Kelas belum diisi',
-                  count: attention.classesTotal,
-                ),
-                if (attention.classes.isEmpty)
-                  const Text(
-                    'Tidak ada kelas dengan konteks jadwal yang belum lengkap.',
-                    style: TextStyle(
-                      color: _reportMuted,
-                      fontSize: 11.5,
-                      height: 1.45,
-                    ),
-                  )
-                else
-                  for (final item in attention.classes) ...[
-                    _AttentionRow(
-                      title: item.classInfo.label,
-                      detail:
-                          '${item.notRecorded} siswa belum diabsen • ${item.schedule.label}',
-                      onTap: () => controller.selectContext(
-                        classId: item.classInfo.id,
-                        scheduleId: item.schedule.id,
-                      ),
-                    ),
-                  ],
-                if (!report.employeeAttendance.obligationAvailable) ...[
-                  const SizedBox(height: 12),
-                  const _UnavailableBox(
-                    message: 'Jadwal presensi pegawai belum dapat menentukan kewajiban hadir hari ini.',
-                  ),
-                ] else ...[
-                  const SizedBox(height: 14),
-                  _AttentionHeading(
-                    title: report.employeeAttendance.attentionLabel,
-                    count: attention.employeesTotal,
-                  ),
-                  if (attention.employees.isEmpty)
-                    const Text(
-                      'Semua pegawai wajib hadir sudah memiliki data presensi atau izin.',
-                      style: TextStyle(
-                        color: _reportMuted,
-                        fontSize: 11.5,
-                        height: 1.45,
-                      ),
-                    )
-                  else
-                    for (final employee in attention.employees)
-                      _AttentionRow(
-                        title: employee.name,
-                        detail: employee.position ?? 'Pegawai',
-                      ),
-                ],
-              ],
-            ),
-    );
-  }
-}
-
-class _AttentionHeading extends StatelessWidget {
-  const _AttentionHeading({required this.title, required this.count});
-
-  final String title;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: _reportGreen,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: _reportWarningSurface,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '$count',
-              style: const TextStyle(
-                color: _reportDanger,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        details.join(' · '),
+        style: const TextStyle(color: _reportMuted, fontSize: 11, height: 1.45),
       ),
     );
   }
 }
 
 class _AttentionRow extends StatelessWidget {
-  const _AttentionRow({required this.title, required this.detail, this.onTap});
+  const _AttentionRow({
+    super.key,
+    required this.title,
+    required this.detail,
+    this.onTap,
+  });
 
   final String title;
   final String detail;
@@ -1006,7 +1657,7 @@ class _CountButton extends StatelessWidget {
 
   final double width;
   final String label;
-  final int value;
+  final String value;
   final String? detail;
   final VoidCallback? onTap;
 
@@ -1037,7 +1688,7 @@ class _CountButton extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        '$value',
+                        value,
                         style: const TextStyle(
                           color: _reportGreen,
                           fontSize: 20,
@@ -1050,7 +1701,7 @@ class _CountButton extends StatelessWidget {
                         label,
                         style: const TextStyle(
                           color: _reportMuted,
-                          fontSize: 11,
+                          fontSize: 12,
                           height: 1.35,
                         ),
                       ),
@@ -1060,8 +1711,8 @@ class _CountButton extends StatelessWidget {
                           detail!,
                           style: const TextStyle(
                             color: _reportMuted,
-                            fontSize: 9.5,
-                            height: 1.3,
+                            fontSize: 12,
+                            height: 1.4,
                           ),
                         ),
                       ],
@@ -1079,84 +1730,6 @@ class _CountButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ReportCard extends StatelessWidget {
-  const _ReportCard({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.child,
-  });
-
-  final String title;
-  final String subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: _reportGreen,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: _reportMuted,
-              fontSize: 11.5,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionDividerTitle extends StatelessWidget {
-  const _SectionDividerTitle({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: _reportGreen,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          subtitle,
-          style: const TextStyle(
-            color: _reportMuted,
-            fontSize: 10.5,
-            height: 1.4,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1386,4 +1959,12 @@ InputDecoration _dropdownDecoration(String label, IconData icon) {
     focusedBorder: border(_reportGreen),
     disabledBorder: border(_reportBorder),
   );
+}
+
+String _employeeObligationUnavailableMessage(
+  ReportEmployeeAttendance attendance,
+) {
+  const base = 'Kewajiban presensi pegawai belum dapat ditentukan hari ini.';
+  final detail = attendance.availability.message?.trim();
+  return detail == null || detail.isEmpty ? base : '$base $detail';
 }

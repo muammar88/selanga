@@ -821,7 +821,7 @@ class _DashboardHeader extends StatelessWidget {
         (isAccount
             ? 0.48
             : isReports
-            ? 0.38
+            ? 0.68
             : 0.62);
 
     return Container(
@@ -884,7 +884,9 @@ class _DashboardHeader extends StatelessWidget {
                   ),
                   if (isAccount)
                     const SizedBox(height: 24)
-                  else if (!isReports)
+                  else if (isReports)
+                    const SizedBox(height: 18)
+                  else
                     Padding(
                       padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
                       child: Center(
@@ -935,6 +937,7 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
         : 'Laporan';
     final isEmployee = destination == _ShellDestination.employee;
     final isStudent = destination == _ShellDestination.student;
+    final isReports = destination == _ShellDestination.reports;
     final profileName = profile?.name?.trim();
     final attendanceController = employeeAttendance;
 
@@ -942,7 +945,9 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: isReports
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -989,7 +994,7 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
                 key: const Key('dashboard-attendance-avatar'),
                 name: profileName,
                 photoUrl: profile?.photoUrl,
-                size: 52,
+                size: isReports ? 48 : 52,
               ),
             ),
           ],

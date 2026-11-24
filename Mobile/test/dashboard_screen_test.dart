@@ -290,6 +290,44 @@ Widget dashboardHarness(
   );
 }
 
+Future<void> _openReportTab(
+  WidgetTester tester, {
+  required String currentTab,
+  required String targetTab,
+  double scrollDelta = 180,
+}) async {
+  final tab = find.byKey(Key(targetTab));
+  final scrollable = find
+      .descendant(
+        of: find.byKey(Key('reports-scroll-$currentTab')),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(tab, scrollDelta, scrollable: scrollable);
+  await tester.pumpAndSettle();
+  await tester.tap(tab);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollReportContentIntoView(
+  WidgetTester tester, {
+  required String tab,
+  required String targetKey,
+}) async {
+  final scrollable = find
+      .descendant(
+        of: find.byKey(Key('reports-scroll-$tab')),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(
+    find.byKey(Key(targetKey)),
+    180,
+    scrollable: scrollable,
+  );
+  await tester.pumpAndSettle();
+}
+
 ValueChanged<T?>? _dropdownOnChanged<T>(WidgetTester tester, String key) {
   final finder = find.descendant(
     of: find.byKey(Key(key)),
@@ -2762,6 +2800,12 @@ void main() {
 
     expect(find.byKey(const Key('reports-page')), findsOneWidget);
     expect(find.text('Sekolah Selanga'), findsOneWidget);
+    expect(find.byKey(const Key('report-tab-summary')), findsOneWidget);
+    expect(find.byKey(const Key('report-summary-students')), findsOneWidget);
+    expect(find.byKey(const Key('report-summary-employees')), findsOneWidget);
+    expect(find.byKey(const Key('report-summary-classes')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('report-tab-students')));
+    await tester.pumpAndSettle();
     expect(
       find.text('Kehadiran harian dari absensi umum belum tersedia.'),
       findsOneWidget,
@@ -2770,6 +2814,192 @@ void main() {
     expect(reports.summaryCalls, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('header laporan seimbang dan kartu berfokus pada sekolah', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+        reports: FakeReportsRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+
+    final dashboardHeader = find.byKey(const Key('dashboard-header'));
+    final reportHeader = find.byKey(const Key('report-header'));
+    final title = find.byKey(const Key('dashboard-title'));
+    expect(
+      find.descendant(of: dashboardHeader, matching: find.text('Laporan')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: reportHeader, matching: find.text('Laporan')),
+      findsNothing,
+    );
+    expect(tester.widget<Text>(title).data, 'Laporan');
+    expect(
+      find.descendant(
+        of: reportHeader,
+        matching: find.byIcon(Icons.assessment_outlined),
+      ),
+      findsNothing,
+    );
+
+    final avatarFinder = find.byKey(const Key('dashboard-attendance-avatar'));
+    final avatar = tester.widget<MobileAvatar>(avatarFinder);
+    final greetingRect = tester.getRect(
+      find.byKey(const Key('dashboard-attendance-greeting')),
+    );
+    final titleRect = tester.getRect(title);
+    expect(avatar.size, 48);
+    expect(
+      tester.getCenter(avatarFinder).dy,
+      closeTo((greetingRect.top + titleRect.bottom) / 2, 0.5),
+    );
+
+    expect(
+      tester.widget<Text>(find.byKey(const Key('report-school-name'))).data,
+      'Sekolah Selanga',
+    );
+    expect(find.text('Minggu, 22 November 2026'), findsOneWidget);
+    expect(find.text('Tahun ajaran 2026/2027'), findsOneWidget);
+    final updatedAt = tester.widget<Text>(
+      find.byKey(const Key('report-updated-at')),
+    );
+    expect(
+      updatedAt.textSpan!.toPlainText(),
+      'Diperbarui 2026-11-22 08:00 Asia/Jakarta',
+    );
+    expect(tester.getRect(reportHeader).height, lessThan(170));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'layout laporan aman pada layar sempit, teks panjang, font besar, dan safe area',
+    (tester) async {
+      const longSchoolName =
+          'Sekolah Menengah Atas Negeri Satu Wilayah Pesisir Timur';
+      const longUpdatedAt =
+          '2026-11-22 08:00 Asia/Jakarta (waktu sekolah saat ini)';
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      for (final scenario
+          in <({Size size, double textScale, EdgeInsets padding})>[
+            (
+              size: const Size(320, 480),
+              textScale: 1.5,
+              padding: const EdgeInsets.only(top: 24, bottom: 24),
+            ),
+            (
+              size: const Size(320, 640),
+              textScale: 1,
+              padding: EdgeInsets.zero,
+            ),
+            (
+              size: const Size(320, 640),
+              textScale: 1.5,
+              padding: EdgeInsets.zero,
+            ),
+            (
+              size: const Size(390, 700),
+              textScale: 1,
+              padding: EdgeInsets.zero,
+            ),
+            (
+              size: const Size(390, 700),
+              textScale: 1.5,
+              padding: EdgeInsets.zero,
+            ),
+            (
+              size: const Size(600, 700),
+              textScale: 1,
+              padding: EdgeInsets.zero,
+            ),
+            (
+              size: const Size(600, 700),
+              textScale: 1.5,
+              padding: EdgeInsets.zero,
+            ),
+          ]) {
+        await tester.binding.setSurfaceSize(scenario.size);
+        await tester.pumpWidget(
+          dashboardHarness(
+            FakeSessionController(fakeSession: testSession()),
+            testTenant(),
+            textScale: scenario.textScale,
+            padding: scenario.padding,
+            profile: FakeProfileRepository(
+              profile: testMobileProfile(canViewReports: true),
+            ),
+            reports: FakeReportsRepository(
+              summary: testReportSummary(
+                schoolName: longSchoolName,
+                updatedAtDisplay: longUpdatedAt,
+                academicYear: null,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(longSchoolName), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('report-updated-at')))
+              .textSpan!
+              .toPlainText(),
+          'Diperbarui $longUpdatedAt',
+        );
+        final titleRect = tester.getRect(
+          find.byKey(const Key('dashboard-title')),
+        );
+        final headerRect = tester.getRect(
+          find.byKey(const Key('dashboard-header')),
+        );
+        expect(titleRect.top, greaterThanOrEqualTo(headerRect.top));
+        expect(titleRect.bottom, lessThan(headerRect.bottom));
+        await _openReportTab(
+          tester,
+          currentTab: 'summary',
+          targetTab: 'report-tab-students',
+        );
+        await _scrollReportContentIntoView(
+          tester,
+          tab: 'students',
+          targetKey: 'report-student-section',
+        );
+        expect(find.byKey(const Key('report-student-section')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await _openReportTab(
+          tester,
+          currentTab: 'students',
+          targetTab: 'report-tab-employees',
+          scrollDelta: -180,
+        );
+        await _scrollReportContentIntoView(
+          tester,
+          tab: 'employees',
+          targetKey: 'report-employee-section',
+        );
+        expect(
+          find.byKey(const Key('report-employee-section')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('pegawai biasa tetap tiga menu tanpa laporan', (tester) async {
     await tester.pumpWidget(
@@ -2802,6 +3032,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-students')));
+    await tester.pumpAndSettle();
 
     final hadir = find.byKey(const Key('report-student-hadir'));
     await tester.ensureVisible(hadir);
@@ -2815,6 +3047,45 @@ void main() {
     expect(reports.lastClassId, 3);
     expect(reports.lastScheduleId, 12);
     expect(reports.lastStatus, 'HADIR');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('report-student-section')), findsOneWidget);
+    expect(find.byKey(const Key('report-student-hadir')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tab pegawai bertahan saat rincian dibuka lalu kembali', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: FakeProfileRepository(
+          profile: testMobileProfile(canViewReports: true),
+        ),
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-employees')));
+    await tester.pumpAndSettle();
+
+    final late = find.byKey(const Key('report-employee-terlambat'));
+    await tester.ensureVisible(late);
+    await tester.pumpAndSettle();
+    await tester.tap(late);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('report-details-page')), findsOneWidget);
+    expect(reports.lastStatus, 'TERLAMBAT');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('report-employee-section')), findsOneWidget);
+    expect(find.byKey(const Key('report-employee-terlambat')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -2863,6 +3134,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-students')));
+    await tester.pumpAndSettle();
 
     final hadir = find.byKey(const Key('report-student-hadir'));
     await tester.ensureVisible(hadir);
@@ -2898,6 +3171,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-students')));
     await tester.pumpAndSettle();
 
     final hadir = find.byKey(const Key('report-student-hadir'));

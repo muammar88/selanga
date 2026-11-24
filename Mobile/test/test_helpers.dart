@@ -306,6 +306,14 @@ ReportSummary testReportSummary({
   String date = '2026-11-22',
   String dateLabel = '22 November 2026',
   String weekday = 'Minggu',
+  String schoolName = 'Sekolah Selanga',
+  String updatedAtDisplay = '2026-11-22 08:00 Asia/Jakarta',
+  ReportAcademicYear? academicYear = const ReportAcademicYear(
+    id: 2,
+    name: '2026/2027',
+    startDate: '2026-07-01',
+    endDate: '2027-06-30',
+  ),
 }) {
   final schedule = testReportSchedule();
   const classInfo = ReportSchoolClass(id: 3, name: 'XI IPA 1', level: 11);
@@ -316,15 +324,10 @@ ReportSummary testReportSummary({
     dateLabel: dateLabel,
     weekday: weekday,
     updatedAt: DateTime.utc(2026, 11, 22, 1),
-    updatedAtDisplay: '2026-11-22 08:00 Asia/Jakarta',
+    updatedAtDisplay: updatedAtDisplay,
     schoolUuid: testSchoolUuid,
-    schoolName: 'Sekolah Selanga',
-    academicYear: const ReportAcademicYear(
-      id: 2,
-      name: '2026/2027',
-      startDate: '2026-07-01',
-      endDate: '2027-06-30',
-    ),
+    schoolName: schoolName,
+    academicYear: academicYear,
     totals: const ReportTotals(
       studentsActive: 30,
       employeesActive: 12,

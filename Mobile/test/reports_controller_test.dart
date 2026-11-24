@@ -86,7 +86,14 @@ void main() {
   test(
     'refresh dan resume mempertahankan konteks kelas serta jadwal',
     () async {
-      final reports = FakeReportsRepository();
+      final schoolNow = DateTime.now().toUtc().add(const Duration(hours: 7));
+      final schoolDate =
+          '${schoolNow.year.toString().padLeft(4, '0')}-'
+          '${schoolNow.month.toString().padLeft(2, '0')}-'
+          '${schoolNow.day.toString().padLeft(2, '0')}';
+      final reports = FakeReportsRepository(
+        summary: testReportSummary(date: schoolDate),
+      );
       final controller = ReportsController(reports);
       addTearDown(controller.dispose);
       await Future<void>.delayed(Duration.zero);
