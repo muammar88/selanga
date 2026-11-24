@@ -222,4 +222,39 @@ describe('AbsensiMataPelajaran history', () => {
     expect(document.body.textContent).toContain('Riwayat absensi mata pelajaran gagal dimuat');
     expect(document.body.textContent).not.toContain('Siti Aminah');
   });
+
+  it('renders 47 pages as a bounded pager and fetches the selected page once', async () => {
+    attendanceMock.getAll.mockResolvedValue({
+      data: {
+        ...subjectResponse.data,
+        total: 461,
+      },
+    });
+    await mountPage();
+
+    const desktop = document.querySelector<HTMLElement>('[data-pagination-desktop]');
+    expect(desktop).not.toBeNull();
+    expect(
+      Array.from(desktop!.querySelectorAll<HTMLButtonElement>('.pagination-page')).map((button) =>
+        button.textContent?.trim(),
+      ),
+    ).toEqual(['1', '2', '3', '4', '5', '47']);
+    expect(desktop!.querySelectorAll('.pagination-ellipsis')).toHaveLength(1);
+    expect(document.querySelector('.pagination-summary')?.textContent).toContain('461');
+
+    const callsBeforeNavigation = attendanceMock.getAll.mock.calls.length;
+    const page2 = Array.from(desktop!.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => button.getAttribute('aria-label') === 'Halaman 2',
+    );
+    page2?.click();
+    await settlePromises();
+
+    expect(attendanceMock.getAll).toHaveBeenCalledTimes(callsBeforeNavigation + 1);
+    expect(attendanceMock.getAll).toHaveBeenLastCalledWith(
+      '',
+      10,
+      2,
+      expect.objectContaining({ category: 'mata_pelajaran' }),
+    );
+  });
 });

@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { getVisiblePaginationItems } from '@/components/Pagination/paginationItems';
 
 export function usePagination(
   fetchData: () => void,
@@ -15,7 +16,8 @@ export function usePagination(
   const totalPages = computed(() => Math.max(1, Math.ceil(totalRow.value / perPage.value)));
 
   function setPage(page: number) {
-    if (page < 1 || page > totalPages.value) return;
+    if (!Number.isInteger(page) || page < 1 || page > totalPages.value) return;
+    if (page === currentPage.value) return;
     currentPage.value = page;
     fetchData();
   }
@@ -32,7 +34,13 @@ export function usePagination(
     setPage(page);
   }
 
-  const pages = computed(() => Array.from({ length: totalPages.value }, (_, i) => i + 1));
+  // Tetap menyediakan `pages` untuk kompatibilitas pemakai lama, tetapi hanya
+  // menghitung nomor halaman yang memang akan dirender.
+  const pages = computed(() =>
+    getVisiblePaginationItems(currentPage.value, totalPages.value)
+      .filter((item) => item.type === 'page')
+      .map((item) => item.number),
+  );
 
   return {
     currentPage,

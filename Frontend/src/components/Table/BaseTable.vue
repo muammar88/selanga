@@ -82,6 +82,29 @@ const props = defineProps({
 
 const emit = defineEmits(['add', 'edit', 'delete', 'search', 'page-change']);
 
+type PaginationValue = number | { value: number } | null | undefined;
+
+const paginationValue = (key: string, fallback: number) => {
+  const pagination = props.pagination as Record<string, PaginationValue> | null;
+  const value = pagination?.[key];
+  return (value && typeof value === 'object' ? value.value : value) ?? fallback;
+};
+
+const paginationMetadata = computed(() => ({
+  currentPage: paginationValue('currentPage', 1),
+  totalPages: paginationValue('totalPages', 1),
+  totalRow: paginationValue('totalRow', 0),
+  perPage: paginationValue('perPage', 10),
+}));
+
+const showPaginationFooter = computed(
+  () =>
+    props.withPagination &&
+    !props.loading &&
+    props.data.length > 0 &&
+    paginationMetadata.value.totalRow > 0,
+);
+
 const totalColumns = computed(() => {
   let count = props.columns.length;
   if (props.showActions) count++;
@@ -92,8 +115,7 @@ const totalColumns = computed(() => {
 // Hitung nomor baris dengan memperhitungkan pagination
 const calculateRowNumber = (index: number) => {
   if (!props.withPagination || !props.pagination) return index + 1;
-  const currentPage = props.pagination.currentPage?.value ?? props.pagination.currentPage ?? 1;
-  const perPage = props.pagination.perPage?.value ?? props.pagination.perPage ?? 10;
+  const { currentPage, perPage } = paginationMetadata.value;
   return (currentPage - 1) * perPage + index + 1;
 };
 
@@ -110,8 +132,8 @@ const onSearch = () => {
 
 // Handle page change
 const handlePageChange = (page: number) => {
-  const totalPages = props.pagination.totalPages?.value ?? props.pagination.totalPages ?? 1;
-  if (page >= 1 && page <= totalPages) {
+  const { currentPage, totalPages } = paginationMetadata.value;
+  if (Number.isInteger(page) && page >= 1 && page <= totalPages && page !== currentPage) {
     emit('page-change', page);
   }
 };
@@ -182,7 +204,7 @@ defineExpose({ resetSearch });
     </div>
 
     <!-- Table -->
-    <div class="overflow-x-auto">
+    <div class="base-table-scroll overflow-x-auto" data-table-scroll>
       <SkeletonTable v-if="loading" :columns="totalColumns" :rows="5" />
 
       <table v-else class="base-table">
@@ -304,25 +326,18 @@ defineExpose({ resetSearch });
           </template>
         </tbody>
 
-        <tfoot v-if="withPagination && data.length > 0">
-          <Pagination
-            v-if="(pagination.totalRow?.value ?? pagination.totalRow) > 0"
-            :current-page="pagination.currentPage?.value ?? pagination.currentPage"
-            :total-pages="pagination.totalPages?.value ?? pagination.totalPages"
-            :pages="pagination.pages?.value ?? pagination.pages"
-            :total-columns="totalColumns"
-            :total-row="pagination.totalRow?.value ?? pagination.totalRow"
-            @prev-page="
-              handlePageChange((pagination.currentPage?.value ?? pagination.currentPage) - 1)
-            "
-            @next-page="
-              handlePageChange((pagination.currentPage?.value ?? pagination.currentPage) + 1)
-            "
-            @page-now="handlePageChange"
-          />
-        </tfoot>
       </table>
     </div>
+
+    <Pagination
+      v-if="showPaginationFooter"
+      :current-page="paginationMetadata.currentPage"
+      :total-pages="paginationMetadata.totalPages"
+      :total-row="paginationMetadata.totalRow"
+      @prev-page="handlePageChange(paginationMetadata.currentPage - 1)"
+      @next-page="handlePageChange(paginationMetadata.currentPage + 1)"
+      @page-now="handlePageChange"
+    />
   </div>
 </template>
 

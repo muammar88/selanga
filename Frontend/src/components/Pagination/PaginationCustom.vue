@@ -52,6 +52,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { getVisiblePaginationItems } from './paginationItems'
 
 const props = defineProps({
   currentPage: Number,
@@ -63,38 +64,5 @@ const props = defineProps({
 
 defineEmits(['prev-page', 'next-page', 'page-now'])
 
-// Logic untuk bikin visiblePages dengan ellipsis
-const visiblePages = computed(() => {
-  const pages = []
-  const total = props.totalPages
-  const current = props.currentPage
-  const delta = 2
-
-  if (total <= 7) {
-    for (let i = 1; i <= total; i++) {
-      pages.push({ type: 'page', number: i, key: `page-${i}` })
-    }
-  } else {
-    pages.push({ type: 'page', number: 1, key: 'page-1' })
-
-    if (current > delta + 2) {
-      pages.push({ type: 'ellipsis', key: 'start-ellipsis' })
-    }
-
-    const start = Math.max(2, current - delta)
-    const end = Math.min(total - 1, current + delta)
-
-    for (let i = start; i <= end; i++) {
-      pages.push({ type: 'page', number: i, key: `page-${i}` })
-    }
-
-    if (current < total - (delta + 1)) {
-      pages.push({ type: 'ellipsis', key: 'end-ellipsis' })
-    }
-
-    pages.push({ type: 'page', number: total, key: `page-${total}` })
-  }
-
-  return pages
-})
+const visiblePages = computed(() => getVisiblePaginationItems(props.currentPage, props.totalPages))
 </script>
