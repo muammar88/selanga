@@ -104,4 +104,43 @@ describe('JadwalAbsensiUmum view', () => {
     expect(Array.from(modalType!.options).map((option) => option.value)).toEqual(['', '12']);
     expect(modalType!.textContent).not.toContain('Kegiatan Lama');
   });
+
+  it('renders one logical schedule with all of its days in a single row', async () => {
+    jadwalServiceMock.getAll.mockResolvedValue({
+      message: 'Success',
+      data: {
+        list: [
+          {
+            id: 44,
+            jenis_absensi_umum_id: 12,
+            days_of_week: [1, 2, 3, 4],
+            name: 'Masuk Sekolah',
+            start_time: '07:00',
+            tolerance_minutes: 10,
+            end_time: '07:30',
+            is_active: true,
+            jenis_absensi_umum: { id: 12, name: 'Kehadiran Sekolah', is_active: true },
+            created_at: '25 November 2026 08:00',
+            updated_at: '25 November 2026 08:00',
+          },
+        ],
+        total: 1,
+      },
+    });
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp(JadwalAbsensiUmumView);
+    app.mount(host);
+    await settlePromises();
+
+    expect(host.textContent).toContain('Senin, Selasa, Rabu, Kamis');
+    expect(
+      Array.from(host.querySelectorAll('tbody tr')).filter((row) =>
+        row.textContent?.includes('Masuk Sekolah'),
+      ),
+    ).toHaveLength(1);
+    expect(jadwalServiceMock.getAll).toHaveBeenCalledWith(
+      expect.objectContaining({ page: 1, limit: 10 }),
+    );
+  });
 });

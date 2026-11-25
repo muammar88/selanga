@@ -38,6 +38,7 @@ import agendaSeed from '../seeds/agenda.seed';
 import pengumumanSeed from '../seeds/pengumuman.seed';
 import strukturSeed from '../seeds/struktur.seed';
 import ekstrakurikulerSeed from '../seeds/ekstrakurikuler.seed';
+import studentAttendanceSeed from '../seeds/studentAttendance.seed';
 
 const prisma = new PrismaClient();
 
@@ -155,6 +156,11 @@ async function main() {
 
   console.log('Seeding Ekstrakurikuler...');
   await ekstrakurikulerSeed(prisma);
+
+  // Run last so attendance history points at the final students, classes,
+  // schedules, academic year, teacher, and navigation permissions.
+  console.log('Seeding Dummy Absensi Siswa SMAN 9 Abdya...');
+  await studentAttendanceSeed(prisma);
 }
 
 main()

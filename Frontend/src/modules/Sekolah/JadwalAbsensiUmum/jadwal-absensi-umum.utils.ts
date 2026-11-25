@@ -10,7 +10,7 @@ export const DAY_OPTIONS = [
 
 export interface JadwalFormValues {
   jenis_absensi_umum_id: number | '';
-  day_of_week: number;
+  days_of_week: number[];
   name: string;
   start_time: string;
   tolerance_minutes: number | string;
@@ -20,6 +20,14 @@ export interface JadwalFormValues {
 
 export function getDayLabel(day: number): string {
   return DAY_OPTIONS.find((option) => option.id === day)?.name ?? '-';
+}
+
+export function sortJadwalDays(days: number[]): number[] {
+  return [...days].sort((left, right) => left - right);
+}
+
+export function formatJadwalDays(days: number[]): string {
+  return sortJadwalDays(days).map(getDayLabel).join(', ');
 }
 
 export function normalizeJadwalName(value: string): string {
@@ -60,8 +68,13 @@ export function validateJadwalForm(values: JadwalFormValues): Record<string, str
     errors.jenis_absensi_umum_id = 'Jenis absensi wajib dipilih.';
   }
 
-  if (!Number.isInteger(values.day_of_week) || values.day_of_week < 1 || values.day_of_week > 7) {
-    errors.day_of_week = 'Hari wajib dipilih.';
+  if (values.days_of_week.length === 0) {
+    errors.days_of_week = 'Pilih minimal satu hari.';
+  } else if (
+    values.days_of_week.some((day) => !Number.isInteger(day) || day < 1 || day > 7) ||
+    new Set(values.days_of_week).size !== values.days_of_week.length
+  ) {
+    errors.days_of_week = 'Pilihan hari tidak valid.';
   }
 
   if (!name) {

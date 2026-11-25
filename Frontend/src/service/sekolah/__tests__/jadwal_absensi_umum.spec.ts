@@ -64,7 +64,7 @@ describe('jadwalAbsensiUmumService', () => {
   it('sends zero tolerance and false status without truthy fallbacks', async () => {
     const payload = {
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 0,

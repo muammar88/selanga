@@ -64,7 +64,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
   const item = {
     id: 1,
     jenis_absensi_umum_id: 12,
-    day_of_week: 1,
+    days_of_week: [1],
     name: 'Salat Subuh',
     start_time: '04:30',
     tolerance_minutes: 10,
@@ -135,7 +135,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       sekolah_id: 999,
       name_normalized: 'attacker',
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: '  Salat   Subuh ',
       start_time: '04:30',
       tolerance_minutes: 10,
@@ -146,7 +146,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
     expect(response.status).toBe(201);
     expect(service.create).toHaveBeenCalledWith(10, {
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 10,
@@ -161,7 +161,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       '/sekolah/school-a/jadwal-absensi-umum',
     ).send({
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       end_time: '05:15',
@@ -171,7 +171,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       '/sekolah/school-a/jadwal-absensi-umum',
     ).send({
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 0,
@@ -184,10 +184,15 @@ describe('Jadwal absensi umum HTTP contract', () => {
   });
 
   it.each([
-    ['day zero', { day_of_week: 0 }],
-    ['day eight', { day_of_week: 8 }],
-    ['fractional day', { day_of_week: 1.5 }],
-    ['boolean day', { day_of_week: true }],
+    ['empty days', { days_of_week: [] }],
+    ['duplicate days', { days_of_week: [1, 1] }],
+    ['day zero', { days_of_week: [0] }],
+    ['day eight', { days_of_week: [8] }],
+    ['fractional day', { days_of_week: [1.5] }],
+    ['boolean day', { days_of_week: [true] }],
+    ['null day', { days_of_week: [null] }],
+    ['string day', { days_of_week: ['1,2'] }],
+    ['non-array days', { days_of_week: '1,2' }],
     ['zero master id', { jenis_absensi_umum_id: 0 }],
     ['boolean master id', { jenis_absensi_umum_id: true }],
     ['fractional master id', { jenis_absensi_umum_id: 1.5 }],
@@ -214,7 +219,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
         '/sekolah/school-a/jadwal-absensi-umum',
       ).send({
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         tolerance_minutes: 10,
@@ -234,7 +239,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       '/sekolah/school-a/jadwal-absensi-umum',
     ).send({
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 45,
@@ -252,7 +257,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       '/sekolah/school-a/jadwal-absensi-umum/1',
     ).send({
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 0,
@@ -264,7 +269,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
       '/sekolah/school-a/jadwal-absensi-umum/1',
     ).send({
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 0,
@@ -285,7 +290,8 @@ describe('Jadwal absensi umum HTTP contract', () => {
 
   it.each([
     ['boolean master id', { jenis_absensi_umum_id: true }],
-    ['boolean day', { day_of_week: true }],
+    ['duplicate days', { days_of_week: [1, 1] }],
+    ['boolean day', { days_of_week: [true] }],
     ['boolean tolerance', { tolerance_minutes: false }],
   ])(
     'rejects %s on update before the service is called',
@@ -295,7 +301,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
         '/sekolah/school-a/jadwal-absensi-umum/1',
       ).send({
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         tolerance_minutes: 0,
@@ -377,7 +383,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
     async (_label, method, path, serviceMethod) => {
       const response = await authenticated(method, path).send({
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         tolerance_minutes: 0,
@@ -401,7 +407,7 @@ describe('Jadwal absensi umum HTTP contract', () => {
     async (_label, method, path, serviceMethod) => {
       const response = await authenticated(method, path, employeeToken).send({
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         tolerance_minutes: 0,

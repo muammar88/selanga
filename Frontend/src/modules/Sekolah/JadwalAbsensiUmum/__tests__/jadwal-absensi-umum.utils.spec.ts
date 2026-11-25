@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
   escapeHtml,
+  formatJadwalDays,
   getDayLabel,
   getSessionDuration,
   normalizeJadwalName,
+  sortJadwalDays,
   timeToMinutes,
   validateJadwalForm,
 } from '../jadwal-absensi-umum.utils';
 
 const validForm = {
   jenis_absensi_umum_id: 12,
-  day_of_week: 1,
+  days_of_week: [1],
   name: 'Salat Subuh',
   start_time: '04:30',
   tolerance_minutes: 10,
@@ -24,6 +26,8 @@ describe('jadwal absensi umum frontend helpers', () => {
     expect(getDayLabel(1)).toBe('Senin');
     expect(getDayLabel(7)).toBe('Minggu');
     expect(getDayLabel(8)).toBe('-');
+    expect(sortJadwalDays([4, 1, 3])).toEqual([1, 3, 4]);
+    expect(formatJadwalDays([4, 1, 3])).toBe('Senin, Rabu, Kamis');
   });
 
   it.each(['00:00', '04:30', '23:59'])('accepts strict time %s', (value) => {
@@ -50,7 +54,7 @@ describe('jadwal absensi umum frontend helpers', () => {
     const errors = validateJadwalForm({
       ...validForm,
       jenis_absensi_umum_id: '',
-      day_of_week: 8,
+      days_of_week: [8],
       name: '   ',
       start_time: '24:00',
       tolerance_minutes: -1,
@@ -59,12 +63,24 @@ describe('jadwal absensi umum frontend helpers', () => {
 
     expect(errors).toMatchObject({
       jenis_absensi_umum_id: expect.any(String),
-      day_of_week: expect.any(String),
+      days_of_week: expect.any(String),
       name: expect.any(String),
       start_time: expect.any(String),
       tolerance_minutes: expect.any(String),
       end_time: expect.any(String),
     });
+  });
+
+  it('requires at least one unique day and rejects invalid day values', () => {
+    expect(validateJadwalForm({ ...validForm, days_of_week: [] }).days_of_week).toContain(
+      'minimal satu',
+    );
+    expect(validateJadwalForm({ ...validForm, days_of_week: [1, 1] }).days_of_week).toContain(
+      'tidak valid',
+    );
+    expect(validateJadwalForm({ ...validForm, days_of_week: [1, 8] }).days_of_week).toContain(
+      'tidak valid',
+    );
   });
 
   it('escapes API-provided names used by the HTML confirmation message', () => {

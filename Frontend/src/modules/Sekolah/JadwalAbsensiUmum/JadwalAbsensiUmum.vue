@@ -24,9 +24,9 @@ import JadwalAbsensiUmumFormModal from './components/JadwalAbsensiUmumFormModal.
 import {
   DAY_OPTIONS,
   escapeHtml,
+  formatJadwalDays,
   formatTolerance,
   getApiErrorMessage,
-  getDayLabel,
 } from './jadwal-absensi-umum.utils';
 
 const {
@@ -44,14 +44,14 @@ const tableColumns = [
   {
     key: 'jenis',
     label: 'Jenis Absensi',
-    headerClass: 'w-[16%] text-left',
+    headerClass: 'w-[14%] text-left',
     cellClass: 'text-left font-semibold text-gray-800',
   },
   {
     key: 'day',
     label: 'Hari',
-    headerClass: 'w-[9%] text-left',
-    cellClass: 'text-left whitespace-nowrap',
+    headerClass: 'w-[16%] text-left',
+    cellClass: 'text-left leading-5',
   },
   {
     key: 'name',
@@ -62,7 +62,7 @@ const tableColumns = [
   {
     key: 'start_time',
     label: 'Jam Mulai',
-    headerClass: 'w-[9%] text-center',
+    headerClass: 'w-[8%] text-center',
     cellClass: 'text-center whitespace-nowrap font-mono text-xs',
   },
   {
@@ -74,19 +74,19 @@ const tableColumns = [
   {
     key: 'end_time',
     label: 'Jam Selesai',
-    headerClass: 'w-[9%] text-center',
+    headerClass: 'w-[8%] text-center',
     cellClass: 'text-center whitespace-nowrap font-mono text-xs',
   },
   {
     key: 'status',
     label: 'Status',
-    headerClass: 'w-[12%] text-center',
+    headerClass: 'w-[11%] text-center',
     cellClass: 'text-center',
   },
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'w-[12%] text-center',
+    headerClass: 'w-[14%] text-center',
     cellClass: 'text-center',
   },
 ];
@@ -250,7 +250,7 @@ function handleDelete(row: JadwalAbsensiUmum) {
 
   displayConfirmation(
     'Konfirmasi Hapus',
-    `Apakah Anda yakin ingin menghapus jadwal <strong>${escapeHtml(row.name)}</strong> pada hari <strong>${escapeHtml(getDayLabel(row.day_of_week))}</strong>?`,
+    `Apakah Anda yakin ingin menghapus jadwal <strong>${escapeHtml(row.name)}</strong> untuk seluruh hari <strong>${escapeHtml(formatJadwalDays(row.days_of_week))}</strong>?`,
     async () => {
       if (isDeleting.value) {
         return;
@@ -295,7 +295,7 @@ onMounted(() => {
   <div class="px-4 py-6 sm:px-8">
     <div class="mb-8 sm:mb-10">
       <h1
-        class="mb-2 text-2xl font-semibold uppercase tracking-tight text-[#0f2155] sm:text-3xl dark:text-white"
+        class="mb-2 text-2xl font-semibold uppercase tracking-tight school-theme-accent sm:text-3xl dark:text-white"
       >
         Jadwal Absensi Umum
       </h1>
@@ -411,7 +411,9 @@ onMounted(() => {
       </template>
 
       <template #cell-day="{ row }">
-        {{ getDayLabel(row.day_of_week) }}
+        <span class="break-words">
+          {{ formatJadwalDays(row.days_of_week) }}
+        </span>
       </template>
 
       <template #cell-name="{ row }">
@@ -446,16 +448,16 @@ onMounted(() => {
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
           <LightButton
-            :aria-label="`Edit ${row.name}`"
-            :title="`Edit ${row.name}`"
+            :aria-label="`Edit ${row.name} untuk ${formatJadwalDays(row.days_of_week)}`"
+            :title="`Edit ${row.name} untuk ${formatJadwalDays(row.days_of_week)}`"
             @click="handleEdit(row)"
           >
             <EditIcon />
           </LightButton>
           <DangerButton
             :disabled="isDeleting"
-            :aria-label="`Hapus ${row.name}`"
-            :title="`Hapus ${row.name}`"
+            :aria-label="`Hapus ${row.name} untuk ${formatJadwalDays(row.days_of_week)}`"
+            :title="`Hapus ${row.name} untuk ${formatJadwalDays(row.days_of_week)}`"
             @click="handleDelete(row)"
           >
             <DeleteIcon />

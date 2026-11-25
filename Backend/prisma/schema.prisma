@@ -109,18 +109,18 @@ model Site {
 }
 
 model Sekolah {
-  id                                 Int                  @id @default(autoincrement())
+  id                                 Int                      @id @default(autoincrement())
   site_id                            Int
-  uuid                               String               @unique @default(uuid()) @db.Uuid
+  uuid                               String                   @unique @default(uuid()) @db.Uuid
   name                               String?
   tagline                            String?
   logo                               String?
   icon                               String?
-  theme_path                         String?              @default("default")
+  theme_path                         String?                  @default("default")
   alamat                             String?
   kabupaten_kota                     String?
   description                        String?
-  timezone                           String               @default("Asia/Jakarta")
+  timezone                           String                   @default("Asia/Jakarta")
   telegram_bot_token                 String?
   telegram_chat_id                   String?
   subscription_start_at              DateTime?
@@ -130,7 +130,7 @@ model Sekolah {
   latitude                           Float?
   longitude                          Float?
   attendance_radius                  Float?
-  username                           String               @unique
+  username                           String                   @unique
   password                           String
   jwt_secret_sekolah                 String?
   jwt_secret_expires_sekolah         String?
@@ -145,10 +145,10 @@ model Sekolah {
   operational_hours                  String?
   access_token                       String?
   refresh_token                      String?
-  created_at                         DateTime             @default(now())
-  updated_at                         DateTime             @default(now()) @updatedAt
-  primary_color                      String?              @default("#ffffff")
-  secondary_color                    String?              @default("#0f2155")
+  created_at                         DateTime                 @default(now())
+  updated_at                         DateTime                 @default(now()) @updatedAt
+  primary_color                      String?                  @default("#ffffff")
+  secondary_color                    String?                  @default("#0f2155")
   agenda                             Agenda[]
   annualHolliday                     AnnualHolliday[]
   berita                             Berita[]
@@ -157,6 +157,7 @@ model Sekolah {
   groupSekolah                       GroupSekolah[]
   jabatanSekolah                     JabatanSekolah[]
   jadwalAbsensiUmum                  JadwalAbsensiUmum[]
+  jadwalAbsensiUmumGroup             JadwalAbsensiUmumGroup[]
   jenisAbsensiUmum                   JenisAbsensiUmum[]
   kelas                              Kelas[]
   logs                               Logs[]
@@ -172,7 +173,7 @@ model Sekolah {
   presensiSiswa                      PresensiSiswa[]
   presensiSiswaUmum                  PresensiSiswaUmum[]
   room                               Room[]
-  site                               Site                 @relation(fields: [site_id], references: [id])
+  site                               Site                     @relation(fields: [site_id], references: [id])
   siswa                              Siswa[]
   spp                                Spp[]
   sppSiswa                           SppSiswa[]
@@ -206,24 +207,39 @@ model JenisAbsensiUmum {
 }
 
 model JadwalAbsensiUmum {
-  id                    Int              @id @default(autoincrement())
+  id                    Int                    @id @default(autoincrement())
   sekolah_id            Int
+  group_id              Int
   jenis_absensi_umum_id Int
   day_of_week           Int
-  name                  String           @db.VarChar(100)
-  name_normalized       String           @db.VarChar(100)
-  start_time            String           @db.VarChar(5)
-  tolerance_minutes     Int              @default(0)
-  end_time              String           @db.VarChar(5)
-  is_active             Boolean          @default(true)
-  created_at            DateTime         @default(now())
-  updated_at            DateTime         @default(now()) @updatedAt
-  sekolah               Sekolah          @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
-  jenisAbsensiUmum      JenisAbsensiUmum @relation("JenisAbsensiUmumJadwal", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
+  name                  String                 @db.VarChar(100)
+  name_normalized       String                 @db.VarChar(100)
+  start_time            String                 @db.VarChar(5)
+  tolerance_minutes     Int                    @default(0)
+  end_time              String                 @db.VarChar(5)
+  is_active             Boolean                @default(true)
+  created_at            DateTime               @default(now())
+  updated_at            DateTime               @default(now()) @updatedAt
+  sekolah               Sekolah                @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  group                 JadwalAbsensiUmumGroup @relation(fields: [sekolah_id, group_id], references: [sekolah_id, id], onDelete: Restrict, onUpdate: Cascade)
+  jenisAbsensiUmum      JenisAbsensiUmum       @relation("JenisAbsensiUmumJadwal", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
 
+  @@unique([group_id, day_of_week], map: "JadwalAbsensiUmum_group_day_unique")
   @@unique([sekolah_id, jenis_absensi_umum_id, day_of_week, name_normalized, start_time, end_time], map: "JadwalAbsensiUmum_schedule_unique")
   @@unique([sekolah_id, id], map: "JadwalAbsensiUmum_sekolah_id_id_key")
+  @@index([sekolah_id, group_id], map: "JadwalAbsensiUmum_tenant_group_idx")
   @@index([sekolah_id, day_of_week, start_time], map: "JadwalAbsensiUmum_tenant_day_start_idx")
+}
+
+model JadwalAbsensiUmumGroup {
+  id         Int                 @id @default(autoincrement())
+  sekolah_id Int
+  created_at DateTime            @default(now())
+  updated_at DateTime            @default(now()) @updatedAt
+  sekolah    Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  schedules  JadwalAbsensiUmum[]
+
+  @@unique([sekolah_id, id], map: "JadwalAbsensiUmumGroup_sekolah_id_id_key")
 }
 
 model JabatanSekolah {
@@ -806,24 +822,24 @@ model PresensiSiswa {
 }
 
 model PresensiSiswaUmum {
-  id                     Int                 @id @default(autoincrement())
-  sekolah_id             Int
-  siswa_id               Int
-  tahun_ajaran_id        Int
-  jenis_absensi_umum_id  Int
-  status                 StatusPresensiSiswa @default(HADIR)
-  presensi_date          DateTime            @db.Date
-  scanned_at             DateTime
-  recorded_by_pegawai_id Int
-  class_name_at_scan     String?
-  class_snapshot_available Boolean           @default(false)
-  created_at             DateTime            @default(now())
-  updated_at             DateTime            @default(now()) @updatedAt
-  sekolah                Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
-  siswa                  Siswa               @relation(fields: [sekolah_id, siswa_id], references: [sekolah_id, id], onDelete: Restrict)
-  tahunAjaran            TahunAjaran         @relation(fields: [sekolah_id, tahun_ajaran_id], references: [sekolah_id, id], onDelete: Restrict)
-  jenisAbsensiUmum       JenisAbsensiUmum    @relation("JenisAbsensiUmumPresensi", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
-  recordedByPegawai      Pegawai             @relation("PresensiSiswaUmumDicatat", fields: [sekolah_id, recorded_by_pegawai_id], references: [sekolah_id, id], onDelete: Restrict)
+  id                       Int                 @id @default(autoincrement())
+  sekolah_id               Int
+  siswa_id                 Int
+  tahun_ajaran_id          Int
+  jenis_absensi_umum_id    Int
+  status                   StatusPresensiSiswa @default(HADIR)
+  presensi_date            DateTime            @db.Date
+  scanned_at               DateTime
+  recorded_by_pegawai_id   Int
+  class_name_at_scan       String?
+  class_snapshot_available Boolean             @default(false)
+  created_at               DateTime            @default(now())
+  updated_at               DateTime            @default(now()) @updatedAt
+  sekolah                  Sekolah             @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  siswa                    Siswa               @relation(fields: [sekolah_id, siswa_id], references: [sekolah_id, id], onDelete: Restrict)
+  tahunAjaran              TahunAjaran         @relation(fields: [sekolah_id, tahun_ajaran_id], references: [sekolah_id, id], onDelete: Restrict)
+  jenisAbsensiUmum         JenisAbsensiUmum    @relation("JenisAbsensiUmumPresensi", fields: [sekolah_id, jenis_absensi_umum_id], references: [sekolah_id, id], onDelete: Restrict)
+  recordedByPegawai        Pegawai             @relation("PresensiSiswaUmumDicatat", fields: [sekolah_id, recorded_by_pegawai_id], references: [sekolah_id, id], onDelete: Restrict)
 
   @@unique([sekolah_id, tahun_ajaran_id, jenis_absensi_umum_id, presensi_date, siswa_id], map: "PresensiSiswaUmum_scan_identity")
   @@index([sekolah_id, presensi_date, jenis_absensi_umum_id])

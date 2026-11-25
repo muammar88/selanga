@@ -1,6 +1,10 @@
 import { Transform } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsBoolean,
+  IsArray,
   IsInt,
   IsString,
   Length,
@@ -24,11 +28,20 @@ export class UpdateJadwalAbsensiUmumDto {
   @Min(1, { message: 'Jenis absensi umum harus berupa ID positif.' })
   jenis_absensi_umum_id: number;
 
-  @Transform(({ value }) => transformStrictIntegerInput(value))
-  @IsInt({ message: 'Hari harus berupa bilangan bulat.' })
-  @Min(1, { message: 'Hari harus berada pada rentang 1 sampai 7.' })
-  @Max(7, { message: 'Hari harus berada pada rentang 1 sampai 7.' })
-  day_of_week: number;
+  @IsArray({ message: 'Hari harus berupa array.' })
+  @ArrayMinSize(1, { message: 'Pilih minimal satu hari.' })
+  @ArrayMaxSize(7, { message: 'Hari maksimal berisi tujuh pilihan.' })
+  @ArrayUnique({ message: 'Hari tidak boleh berulang.' })
+  @IsInt({ each: true, message: 'Setiap hari harus berupa bilangan bulat.' })
+  @Min(1, {
+    each: true,
+    message: 'Hari harus berada pada rentang 1 sampai 7.',
+  })
+  @Max(7, {
+    each: true,
+    message: 'Hari harus berada pada rentang 1 sampai 7.',
+  })
+  days_of_week: number[];
 
   @Transform(({ value }) => normalizeJadwalAbsensiUmumName(value))
   @IsString({ message: 'Nama sesi harus berupa teks.' })

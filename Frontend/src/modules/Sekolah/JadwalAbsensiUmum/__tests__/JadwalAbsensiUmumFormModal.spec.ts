@@ -21,7 +21,7 @@ const inactiveType = { id: 15, name: 'Kegiatan Lama', is_active: false };
 const initialData = {
   id: 1,
   jenis_absensi_umum_id: 12,
-  day_of_week: 1,
+  days_of_week: [4, 1],
   name: 'Salat Subuh',
   start_time: '04:30',
   tolerance_minutes: 0,
@@ -121,6 +121,11 @@ describe('JadwalAbsensiUmumFormModal', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(nameInput?.isConnected).toBe(true);
     expect(nameInput?.value).toBe('Salat Subuh');
+    expect(
+      Array.from(document.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]'))
+        .filter((checkbox) => checkbox.checked)
+        .map((checkbox) => Number(checkbox.value)),
+    ).toEqual([1, 4]);
     expect(document.body.textContent).toContain('Jadwal sudah ada');
     expect(submitButton?.disabled).toBe(false);
   });
@@ -172,7 +177,7 @@ describe('JadwalAbsensiUmumFormModal', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(serviceMock.update).toHaveBeenCalledWith(1, {
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [1, 4],
       name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 0,
@@ -184,6 +189,56 @@ describe('JadwalAbsensiUmumFormModal', () => {
     await settlePromises();
 
     expect(onSaved).toHaveBeenCalledWith('Jadwal absensi umum berhasil diperbarui.');
+  });
+
+  it('renders seven native checkboxes and updates the group in one request', async () => {
+    serviceMock.update.mockResolvedValue({ message: 'Success', data: initialData });
+    mountModal();
+    await settlePromises();
+
+    const checkboxes = Array.from(
+      document.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]'),
+    );
+    expect(checkboxes).toHaveLength(7);
+    expect(checkboxes.every((checkbox) => checkbox.labels?.length === 1)).toBe(true);
+    expect(
+      checkboxes.filter((checkbox) => checkbox.checked).map((checkbox) => checkbox.value),
+    ).toEqual(['1', '4']);
+    expect(document.body.textContent).toContain('berlaku untuk semua hari yang dipilih');
+
+    const tuesday = checkboxes.find((checkbox) => checkbox.value === '2');
+    tuesday!.click();
+    await submitCurrentForm();
+
+    expect(serviceMock.update).toHaveBeenCalledTimes(1);
+    expect(serviceMock.update).toHaveBeenCalledWith(1, {
+      jenis_absensi_umum_id: 12,
+      days_of_week: [1, 2, 4],
+      name: 'Salat Subuh',
+      start_time: '04:30',
+      tolerance_minutes: 0,
+      end_time: '05:15',
+      is_active: false,
+    });
+  });
+
+  it('shows a day-set error and does not write when every day is unchecked', async () => {
+    mountModal();
+    await settlePromises();
+
+    const checkboxes = Array.from(
+      document.querySelectorAll<HTMLInputElement>('fieldset input[type="checkbox"]'),
+    );
+    for (const checkbox of checkboxes) {
+      if (checkbox.checked) {
+        checkbox.click();
+        await nextTick();
+      }
+    }
+    await submitCurrentForm();
+
+    expect(serviceMock.update).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Pilih minimal satu hari');
   });
 
   it('retains an inactive original type while editing', async () => {

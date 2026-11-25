@@ -2,7 +2,7 @@
 import InputCheckbox from '@/components/Form/InputCheckbox.vue';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import {
@@ -15,8 +15,10 @@ import {
 import { computed, ref, watch } from 'vue';
 import {
   DAY_OPTIONS,
+  formatJadwalDays,
   getApiErrorMessage,
   normalizeJadwalName,
+  sortJadwalDays,
   validateJadwalForm,
   type JadwalFormValues,
 } from '../jadwal-absensi-umum.utils';
@@ -46,7 +48,7 @@ const {
 
 const emptyForm = (): JadwalFormValues => ({
   jenis_absensi_umum_id: '',
-  day_of_week: 1,
+  days_of_week: [1],
   name: '',
   start_time: '',
   tolerance_minutes: 0,
@@ -57,6 +59,7 @@ const emptyForm = (): JadwalFormValues => ({
 const form = ref<JadwalFormValues>(emptyForm());
 const errors = ref<Record<string, string>>({});
 const isSubmitting = ref(false);
+let submissionSequence = 0;
 
 const typeOptions = computed<JadwalAbsensiUmumSummary[]>(() => {
   const options = props.activeTypes.map((item) => ({ ...item, is_active: true }));
@@ -80,6 +83,8 @@ const retainsInactiveType = computed(
     Boolean(selectedOriginalType.value) &&
     selectedOriginalType.value?.is_active === false,
 );
+
+const affectedDays = computed(() => formatJadwalDays(form.value.days_of_week));
 
 const canSubmit = computed(
   () =>
@@ -106,10 +111,11 @@ const typeAvailabilityMessage = computed(() => {
 });
 
 function hydrateForm() {
+  submissionSequence += 1;
   if (props.mode === 'edit' && props.initialData) {
     form.value = {
       jenis_absensi_umum_id: props.initialData.jenis_absensi_umum_id,
-      day_of_week: props.initialData.day_of_week,
+      days_of_week: sortJadwalDays(props.initialData.days_of_week),
       name: props.initialData.name,
       start_time: props.initialData.start_time,
       tolerance_minutes: props.initialData.tolerance_minutes,
@@ -177,7 +183,7 @@ async function handleSubmit() {
 
   const commonPayload = {
     jenis_absensi_umum_id: Number(form.value.jenis_absensi_umum_id),
-    day_of_week: form.value.day_of_week,
+    days_of_week: sortJadwalDays(form.value.days_of_week),
     name: normalizeJadwalName(form.value.name),
     start_time: form.value.start_time,
     tolerance_minutes: Number(form.value.tolerance_minutes),
@@ -189,6 +195,7 @@ async function handleSubmit() {
       ? 'Jadwal absensi umum berhasil ditambahkan.'
       : 'Jadwal absensi umum berhasil diperbarui.';
 
+  const sequence = ++submissionSequence;
   isSubmitting.value = true;
   try {
     if (props.mode === 'add') {
@@ -199,13 +206,20 @@ async function handleSubmit() {
       await jadwalAbsensiUmumService.update(props.initialData.id, payload);
     }
 
-    emit('saved', successMessage);
+    if (sequence === submissionSequence) {
+      emit('saved', successMessage);
+    }
   } catch (error) {
+    if (sequence !== submissionSequence) {
+      return;
+    }
     const message = getApiErrorMessage(error, 'Gagal menyimpan jadwal absensi umum.');
     errors.value = { ...errors.value, server: message };
     displayNotification(message, 'error');
   } finally {
-    isSubmitting.value = false;
+    if (sequence === submissionSequence) {
+      isSubmitting.value = false;
+    }
   }
 }
 
@@ -266,7 +280,7 @@ function closeModal() {
         efektif jika jenis tersebut diaktifkan kembali.
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4">
         <SelectField
           v-model="form.jenis_absensi_umum_id"
           id="jadwal-jenis-absensi"
@@ -279,18 +293,41 @@ function closeModal() {
           note="Pilihan penggantian hanya berisi jenis absensi aktif."
         >
         </SelectField>
-
-        <SelectField
-          v-model="form.day_of_week"
-          id="jadwal-hari"
-          label="Hari"
-          placeholder="Pilih hari"
-          :options="[...DAY_OPTIONS]"
-          :required="true"
-          :disabled="isSubmitting"
-          :error="errors.day_of_week"
-        />
       </div>
+
+      <fieldset
+        class="rounded-xl border border-gray-200 p-4"
+        :aria-invalid="Boolean(errors.days_of_week)"
+        aria-describedby="jadwal-hari-help jadwal-hari-error"
+      >
+        <legend class="px-1 text-sm font-medium text-gray-700">
+          Hari <span class="text-red-500">*</span>
+        </legend>
+        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-3">
+          <label
+            v-for="day in DAY_OPTIONS"
+            :key="day.id"
+            class="inline-flex min-h-[32px] cursor-pointer items-center gap-2 rounded-lg px-1 text-sm text-gray-700 focus-within:outline-none focus-within:ring-2 focus-within:ring-seulanga-primary focus-within:ring-offset-2"
+            :class="{ 'cursor-not-allowed opacity-60': isSubmitting }"
+          >
+            <input
+              v-model="form.days_of_week"
+              type="checkbox"
+              :value="day.id"
+              :disabled="isSubmitting"
+              class="h-4 w-4 rounded border-gray-300 text-seulanga-primary focus:ring-seulanga-primary"
+            />
+            <span>{{ day.name }}</span>
+          </label>
+        </div>
+        <p v-if="errors.days_of_week" id="jadwal-hari-error" class="mt-2 text-sm text-red-500">
+          {{ errors.days_of_week }}
+        </p>
+        <p id="jadwal-hari-help" class="mt-2 text-xs leading-5 text-gray-600">
+          Pengaturan ini berlaku untuk semua hari yang dipilih. Buat jadwal terpisah jika jam atau
+          toleransinya berbeda.
+        </p>
+      </fieldset>
 
       <InputText
         v-model="form.name"
@@ -366,8 +403,15 @@ function closeModal() {
       />
 
       <p class="rounded-lg bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
-        Toleransi dihitung sejak jam mulai. Jadwal ini mengatur waktu kegiatan mingguan; fitur ini
-        belum menjalankan sesi atau menandai Alpa otomatis.
+        <template v-if="mode === 'edit' && affectedDays">
+          Perubahan ini berlaku untuk <strong>{{ affectedDays }}</strong
+          >. Toleransi dihitung sejak jam mulai; fitur ini belum menjalankan sesi atau menandai Alpa
+          otomatis.
+        </template>
+        <template v-else>
+          Toleransi dihitung sejak jam mulai. Jadwal ini mengatur waktu kegiatan mingguan; fitur ini
+          belum menjalankan sesi atau menandai Alpa otomatis.
+        </template>
       </p>
     </div>
   </BaseFormModal>

@@ -9,7 +9,7 @@ export interface JadwalAbsensiUmumSummary {
 export interface JadwalAbsensiUmum {
   id: number;
   jenis_absensi_umum_id: number;
-  day_of_week: number;
+  days_of_week: number[];
   name: string;
   start_time: string;
   tolerance_minutes: number;
@@ -27,7 +27,7 @@ export interface JadwalAbsensiUmumList {
 
 export interface JadwalAbsensiUmumCreatePayload {
   jenis_absensi_umum_id: number;
-  day_of_week: number;
+  days_of_week: number[];
   name: string;
   start_time: string;
   tolerance_minutes?: number;
@@ -37,7 +37,7 @@ export interface JadwalAbsensiUmumCreatePayload {
 
 export interface JadwalAbsensiUmumUpdatePayload {
   jenis_absensi_umum_id: number;
-  day_of_week: number;
+  days_of_week: number[];
   name: string;
   start_time: string;
   tolerance_minutes: number;

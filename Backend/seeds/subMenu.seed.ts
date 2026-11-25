@@ -32,16 +32,10 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       path: 'absensi_siswa',
       tab_paths: [
         'riwayat_absensi_siswa',
+        'riwayat_absensi_mata_pelajaran',
         'jenis_absensi_umum',
         'jadwal_absensi_umum',
       ],
-    },
-    {
-      menu_name: 'Absensi',
-      name: 'Absensi Mata Pelajaran',
-      icon: 'book',
-      path: 'absensi_mata_pelajaran',
-      tab_paths: ['riwayat_absensi_mata_pelajaran'],
     },
     {
       menu_name: 'Pegawai',

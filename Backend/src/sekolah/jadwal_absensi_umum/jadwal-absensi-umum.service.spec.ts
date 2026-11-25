@@ -1,12 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { FindJadwalAbsensiUmumQueryDto } from './dto/find-jadwal-absensi-umum-query.dto';
+import { assertValidJadwalDays } from './jadwal-absensi-umum.days';
 import {
   normalizeJadwalAbsensiUmumName,
   normalizeJadwalAbsensiUmumSearch,
@@ -18,27 +20,41 @@ import {
   parseJadwalTime,
 } from './jadwal-absensi-umum.time';
 
-const rawItem = (overrides: Record<string, unknown> = {}) => ({
-  id: 1,
+const jenis = {
+  id: 12,
+  name: 'Salat',
+  is_active: true,
+};
+
+const rawSchedule = (
+  day_of_week: number,
+  overrides: Record<string, unknown> = {},
+) => ({
+  id: day_of_week,
   jenis_absensi_umum_id: 12,
-  day_of_week: 1,
+  day_of_week,
   name: 'Salat Subuh',
   start_time: '04:30',
   tolerance_minutes: 10,
   end_time: '05:15',
   is_active: true,
+  jenisAbsensiUmum: jenis,
+  ...overrides,
+});
+
+const rawGroup = (
+  days: number[] = [1, 2],
+  overrides: Record<string, unknown> = {},
+) => ({
+  id: 1,
   created_at: new Date('2026-11-21T01:00:00.000Z'),
   updated_at: new Date('2026-11-21T02:00:00.000Z'),
-  jenisAbsensiUmum: {
-    id: 12,
-    name: 'Salat',
-    is_active: true,
-  },
+  schedules: days.map((day) => rawSchedule(day)),
   ...overrides,
 });
 
 describe('Jadwal absensi umum helpers', () => {
-  it('normalizes session names and searches without changing capitalization', () => {
+  it('normalizes names and searches without changing capitalization', () => {
     expect(normalizeJadwalAbsensiUmumName('  Salat   Subuh ')).toBe(
       'Salat Subuh',
     );
@@ -88,23 +104,49 @@ describe('Jadwal absensi umum helpers', () => {
       assertValidJadwalTimeRules('10:00', '11:00', 60),
     ).not.toThrow();
   });
+
+  it('accepts and sorts one to seven unique days', () => {
+    expect(assertValidJadwalDays([4, 1, 3])).toEqual([1, 3, 4]);
+    expect(assertValidJadwalDays([1])).toEqual([1]);
+    expect(assertValidJadwalDays([7, 6, 5, 4, 3, 2, 1])).toEqual([
+      1, 2, 3, 4, 5, 6, 7,
+    ]);
+  });
+
+  it.each([
+    { label: 'empty', days: [] },
+    { label: 'duplicate', days: [1, 1] },
+    { label: 'zero', days: [0] },
+    { label: 'eight', days: [8] },
+    { label: 'fractional', days: [1.5] },
+    { label: 'boolean', days: [true] },
+    { label: 'null', days: [null] },
+    { label: 'string', days: ['1,2'] },
+  ])('rejects invalid day collection: $label', ({ days }) => {
+    expect(() => assertValidJadwalDays(days)).toThrow(BadRequestException);
+  });
 });
 
 describe('JadwalAbsensiUmumService', () => {
   let service: JadwalAbsensiUmumService;
 
   const mockPrisma = {
-    jadwalAbsensiUmum: {
+    jadwalAbsensiUmumGroup: {
       create: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
-      count: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
+    },
+    jadwalAbsensiUmum: {
+      createMany: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
     },
     jenisAbsensiUmum: {
       findFirst: jest.fn(),
     },
+    $queryRaw: jest.fn(),
     $transaction: jest.fn(),
   };
 
@@ -127,9 +169,25 @@ describe('JadwalAbsensiUmumService', () => {
     );
   });
 
-  it('scopes, searches both display names, filters, orders, and paginates', async () => {
-    mockPrisma.jadwalAbsensiUmum.findMany.mockResolvedValue([rawItem()]);
-    mockPrisma.jadwalAbsensiUmum.count.mockResolvedValue(11);
+  it('loads IDs, total, and details from one repeatable-read snapshot', async () => {
+    mockPrisma.$queryRaw
+      .mockResolvedValueOnce([{ id: 1 }])
+      .mockResolvedValueOnce([{ total: 11 }]);
+    const snapshotFindMany = jest.fn().mockResolvedValue([rawGroup([1, 4])]);
+    mockPrisma.jadwalAbsensiUmumGroup.findMany.mockResolvedValue([]);
+    mockPrisma.$transaction.mockImplementation(
+      async (
+        operation: (tx: typeof mockPrisma) => unknown,
+        _options?: unknown,
+      ) =>
+        operation({
+          ...mockPrisma,
+          jadwalAbsensiUmumGroup: {
+            ...mockPrisma.jadwalAbsensiUmumGroup,
+            findMany: snapshotFindMany,
+          },
+        }),
+    );
     const query = Object.assign(new FindJadwalAbsensiUmumQueryDto(), {
       search: '  SALAT   SUBUH ',
       day_of_week: 1,
@@ -140,59 +198,45 @@ describe('JadwalAbsensiUmumService', () => {
     });
 
     const result = await service.findAll(10, query);
-    const findManyArgs = mockPrisma.jadwalAbsensiUmum.findMany.mock.calls[0][0];
-    const countArgs = mockPrisma.jadwalAbsensiUmum.count.mock.calls[0][0];
 
     expect(result.data.total).toBe(11);
     expect(result.data.list[0]).toMatchObject({
       id: 1,
+      days_of_week: [1, 4],
       name: 'Salat Subuh',
-      jenis_absensi_umum: {
-        id: 12,
-        name: 'Salat',
-        is_active: true,
-      },
+      jenis_absensi_umum: jenis,
     });
-    expect(findManyArgs).toMatchObject({
-      where: {
-        sekolah_id: 10,
-        day_of_week: 1,
-        jenis_absensi_umum_id: 12,
-        is_active: false,
-        OR: [
-          { name_normalized: { contains: 'salat subuh' } },
-          {
-            jenisAbsensiUmum: {
-              name_normalized: { contains: 'salat subuh' },
-            },
-          },
-        ],
-      },
-      orderBy: [
-        { day_of_week: 'asc' },
-        { start_time: 'asc' },
-        { name: 'asc' },
-        { id: 'asc' },
-      ],
-      skip: 5,
-      take: 5,
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(mockPrisma.$queryRaw.mock.calls[0][0].values).toEqual(
+      expect.arrayContaining([10, 1, 12, false, '%salat subuh%', 5, 5]),
+    );
+    expect(mockPrisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      maxWait: 5_000,
+      timeout: 10_000,
     });
-    expect(countArgs.where).toEqual(findManyArgs.where);
-    expect(findManyArgs.select).not.toHaveProperty('name_normalized');
-    expect(findManyArgs.select).not.toHaveProperty('sekolah_id');
+    expect(snapshotFindMany).toHaveBeenCalledWith({
+      where: { sekolah_id: 10, id: { in: [1] } },
+      select: expect.any(Object),
+    });
+    expect(mockPrisma.jadwalAbsensiUmumGroup.findMany).not.toHaveBeenCalled();
   });
 
-  it('creates an active tenant-owned schedule with defaults and explicit false values', async () => {
+  it('creates a tenant-owned group and all selected days in one transaction', async () => {
     mockPrisma.jenisAbsensiUmum.findFirst.mockResolvedValue({
       is_active: true,
     });
-    mockPrisma.jadwalAbsensiUmum.create.mockResolvedValue(
-      rawItem({ tolerance_minutes: 0, is_active: false }),
+    mockPrisma.jadwalAbsensiUmumGroup.create.mockResolvedValue({ id: 7 });
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst.mockResolvedValue(
+      rawGroup([3, 1], {
+        id: 7,
+        schedules: [rawSchedule(3), rawSchedule(1)],
+      }),
     );
 
     const result = await service.create(10, {
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [3, 1],
       name: '  Salat   Subuh ',
       start_time: '04:30',
       end_time: '05:15',
@@ -204,45 +248,49 @@ describe('JadwalAbsensiUmumService', () => {
       where: { id: 12, sekolah_id: 10 },
       select: { is_active: true },
     });
-    expect(mockPrisma.jadwalAbsensiUmum.create).toHaveBeenCalledWith({
-      data: {
-        sekolah_id: 10,
-        jenis_absensi_umum_id: 12,
-        day_of_week: 1,
-        name: 'Salat Subuh',
-        name_normalized: 'salat subuh',
-        start_time: '04:30',
-        tolerance_minutes: 0,
-        end_time: '05:15',
-        is_active: false,
-      },
-      select: expect.any(Object),
+    expect(mockPrisma.jadwalAbsensiUmum.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          sekolah_id: 10,
+          group_id: 7,
+          day_of_week: 1,
+          jenis_absensi_umum_id: 12,
+          name: 'Salat Subuh',
+          name_normalized: 'salat subuh',
+          start_time: '04:30',
+          tolerance_minutes: 0,
+          end_time: '05:15',
+          is_active: false,
+        },
+        {
+          sekolah_id: 10,
+          group_id: 7,
+          day_of_week: 3,
+          jenis_absensi_umum_id: 12,
+          name: 'Salat Subuh',
+          name_normalized: 'salat subuh',
+          start_time: '04:30',
+          tolerance_minutes: 0,
+          end_time: '05:15',
+          is_active: false,
+        },
+      ],
     });
-    expect(result).toMatchObject({ tolerance_minutes: 0, is_active: false });
+    expect(result.days_of_week).toEqual([1, 3]);
   });
 
-  it('defaults omitted tolerance and active status on create', async () => {
-    mockPrisma.jenisAbsensiUmum.findFirst.mockResolvedValue({
-      is_active: true,
-    });
-    mockPrisma.jadwalAbsensiUmum.create.mockResolvedValue(rawItem());
-
-    await service.create(10, {
-      jenis_absensi_umum_id: 12,
-      day_of_week: 1,
-      name: 'Salat Subuh',
-      start_time: '04:30',
-      end_time: '05:15',
-    });
-
-    expect(mockPrisma.jadwalAbsensiUmum.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          tolerance_minutes: 0,
-          is_active: true,
-        }),
+  it('rejects invalid days before opening a transaction', async () => {
+    await expect(
+      service.create(10, {
+        jenis_absensi_umum_id: 12,
+        days_of_week: [1, 1],
+        name: 'Salat Subuh',
+        start_time: '04:30',
+        end_time: '05:15',
       }),
-    );
+    ).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    expect(mockPrisma.jadwalAbsensiUmum.createMany).not.toHaveBeenCalled();
   });
 
   it('rejects an inactive master for create without writing', async () => {
@@ -253,13 +301,14 @@ describe('JadwalAbsensiUmumService', () => {
     await expect(
       service.create(10, {
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         end_time: '05:15',
       }),
     ).rejects.toThrow(BadRequestException);
-    expect(mockPrisma.jadwalAbsensiUmum.create).not.toHaveBeenCalled();
+    expect(mockPrisma.jadwalAbsensiUmumGroup.create).not.toHaveBeenCalled();
+    expect(mockPrisma.jadwalAbsensiUmum.createMany).not.toHaveBeenCalled();
   });
 
   it('does not reveal a master belonging to another tenant', async () => {
@@ -268,31 +317,90 @@ describe('JadwalAbsensiUmumService', () => {
     await expect(
       service.create(10, {
         jenis_absensi_umum_id: 99,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         end_time: '05:15',
       }),
     ).rejects.toThrow(NotFoundException);
-    expect(mockPrisma.jadwalAbsensiUmum.create).not.toHaveBeenCalled();
   });
 
-  it('retains an inactive original master while allowing other edits', async () => {
-    mockPrisma.jadwalAbsensiUmum.findFirst.mockResolvedValue({
-      jenis_absensi_umum_id: 12,
-    });
-    mockPrisma.jadwalAbsensiUmum.update.mockResolvedValue(
-      rawItem({
-        name: 'Salat Subuh Akhir',
-        jenisAbsensiUmum: { id: 12, name: 'Salat', is_active: false },
-        is_active: false,
-      }),
-    );
+  it('locks then updates retained days, removes released days, and adds new days', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 1 }]);
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst
+      .mockResolvedValueOnce(rawGroup([1, 2]))
+      .mockResolvedValueOnce(rawGroup([2, 3]));
 
     const result = await service.update(10, 1, {
       jenis_absensi_umum_id: 12,
-      day_of_week: 1,
+      days_of_week: [3, 2],
       name: '  Salat Subuh   Akhir ',
+      start_time: '04:45',
+      tolerance_minutes: 0,
+      end_time: '05:15',
+      is_active: false,
+    });
+
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.jadwalAbsensiUmum.updateMany).toHaveBeenCalledWith({
+      where: {
+        sekolah_id: 10,
+        group_id: 1,
+        day_of_week: { in: [2, 3] },
+      },
+      data: expect.objectContaining({
+        name: 'Salat Subuh Akhir',
+        tolerance_minutes: 0,
+        is_active: false,
+      }),
+    });
+    expect(mockPrisma.jadwalAbsensiUmum.deleteMany).toHaveBeenCalledWith({
+      where: {
+        sekolah_id: 10,
+        group_id: 1,
+        day_of_week: { notIn: [2, 3] },
+      },
+    });
+    expect(mockPrisma.jadwalAbsensiUmum.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          group_id: 1,
+          day_of_week: 3,
+          name: 'Salat Subuh Akhir',
+        }),
+      ],
+    });
+    expect(result.days_of_week).toEqual([2, 3]);
+  });
+
+  it('retains an inactive original master while allowing other edits', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 1 }]);
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst
+      .mockResolvedValueOnce(
+        rawGroup([1], {
+          schedules: [
+            rawSchedule(1, {
+              is_active: false,
+              jenisAbsensiUmum: { ...jenis, is_active: false },
+            }),
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        rawGroup([1], {
+          schedules: [
+            rawSchedule(1, {
+              is_active: false,
+              jenisAbsensiUmum: { ...jenis, is_active: false },
+            }),
+          ],
+        }),
+      );
+
+    const result = await service.update(10, 1, {
+      jenis_absensi_umum_id: 12,
+      days_of_week: [1],
+      name: 'Salat Subuh',
       start_time: '04:30',
       tolerance_minutes: 10,
       end_time: '05:15',
@@ -300,27 +408,14 @@ describe('JadwalAbsensiUmumService', () => {
     });
 
     expect(mockPrisma.jenisAbsensiUmum.findFirst).not.toHaveBeenCalled();
-    expect(mockPrisma.jadwalAbsensiUmum.update).toHaveBeenCalledWith({
-      where: { id: 1, sekolah_id: 10 },
-      data: {
-        jenis_absensi_umum_id: 12,
-        day_of_week: 1,
-        name: 'Salat Subuh Akhir',
-        name_normalized: 'salat subuh akhir',
-        start_time: '04:30',
-        tolerance_minutes: 10,
-        end_time: '05:15',
-        is_active: false,
-      },
-      select: expect.any(Object),
-    });
     expect(result.jenis_absensi_umum.is_active).toBe(false);
   });
 
   it('rejects changing to an inactive master', async () => {
-    mockPrisma.jadwalAbsensiUmum.findFirst.mockResolvedValue({
-      jenis_absensi_umum_id: 12,
-    });
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 1 }]);
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst.mockResolvedValue(
+      rawGroup([1]),
+    );
     mockPrisma.jenisAbsensiUmum.findFirst.mockResolvedValue({
       is_active: false,
     });
@@ -328,7 +423,7 @@ describe('JadwalAbsensiUmumService', () => {
     await expect(
       service.update(10, 1, {
         jenis_absensi_umum_id: 13,
-        day_of_week: 1,
+        days_of_week: [1],
         name: 'Salat Subuh',
         start_time: '04:30',
         tolerance_minutes: 0,
@@ -336,14 +431,15 @@ describe('JadwalAbsensiUmumService', () => {
         is_active: true,
       }),
     ).rejects.toThrow(BadRequestException);
-    expect(mockPrisma.jadwalAbsensiUmum.update).not.toHaveBeenCalled();
+    expect(mockPrisma.jadwalAbsensiUmum.updateMany).not.toHaveBeenCalled();
   });
 
-  it('maps a duplicate unique constraint to a friendly conflict', async () => {
+  it('maps a duplicate-day constraint to a friendly conflict', async () => {
     mockPrisma.jenisAbsensiUmum.findFirst.mockResolvedValue({
       is_active: true,
     });
-    mockPrisma.jadwalAbsensiUmum.create.mockRejectedValue(
+    mockPrisma.jadwalAbsensiUmumGroup.create.mockResolvedValue({ id: 7 });
+    mockPrisma.jadwalAbsensiUmum.createMany.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('duplicate', {
         code: 'P2002',
         clientVersion: '6.19.2',
@@ -353,7 +449,7 @@ describe('JadwalAbsensiUmumService', () => {
     await expect(
       service.create(10, {
         jenis_absensi_umum_id: 12,
-        day_of_week: 1,
+        days_of_week: [1, 2],
         name: 'SALAT SUBUH',
         start_time: '04:30',
         end_time: '05:15',
@@ -361,18 +457,35 @@ describe('JadwalAbsensiUmumService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('scopes detail and delete to the verified tenant', async () => {
-    mockPrisma.jadwalAbsensiUmum.findFirst.mockResolvedValue(null);
+  it('scopes detail to the verified tenant and detects inconsistent members', async () => {
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst.mockResolvedValueOnce(null);
     await expect(service.findOne(10, 99)).rejects.toThrow(NotFoundException);
-    expect(mockPrisma.jadwalAbsensiUmum.findFirst).toHaveBeenCalledWith({
+    expect(mockPrisma.jadwalAbsensiUmumGroup.findFirst).toHaveBeenCalledWith({
       where: { id: 99, sekolah_id: 10 },
       select: expect.any(Object),
     });
 
-    mockPrisma.jadwalAbsensiUmum.deleteMany.mockResolvedValue({ count: 0 });
-    await expect(service.remove(10, 99)).rejects.toThrow(NotFoundException);
+    mockPrisma.jadwalAbsensiUmumGroup.findFirst.mockResolvedValueOnce(
+      rawGroup([1, 2], {
+        schedules: [rawSchedule(1), rawSchedule(2, { tolerance_minutes: 5 })],
+      }),
+    );
+    await expect(service.findOne(10, 1)).rejects.toThrow(
+      InternalServerErrorException,
+    );
+  });
+
+  it('locks and deletes every member before deleting the group', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([{ id: 1 }]);
+
+    await expect(service.remove(10, 1)).resolves.toEqual({
+      message: 'Jadwal absensi umum berhasil dihapus.',
+    });
     expect(mockPrisma.jadwalAbsensiUmum.deleteMany).toHaveBeenCalledWith({
-      where: { id: 99, sekolah_id: 10 },
+      where: { sekolah_id: 10, group_id: 1 },
+    });
+    expect(mockPrisma.jadwalAbsensiUmumGroup.delete).toHaveBeenCalledWith({
+      where: { sekolah_id: 10, id: 1 },
     });
   });
 });

@@ -7,7 +7,7 @@ export interface JadwalAbsensiUmumSummary {
 export interface JadwalAbsensiUmumEntity {
   id: number;
   jenis_absensi_umum_id: number;
-  day_of_week: number;
+  days_of_week: number[];
   name: string;
   start_time: string;
   tolerance_minutes: number;
