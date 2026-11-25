@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';

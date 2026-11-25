@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import InputText from '@/components/Form/InputText.vue';
 import PrimaryButtonLight from '@/components/Button/PrimaryButtonLight.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
@@ -105,7 +105,7 @@ const handleSubmit = async () => {
     </div>
     <div v-else class="space-y-4">
       <div class="flex justify-between items-center pb-2 border-b border-gray-100">
-        <label class="block text-sm font-semibold text-[#0f2155]">
+        <label class="block text-sm font-semibold school-theme-accent">
           Daftar Persyaratan
         </label>
         <PrimaryButtonLight type="button" @click="addSyarat" class="text-xs px-3 py-1.5 h-auto">

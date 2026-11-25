@@ -3,7 +3,7 @@ import InputFileGalleryList, { GalleryPhotoItem } from '@/components/Form/InputF
 import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { galeriService } from '@/service/sekolah/galeri';

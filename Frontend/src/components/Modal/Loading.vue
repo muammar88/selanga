@@ -4,9 +4,14 @@
       <div
         v-if="loading"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+        :style="resolvedThemeStyle"
       >
         <div class="bg-white px-6 py-5 rounded-xl flex flex-col items-center shadow-lg">
-          <svg class="w-12 h-12 animate-spin text-blue-600 mb-3" fill="none" viewBox="0 0 24 24">
+          <svg
+            class="theme-loading-spinner w-12 h-12 animate-spin mb-3"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
             <circle
               class="opacity-25"
               cx="12"
@@ -31,10 +36,16 @@
 </template>
 
 <script setup lang="ts">
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
+import { computed, type StyleValue } from 'vue';
+
 defineProps<{
-  loading: boolean
-  label?: string
-}>()
+  loading: boolean;
+  label?: string;
+}>();
+
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(() => injectedThemeStyle?.value);
 </script>
 
 <style scoped>
@@ -45,5 +56,9 @@ defineProps<{
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.theme-loading-spinner {
+  color: var(--school-secondary, #2563eb);
 }
 </style>

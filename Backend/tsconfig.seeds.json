@@ -5,5 +5,9 @@
     "noEmit": true,
     "types": ["jest", "node"]
   },
-  "include": ["seeds/**/*.ts", "test/seeds/**/*.ts"]
+  "include": [
+    "seeds/**/*.ts",
+    "scripts/sync-production-navigation.ts",
+    "test/seeds/**/*.ts"
+  ]
 }

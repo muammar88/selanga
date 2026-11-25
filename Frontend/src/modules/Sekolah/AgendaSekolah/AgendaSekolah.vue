@@ -217,7 +217,7 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10">
       <h1
-        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="text-3xl school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
       >
         Agenda Sekolah
       </h1>

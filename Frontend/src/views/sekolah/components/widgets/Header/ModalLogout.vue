@@ -4,13 +4,19 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 
 import { IconLogout } from '@tabler/icons-vue';
 import { useTabStore } from '@/stores/useTabStore';
+import { useAuthStore } from '@/stores/authStore';
+import { useSekolahStore } from '@/stores/sekolahStore';
+import type { StyleValue } from 'vue';
 
 defineProps<{
   isOpen: boolean;
+  themeStyle?: StyleValue;
 }>();
 const emit = defineEmits(['close']);
 const router = useRouter();
 const tabStore = useTabStore();
+const authStore = useAuthStore();
+const sekolahStore = useSekolahStore();
 
 import api from '@/service/api_sekolah';
 
@@ -21,6 +27,8 @@ const handleLogout = async () => {
     console.error('Logout error:', error);
   } finally {
     tabStore.clearTab();
+    authStore.clearUser();
+    sekolahStore.clearPageMeta();
     localStorage.removeItem('uuid');
     localStorage.removeItem('user-role');
     router.push('/login');
@@ -36,6 +44,7 @@ const handleLogout = async () => {
     @close="emit('close')"
     @cancel="emit('close')"
     size="max-w-xs"
+    :theme-style="themeStyle"
     @submit="handleLogout"
   >
     <template #submit-icon>

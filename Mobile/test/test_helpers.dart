@@ -5,28 +5,43 @@ import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/session/auth_session.dart';
 import 'package:selanga_mobile/core/session/session_refresher.dart';
 import 'package:selanga_mobile/core/tenant/tenant_context.dart';
+import 'package:selanga_mobile/core/theme/app_colors.dart';
 import 'package:selanga_mobile/features/attendance/data/attendance_repository.dart';
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/auth/models/auth_models.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
 import 'package:selanga_mobile/features/profile/models/mobile_profile.dart';
 import 'package:selanga_mobile/features/reports/data/reports_repository.dart';
+import 'package:selanga_mobile/features/reports/models/employee_attendance_report_models.dart';
 import 'package:selanga_mobile/features/reports/models/report_models.dart';
 
 const testSchoolUuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const testUserUuid = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
-AppConfig testConfig({String appName = 'Selanga Test'}) => AppConfig.fromValues(
+AppConfig testConfig({
+  String appName = 'Selanga Test',
+  int primaryColorValue = AppColors.primaryValue,
+  int secondaryColorValue = AppColors.secondaryValue,
+}) => AppConfig.fromValues(
   appName: appName,
   apiUrl: 'http://localhost:3000',
   schoolUuid: testSchoolUuid,
-  primaryColorValue: 0xFF0F2155,
-  secondaryColorValue: 0xFFFFFFFF,
+  primaryColorValue: primaryColorValue,
+  secondaryColorValue: secondaryColorValue,
   isRelease: true,
 );
 
-TenantContext testTenant({String appName = 'Selanga Test'}) =>
-    TenantContext(testConfig(appName: appName));
+TenantContext testTenant({
+  String appName = 'Selanga Test',
+  int primaryColorValue = AppColors.primaryValue,
+  int secondaryColorValue = AppColors.secondaryValue,
+}) => TenantContext(
+  testConfig(
+    appName: appName,
+    primaryColorValue: primaryColorValue,
+    secondaryColorValue: secondaryColorValue,
+  ),
+);
 
 AuthSession testSession({
   String accessToken = 'access-old',
@@ -210,9 +225,20 @@ class FakeReportsRepository implements ReportsRepository {
   int summaryCalls = 0;
   int studentDetailsCalls = 0;
   int employeeDetailsCalls = 0;
+  int employeeReportOptionsCalls = 0;
+  int employeeReportCalls = 0;
   int? lastClassId;
   int? lastScheduleId;
   String? lastStatus;
+  EmployeeAttendanceReport? attendanceReport;
+  ApiException? employeeReportOptionsError;
+  ApiException? employeeReportError;
+  Completer<void>? employeeReportGate;
+  EmployeeAttendanceReportType? lastEmployeeReportType;
+  String? lastEmployeeReportStart;
+  String? lastEmployeeReportEnd;
+  int? lastEmployeeReportEmployeeId;
+  EmployeeAttendanceStatusFilter? lastEmployeeReportFilter;
 
   @override
   Future<ReportSummary> getSummary({int? classId, int? scheduleId}) async {
@@ -285,6 +311,164 @@ class FakeReportsRepository implements ReportsRepository {
       limit: limit,
     );
   }
+
+  @override
+  Future<EmployeeAttendanceReportOptions>
+  getEmployeeAttendanceReportOptions() async {
+    employeeReportOptionsCalls++;
+    if (employeeReportOptionsError != null) {
+      throw employeeReportOptionsError!;
+    }
+    return const EmployeeAttendanceReportOptions(
+      employees: [
+        EmployeeAttendanceReportOption(
+          id: 7,
+          name: 'Ahmad Fauzi',
+          nip: '19800101',
+          position: 'Guru',
+          employmentStatus: 'PNS',
+        ),
+        EmployeeAttendanceReportOption(
+          id: 8,
+          name: 'Dewi Lestari',
+          nip: '19900202',
+          position: 'Guru',
+          employmentStatus: 'PPPK',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<EmployeeAttendanceReport> getEmployeeAttendanceReport({
+    required EmployeeAttendanceReportType type,
+    required String startDate,
+    required String endDate,
+    int? employeeId,
+    EmployeeAttendanceStatusFilter status = EmployeeAttendanceStatusFilter.all,
+  }) async {
+    employeeReportCalls++;
+    lastEmployeeReportType = type;
+    lastEmployeeReportStart = startDate;
+    lastEmployeeReportEnd = endDate;
+    lastEmployeeReportEmployeeId = employeeId;
+    lastEmployeeReportFilter = status;
+    await employeeReportGate?.future;
+    if (employeeReportError != null) throw employeeReportError!;
+    return attendanceReport ??
+        testEmployeeAttendanceReport(
+          type: type,
+          startDate: startDate,
+          endDate: endDate,
+          status: status,
+        );
+  }
+}
+
+EmployeeAttendanceReport testEmployeeAttendanceReport({
+  EmployeeAttendanceReportType type = EmployeeAttendanceReportType.recap,
+  String startDate = '2026-11-01',
+  String endDate = '2026-11-22',
+  EmployeeAttendanceStatusFilter status = EmployeeAttendanceStatusFilter.all,
+  EmployeeAttendanceRecap? summary,
+  List<EmployeeAttendanceHistoryItem>? items,
+  List<EmployeeAttendanceRecap>? employees,
+}) {
+  final resolvedSummary =
+      summary ??
+      const EmployeeAttendanceRecap(
+        present: 2,
+        permit: 1,
+        fieldDuty: 0,
+        sick: 0,
+        maternityLeave: 0,
+        unexcused: 1,
+        totalDays: 4,
+        undeterminedDays: 0,
+        totalRecords: 4,
+      );
+  return EmployeeAttendanceReport(
+    type: type.apiValue,
+    periodStart: startDate,
+    periodEnd: endDate,
+    periodStartLabel: '1 November 2026',
+    periodEndLabel: '22 November 2026',
+    calendarDays: 22,
+    timezone: 'Asia/Jakarta',
+    printDateLabel: '25 November 2026',
+    generatedAt: DateTime.utc(2026, 11, 22, 1),
+    school: const EmployeeAttendanceReportSchool(
+      name: 'Sekolah Selanga',
+      address: 'Jalan Sekolah',
+      regency: 'Aceh Barat Daya',
+      email: 'sekolah@example.test',
+      website: 'https://sekolah.example.test',
+      principal: EmployeeAttendanceReportPrincipal(
+        name: 'Kepala Sekolah',
+        nip: '19800101',
+        position: 'Kepala Sekolah',
+      ),
+    ),
+    filterEmployee: null,
+    filterStatus: status.apiValue,
+    filterStatusLabel: status.label,
+    employees:
+        employees ??
+        const [
+          EmployeeAttendanceRecap(
+            id: 7,
+            name: 'Ahmad Fauzi',
+            nip: '19800101',
+            position: 'Guru',
+            employmentStatus: 'PNS',
+            present: 2,
+            permit: 1,
+            fieldDuty: 0,
+            sick: 0,
+            maternityLeave: 0,
+            unexcused: 1,
+            totalDays: 4,
+            undeterminedDays: 0,
+            totalRecords: 4,
+          ),
+        ],
+    items:
+        items ??
+        [
+          const EmployeeAttendanceHistoryItem(
+            employeeId: 7,
+            name: 'Ahmad Fauzi',
+            nip: '19800101',
+            position: 'Guru',
+            employmentStatus: 'PNS',
+            date: '2026-11-20',
+            dateLabel: '20 November 2026',
+            weekday: 'Jumat',
+            status: 'hadir',
+            statusLabel: 'Hadir',
+            checkIn: '07:15',
+            checkOut: '15:05',
+            note: 'Tepat waktu',
+          ),
+          const EmployeeAttendanceHistoryItem(
+            employeeId: 7,
+            name: 'Ahmad Fauzi',
+            nip: '19800101',
+            position: 'Guru',
+            employmentStatus: 'PNS',
+            date: '2026-11-21',
+            dateLabel: '21 November 2026',
+            weekday: 'Sabtu',
+            status: 'tk',
+            statusLabel: 'Tanpa Keterangan',
+            checkIn: null,
+            checkOut: null,
+            note: 'Tanpa keterangan',
+          ),
+        ],
+    summary: resolvedSummary,
+    notes: const ['Satu pegawai pada satu tanggal hanya dihitung sekali.'],
+  );
 }
 
 ReportSchedule testReportSchedule() {

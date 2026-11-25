@@ -4,6 +4,9 @@ import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { usePagination } from '@/composables/usePaginations';
 import { ringkasanService } from '@/service/sekolah/ringkasan';
 import { onMounted, ref, markRaw } from 'vue';
+import EmployeeAttendancePrintModal from './components/EmployeeAttendancePrintModal.vue';
+import type { EmployeeReportType } from './employeeAttendanceReport';
+const printReportType = ref<EmployeeReportType | null>(null);
 import {
   IconUsers,
   IconUserCheck,
@@ -243,7 +246,7 @@ onMounted(() => {
     <!-- Header -->
     <div class="mb-10">
       <h1
-        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
       >
         Ringkasan Dashboard
       </h1>
@@ -259,7 +262,7 @@ onMounted(() => {
         <!-- Riwayat Absensi Table Section -->
         <section>
           <div class="flex items-center justify-between mb-4 px-2">
-            <h2 class="text-xl font-black font-medium text-[#0f2155] dark:text-white">
+            <h2 class="text-xl font-black font-medium school-theme-accent dark:text-white">
               Riwayat Absensi Pegawai Hari Ini
             </h2>
             <div
@@ -310,7 +313,7 @@ onMounted(() => {
                     </span>
                     <span class="text-gray-200">|</span>
                     <span
-                      class="text-[10px] text-[#0f2155] font-black font-semibold uppercase tracking-tight"
+                      class="text-[10px] school-theme-accent font-black font-semibold uppercase tracking-tight"
                     >
                       {{ row.jabatan || 'Staf Sekolah' }}
                     </span>
@@ -378,7 +381,7 @@ onMounted(() => {
         <!-- Riwayat SPP Table Section -->
         <section>
           <div class="flex items-center justify-between mb-4 px-2">
-            <h2 class="text-xl font-black font-medium text-[#0f2155] dark:text-white">
+            <h2 class="text-xl font-black font-medium school-theme-accent dark:text-white">
               Riwayat Pembayaran SPP Hari ini
             </h2>
             <div
@@ -434,7 +437,7 @@ onMounted(() => {
             class="p-6 border-bottom border-gray-50 bg-gray-50/30 flex items-center justify-between"
           >
             <h3
-              class="text-xs font-black font-semibold text-[#0f2155] dark:text-white uppercase tracking-widest"
+              class="text-xs font-black font-semibold school-theme-accent dark:text-white uppercase tracking-widest"
             >
               Statistik Hari Ini
             </h3>
@@ -449,14 +452,14 @@ onMounted(() => {
             >
               <div class="flex flex-col">
                 <span
-                  class="text-[10px] font-black font-semibold text-gray-400 uppercase tracking-widest mb-1 group-hover:text-seulanga-navy transition-colors"
+                  class="school-hover-accent text-[10px] font-black font-semibold text-gray-400 uppercase tracking-widest mb-1 transition-colors"
                 >
                   {{ stat.label }}
                 </span>
                 <span v-if="loadingStats" class="h-4 w-12 bg-gray-100 animate-pulse rounded"></span>
                 <span
                   v-else
-                  class="text-xl font-medium text-[#0f2155] dark:text-white tabular-nums"
+                  class="text-xl font-medium school-theme-accent dark:text-white tabular-nums"
                 >
                   {{ stat.value.toLocaleString('id-ID') }}
                 </span>
@@ -466,7 +469,7 @@ onMounted(() => {
               >
                 <component
                   :is="stat.icon"
-                  class="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:text-seulanga-navy transition-all"
+                  class="school-hover-accent w-5 h-5 opacity-40 group-hover:opacity-100 transition-all"
                 />
               </div>
             </div>
@@ -476,7 +479,9 @@ onMounted(() => {
         <!-- Action Buttons -->
         <div class="flex flex-col gap-3">
           <button
-            class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
+            type="button"
+            @click="printReportType = 'rekap'"
+            class="school-theme-primary-action w-full p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
             <span class="font-black text-sm uppercase tracking-wider font-medium"
               >Rekap Absensi</span
@@ -488,7 +493,9 @@ onMounted(() => {
           </button>
 
           <button
-            class="w-full bg-[#0f2155] hover:bg-[#1a3a8a] text-white p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
+            type="button"
+            @click="printReportType = 'riwayat'"
+            class="school-theme-primary-action w-full p-5 rounded-2xl flex items-center justify-between transition-all active:scale-95 shadow-lg group"
           >
             <span class="font-black text-sm uppercase tracking-wider font-medium"
               >Riwayat Absensi</span
@@ -501,6 +508,12 @@ onMounted(() => {
         </div>
       </div>
     </div>
+    <EmployeeAttendancePrintModal
+      v-if="printReportType"
+      :key="printReportType"
+      :jenis="printReportType"
+      @close="printReportType = null"
+    />
   </div>
 </template>
 

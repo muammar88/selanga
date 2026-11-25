@@ -52,15 +52,7 @@ const emit = defineEmits<{
 
     <!-- Right: Widgets -->
     <div class="flex items-center gap-2 lg:gap-4">
-      <DropdownUser @open-profile="emit('open-profile')" />
-      <!-- Logout Button (Triggers Modal) -->
-      <button
-        @click="emit('open-logout')"
-        class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all font-bold"
-        title="Logout"
-      >
-        <font-awesome-icon :icon="['fas', 'right-from-bracket']" />
-      </button>
+      <DropdownUser @open-profile="emit('open-profile')" @logout="emit('open-logout')" />
     </div>
   </header>
 </template>

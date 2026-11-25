@@ -33,11 +33,13 @@ class _MobileAvatarState extends State<MobileAvatar> {
   Widget build(BuildContext context) {
     final photoUrl = widget.photoUrl?.trim();
     final initials = _initials(widget.name);
+    final backgroundColor = Theme.of(context).colorScheme.primary;
+    final foregroundColor = Theme.of(context).colorScheme.onPrimary;
     final fallback = initials.isNotEmpty
         ? Text(
             initials,
             style: TextStyle(
-              color: Colors.white,
+              color: foregroundColor,
               fontSize: widget.size * 0.32,
               fontWeight: FontWeight.w800,
               height: 1,
@@ -45,7 +47,7 @@ class _MobileAvatarState extends State<MobileAvatar> {
           )
         : Icon(
             Icons.person_rounded,
-            color: Colors.white,
+            color: foregroundColor,
             size: widget.size * 0.52,
           );
 
@@ -61,7 +63,7 @@ class _MobileAvatarState extends State<MobileAvatar> {
           child: SizedBox.square(
             dimension: widget.size,
             child: ColoredBox(
-              color: const Color(0xFF2F5D50),
+              color: backgroundColor,
               child: photoUrl == null || photoUrl.isEmpty || _failed
                   ? Center(child: fallback)
                   : Image.network(

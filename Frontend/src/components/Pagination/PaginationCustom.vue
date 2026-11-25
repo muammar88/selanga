@@ -19,10 +19,10 @@
             <button
               v-if="page.type === 'page'"
               @click="$emit('page-now', page.number)"
-              class="px-3 py-2 leading-tight border"
+              class="pagination-custom-page px-3 py-2 leading-tight border"
               :class="
                 currentPage === page.number
-                  ? 'text-white bg-[#3a477d] border-[#3a477d]'
+                  ? 'pagination-custom-page--active'
                   : 'text-gray-500 bg-white border-gray-300 hover:bg-gray-100 hover:text-gray-700'
               "
             >
@@ -51,8 +51,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { getVisiblePaginationItems } from './paginationItems'
+import { computed } from 'vue';
+import { getVisiblePaginationItems } from './paginationItems';
 
 const props = defineProps({
   currentPage: Number,
@@ -60,9 +60,22 @@ const props = defineProps({
   pages: Array,
   totalColumns: Number,
   totalRow: { type: Number, default: 0 },
-})
+});
 
-defineEmits(['prev-page', 'next-page', 'page-now'])
+defineEmits(['prev-page', 'next-page', 'page-now']);
 
-const visiblePages = computed(() => getVisiblePaginationItems(props.currentPage, props.totalPages))
+const visiblePages = computed(() => getVisiblePaginationItems(props.currentPage, props.totalPages));
 </script>
+
+<style scoped>
+.pagination-custom-page:focus-visible {
+  outline: 2px solid var(--school-secondary-ink, #2563eb);
+  outline-offset: 2px;
+}
+
+.pagination-custom-page--active {
+  border-color: var(--school-secondary, #3a477d);
+  background: var(--school-secondary, #3a477d);
+  color: var(--school-on-secondary, #ffffff);
+}
+</style>

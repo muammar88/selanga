@@ -11,6 +11,9 @@
       <div
         v-if="show"
         class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 font-satoshi"
+        :class="{ 'school-dashboard-theme-scope': resolvedThemeStyle }"
+        :style="resolvedThemeStyle"
+        :data-school-theme="resolvedThemeStyle ? 'dashboard' : undefined"
       >
         <!-- Overlay Backdrop -->
         <div
@@ -73,13 +76,14 @@
               :form="formId"
               :disabled="loading"
               class="relative px-5 py-2 text-sm font-medium text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
-              :class="
+              :class="[
                 submitVariant === 'danger'
                   ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
                   : submitVariant === 'pegawai'
                     ? 'bg-[#0d4f82] hover:bg-[#0b426e] focus:ring-[#0d4f82]'
-                    : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary'
-              "
+                    : 'bg-seulanga-primary hover:bg-seulanga-primary/80 focus:ring-seulanga-primary',
+                resolvedThemeStyle ? 'themed-modal-submit' : '',
+              ]"
             >
               <template v-if="!loading">
                 <slot name="submit-icon">
@@ -101,8 +105,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch, type StyleValue } from 'vue';
 import { IconX, IconPlus } from '@tabler/icons-vue';
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
 
 const props = defineProps<{
   show: boolean;
@@ -115,6 +120,7 @@ const props = defineProps<{
   hideFooter?: boolean;
   loading?: boolean;
   id?: string;
+  themeStyle?: StyleValue;
 }>();
 
 const emit = defineEmits<{
@@ -126,6 +132,10 @@ const emit = defineEmits<{
 const formId = computed(() => props.id || 'base-modal-form');
 const titleId = computed(() => `${formId.value}-title`);
 const dialogRoot = ref<HTMLElement | null>(null);
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(
+  () => props.themeStyle ?? injectedThemeStyle?.value,
+);
 let previouslyFocusedElement: HTMLElement | null = null;
 
 watch(
@@ -213,5 +223,18 @@ const handleKeydown = (event: KeyboardEvent) => {
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
+}
+
+.themed-modal-submit {
+  background-color: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+
+.themed-modal-submit:hover:not(:disabled) {
+  background-color: var(--school-secondary-hover);
+}
+
+.themed-modal-submit:focus-visible {
+  --tw-ring-color: var(--school-secondary-border);
 }
 </style>

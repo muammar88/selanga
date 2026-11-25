@@ -1,7 +1,7 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { indexUniqueReferences } from './seedReference';
 
-export default async function tabSeed(prisma: PrismaClient) {
+export async function seedTabNavigation(prisma: Prisma.TransactionClient) {
   const tabs = [
     {
       name: 'Ringkasan',
@@ -396,23 +396,32 @@ export default async function tabSeed(prisma: PrismaClient) {
       created_at: new Date(),
       updated_at: new Date(),
     },
+    {
+      name: 'Pengaturan Kartu Siswa',
+      icon: 'credit-card',
+      path: 'pengaturan_kartu_siswa',
+      desc: 'Pengaturan desain dan pratinjau kartu siswa sekolah.',
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
   ];
   const paths = new Set(tabs.map((tab) => tab.path));
-  await prisma.$transaction(
-    async (tx) => {
-      const existing = await tx.tab.findMany({
-        where: { path: { in: [...paths] } },
-        select: { id: true, path: true },
-      });
-      const byPath = indexUniqueReferences(
-        existing,
-        (tab) => tab.path,
-        'tab.seed.ts',
-        'path tab',
-      );
-      const missing = tabs.filter((tab) => !byPath.has(tab.path));
-      if (missing.length > 0) await tx.tab.createMany({ data: missing });
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  const existing = await prisma.tab.findMany({
+    where: { path: { in: [...paths] } },
+    select: { id: true, path: true },
+  });
+  const byPath = indexUniqueReferences(
+    existing,
+    (tab) => tab.path,
+    'tab.seed.ts',
+    'path tab',
   );
+  const missing = tabs.filter((tab) => !byPath.has(tab.path));
+  if (missing.length > 0) await prisma.tab.createMany({ data: missing });
+}
+
+export default async function tabSeed(prisma: PrismaClient) {
+  await prisma.$transaction(seedTabNavigation, {
+    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+  });
 }

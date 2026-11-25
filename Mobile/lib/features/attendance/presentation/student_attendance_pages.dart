@@ -30,7 +30,7 @@ class _StudentAttendancePageState extends State<StudentAttendancePage> {
 
   @override
   void dispose() {
-    controller.stopScan();
+    controller.stopScan(notify: false);
     super.dispose();
   }
 
@@ -134,10 +134,10 @@ class _SubjectHistoryEntry extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Absensi Mata Pelajaran',
             style: TextStyle(
-              color: AttendanceColors.green,
+              color: AttendanceColors.brandPrimaryText(context),
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
@@ -194,23 +194,23 @@ class _ContextHeader extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AttendanceColors.iconSurface,
+                  color: AttendanceColors.brandSurface(context),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.qr_code_scanner_rounded,
-                  color: AttendanceColors.green,
+                  color: AttendanceColors.brandPrimaryText(context),
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Scan kehadiran siswa',
                       style: TextStyle(
-                        color: AttendanceColors.green,
+                        color: AttendanceColors.brandPrimaryText(context),
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
@@ -269,17 +269,14 @@ class _InfoLine extends StatelessWidget {
           width: 106,
           child: Text(
             label,
-            style: const TextStyle(
-              color: AttendanceColors.muted,
-              fontSize: 11.5,
-            ),
+            style: TextStyle(color: AttendanceColors.muted, fontSize: 11.5),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              color: AttendanceColors.green,
+            style: TextStyle(
+              color: AttendanceColors.brandPrimaryText(context),
               fontSize: 12,
               fontWeight: FontWeight.w600,
               height: 1.4,
@@ -327,8 +324,8 @@ class _CategoryCard extends StatelessWidget {
                 key: Key('student-general-types-empty'),
                 icon: Icons.event_note_outlined,
                 message:
-                    'Belum ada jenis absensi umum aktif. Admin sekolah dapat '
-                    'menambahkannya melalui menu Jenis Absensi Umum.',
+                    'Tidak ada jadwal absensi umum hari ini. Admin sekolah dapat '
+                    'memeriksa Jadwal Absensi Umum.',
               )
             else
               AttendanceFilterField<int>(
@@ -420,8 +417,8 @@ class _ScannerCardState extends State<_ScannerCard> {
         children: [
           Text(
             controller.selectedContextLabel ?? '',
-            style: const TextStyle(
-              color: AttendanceColors.green,
+            style: TextStyle(
+              color: AttendanceColors.brandPrimaryText(context),
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -440,8 +437,8 @@ class _ScannerCardState extends State<_ScannerCard> {
             Text(
               '${controller.pendingScanCount} scan menunggu diproses.',
               key: const Key('student-scan-pending-count'),
-              style: const TextStyle(
-                color: AttendanceColors.gold,
+              style: TextStyle(
+                color: AttendanceColors.warning,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -486,27 +483,40 @@ class _ScanFeedbackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final latest = controller.latestScan;
-    final hasError = latest == null && !controller.scanInFlight;
-    final color = hasError ? AttendanceColors.danger : AttendanceColors.green;
+    final inFlight = controller.scanInFlight;
+    final hasError = latest == null && !inFlight;
+    final color = inFlight
+        ? AttendanceColors.brandPrimaryText(context)
+        : hasError
+        ? AttendanceColors.danger
+        : AttendanceColors.success;
     return Container(
       key: const Key('student-scan-feedback'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: hasError
+        color: inFlight
+            ? AttendanceColors.brandSurface(context)
+            : hasError
             ? AttendanceColors.danger.withValues(alpha: 0.08)
-            : AttendanceColors.iconSurface,
+            : AttendanceColors.successSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: hasError
+          color: inFlight
+              ? AttendanceColors.brandControl(context)
+              : hasError
               ? AttendanceColors.danger.withValues(alpha: 0.25)
-              : AttendanceColors.border,
+              : AttendanceColors.successBorder,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            hasError ? Icons.error_outline : Icons.verified_outlined,
+            inFlight
+                ? Icons.sync_rounded
+                : hasError
+                ? Icons.error_outline
+                : Icons.verified_outlined,
             color: color,
             size: 21,
           ),
@@ -532,7 +542,7 @@ class _ScanFeedbackCard extends StatelessWidget {
                       if (latest.className != null) latest.className!,
                       latest.contextLabel,
                     ].join(' • '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AttendanceColors.muted,
                       fontSize: 11,
                       height: 1.45,
@@ -558,10 +568,10 @@ class _RecentScans extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Hasil scan sesi ini',
           style: TextStyle(
-            color: AttendanceColors.green,
+            color: AttendanceColors.brandPrimaryText(context),
             fontSize: 14,
             fontWeight: FontWeight.w800,
           ),
@@ -576,12 +586,12 @@ class _RecentScans extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AttendanceColors.iconSurface,
+                    color: AttendanceColors.brandSurface(context),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.check_rounded,
-                    color: AttendanceColors.green,
+                    color: AttendanceColors.success,
                     size: 19,
                   ),
                 ),
@@ -592,8 +602,8 @@ class _RecentScans extends StatelessWidget {
                     children: [
                       Text(
                         item.studentName,
-                        style: const TextStyle(
-                          color: AttendanceColors.green,
+                        style: TextStyle(
+                          color: AttendanceColors.brandPrimaryText(context),
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
@@ -605,7 +615,7 @@ class _RecentScans extends StatelessWidget {
                               'Waktu scan historis tidak tersedia',
                           item.contextLabel,
                         ].join(' • '),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AttendanceColors.muted,
                           fontSize: 10.5,
                           height: 1.4,
@@ -738,10 +748,10 @@ class _StudentHistoryPageState extends State<StudentHistoryPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Riwayat Absensi Umum',
                 style: TextStyle(
-                  color: AttendanceColors.green,
+                  color: AttendanceColors.brandPrimaryText(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
@@ -770,7 +780,7 @@ class _StudentHistoryPageState extends State<StudentHistoryPage> {
                 'Riwayat absensi umum sekolah',
                 key: const Key('student-history-scope'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AttendanceColors.muted,
                   fontSize: 11,
                   height: 1.4,
@@ -860,10 +870,7 @@ class _StudentHistoryPageState extends State<StudentHistoryPage> {
               ),
               Text(
                 'Halaman $currentPage dari $totalPages',
-                style: const TextStyle(
-                  color: AttendanceColors.muted,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AttendanceColors.muted, fontSize: 12),
               ),
               IconButton(
                 tooltip: 'Halaman berikutnya',
@@ -915,7 +922,7 @@ class _StudentSubjectHistoryPageState extends State<StudentSubjectHistoryPage> {
   @override
   void initState() {
     super.initState();
-    widget.controller.stopScan();
+    widget.controller.stopScan(notify: false);
     unawaited(_loadOptions());
   }
 
@@ -1036,7 +1043,7 @@ class _StudentSubjectHistoryPageState extends State<StudentSubjectHistoryPage> {
       appBar: AppBar(
         title: const Text('Absensi Mata Pelajaran'),
         backgroundColor: AttendanceColors.canvas,
-        foregroundColor: AttendanceColors.green,
+        foregroundColor: AttendanceColors.brandPrimaryText(context),
       ),
       backgroundColor: AttendanceColors.canvas,
       body: SafeArea(
@@ -1048,10 +1055,10 @@ class _StudentSubjectHistoryPageState extends State<StudentSubjectHistoryPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  Text(
                     'Riwayat',
                     style: TextStyle(
-                      color: AttendanceColors.green,
+                      color: AttendanceColors.brandPrimaryText(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1087,7 +1094,7 @@ class _StudentSubjectHistoryPageState extends State<StudentSubjectHistoryPage> {
                     scopeLabel,
                     key: const Key('student-subject-history-scope'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AttendanceColors.muted,
                       fontSize: 11,
                       height: 1.4,
@@ -1210,7 +1217,7 @@ class _StudentSubjectHistoryPageState extends State<StudentSubjectHistoryPage> {
                   ),
                   Text(
                     'Halaman $currentPage dari $totalPages',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AttendanceColors.muted,
                       fontSize: 12,
                     ),
@@ -1279,15 +1286,15 @@ class _StudentSummaryGrid extends StatelessWidget {
                         children: [
                           Text(
                             entry.$2?.toString() ?? '—',
-                            style: const TextStyle(
-                              color: AttendanceColors.green,
+                            style: TextStyle(
+                              color: AttendanceColors.brandPrimaryText(context),
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                           Text(
                             entry.$1,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AttendanceColors.muted,
                               fontSize: 10,
                             ),
@@ -1307,7 +1314,7 @@ class _StudentSummaryGrid extends StatelessWidget {
                         'Hadir dari ${summary!.totalRecords} catatan '
                         'tersimpan',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AttendanceColors.muted,
                 fontSize: 11,
                 height: 1.4,
@@ -1398,10 +1405,10 @@ class _HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = status == 'HADIR'
-        ? AttendanceColors.green
+        ? AttendanceColors.success
         : status == 'ALPHA'
         ? AttendanceColors.danger
-        : AttendanceColors.gold;
+        : AttendanceColors.warning;
     return AttendanceSurfaceCard(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -1423,8 +1430,8 @@ class _HistoryTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AttendanceColors.green,
+                  style: TextStyle(
+                    color: AttendanceColors.brandPrimaryText(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1433,7 +1440,7 @@ class _HistoryTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   detail,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AttendanceColors.muted,
                     fontSize: 11.5,
                     height: 1.4,
@@ -1443,7 +1450,7 @@ class _HistoryTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     note!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AttendanceColors.muted,
                       fontSize: 10.5,
                       fontStyle: FontStyle.italic,

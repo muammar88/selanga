@@ -38,6 +38,8 @@ describe('Mobile report HTTP contract', () => {
   const reportService = {
     getSummary: jest.fn(),
     getDetails: jest.fn(),
+    getEmployeeAttendanceOptions: jest.fn(),
+    getEmployeeAttendanceReport: jest.fn(),
   };
   const accessToken = jwtService.sign(
     {
@@ -76,6 +78,13 @@ describe('Mobile report HTTP contract', () => {
     reportService.getDetails.mockResolvedValue({
       items: [],
       total: 0,
+    });
+    reportService.getEmployeeAttendanceOptions.mockResolvedValue({
+      employees: [],
+    });
+    reportService.getEmployeeAttendanceReport.mockResolvedValue({
+      items: [],
+      summary: { total_records: 0 },
     });
   });
 
@@ -161,6 +170,69 @@ describe('Mobile report HTTP contract', () => {
         page: 2,
         limit: 10,
       },
+    );
+  });
+
+  it('validates employee attendance report dates and status filters', async () => {
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/laporan/absensi-pegawai`)
+      .query({
+        jenis: 'riwayat',
+        tanggal_mulai: '30-02-2026',
+        tanggal_selesai: '2026-11-25',
+        status: 'TIDAK_VALID',
+      })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/laporan/absensi-pegawai`)
+      .query({
+        jenis: 'rekap',
+        tanggal_mulai: '2026-11-01',
+        tanggal_selesai: '2026-11-25',
+        pegawai_id: 'bukan-angka',
+      })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(400);
+
+    expect(reportService.getEmployeeAttendanceReport).not.toHaveBeenCalled();
+  });
+
+  it('forwards valid employee report and employee option requests', async () => {
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/laporan/absensi-pegawai`)
+      .query({
+        jenis: 'riwayat',
+        tanggal_mulai: '2026-11-01',
+        tanggal_selesai: '2026-11-25',
+        pegawai_id: 8,
+        status: 'sakit',
+      })
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get(`/mobile/${SCHOOL_UUID}/laporan/absensi-pegawai/pegawai`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    const identity = {
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: SCHOOL_UUID,
+    };
+    expect(reportService.getEmployeeAttendanceReport).toHaveBeenCalledWith(
+      identity,
+      {
+        jenis: 'riwayat',
+        tanggal_mulai: '2026-11-01',
+        tanggal_selesai: '2026-11-25',
+        pegawai_id: 8,
+        status: 'sakit',
+      },
+    );
+    expect(reportService.getEmployeeAttendanceOptions).toHaveBeenCalledWith(
+      identity,
     );
   });
 });

@@ -3,14 +3,27 @@ import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { siswaService } from '@/service/sekolah/siswa';
-import { onMounted, ref } from 'vue';
-import { IconChevronsUp, IconQrcode } from '@tabler/icons-vue';
+import { nextTick, onMounted, ref } from 'vue';
+import { IconChevronsUp, IconCreditCard, IconQrcode, IconUsers } from '@tabler/icons-vue';
 
 const API_URL = import.meta.env.VITE_API_URL;
+
+interface SiswaRow {
+  id: number;
+  name: string;
+  nis?: string | null;
+  photo?: string | null;
+  gender?: string;
+  level: number;
+  status: string;
+  kelas?: string | null;
+  parent?: string | null;
+}
 
 // Modal Page
 import SiswaFormModal from './components/SiswaFormModal.vue';
 import SiswaQrModal from './components/SiswaQrModal.vue';
+import PengaturanKartuSiswa from './components/PengaturanKartuSiswa.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -75,21 +88,26 @@ const tableColumns = [
   },
 ];
 
-const dataSiswa = ref([]);
+const dataSiswa = ref<SiswaRow[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
+const activeTab = ref<'siswa' | 'kartu'>('siswa');
+const kartuEditorRef = ref<{
+  hasUnsavedChanges: boolean;
+  discardChanges: () => void;
+} | null>(null);
 
 // Form State
 const showFormModal = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
-const selectedSiswa = ref(null);
+const selectedSiswa = ref<SiswaRow | null>(null);
 const isSubmitting = ref(false);
 const showQrModal = ref(false);
-const siswaForQr = ref(null);
+const siswaForQr = ref<SiswaRow | null>(null);
 
 // Delete State
 const showDeleteModal = ref(false);
-const siswaToDelete = ref<any>(null);
+const siswaToDelete = ref<SiswaRow | null>(null);
 const isDeleting = ref(false);
 
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -136,18 +154,18 @@ const handleAdd = () => {
   showFormModal.value = true;
 };
 
-const handleEdit = (row: any) => {
+const handleEdit = (row: SiswaRow) => {
   formMode.value = 'edit';
   selectedSiswa.value = { ...row };
   showFormModal.value = true;
 };
 
-const handleQr = (row: any) => {
+const handleQr = (row: SiswaRow) => {
   siswaForQr.value = { ...row };
   showQrModal.value = true;
 };
 
-const handleDelete = (row: any) => {
+const handleDelete = (row: SiswaRow) => {
   siswaToDelete.value = row;
   showDeleteModal.value = true;
 };
@@ -162,15 +180,17 @@ const confirmDeleteSafe = async () => {
     showDeleteModal.value = false;
     siswaToDelete.value = null;
     fetchData();
-  } catch (error: any) {
-    const errMessage = error.response?.data?.message || 'Gagal menghapus siswa';
+  } catch (error) {
+    const errMessage =
+      (error as { response?: { data?: { message?: string | string[] } } }).response?.data
+        ?.message || 'Gagal menghapus siswa';
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   } finally {
     isDeleting.value = false;
   }
 };
 
-const handlePromote = (row: any) => {
+const handlePromote = (row: SiswaRow) => {
   if (row.level >= 12) {
     displayNotification('Siswa sudah berada di tingkat maksimal (12)', 'error');
     return;
@@ -184,11 +204,52 @@ const handlePromote = (row: any) => {
         await siswaService.promote(row.id, { level: row.level + 1 });
         displayNotification('Siswa berhasil dinaikkan kelas', 'success');
         fetchData();
-      } catch (error) {
+      } catch {
         displayNotification('Gagal memproses kenaikan kelas', 'error');
       }
     },
   );
+};
+
+const internalTabs = [
+  { key: 'siswa' as const, label: 'Data Siswa', icon: IconUsers },
+  { key: 'kartu' as const, label: 'Pengaturan Kartu Siswa', icon: IconCreditCard },
+];
+
+const switchInternalTab = (tab: 'siswa' | 'kartu') => {
+  if (activeTab.value === tab) return false;
+  if (activeTab.value === 'kartu' && kartuEditorRef.value?.hasUnsavedChanges) {
+    displayConfirmation(
+      'Perubahan Belum Disimpan',
+      'Perubahan pengaturan kartu siswa akan hilang jika Anda membuka tab Data Siswa. Lanjutkan?',
+      () => {
+        activeTab.value = tab;
+      },
+      'Lanjutkan',
+      'danger',
+    );
+    return false;
+  }
+  activeTab.value = tab;
+  return true;
+};
+
+const handleInternalTabKeydown = (event: KeyboardEvent, index: number) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  let nextIndex = index;
+  if (event.key === 'ArrowLeft')
+    nextIndex = (index - 1 + internalTabs.length) % internalTabs.length;
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % internalTabs.length;
+  if (event.key === 'Home') nextIndex = 0;
+  if (event.key === 'End') nextIndex = internalTabs.length - 1;
+  const nextTab = internalTabs[nextIndex];
+  if (!nextTab) return;
+  if (switchInternalTab(nextTab.key)) {
+    nextTick(() => {
+      document.getElementById(`daftar-siswa-tab-${nextTab.key}`)?.focus();
+    });
+  }
 };
 
 onMounted(() => {
@@ -201,7 +262,7 @@ onMounted(() => {
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Daftar Siswa
         </h1>
@@ -211,91 +272,139 @@ onMounted(() => {
       </div>
     </div>
 
-    <BaseTable
-      :columns="tableColumns"
-      :data="dataSiswa"
-      :loading="isLoading"
-      :pagination="{ currentPage, totalPages, pages, totalRow, perPage }"
-      search-placeholder="Cari siswa (Nama/NIS)..."
-      add-label="Tambah Siswa"
-      @search="fetchData"
-      @add="handleAdd"
-      @page-change="pageNow"
-      :showNumbering="false"
-      :showActions="false"
+    <div
+      class="mb-5 flex max-w-full gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-gray-100 p-1 dark:border-gray-800 dark:bg-gray-900"
+      role="tablist"
+      aria-label="Bagian daftar siswa"
     >
-      <template #cell-siswa_info="{ row }">
-        <div class="flex items-center gap-3">
-          <div
-            class="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center overflow-hidden border border-indigo-100"
-          >
-            <img
-              v-if="row.photo"
-              :src="`${API_URL}${row.photo}`"
-              class="w-full h-full object-cover"
-            />
-            <span v-else class="text-indigo-600 font-bold">{{ row.name.charAt(0) }}</span>
-          </div>
-          <div class="flex flex-col">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-semibold text-gray-800">{{ row.name }}</span>
-              <span
-                class="text-[10px] font-black px-1.5 py-0.5 rounded-sm border"
-                :class="
-                  row.gender === 'laki_laki'
-                    ? 'bg-blue-50 text-blue-600 border-blue-100'
-                    : 'bg-pink-50 text-pink-600 border-pink-100'
-                "
-              >
-                {{ row.gender === 'laki_laki' ? 'L' : 'P' }}
-              </span>
+      <button
+        v-for="(tab, index) in internalTabs"
+        :id="`daftar-siswa-tab-${tab.key}`"
+        :key="tab.key"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === tab.key"
+        :aria-controls="`daftar-siswa-panel-${tab.key}`"
+        :tabindex="activeTab === tab.key ? 0 : -1"
+        class="inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+        :class="
+          activeTab === tab.key
+            ? 'school-theme-primary-action shadow-sm'
+            : 'text-gray-600 hover:bg-white hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
+        "
+        @click="switchInternalTab(tab.key)"
+        @keydown="handleInternalTabKeydown($event, index)"
+      >
+        <component :is="tab.icon" size="16" aria-hidden="true" />
+        {{ tab.label }}
+      </button>
+    </div>
+
+    <section
+      v-show="activeTab === 'siswa'"
+      id="daftar-siswa-panel-siswa"
+      role="tabpanel"
+      :aria-labelledby="`daftar-siswa-tab-siswa`"
+      tabindex="0"
+      class="focus:outline-none"
+    >
+      <BaseTable
+        :columns="tableColumns"
+        :data="dataSiswa"
+        :loading="isLoading"
+        :pagination="{ currentPage, totalPages, pages, totalRow, perPage }"
+        search-placeholder="Cari siswa (Nama/NIS)..."
+        add-label="Tambah Siswa"
+        @search="fetchData"
+        @add="handleAdd"
+        @page-change="pageNow"
+        :showNumbering="false"
+        :showActions="false"
+      >
+        <template #cell-siswa_info="{ row }">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center overflow-hidden border border-indigo-100"
+            >
+              <img
+                v-if="row.photo"
+                :src="`${API_URL}${row.photo}`"
+                class="w-full h-full object-cover"
+              />
+              <span v-else class="text-indigo-600 font-bold">{{ row.name.charAt(0) }}</span>
             </div>
-            <span class="text-xs text-gray-500">NIS: {{ row.nis || '-' }}</span>
+            <div class="flex flex-col">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-gray-800">{{ row.name }}</span>
+                <span
+                  class="text-[10px] font-black px-1.5 py-0.5 rounded-sm border"
+                  :class="
+                    row.gender === 'laki_laki'
+                      ? 'bg-blue-50 text-blue-600 border-blue-100'
+                      : 'bg-pink-50 text-pink-600 border-pink-100'
+                  "
+                >
+                  {{ row.gender === 'laki_laki' ? 'L' : 'P' }}
+                </span>
+              </div>
+              <span class="text-xs text-gray-500">NIS: {{ row.nis || '-' }}</span>
+            </div>
           </div>
-        </div>
-      </template>
+        </template>
 
-      <template #cell-akademik_info="{ row }">
-        <div class="flex flex-col">
-          <span class="text-sm font-medium text-gray-700">{{
-            row.kelas || 'Belum Ada Kelas'
-          }}</span>
-          <span class="text-xs text-gray-400">Tingkat {{ row.level }}</span>
-        </div>
-      </template>
+        <template #cell-akademik_info="{ row }">
+          <div class="flex flex-col">
+            <span class="text-sm font-medium text-gray-700">{{
+              row.kelas || 'Belum Ada Kelas'
+            }}</span>
+            <span class="text-xs text-gray-400">Tingkat {{ row.level }}</span>
+          </div>
+        </template>
 
-      <template #cell-parent_info="{ row }">
-        <span class="text-sm text-gray-600">{{ row.parent || '-' }}</span>
-      </template>
+        <template #cell-parent_info="{ row }">
+          <span class="text-sm text-gray-600">{{ row.parent || '-' }}</span>
+        </template>
 
-      <template #cell-status="{ row }">
-        <span
-          :class="[
-            'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border',
-            getStatusClass(row.status),
-          ]"
-        >
-          {{ row.status }}
-        </span>
-      </template>
+        <template #cell-status="{ row }">
+          <span
+            :class="[
+              'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border',
+              getStatusClass(row.status),
+            ]"
+          >
+            {{ row.status }}
+          </span>
+        </template>
 
-      <template #cell-action="{ row }">
-        <div class="flex justify-center gap-2">
-          <LightButton @click="handleQr(row)" title="Tampilkan QR Siswa">
-            <IconQrcode size="16" class="text-emerald-700" />
-          </LightButton>
-          <LightButton v-if="row.level < 12" @click="handlePromote(row)" title="Naik Kelas">
-            <IconChevronsUp size="16" class="text-green-600" />
-          </LightButton>
-          <LightButton @click="handleEdit(row)" title="Edit Siswa">
-            <EditIcon />
-          </LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Siswa">
-            <DeleteIcon />
-          </DangerButton>
-        </div>
-      </template>
-    </BaseTable>
+        <template #cell-action="{ row }">
+          <div class="flex justify-center gap-2">
+            <LightButton @click="handleQr(row)" title="Tampilkan QR Siswa">
+              <IconQrcode size="16" class="text-emerald-700" />
+            </LightButton>
+            <LightButton v-if="row.level < 12" @click="handlePromote(row)" title="Naik Kelas">
+              <IconChevronsUp size="16" class="text-green-600" />
+            </LightButton>
+            <LightButton @click="handleEdit(row)" title="Edit Siswa">
+              <EditIcon />
+            </LightButton>
+            <DangerButton @click="handleDelete(row)" title="Hapus Siswa">
+              <DeleteIcon />
+            </DangerButton>
+          </div>
+        </template>
+      </BaseTable>
+    </section>
+
+    <section
+      v-if="activeTab === 'kartu'"
+      id="daftar-siswa-panel-kartu"
+      role="tabpanel"
+      :aria-labelledby="`daftar-siswa-tab-kartu`"
+      tabindex="0"
+      class="focus:outline-none"
+    >
+      <PengaturanKartuSiswa ref="kartuEditorRef" />
+    </section>
 
     <SiswaFormModal
       :show="showFormModal"
@@ -328,7 +437,7 @@ onMounted(() => {
       </button>
       <button
         @click="confirm"
-        class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200"
+        class="school-theme-primary-action rounded-md px-4 py-2 text-sm font-medium shadow-lg"
       >
         Konfirmasi
       </button>

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { StatusPresensiSiswa } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsEnum, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class MobileReportSummaryQueryDto {
   @ApiPropertyOptional({ example: 3 })
@@ -81,3 +81,9 @@ export class MobileReportDetailsQueryDto {
   @Max(100, { message: 'Limit maksimal 100' })
   limit: number = 20;
 }
+
+export {
+  EMPLOYEE_ATTENDANCE_REPORT_FILTER_STATUSES as MOBILE_EMPLOYEE_ATTENDANCE_REPORT_FILTER_STATUSES,
+  EmployeeAttendanceReportQueryDto as MobileEmployeeAttendanceReportQueryDto,
+} from '../../../sekolah/laporan_presensi/dto/employee-attendance-report.dto';
+export type { EmployeeAttendanceReportFilterStatus as MobileEmployeeAttendanceReportFilterStatus } from '../../../sekolah/laporan_presensi/dto/employee-attendance-report.dto';

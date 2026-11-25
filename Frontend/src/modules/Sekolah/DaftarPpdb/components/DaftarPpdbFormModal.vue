@@ -3,14 +3,11 @@ import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';
 import SelectFieldCustom from '@/components/Form/SelectFieldCustom.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { tahunAjaranService } from '@/service/sekolah/tahun_ajaran';
-import {
-  findUniqueActiveAcademicYear,
-  type TahunAjaranOption,
-} from '@/utils/tahun-ajaran';
+import { findUniqueActiveAcademicYear, type TahunAjaranOption } from '@/utils/tahun-ajaran';
 
 import PrimaryButtonLight from '@/components/Button/PrimaryButtonLight.vue';
 import DangerButton from '@/components/Button/DangerButton.vue';
@@ -90,12 +87,15 @@ watch(
             end_date: data.end_date ? data.end_date.split('T')[0] : '',
             jadwal_note: data.jadwal_note ?? '',
             whatsapp: data.whatsapp ?? '',
-            alur: data.ppdbAlur && data.ppdbAlur.length > 0 ? data.ppdbAlur.map((a: any) => ({
-              title: a.title,
-              description: a.description,
-              status: a.status,
-              icon: a.icon || ''
-            })) : [{ title: '', description: '', status: 'active', icon: '' }],
+            alur:
+              data.ppdbAlur && data.ppdbAlur.length > 0
+                ? data.ppdbAlur.map((a: any) => ({
+                    title: a.title,
+                    description: a.description,
+                    status: a.status,
+                    icon: a.icon || '',
+                  }))
+                : [{ title: '', description: '', status: 'active', icon: '' }],
           };
         } catch {
           resetForm();
@@ -157,7 +157,7 @@ const handleSubmit = async () => {
       title: item.title,
       description: item.description,
       status: item.status,
-      icon: item.icon || undefined
+      icon: item.icon || undefined,
     })),
   };
 
@@ -184,10 +184,7 @@ const fetchOptions = async (): Promise<TahunAjaranOption[]> => {
     const res = await tahunAjaranService.getAllOption();
     const options = res.data.list ?? [];
     tahunAjaranOptions.value = [];
-    tahunAjaranOptions.value.push(
-      { id: 0, name: '--- Pilih Tahun Ajaran ---' },
-      ...options,
-    );
+    tahunAjaranOptions.value.push({ id: 0, name: '--- Pilih Tahun Ajaran ---' }, ...options);
     return options;
   } catch (error) {
     console.error('Failed to fetch options:', error);
@@ -288,10 +285,11 @@ const removeAlur = (index: number) => {
 
         <div class="mt-6 border-t border-gray-100 pt-6">
           <div class="flex justify-between items-center mb-4">
-            <label class="block text-sm font-semibold text-[#0f2155]">
-              Alur Pendaftaran
-            </label>
-            <PrimaryButtonLight @click="addAlur" class="text-xs flex items-center gap-1 py-1.5 px-3">
+            <label class="block text-sm font-semibold school-theme-accent"> Alur Pendaftaran </label>
+            <PrimaryButtonLight
+              @click="addAlur"
+              class="text-xs flex items-center gap-1 py-1.5 px-3"
+            >
               <IconPlus class="w-3 h-3" /> Tambah Tahapan
             </PrimaryButtonLight>
           </div>
@@ -302,13 +300,12 @@ const removeAlur = (index: number) => {
               :key="index"
               class="relative bg-gray-50 border border-gray-200 rounded-xl p-4"
             >
-              <div class="absolute -left-3 -top-3 w-6 h-6 bg-[#0f2155] text-white rounded-full flex items-center justify-center text-xs font-bold shadow-md">
+              <div
+                class="school-theme-accent-bg absolute -left-3 -top-3 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow-md"
+              >
                 {{ index + 1 }}
               </div>
-              <div
-                v-if="form.alur.length > 1"
-                class="absolute -right-3 -top-3"
-              >
+              <div v-if="form.alur.length > 1" class="absolute -right-3 -top-3">
                 <DangerButton
                   @click="removeAlur(index)"
                   title="Hapus Tahapan"
@@ -327,7 +324,7 @@ const removeAlur = (index: number) => {
                   required
                   :errorMessage="errors?.[`alur_${index}_title`]"
                 />
-                
+
                 <SelectFieldCustom
                   v-model="item.status"
                   :id="`alur-status-${index}`"
@@ -349,7 +346,10 @@ const removeAlur = (index: number) => {
                 />
               </div>
             </div>
-            <div v-if="form.alur.length === 0" class="text-center py-6 text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-xl">
+            <div
+              v-if="form.alur.length === 0"
+              class="text-center py-6 text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-xl"
+            >
               Belum ada tahapan alur yang ditambahkan.
             </div>
           </div>
@@ -366,3 +366,10 @@ const removeAlur = (index: number) => {
     @close="hideNotification"
   />
 </template>
+
+<style scoped>
+.school-theme-accent-bg {
+  background: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+</style>

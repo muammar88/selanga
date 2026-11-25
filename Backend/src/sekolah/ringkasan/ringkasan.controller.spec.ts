@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RingkasanController } from './ringkasan.controller';
 import { RingkasanService } from './ringkasan.service';
+import { EmployeeAttendanceReportService } from '../laporan_presensi/employee-attendance-report.service';
 
 const mockRingkasanService = {
   findAllHistoryPegawaiAbsensiToday: jest.fn(),
@@ -14,6 +15,7 @@ describe('RingkasanController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [RingkasanController],
       providers: [
+        { provide: EmployeeAttendanceReportService, useValue: {} },
         {
           provide: RingkasanService,
           useValue: mockRingkasanService,

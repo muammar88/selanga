@@ -7,7 +7,7 @@ import SelectField from '@/components/Form/SelectField.vue';
 import SelectFieldTags from '@/components/Form/SelectFieldTags.vue';
 import TextArea from '@/components/Form/TextArea.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
@@ -247,7 +247,8 @@ const processSubmit = async () => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"
+              class="peer w-11 h-6 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"
+              :class="form.is_unggulan ? 'school-theme-accent-bg' : 'bg-gray-200'"
             ></div>
             <span class="ml-3 text-sm font-medium text-gray-700">Jadikan Berita Unggulan</span>
           </label>
@@ -318,7 +319,7 @@ const processSubmit = async () => {
       <button
         type="button"
         @click="confirm"
-        class="rounded-md bg-blue-600 hover:bg-blue-700 shadow-[0_0_15px_rgba(37,99,235,0.5)] px-4 py-2 text-sm font-medium text-white focus:outline-none"
+        class="school-theme-primary-action rounded-md px-4 py-2 text-sm font-medium focus:outline-none"
       >
         Lanjutkan
       </button>
@@ -333,3 +334,20 @@ const processSubmit = async () => {
     @close="hideNotification"
   />
 </template>
+
+<style scoped>
+.school-theme-primary-action {
+  border-color: var(--school-secondary);
+  background: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+
+.school-theme-primary-action:hover:not(:disabled) {
+  border-color: var(--school-secondary-hover);
+  background: var(--school-secondary-hover);
+}
+
+.school-theme-accent-bg {
+  background: var(--school-secondary);
+}
+</style>

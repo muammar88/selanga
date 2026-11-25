@@ -153,7 +153,7 @@ watch(
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Laporan Presensi Pegawai
         </h1>
@@ -332,8 +332,8 @@ watch(
       <div
         class="p-5 border-b border-gray-50 dark:border-gray-700 flex items-center justify-between"
       >
-        <h3 class="text-lg font-bold text-[#0f2155] dark:text-white flex items-center gap-2">
-          <IconListCheck class="text-seulanga-navy" />
+        <h3 class="text-lg font-bold school-theme-accent dark:text-white flex items-center gap-2">
+          <IconListCheck class="school-theme-accent" />
           Detail Riwayat Presensi
         </h3>
         <div v-if="list.length > 0" class="flex gap-2">

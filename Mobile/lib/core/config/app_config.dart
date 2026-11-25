@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class AppConfigurationException implements Exception {
   const AppConfigurationException(this.safeMessage);
 
@@ -25,7 +27,7 @@ class AppConfig {
   final Color primaryColor;
   final Color secondaryColor;
 
-  static const _debugApiUrl = 'http://192.168.1.3:3000';
+  static const _debugApiUrl = 'http://192.168.1.4:3000';
   static const _debugSchoolUuid = '550e8400-e29b-41d4-a716-446655440000';
 
   factory AppConfig.fromEnvironment({bool? releaseMode}) {
@@ -37,11 +39,11 @@ class AppConfig {
     const schoolUuid = String.fromEnvironment('SCHOOL_UUID');
     const primaryColor = int.fromEnvironment(
       'PRIMARY_COLOR',
-      defaultValue: 0xFF173F35,
+      defaultValue: AppColors.primaryValue,
     );
     const secondaryColor = int.fromEnvironment(
       'SECONDARY_COLOR',
-      defaultValue: 0xFFFFFFFF,
+      defaultValue: AppColors.secondaryValue,
     );
 
     return AppConfig.fromValues(

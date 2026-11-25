@@ -146,7 +146,7 @@ onMounted(() => {
   <div class="px-8 py-6 space-y-8">
     <!-- Header Section -->
     <div class="mb-10">
-      <h1 class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+      <h1 class="text-3xl school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold">
         Ringkasan Pembayaran SPP
       </h1>
       <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">

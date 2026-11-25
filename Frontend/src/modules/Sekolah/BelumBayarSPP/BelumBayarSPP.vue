@@ -103,7 +103,7 @@ onMounted(() => {
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Siswa Belum Bayar SPP
         </h1>

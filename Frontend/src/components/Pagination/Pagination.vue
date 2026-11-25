@@ -217,7 +217,7 @@ function requestNextPage() {
 }
 
 .pagination-control:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--school-secondary-ink, #2563eb);
   outline-offset: 2px;
 }
 
@@ -233,9 +233,9 @@ function requestNextPage() {
 
 .pagination-page--active,
 .pagination-page--active:disabled {
-  border-color: #0f2155;
-  background: #0f2155;
-  color: #ffffff;
+  border-color: var(--school-secondary, #0f2155);
+  background: var(--school-secondary, #0f2155);
+  color: var(--school-on-secondary, #ffffff);
   cursor: default;
   opacity: 1;
 }

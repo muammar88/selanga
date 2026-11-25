@@ -31,6 +31,33 @@ class _DelayedScanRepository extends FakeAttendanceRepository {
   }
 }
 
+class _ScheduleConflictRepository extends FakeAttendanceRepository {
+  bool rejectScan = true;
+
+  @override
+  Future<StudentScanResult> scanStudentAttendance({
+    required StudentAttendanceCategory category,
+    required String qrPayload,
+    required String date,
+    required int academicYearId,
+    int? generalTypeId,
+    int? scheduleId,
+  }) async {
+    scanCalls++;
+    if (rejectScan) {
+      rejectScan = false;
+      throw const ApiException(
+        kind: ApiErrorKind.conflict,
+        statusCode: 409,
+        safeMessage:
+            'Jadwal absensi umum tidak tersedia hari ini atau sudah berubah. '
+            'Muat ulang pilihan absensi.',
+      );
+    }
+    return studentScanResult;
+  }
+}
+
 Future<void> _flush() async {
   await Future<void>.delayed(Duration.zero);
   await Future<void>.delayed(Duration.zero);
@@ -310,4 +337,60 @@ void main() {
     expect(controller.canStartScan, isFalse);
     controller.dispose();
   });
+
+  test(
+    'konflik jadwal menghentikan scan, membuang pilihan, dan memuat opsi baru',
+    () async {
+      final repository = _ScheduleConflictRepository();
+      final controller = StudentAttendanceController(repository);
+      await _flush();
+      controller
+        ..selectCategory(StudentAttendanceCategory.umum)
+        ..selectGeneralType(21)
+        ..startScan();
+      repository.studentScanOptions = testStudentScanOptions(
+        generalTypes: const [],
+      );
+
+      await controller.handleScannedPayload(
+        'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+      );
+      await _flush();
+
+      expect(repository.scanCalls, 1);
+      expect(repository.scanOptionsCalls, 2);
+      expect(controller.scanning, isFalse);
+      expect(controller.selectedCategory, isNull);
+      expect(controller.selectedGeneralType, isNull);
+      expect(controller.canStartScan, isFalse);
+      expect(controller.options?.generalTypes, isEmpty);
+      expect(controller.scanFeedback, contains('Muat ulang pilihan absensi'));
+      controller.dispose();
+    },
+  );
+
+  test(
+    'refresh yang menghapus jenis terpilih menghentikan scanner dan pilihan lama',
+    () async {
+      final repository = FakeAttendanceRepository();
+      final controller = StudentAttendanceController(repository);
+      await _flush();
+      controller
+        ..selectCategory(StudentAttendanceCategory.umum)
+        ..selectGeneralType(21)
+        ..startScan();
+      repository.studentScanOptions = testStudentScanOptions(
+        generalTypes: const [],
+      );
+
+      await controller.loadOptions(preserveSelection: true);
+
+      expect(controller.scanning, isFalse);
+      expect(controller.selectedCategory, isNull);
+      expect(controller.selectedGeneralType, isNull);
+      expect(controller.hasSelectedContext, isFalse);
+      expect(controller.canStartScan, isFalse);
+      controller.dispose();
+    },
+  );
 }

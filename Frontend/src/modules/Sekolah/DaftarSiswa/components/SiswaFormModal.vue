@@ -6,7 +6,7 @@ import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
 import SelectFieldCustom from '@/components/Form/SelectFieldCustom.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { daftarKelasService } from '@/service/sekolah/daftar_kelas';
@@ -109,8 +109,7 @@ const resetForm = () => {
   errors.value = {};
 };
 
-const isLatestInitialization = (requestId: number) =>
-  requestId === latestInitializationRequest;
+const isLatestInitialization = (requestId: number) => requestId === latestInitializationRequest;
 
 const applyActiveYearIfUnset = () => {
   if (form.value.tahun_ajaran_id) return;
@@ -217,10 +216,7 @@ watch(
       resetForm();
       photoPreview.value = null;
       const optionsLoaded = await fetchOptionsData(requestId);
-      if (
-        !isLatestInitialization(requestId) ||
-        (!optionsLoaded && props.mode === 'add')
-      ) {
+      if (!isLatestInitialization(requestId) || (!optionsLoaded && props.mode === 'add')) {
         return;
       }
       await loadFormData(requestId);
@@ -348,7 +344,7 @@ const handleSubmit = async () => {
             </div>
           </div>
           <div
-            class="absolute -bottom-2 -right-2 w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg border-2 border-white cursor-pointer hover:bg-indigo-700 transition-colors"
+            class="school-theme-primary-action absolute -bottom-2 -right-2 w-10 h-10 rounded-xl flex items-center justify-center shadow-lg border-2 border-white cursor-pointer transition-colors"
           >
             <IconCamera class="text-sm" />
             <input

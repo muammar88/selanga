@@ -35,8 +35,11 @@ function Invoke-DatabaseReset {
             throw "prisma generate gagal dengan exit code $LASTEXITCODE. Jika muncul EPERM pada query_engine-windows.dll.node, hentikan backend atau Prisma Studio yang memakai proyek ini lalu jalankan ulang. Database belum di-reset."
         }
 
-        # Reset applies migrations and then runs the configured seed exactly once.
+        # Reset applies all migrations (including PengaturanKartuSiswa), then runs
+        # Backend/prisma/seed.ts exactly once. Its tab/menu/submenu seeds include
+        # Siswa > Daftar Siswa > Pengaturan Kartu Siswa.
         Write-Host "Resetting database dan menjalankan seed lengkap..." -ForegroundColor Yellow
+        Write-Host "Termasuk migrasi kartu siswa dan seed tab/menu/submenu Pengaturan Kartu Siswa." -ForegroundColor Cyan
         & npx.cmd prisma migrate reset --force --skip-generate | Out-Host
         if ($LASTEXITCODE -ne 0) {
             $failedCommandExitCode = $LASTEXITCODE

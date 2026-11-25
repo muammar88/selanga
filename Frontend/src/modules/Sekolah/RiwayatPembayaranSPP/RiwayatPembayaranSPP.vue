@@ -116,7 +116,7 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
+        <h1 class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold">
         Riwayat Pembayaran SPP
       </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">

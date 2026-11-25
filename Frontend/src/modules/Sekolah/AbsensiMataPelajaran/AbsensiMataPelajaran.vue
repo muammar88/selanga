@@ -246,7 +246,7 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-8">
       <h1
-        class="mb-2 text-3xl font-semibold uppercase tracking-tight text-[#0f2155] dark:text-white"
+        class="mb-2 text-3xl font-semibold uppercase tracking-tight school-theme-accent dark:text-white"
       >
         Absensi Mata Pelajaran
       </h1>
@@ -320,23 +320,23 @@ onMounted(() => {
       :showActions="false"
     >
       <template #filters>
-        <div class="flex flex-wrap items-end gap-3">
-          <label class="text-xs font-medium text-slate-500">
-            Bulan
+        <div class="flex min-w-0 flex-wrap items-center gap-3">
+          <label class="min-w-0 flex-1 sm:flex-none">
+            <span class="sr-only">Bulan</span>
             <input
               v-model="selectedMonth"
               id="subject-attendance-history-month"
               type="month"
-              class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+              class="base-table-filter-input"
               @change="resetAndFetch"
             />
           </label>
-          <label class="text-xs font-medium text-slate-500">
-            Tahun ajaran
+          <label class="min-w-0 flex-1 sm:flex-none">
+            <span class="sr-only">Tahun ajaran</span>
             <select
               id="subject-attendance-history-year"
               :value="selectedYearId ?? ''"
-              class="mt-1 block min-w-[190px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
+              class="base-table-filter-input sm:min-w-[190px]"
               :disabled="isLoadingYears"
               @change="handleYearChange"
             >

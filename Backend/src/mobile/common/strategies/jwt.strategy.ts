@@ -39,6 +39,7 @@ export class JwtMobileStrategy extends PassportStrategy(
       uuid: pegawai.uuid,
       username: pegawai.username,
       name: pegawai.name,
+      role: 'pegawai',
       sekolah_id: pegawai.sekolah_id,
       sekolah_uuid: pegawai.sekolah.uuid,
       user: {
@@ -46,6 +47,7 @@ export class JwtMobileStrategy extends PassportStrategy(
         uuid: pegawai.uuid,
         username: pegawai.username,
         name: pegawai.name,
+        role: 'pegawai',
       },
       school: {
         id: pegawai.sekolah.id,

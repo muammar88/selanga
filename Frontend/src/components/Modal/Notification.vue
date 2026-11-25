@@ -1,16 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
+import { computed, type StyleValue } from 'vue';
 
 const props = defineProps<{
   showNotification: boolean;
   notificationType: 'success' | 'error' | 'warning';
   notificationMessage?: string | number;
   notificationMessageHtml?: string;
+  themeStyle?: StyleValue;
 }>();
 
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(
+  () => props.themeStyle ?? injectedThemeStyle?.value,
+);
 
 const closeNotification = () => emit('close');
 
@@ -50,6 +57,8 @@ const titleClass = computed(() => {
       <div
         v-if="showNotification"
         class="fixed inset-0 z-[100] flex items-center justify-center px-4 py-6 sm:px-0"
+        :class="{ 'school-dashboard-theme-scope': resolvedThemeStyle }"
+        :style="resolvedThemeStyle"
       >
         <!-- Overlay -->
         <div

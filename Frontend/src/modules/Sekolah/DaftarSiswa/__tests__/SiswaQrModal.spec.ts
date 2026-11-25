@@ -60,8 +60,7 @@ describe('SiswaQrModal', () => {
         name: 'Siti Aminah',
         nis: '081',
         format: 'selanga:student:v1',
-        qr_payload:
-          'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+        qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
       },
     });
 
@@ -88,8 +87,6 @@ describe('SiswaQrModal', () => {
     await settlePromises();
 
     expect(qrToDataUrl).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain(
-      'Siswa tidak ditemukan pada sekolah ini',
-    );
+    expect(document.body.textContent).toContain('Siswa tidak ditemukan pada sekolah ini');
   });
 });

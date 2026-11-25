@@ -2,6 +2,7 @@
 import { usePagination } from '@/composables/usePaginations';
 import { sistemLogsService } from '@/service/sekolah/sistem_logs';
 import { onMounted, ref } from 'vue';
+import { getSistemLogActorLabel } from './sistemLogs.utils';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -45,14 +46,17 @@ interface SistemLog {
   action: string;
   module: string;
   description: string;
-  user_id: number;
+  user_id: number | null;
   ip_address: string;
+  meta: unknown;
   created_at_formatted: string;
 }
 
 const dataLogs = ref<SistemLog[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
+const loadError = ref('');
+let requestSequence = 0;
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -66,19 +70,32 @@ const fetchData = async (keyword?: string | Event) => {
     currentPage.value = 1;
   }
 
+  const sequence = ++requestSequence;
   isLoading.value = true;
+  loadError.value = '';
+
   try {
     const response = await sistemLogsService.getAll(
       searchQuery.value,
       perPage.value,
       currentPage.value,
     );
-    dataLogs.value = response.data.list;
-    totalRow.value = response.data.total;
+
+    if (sequence === requestSequence) {
+      dataLogs.value = response.data.list;
+      totalRow.value = response.data.total;
+    }
   } catch (error) {
-    console.error('Gagal mengambil data logs:', error);
+    if (sequence === requestSequence) {
+      console.error('Gagal mengambil data logs:', error);
+      dataLogs.value = [];
+      totalRow.value = 0;
+      loadError.value = 'Riwayat log gagal dimuat. Periksa koneksi lalu coba lagi.';
+    }
   } finally {
-    isLoading.value = false;
+    if (sequence === requestSequence) {
+      isLoading.value = false;
+    }
   }
 };
 
@@ -108,16 +125,34 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Log Sistem
-      </h1>
+        <h1
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Log Sistem
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Riwayat Aktivitas Sistem
-      </p>
+          Riwayat Aktivitas Sistem
+        </p>
       </div>
     </div>
 
+    <div
+      v-if="loadError"
+      class="mb-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between"
+      role="alert"
+    >
+      <span>{{ loadError }}</span>
+      <button
+        type="button"
+        class="rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-400"
+        @click="fetchData()"
+      >
+        Coba lagi
+      </button>
+    </div>
+
     <BaseTable
+      v-else
       :columns="tableColumns"
       :data="dataLogs"
       :loading="isLoading"
@@ -157,9 +192,7 @@ onMounted(() => {
       <template #cell-user_info="{ row }">
         <div class="flex flex-col gap-1">
           <div class="flex items-center gap-1.5">
-            <span class="text-xs font-bold text-gray-700"
-              >User ID: {{ row.user_id || 'System' }}</span
-            >
+            <span class="text-xs font-bold text-gray-700">{{ getSistemLogActorLabel(row) }}</span>
           </div>
           <span class="text-[10px] text-gray-400 font-mono">{{ row.ip_address || '-' }}</span>
         </div>

@@ -1,0 +1,107 @@
+{
+  "has_template": true,
+  "updated_at": "2026-11-25T12:29:53.581Z",
+  "layout_config": {
+    "version": 1,
+    "depan": {
+      "textColor": "#FFFFFF",
+      "blocks": {
+        "identitas_sekolah": {
+          "x": 24,
+          "y": 20,
+          "width": 390,
+          "visible": true
+        },
+        "foto": {
+          "x": 24,
+          "y": 100,
+          "width": 124,
+          "visible": true
+        },
+        "nama": {
+          "x": 172,
+          "y": 108,
+          "width": 318,
+          "visible": true
+        },
+        "nis": {
+          "x": 172,
+          "y": 148,
+          "width": 240,
+          "visible": true
+        },
+        "kelas": {
+          "x": 172,
+          "y": 178,
+          "width": 210,
+          "visible": true
+        },
+        "ttl": {
+          "x": 172,
+          "y": 208,
+          "width": 310,
+          "visible": true
+        },
+        "alamat": {
+          "x": 24,
+          "y": 288,
+          "width": 466,
+          "visible": true
+        },
+        "qr": {
+          "x": 506,
+          "y": 222,
+          "width": 118,
+          "visible": true
+        }
+      }
+    },
+    "belakang": {
+      "textColor": "#0F2155",
+      "blocks": {
+        "ketentuan": {
+          "x": 24,
+          "y": 68,
+          "width": 600,
+          "visible": true
+        },
+        "penerbitan": {
+          "x": 390,
+          "y": 300,
+          "width": 226,
+          "visible": true
+        },
+        "tanda_tangan": {
+          "x": 430,
+          "y": 218,
+          "width": 150,
+          "visible": true
+        },
+        "stempel": {
+          "x": 390,
+          "y": 206,
+          "width": 96,
+          "visible": true
+        }
+      }
+    }
+  },
+  "konten_belakang": "Kartu ini merupakan identitas resmi siswa. Simpan kartu dengan baik dan laporkan jika ditemukan.",
+  "teks_penerbitan": "Banda Aceh, 26 November 2026",
+  "nama_kepala_sekolah": "Drs. Ahmad",
+  "jabatan_kepala_sekolah": "Kepala Sekolah",
+  "assets": {
+    "background_depan": false,
+    "background_belakang": false,
+    "tanda_tangan": false,
+    "stempel": false
+  },
+  "sekolah": {
+    "name": "SMA Uji Selanga",
+    "logo": null,
+    "alamat": "Jl. Pendidikan No. 12",
+    "kabupaten_kota": "Banda Aceh",
+    "primary_color": "#FFFFFF",
+    "secondary_color": "#0F2155"
+  }
+}

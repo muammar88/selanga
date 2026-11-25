@@ -4,7 +4,7 @@ import { useNotification } from '@/composables/useNotification';
 import { jalurPpdbService } from '@/service/sekolah/jalur_ppdb';
 import InputText from '@/components/Form/InputText.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 
 type JalurPpdb = {
@@ -128,12 +128,8 @@ const handleSubmit = async () => {
     emit('close');
   } catch (error: any) {
     console.error('Submit error:', error);
-    const errMessage =
-      error.response?.data?.message || 'Gagal menyimpan data jalur PPDB';
-    displayNotification(
-      Array.isArray(errMessage) ? errMessage[0] : errMessage,
-      'error',
-    );
+    const errMessage = error.response?.data?.message || 'Gagal menyimpan data jalur PPDB';
+    displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   } finally {
     isLoading.value = false;
   }
@@ -182,12 +178,7 @@ const handleSubmit = async () => {
 
       <!-- Tag & Tag Type -->
       <div class="grid grid-cols-2 gap-4">
-        <InputText
-          v-model="form.tag"
-          id="jalur-tag"
-          label="Tag"
-          placeholder="Contoh: Baru"
-        />
+        <InputText v-model="form.tag" id="jalur-tag" label="Tag" placeholder="Contoh: Baru" />
         <InputText
           v-model="form.tag_type"
           id="jalur-tag-type"
@@ -199,9 +190,7 @@ const handleSubmit = async () => {
       <!-- Kuota & Persen -->
       <div class="grid grid-cols-2 gap-4">
         <div class="space-y-1.5">
-          <label for="jalur-kuota" class="block text-sm font-medium text-gray-700">
-            Kuota
-          </label>
+          <label for="jalur-kuota" class="block text-sm font-medium text-gray-700"> Kuota </label>
           <input
             id="jalur-kuota"
             v-model.number="form.kuota"
@@ -234,7 +223,7 @@ const handleSubmit = async () => {
           @click="form.featured = !form.featured"
           :class="[
             'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none',
-            form.featured ? 'bg-[#0f2155]' : 'bg-gray-200',
+            form.featured ? 'school-theme-accent-bg' : 'bg-gray-200',
           ]"
           :id="'jalur-featured'"
         >
@@ -245,7 +234,11 @@ const handleSubmit = async () => {
             ]"
           />
         </button>
-        <label for="jalur-featured" class="text-sm font-medium text-gray-700 cursor-pointer" @click="form.featured = !form.featured">
+        <label
+          for="jalur-featured"
+          class="text-sm font-medium text-gray-700 cursor-pointer"
+          @click="form.featured = !form.featured"
+        >
           Tampilkan sebagai jalur unggulan
         </label>
       </div>
@@ -260,3 +253,10 @@ const handleSubmit = async () => {
     @close="hideNotification"
   />
 </template>
+
+<style scoped>
+.school-theme-accent-bg {
+  background: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+</style>

@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-11-25T12:29:56.798Z",
+  "path": "http://localhost:5173/dashboard -> sidebar Akademik/Data Siswa -> Pengaturan Kartu Siswa",
+  "tabs_visible": true,
+  "examples": true,
+  "front_preview": true,
+  "back_preview": true,
+  "saved_content": "Kartu ini merupakan identitas resmi siswa. Simpan kartu dengan baik dan laporkan jika ditemukan.",
+  "saved_publication_text": "Banda Aceh, 26 November 2026",
+  "persisted_after_reload": true,
+  "persisted_values": {
+    "content": "Kartu ini merupakan identitas resmi siswa. Simpan kartu dengan baik dan laporkan jika ditemukan.",
+    "publication": "Banda Aceh, 26 November 2026",
+    "preview": "Ketentuan penggunaanKartu ini merupakan identitas resmi siswa. Simpan kartu dengan baik dan laporkan jika ditemukan. Stempel Drs. AhmadKepala SekolahBanda Aceh, 26 November 2026Data contoh"
+  },
+  "narrow_layout": {
+    "viewportWidth": 390,
+    "documentWidth": 390,
+    "tabVisible": true,
+    "previewWidth": 292
+  },
+  "screenshots": [
+    "tab-pengaturan-1440.png",
+    "kartu-depan-1440.png",
+    "kartu-belakang-1440.png",
+    "kartu-tersimpan-1440.png",
+    "kartu-setelah-reload-1440.png",
+    "kartu-belakang-390.png"
+  ]
+}

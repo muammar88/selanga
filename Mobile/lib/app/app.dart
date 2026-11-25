@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/config/app_config.dart';
 import '../core/session/session_refresher.dart';
 import '../core/tenant/tenant_context.dart';
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/splash/presentation/configuration_error_screen.dart';
 import 'app_router.dart';
@@ -86,10 +87,7 @@ class ConfigurationFailureApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Selanga Mobile',
-      theme: AppTheme.fromTenant(
-        const Color(0xFF0F2155),
-        const Color(0xFFFFFFFF),
-      ),
+      theme: AppTheme.fromTenant(AppColors.primary, AppColors.accent),
       home: ConfigurationErrorScreen(message: message),
     );
   }

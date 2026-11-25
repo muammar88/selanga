@@ -152,7 +152,7 @@ defineExpose({ resetSearch });
   <div class="base-table-wrapper">
     <!-- Toolbar -->
     <div class="base-table-toolbar">
-      <div class="flex flex-1 items-center gap-3">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <!-- Search -->
         <div v-if="showSearch" class="base-table-search group">
           <div class="base-table-search-icon">
@@ -325,7 +325,6 @@ defineExpose({ resetSearch });
             </tr>
           </template>
         </tbody>
-
       </table>
     </div>
 
@@ -385,11 +384,13 @@ defineExpose({ resetSearch });
 }
 
 .group:focus-within .base-table-search-icon {
-  color: #0f2155; /* seulanga-navy */
+  color: var(--school-secondary, #0f2155);
 }
 
-.base-table-search-input {
+.base-table-search-input,
+:slotted(.base-table-filter-input) {
   width: 100%;
+  height: 2.75rem;
   padding: 0.6rem 0.875rem 0.6rem 2.5rem;
   font-size: 0.875rem;
   color: #1f2937;
@@ -404,17 +405,20 @@ defineExpose({ resetSearch });
   color: #9ca3af;
 }
 
-.base-table-search-input:hover {
+.base-table-search-input:hover,
+:slotted(.base-table-filter-input:hover) {
   border-color: #d1d5db;
 }
 
-.base-table-search-input:focus {
-  border-color: #0f2155; /* seulanga-navy */
-  box-shadow: 0 0 0 3px rgba(15, 33, 85, 0.08); /* rgba of seulanga.navy */
+.base-table-search-input:focus,
+:slotted(.base-table-filter-input:focus) {
+  border-color: var(--school-secondary, #0f2155);
+  box-shadow: 0 0 0 3px var(--school-secondary-border, rgba(15, 33, 85, 0.08));
 }
 
 /* ========== Add Button ========== */
 .base-table-add-btn {
+  min-height: 2.75rem;
   box-shadow: 0 1px 3px 0 rgba(15, 33, 85, 0.2);
 }
 
@@ -459,7 +463,7 @@ defineExpose({ resetSearch });
 
 .table-row:hover {
   background: #f8faff; /* bg-light dari selanga */
-  box-shadow: inset 3px 0 0 0 #0f2155; /* border kiri selanga-navy */
+  box-shadow: inset 3px 0 0 0 var(--school-secondary, #0f2155);
 }
 
 .table-row td {

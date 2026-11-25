@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import { ref, watch } from 'vue';
 
 const props = defineProps<{

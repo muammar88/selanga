@@ -1,5 +1,10 @@
 import { defineStore } from 'pinia';
-import { getSchoolIconUrl } from '@/utils/schoolBranding';
+import {
+  DEFAULT_SCHOOL_PRIMARY_COLOR,
+  DEFAULT_SCHOOL_SECONDARY_COLOR,
+  getSchoolIconUrl,
+  resolveSchoolColors,
+} from '@/utils/schoolBranding';
 
 // --- Meta Types ---
 export interface SekolahMetaStat {
@@ -117,6 +122,8 @@ export const useSekolahStore = defineStore('sekolah', {
       alt_logo: '',
       subscription_end_at: '',
       subscription_start_at: '',
+      primary_color: DEFAULT_SCHOOL_PRIMARY_COLOR,
+      secondary_color: DEFAULT_SCHOOL_SECONDARY_COLOR,
       meta: {} as SekolahMeta,
     },
     domainChecked: false,
@@ -124,6 +131,9 @@ export const useSekolahStore = defineStore('sekolah', {
 
   actions: {
     setUuid(uuid: string) {
+      if (this.uuid && this.uuid !== uuid) {
+        this.resetThemeColors();
+      }
       this.uuid = uuid;
     },
     setDomainChecked(val: boolean) {
@@ -135,6 +145,20 @@ export const useSekolahStore = defineStore('sekolah', {
         ...payload,
       };
     },
+    setThemeColors(
+      primaryColor: unknown,
+      secondaryColor: unknown,
+      legacyColors?: { primary?: unknown; secondary?: unknown } | null,
+    ) {
+      const colors = resolveSchoolColors(primaryColor, secondaryColor, legacyColors);
+      this.pageMeta.primary_color = colors.primary;
+      this.pageMeta.secondary_color = colors.secondary;
+      return colors;
+    },
+    resetThemeColors() {
+      this.pageMeta.primary_color = DEFAULT_SCHOOL_PRIMARY_COLOR;
+      this.pageMeta.secondary_color = DEFAULT_SCHOOL_SECONDARY_COLOR;
+    },
 
     clearPageMeta() {
       this.pageMeta = {
@@ -142,11 +166,14 @@ export const useSekolahStore = defineStore('sekolah', {
         title: 'Selanga',
         description: 'Description',
         icon: 'favicon.ico',
+        tagline: '',
         loginLink: '',
         logo: 'logo.webp',
         alt_logo: '',
         subscription_end_at: '',
         subscription_start_at: '',
+        primary_color: DEFAULT_SCHOOL_PRIMARY_COLOR,
+        secondary_color: DEFAULT_SCHOOL_SECONDARY_COLOR,
         meta: {},
       };
     },
@@ -156,11 +183,14 @@ export const useSekolahStore = defineStore('sekolah', {
         title: 'Selanga',
         description: 'Description',
         icon: 'favicon.ico',
+        tagline: '',
         loginLink: '',
         logo: 'selanga.png',
         alt_logo: '',
         subscription_end_at: '',
         subscription_start_at: '',
+        primary_color: DEFAULT_SCHOOL_PRIMARY_COLOR,
+        secondary_color: DEFAULT_SCHOOL_SECONDARY_COLOR,
         meta: {},
       };
     },
@@ -169,6 +199,8 @@ export const useSekolahStore = defineStore('sekolah', {
   getters: {
     getPageMeta: (state) => state.pageMeta,
     getUuid: (state) => state.uuid,
+    getSchoolColors: (state) =>
+      resolveSchoolColors(state.pageMeta.primary_color, state.pageMeta.secondary_color),
     faviconUrl: (state) => getSchoolIconUrl(state.pageMeta.icon, '/favicon.ico'),
     iconUrl: (state) => getSchoolIconUrl(state.pageMeta.icon, '/favicon-32x32.png'),
   },

@@ -82,6 +82,7 @@ const SCHOOL_TAB_PATHS = [
   'jadwal_absensi_umum',
   'daftar_pegawai',
   'daftar_siswa',
+  'pengaturan_kartu_siswa',
   'jadwal_mata_pelajaran',
   'daftar_kelas',
   'orang_tua_wali',
@@ -150,7 +151,7 @@ const EXPECTED_SCHOOL_SUBMENU_TABS: Record<string, string[]> = {
     'jadwal_absensi_umum',
   ],
   'Daftar Pegawai': ['daftar_pegawai'],
-  'Daftar Siswa': ['daftar_siswa', 'orang_tua_wali'],
+  'Daftar Siswa': ['daftar_siswa', 'pengaturan_kartu_siswa', 'orang_tua_wali'],
   'Ruangan & Jurusan': ['daftar_ruangan', 'daftar_jurusan'],
   Akademik: [
     'daftar_mata_pelajaran',

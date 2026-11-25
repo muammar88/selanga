@@ -28,8 +28,15 @@ Semua konfigurasi tenant diberikan saat compile melalui `--dart-define`:
 | `APP_NAME` | Disarankan | Nama aplikasi, terpisah dari nama sekolah. |
 | `API_URL` | Ya | Origin HTTP/HTTPS backend Selanga tanpa path, query, atau fragment. |
 | `SCHOOL_UUID` | Ya | UUID sekolah yang dikunci ke build. |
-| `PRIMARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan `0xFF173F35`. |
-| `SECONDARY_COLOR` | Tidak | Nilai integer warna Flutter, misalnya `0xFFFFFFFF`. |
+| `PRIMARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan biru `0xFF0D4F82`. |
+| `SECONDARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan oranye `0xFFF07B1A`. |
+
+Palet mobile hanya berasal dari `PRIMARY_COLOR` dan `SECONDARY_COLOR` saat
+build. Login, splash Flutter, dashboard, presensi, laporan, akun, dan navigasi
+memakai palet build yang sama. Nilai `school.primary_color` atau
+`school.secondary_color` pada respons login/refresh tidak diterapkan ke tema.
+Mengganti warna backend tidak mengubah aplikasi yang sudah dibangun; buat build
+baru dengan define warna yang diinginkan.
 
 Release tanpa `API_URL` atau `SCHOOL_UUID` berhenti pada layar konfigurasi dan
 tidak memakai tenant default. Build debug dapat memakai
@@ -83,8 +90,8 @@ flutter build apk --debug `
   --dart-define=APP_NAME="Selanga Sekolah Demo" `
   --dart-define=API_URL="https://api.example.test" `
   --dart-define=SCHOOL_UUID="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" `
-  --dart-define=PRIMARY_COLOR=0xFF173F35 `
-  --dart-define=SECONDARY_COLOR=0xFFFFFFFF
+  --dart-define=PRIMARY_COLOR=0xFF0D4F82 `
+  --dart-define=SECONDARY_COLOR=0xFFF07B1A
 ```
 
 Satu artefak hanya boleh dipakai untuk UUID sekolah yang diberikan saat build.
@@ -134,6 +141,9 @@ Respons sukses:
   }
 }
 ```
+
+Field warna pada contoh payload di atas dipertahankan untuk kompatibilitas
+kontrak API dan sesi lama. Mobile tidak memakainya sebagai sumber palet.
 
 ### Refresh
 
@@ -199,8 +209,8 @@ npx jest src/mobile --runInBand
 
 1. Daftarkan sekolah pada backend dan dapatkan UUID aktifnya.
 2. Siapkan origin API dan aset logo yang dapat diakses dari origin tersebut.
-3. Jalankan satu build baru dengan `SCHOOL_UUID`, `API_URL`, nama, dan warna
-   tenant tersebut.
+3. Jalankan satu build baru dengan `SCHOOL_UUID`, `API_URL`, nama, serta
+   `PRIMARY_COLOR`/`SECONDARY_COLOR` tenant tersebut.
 4. Berikan artefak hanya kepada tenant yang sesuai.
 
 Source code tidak perlu digandakan per sekolah.

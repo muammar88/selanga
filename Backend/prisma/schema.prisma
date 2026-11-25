@@ -166,6 +166,7 @@ model Sekolah {
   pegawai                            Pegawai[]
   pendaftarPpdb                      PendaftarPpdb[]
   pengumuman                         Pengumuman[]
+  pengaturanKartuSiswa               PengaturanKartuSiswa?
   permit                             Permit[]
   ppdb                               Ppdb[]
   ppdbFaq                            PpdbFaq[]
@@ -535,6 +536,23 @@ model Siswa {
   @@index([sekolah_id])
   @@index([tahun_ajaran_id])
   @@index([spp_id])
+}
+
+model PengaturanKartuSiswa {
+  id                     Int      @id @default(autoincrement())
+  sekolah_id             Int      @unique
+  layout_config          Json
+  konten_belakang        String   @default("") @db.Text
+  teks_penerbitan        String?
+  nama_kepala_sekolah    String?
+  jabatan_kepala_sekolah String?
+  background_depan       String?
+  background_belakang    String?
+  tanda_tangan           String?
+  stempel                String?
+  created_at             DateTime @default(now())
+  updated_at             DateTime @default(now()) @updatedAt
+  sekolah                Sekolah  @relation(fields: [sekolah_id], references: [id], onDelete: Cascade)
 }
 
 model Spp {

@@ -227,7 +227,7 @@ onMounted(() => {
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Daftar Pendaftar PPDB
         </h1>
@@ -346,7 +346,7 @@ onMounted(() => {
           'rounded-md px-4 py-2 text-sm font-medium text-white focus:outline-none transition-colors shadow-sm',
           confirmVariant === 'danger'
             ? 'bg-red-600 hover:bg-red-700 shadow-red-100'
-            : 'bg-blue-600 hover:bg-blue-700 shadow-blue-100',
+            : 'school-theme-primary-action',
         ]"
       >
         {{ confirmLabel }}

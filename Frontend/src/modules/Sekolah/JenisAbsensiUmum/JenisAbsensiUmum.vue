@@ -200,7 +200,7 @@ onMounted(() => {
   <div class="px-4 py-6 sm:px-8">
     <div class="mb-8 sm:mb-10">
       <h1
-        class="mb-2 text-2xl font-semibold uppercase tracking-tight text-[#0f2155] sm:text-3xl dark:text-white"
+        class="mb-2 text-2xl font-semibold uppercase tracking-tight school-theme-accent sm:text-3xl dark:text-white"
       >
         Jenis Absensi Umum
       </h1>

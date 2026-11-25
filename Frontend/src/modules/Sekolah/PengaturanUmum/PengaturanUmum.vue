@@ -5,8 +5,18 @@ import { useNotification } from '@/composables/useNotification';
 import { pengaturanUmumService } from '@/service/sekolah/pengaturan_umum';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { getSafeErrorDiagnostics } from '@/utils/errorDiagnostics';
-import { getSchoolIconUrl } from '@/utils/schoolBranding';
-import { nextTick, onMounted, ref, watch } from 'vue';
+import {
+  applyPengaturanUmumResponse,
+  buildPengaturanUmumFormData,
+  createPengaturanUmumForm,
+  normalizePengaturanUmumColors,
+  resetPengaturanUmumColors,
+  type SchoolColorErrors,
+  type SchoolColorField,
+  type PengaturanUmumResponse,
+} from './pengaturanUmum.utils';
+import { createSchoolThemeStyle } from '@/utils/schoolBranding';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
 // Components
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
@@ -23,28 +33,7 @@ const {
   hideNotification,
 } = useNotification();
 
-const form = ref({
-  name: '',
-  tagline: '',
-  alamat: '',
-  kabupaten_kota: '',
-  primary_color: '#ffffff',
-  secondary_color: '#0f2155',
-  latitude: '',
-  longitude: '',
-  attendance_radius: '',
-  access_token: '',
-  refresh_token: '',
-  description: '',
-  timezone: 'Asia/Jakarta',
-  facebook_url: '',
-  instagram_url: '',
-  youtube_url: '',
-  twitter_url: '',
-  tiktok_url: '',
-  whatsapp_number: '',
-  operational_hours: '',
-});
+const form = ref(createPengaturanUmumForm());
 
 const currentLogo = ref('');
 const currentIcon = ref('');
@@ -61,8 +50,15 @@ const showAccessToken = ref(false);
 const showRefreshToken = ref(false);
 const hasAccessToken = ref(false);
 const hasRefreshToken = ref(false);
+const colorErrors = ref<SchoolColorErrors>({});
 
 const initialCoordinates = ref({ latitude: '', longitude: '' });
+const themeStyle = computed(() =>
+  createSchoolThemeStyle(
+    sekolahStore.pageMeta.primary_color,
+    sekolahStore.pageMeta.secondary_color,
+  ),
+);
 
 // Crop Modal State
 const showCropModal = ref(false);
@@ -70,49 +66,31 @@ const cropTarget = ref<'logo' | 'icon' | null>(null);
 const pendingCropFile = ref<File | null>(null);
 const cropAspectRatio = ref<number | null>(null);
 
-const API_URL = import.meta.env.VITE_API_URL;
+const applyServerSettings = (data: PengaturanUmumResponse) => {
+  const applied = applyPengaturanUmumResponse(form.value, data);
+  initialCoordinates.value.latitude = form.value.latitude;
+  initialCoordinates.value.longitude = form.value.longitude;
+  hasAccessToken.value = applied.hasAccessToken;
+  hasRefreshToken.value = applied.hasRefreshToken;
+  currentIcon.value = applied.currentIcon;
+  currentLogo.value = applied.currentLogo;
+  colorErrors.value = {};
+  sekolahStore.setThemeColors(applied.colors.primary, applied.colors.secondary);
+};
 
-const fetchData = async () => {
+const fetchData = async (): Promise<boolean> => {
   isLoading.value = true;
   try {
     const response = await pengaturanUmumService.get();
-    if (response && response.data) {
-      const data = response.data;
-      form.value.name = data.name || '';
-      form.value.tagline = data.tagline || '';
-      form.value.alamat = data.alamat || '';
-      form.value.kabupaten_kota = data.kabupaten_kota || '';
-      if (data.meta && data.meta.colors) {
-        form.value.primary_color = data.meta.colors.primary || '#0f2155';
-        form.value.secondary_color = data.meta.colors.secondary || '#4f46e5';
-      }
-      form.value.latitude = data.latitude !== null ? String(data.latitude) : '';
-      form.value.longitude = data.longitude !== null ? String(data.longitude) : '';
-      initialCoordinates.value.latitude = form.value.latitude;
-      initialCoordinates.value.longitude = form.value.longitude;
-
-      form.value.attendance_radius =
-        data.attendance_radius !== null ? String(data.attendance_radius) : '100';
-      form.value.access_token = '';
-      form.value.refresh_token = '';
-      hasAccessToken.value = data.has_access_token === true;
-      hasRefreshToken.value = data.has_refresh_token === true;
-      form.value.description = data.description || '';
-      form.value.timezone = data.timezone || 'Asia/Jakarta';
-      form.value.facebook_url = data.facebook_url || '';
-      form.value.instagram_url = data.instagram_url || '';
-      form.value.youtube_url = data.youtube_url || '';
-      form.value.twitter_url = data.twitter_url || '';
-      form.value.tiktok_url = data.tiktok_url || '';
-      form.value.whatsapp_number = data.whatsapp_number || '';
-      form.value.operational_hours = data.operational_hours || '';
-
-      currentLogo.value = data.logo ? `${API_URL}/public/sekolah/logo/${data.logo}` : '';
-      currentIcon.value = getSchoolIconUrl(data.icon);
+    if (!response?.data) {
+      throw new Error('Respons pengaturan umum tidak lengkap.');
     }
+    applyServerSettings(response.data);
+    return true;
   } catch (error) {
     console.error('Gagal memuat data pengaturan umum:', getSafeErrorDiagnostics(error));
     displayNotification('Gagal memuat data pengaturan umum', 'error');
+    return false;
   } finally {
     isLoading.value = false;
     nextTick(() => {
@@ -168,39 +146,41 @@ const onCropDone = (blob: Blob, preview: string) => {
   pendingCropFile.value = null;
 };
 
+const clearColorError = (field: SchoolColorField) => {
+  if (!colorErrors.value[field]) return;
+  colorErrors.value = {
+    ...colorErrors.value,
+    [field]: undefined,
+  };
+};
+
+const handleResetColors = () => {
+  resetPengaturanUmumColors(form.value);
+  colorErrors.value = {};
+};
+
 const handleSubmit = async () => {
   if (!form.value.name) {
     displayNotification('Nama sekolah tidak boleh kosong', 'error');
     return;
   }
 
+  const normalizedColors = normalizePengaturanUmumColors(
+    form.value.primary_color,
+    form.value.secondary_color,
+  );
+  colorErrors.value = normalizedColors.errors;
+
+  if (Object.keys(normalizedColors.errors).length > 0) {
+    displayNotification('Periksa format warna utama dan sekunder sebelum menyimpan.', 'error');
+    return;
+  }
+
+  form.value.primary_color = normalizedColors.primary_color;
+  form.value.secondary_color = normalizedColors.secondary_color;
   isSubmitting.value = true;
   try {
-    const formData = new FormData();
-    formData.append('name', form.value.name);
-    formData.append('tagline', form.value.tagline);
-    formData.append('alamat', form.value.alamat);
-    formData.append('kabupaten_kota', form.value.kabupaten_kota);
-    formData.append('primary_color', form.value.primary_color);
-    formData.append('secondary_color', form.value.secondary_color);
-    formData.append('latitude', form.value.latitude);
-    formData.append('longitude', form.value.longitude);
-    formData.append('attendance_radius', form.value.attendance_radius);
-    if (form.value.access_token) {
-      formData.append('access_token', form.value.access_token);
-    }
-    if (form.value.refresh_token) {
-      formData.append('refresh_token', form.value.refresh_token);
-    }
-    formData.append('description', form.value.description);
-    formData.append('timezone', form.value.timezone);
-    formData.append('facebook_url', form.value.facebook_url);
-    formData.append('instagram_url', form.value.instagram_url);
-    formData.append('youtube_url', form.value.youtube_url);
-    formData.append('twitter_url', form.value.twitter_url);
-    formData.append('tiktok_url', form.value.tiktok_url);
-    formData.append('whatsapp_number', form.value.whatsapp_number);
-    formData.append('operational_hours', form.value.operational_hours);
+    const formData = buildPengaturanUmumFormData(form.value);
 
     if (logoFile.value) {
       formData.append('logo', logoFile.value);
@@ -210,21 +190,17 @@ const handleSubmit = async () => {
     }
 
     const response = await pengaturanUmumService.update(formData);
-    displayNotification('Pengaturan umum berhasil diperbarui', 'success');
-
-    // Lakukan Update data sekolah
-    if (response && response.data) {
-      const data = response.data;
-      form.value.access_token = '';
-      form.value.refresh_token = '';
-      hasAccessToken.value = data.has_access_token === true;
-      hasRefreshToken.value = data.has_refresh_token === true;
-      sekolahStore.setPageMeta({
-        title: data.name || sekolahStore.pageMeta.title,
-        logo: data.logo || sekolahStore.pageMeta.logo,
-        icon: data.icon || sekolahStore.pageMeta.icon,
-      });
+    const data = response?.data;
+    if (!data) {
+      throw new Error('Respons penyimpanan pengaturan umum tidak lengkap.');
     }
+
+    applyServerSettings(data);
+    sekolahStore.setPageMeta({
+      title: data.name || sekolahStore.pageMeta.title,
+      logo: data.logo || sekolahStore.pageMeta.logo,
+      icon: data.icon || sekolahStore.pageMeta.icon,
+    });
 
     // Clean preview state
     logoPreview.value = null;
@@ -232,7 +208,13 @@ const handleSubmit = async () => {
     logoFile.value = null;
     iconFile.value = null;
 
-    await fetchData();
+    const refreshed = await fetchData();
+    displayNotification(
+      refreshed
+        ? 'Pengaturan umum berhasil diperbarui'
+        : 'Pengaturan tersimpan, tetapi data terbaru gagal dimuat ulang',
+      refreshed ? 'success' : 'warning',
+    );
   } catch (error: any) {
     console.error('Gagal memperbarui pengaturan umum:', getSafeErrorDiagnostics(error));
     const errMessage = error.response?.data?.message || 'Gagal memperbarui data pengaturan umum';
@@ -465,12 +447,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="px-8 py-6">
+  <div class="px-8 py-6" :style="themeStyle">
     <!-- Header -->
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="school-settings-accent text-3xl font-black mb-2 uppercase tracking-tight font-semibold"
         >
           Pengaturan Umum
         </h1>
@@ -609,7 +591,7 @@ onMounted(async () => {
               <button
                 type="button"
                 @click="handleSearchLocation"
-                class="px-5 py-3 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 font-bold text-sm rounded-xl transition select-none flex items-center justify-center gap-1.5"
+                class="school-theme-primary-action px-5 py-3 font-bold text-sm rounded-xl transition select-none flex items-center justify-center gap-1.5"
               >
                 <IconSearch class="text-xs" />
                 Cari
@@ -725,9 +707,20 @@ onMounted(async () => {
                 <input
                   v-model="form.primary_color"
                   type="text"
+                  :aria-invalid="Boolean(colorErrors.primary_color)"
+                  aria-describedby="pengaturan-primary-color-help"
+                  @input="clearColorError('primary_color')"
                   class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition outline-none font-mono uppercase"
                 />
               </div>
+              <p
+                v-if="colorErrors.primary_color"
+                id="pengaturan-primary-color-help"
+                role="alert"
+                class="text-xs font-medium text-rose-600"
+              >
+                {{ colorErrors.primary_color }}
+              </p>
             </div>
 
             <!-- Secondary Color -->
@@ -748,10 +741,34 @@ onMounted(async () => {
                 <input
                   v-model="form.secondary_color"
                   type="text"
+                  :aria-invalid="Boolean(colorErrors.secondary_color)"
+                  aria-describedby="pengaturan-secondary-color-help"
+                  @input="clearColorError('secondary_color')"
                   class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-pink-500 focus:ring-1 focus:ring-pink-500 transition outline-none font-mono uppercase"
                 />
               </div>
+              <p
+                v-if="colorErrors.secondary_color"
+                id="pengaturan-secondary-color-help"
+                role="alert"
+                class="text-xs font-medium text-rose-600"
+              >
+                {{ colorErrors.secondary_color }}
+              </p>
             </div>
+          </div>
+          <div
+            class="mt-5 flex flex-col gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <p class="text-xs text-gray-500">Tekan Simpan untuk menerapkan warna default.</p>
+            <button
+              type="button"
+              :disabled="isLoading || isSubmitting"
+              class="school-default-button inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              @click="handleResetColors"
+            >
+              Kembalikan ke Warna Default
+            </button>
           </div>
         </div>
 
@@ -927,9 +944,10 @@ onMounted(async () => {
         <!-- Action Button -->
         <div class="flex justify-end pt-4">
           <button
+            type="button"
             @click="handleSubmit"
             :disabled="isSubmitting"
-            class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40 transition disabled:bg-blue-400 disabled:cursor-not-allowed flex items-center gap-2"
+            class="school-primary-button px-8 py-3.5 text-sm font-bold rounded-xl shadow-lg transition disabled:cursor-not-allowed flex items-center gap-2"
           >
             <svg
               v-if="isSubmitting"
@@ -1054,6 +1072,7 @@ onMounted(async () => {
       :show-notification="showNotification"
       :notification-type="notificationType"
       :notification-message-html="notificationMessage"
+      :theme-style="themeStyle"
       @close="hideNotification"
     />
 
@@ -1069,6 +1088,7 @@ onMounted(async () => {
           : ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
       "
       :max-size="2 * 1024 * 1024"
+      :theme-style="themeStyle"
       @close="showCropModal = false"
       @crop="onCropDone"
     />
@@ -1076,5 +1096,33 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* Any additional custom styles if needed */
+.school-default-button:focus {
+  --tw-ring-color: var(--school-secondary);
+}
+
+.school-settings-accent {
+  color: var(--school-secondary-ink);
+}
+
+:global(.dark) .school-settings-accent {
+  color: var(--school-secondary-ink-dark);
+}
+
+.school-primary-button {
+  background: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+
+.school-primary-button:hover:not(:disabled) {
+  background: var(--school-secondary-hover);
+}
+
+.school-primary-button:focus-visible {
+  outline: 3px solid var(--school-secondary-border);
+  outline-offset: 3px;
+}
+
+.school-primary-button:disabled {
+  opacity: 0.6;
+}
 </style>

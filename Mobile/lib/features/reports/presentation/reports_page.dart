@@ -3,20 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../data/reports_repository.dart';
 import '../models/report_models.dart';
 import 'report_details_page.dart';
 import 'reports_controller.dart';
-
-const _reportGreen = Color(0xFF173F36);
-const _reportGold = Color(0xFFE9B824);
-const _reportCanvas = Color(0xFFF7F4ED);
-const _reportBorder = Color(0xFFE6E0D2);
-const _reportMuted = Color(0xFF5B6B66);
-const _reportSurface = Color(0xFFE8EFEC);
-const _reportDanger = Color(0xFF9B2C1F);
-const _reportDangerSurface = Color(0xFFFDF5F3);
-const _reportWarningSurface = Color(0xFFFFF7DF);
 
 enum _ReportTab { summary, students, employees }
 
@@ -67,19 +59,19 @@ class _ReportsPageState extends State<ReportsPage> {
         return KeyedSubtree(
           key: const Key('reports-page'),
           child: RefreshIndicator(
-            color: _reportGreen,
+            color: AppTheme.brandControl(context),
             onRefresh: widget.controller.refresh,
             child: CustomScrollView(
               key: ValueKey('reports-scroll-${_selectedTab.name}'),
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 if (widget.controller.refreshing)
-                  const SliverToBoxAdapter(
+                  SliverToBoxAdapter(
                     child: LinearProgressIndicator(
-                      key: Key('report-refresh-progress'),
+                      key: const Key('report-refresh-progress'),
                       minHeight: 3,
-                      color: _reportGold,
-                      backgroundColor: _reportSurface,
+                      color: Theme.of(context).colorScheme.secondary,
+                      backgroundColor: AppTheme.brandSurface(context),
                     ),
                   ),
                 SliverPadding(
@@ -121,6 +113,7 @@ class _ReportsPageState extends State<ReportsPage> {
                           child: switch (_selectedTab) {
                             _ReportTab.summary => _SummarySection(
                               report: report,
+                              repository: widget.repository,
                               onOpenStudentContext: _openStudentContext,
                               onOpenStudents: () =>
                                   _selectTab(_ReportTab.students),
@@ -146,7 +139,7 @@ class _ReportsPageState extends State<ReportsPage> {
                         'Angka tidak tersedia tidak dianggap sebagai nol.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: _reportMuted,
+                          color: AppColors.muted,
                           fontSize: 11,
                           height: 1.45,
                         ),
@@ -170,6 +163,7 @@ class _ReportHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brandText = AppTheme.brandText(context);
     return Column(
       key: const Key('report-header'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,8 +171,8 @@ class _ReportHeader extends StatelessWidget {
         Text(
           report.schoolName,
           key: const Key('report-school-name'),
-          style: const TextStyle(
-            color: _reportGreen,
+          style: TextStyle(
+            color: brandText,
             fontSize: 18,
             fontWeight: FontWeight.w700,
             height: 1.3,
@@ -192,7 +186,7 @@ class _ReportHeader extends StatelessWidget {
             Text(
               '${report.weekday}, ${report.dateLabel}',
               style: const TextStyle(
-                color: _reportMuted,
+                color: AppColors.muted,
                 fontSize: 12.5,
                 height: 1.4,
               ),
@@ -201,7 +195,7 @@ class _ReportHeader extends StatelessWidget {
               Text(
                 'Tahun ajaran ${report.academicYear!.name ?? '${report.academicYear!.startDate}–${report.academicYear!.endDate}'}',
                 style: const TextStyle(
-                  color: _reportMuted,
+                  color: AppColors.muted,
                   fontSize: 12,
                   height: 1.4,
                 ),
@@ -216,8 +210,8 @@ class _ReportHeader extends StatelessWidget {
               width: 7,
               height: 7,
               margin: const EdgeInsets.only(top: 5),
-              decoration: const BoxDecoration(
-                color: _reportGreen,
+              decoration: BoxDecoration(
+                color: brandText,
                 shape: BoxShape.circle,
               ),
             ),
@@ -226,10 +220,10 @@ class _ReportHeader extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(
+                    TextSpan(
                       text: 'Diperbarui ',
                       style: TextStyle(
-                        color: _reportGreen,
+                        color: brandText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -238,7 +232,7 @@ class _ReportHeader extends StatelessWidget {
                 ),
                 key: const Key('report-updated-at'),
                 style: const TextStyle(
-                  color: _reportMuted,
+                  color: AppColors.muted,
                   fontSize: 11,
                   height: 1.4,
                 ),
@@ -263,9 +257,9 @@ class _ReportTabs extends StatelessWidget {
       key: const Key('report-tabs'),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _reportSurface,
+        color: AppTheme.brandSurface(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _reportBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -307,7 +301,10 @@ class _ReportTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : _reportGreen;
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected
+        ? scheme.onPrimary
+        : AppTheme.brandText(context);
     return Expanded(
       child: Semantics(
         button: true,
@@ -325,7 +322,7 @@ class _ReportTabButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? _reportGreen : Colors.transparent,
+                color: selected ? scheme.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -349,12 +346,14 @@ class _ReportTabButton extends StatelessWidget {
 class _SummarySection extends StatelessWidget {
   const _SummarySection({
     required this.report,
+    required this.repository,
     required this.onOpenStudentContext,
     required this.onOpenStudents,
     required this.onOpenEmployees,
   });
 
   final ReportSummary report;
+  final ReportsRepository repository;
   final void Function({required int classId, required int scheduleId})
   onOpenStudentContext;
   final VoidCallback onOpenStudents;
@@ -422,7 +421,7 @@ class _SummaryTotals extends StatelessWidget {
                 for (var index = 0; index < stats.length; index++) ...[
                   stats[index],
                   if (index < stats.length - 1)
-                    const Divider(height: 20, color: _reportBorder),
+                    const Divider(height: 20, color: AppColors.border),
                 ],
               ],
             );
@@ -435,7 +434,7 @@ class _SummaryTotals extends StatelessWidget {
                 if (index < stats.length - 1)
                   const SizedBox(
                     height: 56,
-                    child: VerticalDivider(width: 20, color: _reportBorder),
+                    child: VerticalDivider(width: 20, color: AppColors.border),
                   ),
               ],
             ],
@@ -459,8 +458,8 @@ class _SummaryStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
-            color: _reportGreen,
+          style: TextStyle(
+            color: AppTheme.brandText(context),
             fontSize: 26,
             height: 1.05,
             fontWeight: FontWeight.w700,
@@ -470,7 +469,7 @@ class _SummaryStat extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            color: _reportMuted,
+            color: AppColors.muted,
             fontSize: 12,
             height: 1.35,
           ),
@@ -565,7 +564,7 @@ class _AttentionSummary extends StatelessWidget {
                     ),
                   if (attention.classes.isNotEmpty &&
                       attention.employees.isNotEmpty)
-                    const Divider(height: 20, color: _reportBorder),
+                    const Divider(height: 20, color: AppColors.border),
                   for (final employee in attention.employees)
                     _AttentionRow(
                       title: employee.name,
@@ -609,8 +608,8 @@ class _AttentionOverviewRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _reportGreen,
+                style: TextStyle(
+                  color: AppTheme.brandText(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -619,7 +618,7 @@ class _AttentionOverviewRow extends StatelessWidget {
               Text(
                 detail,
                 style: const TextStyle(
-                  color: _reportMuted,
+                  color: AppColors.muted,
                   fontSize: 11.5,
                   height: 1.4,
                 ),
@@ -631,13 +630,13 @@ class _AttentionOverviewRow extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
-            color: _reportSurface,
+            color: AppTheme.brandSurface(context),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Text(
             countLabel,
-            style: const TextStyle(
-              color: _reportGreen,
+            style: TextStyle(
+              color: AppTheme.brandText(context),
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -666,7 +665,7 @@ class _PreviewLimitNote extends StatelessWidget {
       child: Text(
         'Menampilkan $previewCount dari $total $unit. Gunakan tab terkait untuk melihat rincian lengkap.',
         style: const TextStyle(
-          color: _reportMuted,
+          color: AppColors.muted,
           fontSize: 10.5,
           height: 1.4,
         ),
@@ -698,7 +697,7 @@ class _QuickAccessSection extends StatelessWidget {
             subtitle: 'Lihat berdasarkan kelas dan jadwal',
             onTap: onOpenStudents,
           ),
-          const Divider(height: 1, color: _reportBorder),
+          const Divider(height: 1, color: AppColors.border),
           _QuickAccessRow(
             key: const Key('report-open-employees'),
             title: 'Pegawai',
@@ -746,8 +745,8 @@ class _QuickAccessRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
-                          color: _reportGreen,
+                        style: TextStyle(
+                          color: AppTheme.brandText(context),
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -756,7 +755,7 @@ class _QuickAccessRow extends StatelessWidget {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          color: _reportMuted,
+                          color: AppColors.muted,
                           fontSize: 11.5,
                           height: 1.4,
                         ),
@@ -765,17 +764,17 @@ class _QuickAccessRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text(
+                Text(
                   'Lihat',
                   style: TextStyle(
-                    color: _reportGreen,
+                    color: AppTheme.brandText(context),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
-                  color: _reportGreen,
+                  color: AppTheme.brandText(context),
                   size: 20,
                 ),
               ],
@@ -815,8 +814,8 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            color: _reportGreen,
+          style: TextStyle(
+            color: AppTheme.brandText(context),
             fontSize: 18,
             fontWeight: FontWeight.w700,
             height: 1.3,
@@ -826,7 +825,7 @@ class _SectionHeader extends StatelessWidget {
         Text(
           subtitle,
           style: const TextStyle(
-            color: _reportMuted,
+            color: AppColors.muted,
             fontSize: 12,
             height: 1.45,
           ),
@@ -855,12 +854,12 @@ class _ReportDisclosure extends StatelessWidget {
       childrenPadding: const EdgeInsets.only(bottom: 4),
       shape: const Border(),
       collapsedShape: const Border(),
-      iconColor: _reportGreen,
-      collapsedIconColor: _reportGreen,
+      iconColor: AppTheme.brandText(context),
+      collapsedIconColor: AppTheme.brandText(context),
       title: Text(
         title,
-        style: const TextStyle(
-          color: _reportGreen,
+        style: TextStyle(
+          color: AppTheme.brandText(context),
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
         ),
@@ -868,7 +867,7 @@ class _ReportDisclosure extends StatelessWidget {
       subtitle: Text(
         subtitle,
         style: const TextStyle(
-          color: _reportMuted,
+          color: AppColors.muted,
           fontSize: 10.5,
           height: 1.4,
         ),
@@ -888,13 +887,13 @@ class _NeutralMessage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportSurface,
+        color: AppTheme.brandSurface(context),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Text(
         message,
-        style: const TextStyle(
-          color: _reportGreen,
+        style: TextStyle(
+          color: AppTheme.brandText(context),
           fontSize: 11.5,
           height: 1.45,
         ),
@@ -948,10 +947,10 @@ class _StudentSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Kehadiran per mata pelajaran',
                   style: TextStyle(
-                    color: _reportGreen,
+                    color: AppTheme.brandText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -960,7 +959,7 @@ class _StudentSection extends StatelessWidget {
                 const Text(
                   'Satu jadwal dipilih untuk setiap hitungan.',
                   style: TextStyle(
-                    color: _reportMuted,
+                    color: AppColors.muted,
                     fontSize: 11.5,
                     height: 1.4,
                   ),
@@ -1087,7 +1086,7 @@ class _SelectedStudentContext extends StatelessWidget {
       key: const Key('report-selected-context'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportSurface,
+        color: AppTheme.brandSurface(context),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
@@ -1095,8 +1094,8 @@ class _SelectedStudentContext extends StatelessWidget {
         children: [
           Text(
             classInfo.label,
-            style: const TextStyle(
-              color: _reportGreen,
+            style: TextStyle(
+              color: AppTheme.brandText(context),
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -1106,7 +1105,7 @@ class _SelectedStudentContext extends StatelessWidget {
             schedule.label,
             key: const Key('report-selected-schedule'),
             style: const TextStyle(
-              color: _reportMuted,
+              color: AppColors.muted,
               fontSize: 11.5,
               height: 1.4,
             ),
@@ -1114,7 +1113,7 @@ class _SelectedStudentContext extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             '${counts.studentTotal} siswa dalam kelas ini',
-            style: const TextStyle(color: _reportMuted, fontSize: 11),
+            style: const TextStyle(color: AppColors.muted, fontSize: 11),
           ),
         ],
       ),
@@ -1148,7 +1147,11 @@ class _ContextSelectors extends StatelessWidget {
           key: const Key('report-class-filter'),
           initialValue: selectedClass?.id,
           isExpanded: true,
-          decoration: _dropdownDecoration('Kelas', Icons.groups_2_outlined),
+          decoration: _dropdownDecoration(
+            context,
+            'Kelas',
+            Icons.groups_2_outlined,
+          ),
           items: [
             for (final option in subjects.classes)
               DropdownMenuItem(
@@ -1170,7 +1173,11 @@ class _ContextSelectors extends StatelessWidget {
           key: const Key('report-schedule-filter'),
           initialValue: subjects.selectedSchedule?.id,
           isExpanded: true,
-          decoration: _dropdownDecoration('Jadwal', Icons.schedule_outlined),
+          decoration: _dropdownDecoration(
+            context,
+            'Jadwal',
+            Icons.schedule_outlined,
+          ),
           items: [
             for (final schedule in schedules)
               DropdownMenuItem(
@@ -1254,9 +1261,9 @@ class _ClassSummaryRow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: _reportCanvas,
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _reportBorder),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1267,8 +1274,8 @@ class _ClassSummaryRow extends StatelessWidget {
                     children: [
                       Text(
                         summary.classInfo.label,
-                        style: const TextStyle(
-                          color: _reportGreen,
+                        style: TextStyle(
+                          color: AppTheme.brandText(context),
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1277,7 +1284,7 @@ class _ClassSummaryRow extends StatelessWidget {
                       Text(
                         '${summary.studentsActive} siswa aktif',
                         style: const TextStyle(
-                          color: _reportMuted,
+                          color: AppColors.muted,
                           fontSize: 11,
                         ),
                       ),
@@ -1287,7 +1294,7 @@ class _ClassSummaryRow extends StatelessWidget {
                             summary.availability?.message ??
                             'Jadwal tidak tersedia',
                         style: const TextStyle(
-                          color: _reportMuted,
+                          color: AppColors.muted,
                           fontSize: 10.5,
                           height: 1.4,
                         ),
@@ -1296,8 +1303,8 @@ class _ClassSummaryRow extends StatelessWidget {
                         const SizedBox(height: 7),
                         Text(
                           'H ${counts.hadir} • S ${counts.sakit} • I ${counts.izin} • A ${counts.alpha} • Belum ${counts.belumDiabsen}',
-                          style: const TextStyle(
-                            color: _reportGreen,
+                          style: TextStyle(
+                            color: AppTheme.brandText(context),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             height: 1.4,
@@ -1310,7 +1317,7 @@ class _ClassSummaryRow extends StatelessWidget {
                 if (onTap != null)
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: _reportMuted,
+                    color: AppColors.muted,
                     size: 20,
                   ),
               ],
@@ -1407,14 +1414,14 @@ class _EmployeeSection extends StatelessWidget {
               children: [
                 const Text(
                   'Sudah masuk',
-                  style: TextStyle(color: _reportMuted, fontSize: 12),
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   '${counts.present}',
                   key: const Key('report-employee-present'),
-                  style: const TextStyle(
-                    color: _reportGreen,
+                  style: TextStyle(
+                    color: AppTheme.brandText(context),
                     fontSize: 28,
                     height: 1.05,
                     fontWeight: FontWeight.w700,
@@ -1423,15 +1430,15 @@ class _EmployeeSection extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'dari ${counts.employeeTotal} pegawai aktif',
-                  style: const TextStyle(color: _reportMuted, fontSize: 12),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
-                const Divider(height: 1, color: _reportBorder),
+                const Divider(height: 1, color: AppColors.border),
                 const SizedBox(height: 10),
                 Text(
                   '${counts.onTime} tepat waktu · ${counts.late} terlambat',
-                  style: const TextStyle(
-                    color: _reportGreen,
+                  style: TextStyle(
+                    color: AppTheme.brandText(context),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1440,7 +1447,7 @@ class _EmployeeSection extends StatelessWidget {
                 const Text(
                   'Terlambat sudah termasuk dalam jumlah sudah masuk.',
                   style: TextStyle(
-                    color: _reportMuted,
+                    color: AppColors.muted,
                     fontSize: 11,
                     height: 1.4,
                   ),
@@ -1560,13 +1567,17 @@ class _EmployeeWorkScheduleNote extends StatelessWidget {
       key: const Key('report-employee-work-schedule'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportCanvas,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: _reportBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         details.join(' · '),
-        style: const TextStyle(color: _reportMuted, fontSize: 11, height: 1.45),
+        style: const TextStyle(
+          color: AppColors.muted,
+          fontSize: 11,
+          height: 1.45,
+        ),
       ),
     );
   }
@@ -1595,15 +1606,15 @@ class _AttentionRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: _reportBorder)),
+            border: Border(bottom: BorderSide(color: AppColors.border)),
           ),
           child: Row(
             children: [
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(
-                  color: _reportGold,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.secondary,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -1614,8 +1625,8 @@ class _AttentionRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: _reportGreen,
+                      style: TextStyle(
+                        color: AppTheme.brandText(context),
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1623,7 +1634,7 @@ class _AttentionRow extends StatelessWidget {
                     Text(
                       detail,
                       style: const TextStyle(
-                        color: _reportMuted,
+                        color: AppColors.muted,
                         fontSize: 10.5,
                         height: 1.4,
                       ),
@@ -1634,7 +1645,7 @@ class _AttentionRow extends StatelessWidget {
               if (onTap != null)
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: _reportMuted,
+                  color: AppColors.muted,
                   size: 18,
                 ),
             ],
@@ -1676,9 +1687,9 @@ class _CountButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 72),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _reportCanvas,
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _reportBorder),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               children: [
@@ -1689,8 +1700,8 @@ class _CountButton extends StatelessWidget {
                     children: [
                       Text(
                         value,
-                        style: const TextStyle(
-                          color: _reportGreen,
+                        style: TextStyle(
+                          color: AppTheme.brandText(context),
                           fontSize: 20,
                           height: 1.1,
                           fontWeight: FontWeight.w700,
@@ -1700,7 +1711,7 @@ class _CountButton extends StatelessWidget {
                       Text(
                         label,
                         style: const TextStyle(
-                          color: _reportMuted,
+                          color: AppColors.muted,
                           fontSize: 12,
                           height: 1.35,
                         ),
@@ -1710,7 +1721,7 @@ class _CountButton extends StatelessWidget {
                         Text(
                           detail!,
                           style: const TextStyle(
-                            color: _reportMuted,
+                            color: AppColors.muted,
                             fontSize: 12,
                             height: 1.4,
                           ),
@@ -1722,7 +1733,7 @@ class _CountButton extends StatelessWidget {
                 if (onTap != null)
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: _reportMuted,
+                    color: AppColors.muted,
                     size: 17,
                   ),
               ],
@@ -1745,7 +1756,9 @@ class _AvailabilityNotice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: available ? _reportSurface : _reportWarningSurface,
+        color: available
+            ? AppTheme.brandSurface(context)
+            : AppColors.warningSurface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -1755,7 +1768,7 @@ class _AvailabilityNotice extends StatelessWidget {
             available
                 ? Icons.check_circle_outline_rounded
                 : Icons.info_outline_rounded,
-            color: available ? _reportGreen : _reportDanger,
+            color: available ? AppColors.success : AppColors.warning,
             size: 18,
           ),
           const SizedBox(width: 9),
@@ -1763,7 +1776,7 @@ class _AvailabilityNotice extends StatelessWidget {
             child: Text(
               message,
               style: TextStyle(
-                color: available ? _reportGreen : _reportMuted,
+                color: available ? AppColors.success : AppColors.warning,
                 fontSize: 11.5,
                 height: 1.45,
               ),
@@ -1786,14 +1799,14 @@ class _UnavailableBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportCanvas,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _reportBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Text(
         message,
         style: const TextStyle(
-          color: _reportMuted,
+          color: AppColors.muted,
           fontSize: 11.5,
           height: 1.45,
         ),
@@ -1810,31 +1823,39 @@ class _StaleReportBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final retryForeground = AppTheme.colorOnSurface(
+      AppColors.warningSurface,
+      Theme.of(context).colorScheme.primary,
+    );
     return Container(
       key: const Key('report-stale-banner'),
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportWarningSurface,
+        color: AppColors.warningSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8D28D)),
+        border: Border.all(color: AppColors.warningBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.history_rounded, color: _reportDanger, size: 18),
+          const Icon(Icons.history_rounded, color: AppColors.warning, size: 18),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               'Menampilkan data sebelumnya. Pembaruan terakhir $updatedAt.',
               style: const TextStyle(
-                color: _reportMuted,
+                color: AppColors.warning,
                 fontSize: 11.5,
                 height: 1.45,
               ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(foregroundColor: retryForeground),
+            child: const Text('Coba lagi'),
+          ),
         ],
       ),
     );
@@ -1849,24 +1870,32 @@ class _RefreshErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final retryForeground = AppTheme.colorOnSurface(
+      AppColors.dangerSurface,
+      Theme.of(context).colorScheme.primary,
+    );
     return Container(
       key: const Key('report-refresh-error'),
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _reportDangerSurface,
+        color: AppColors.dangerSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE9C4BD)),
+        border: Border.all(color: AppColors.dangerBorder),
       ),
       child: Row(
         children: [
           const Expanded(
             child: Text(
               'Laporan belum dapat diperbarui.',
-              style: TextStyle(color: _reportDanger, fontSize: 11.5),
+              style: TextStyle(color: AppColors.danger, fontSize: 11.5),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(foregroundColor: retryForeground),
+            child: const Text('Coba lagi'),
+          ),
         ],
       ),
     );
@@ -1878,16 +1907,16 @@ class _ReportLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      key: Key('report-loading'),
+    return Center(
+      key: const Key('report-loading'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: _reportGreen),
-          SizedBox(height: 14),
-          Text(
+          CircularProgressIndicator(color: AppTheme.brandControl(context)),
+          const SizedBox(height: 14),
+          const Text(
             'Memuat laporan sekolah...',
-            style: TextStyle(color: _reportMuted),
+            style: TextStyle(color: AppColors.muted),
           ),
         ],
       ),
@@ -1904,6 +1933,15 @@ class _ReportInitialError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isForbidden = error?.kind == ApiErrorKind.forbidden;
+    final scheme = Theme.of(context).colorScheme;
+    final actionColor = AppTheme.actionFor(
+      context,
+      preferred: scheme.secondary,
+    );
+    final actionForeground = AppTheme.onActionFor(
+      context,
+      preferred: scheme.secondary,
+    );
     return Center(
       key: const Key('report-error'),
       child: SingleChildScrollView(
@@ -1911,21 +1949,27 @@ class _ReportInitialError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, color: _reportDanger),
+            const Icon(Icons.error_outline_rounded, color: AppColors.danger),
             const SizedBox(height: 10),
             Text(
               isForbidden
                   ? 'Akses laporan sudah tidak tersedia.'
                   : error?.safeMessage ?? 'Laporan sekolah belum dapat dimuat.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _reportMuted, height: 1.5),
+              style: const TextStyle(color: AppColors.muted, height: 1.5),
             ),
             if (!isForbidden) ...[
               const SizedBox(height: 14),
               FilledButton(
                 onPressed: onRetry,
-                style: FilledButton.styleFrom(backgroundColor: _reportGreen),
-                child: const Text('Coba lagi'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: actionColor,
+                  foregroundColor: actionForeground,
+                ),
+                child: Text(
+                  'Coba lagi',
+                  style: TextStyle(color: actionForeground),
+                ),
               ),
             ],
           ],
@@ -1937,27 +1981,31 @@ class _ReportInitialError extends StatelessWidget {
 
 BoxDecoration _cardDecoration() {
   return BoxDecoration(
-    color: Colors.white,
+    color: AppColors.white,
     borderRadius: BorderRadius.circular(22),
-    border: Border.all(color: _reportBorder),
+    border: Border.all(color: AppColors.border),
   );
 }
 
-InputDecoration _dropdownDecoration(String label, IconData icon) {
+InputDecoration _dropdownDecoration(
+  BuildContext context,
+  String label,
+  IconData icon,
+) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
     borderSide: BorderSide(color: color),
   );
   return InputDecoration(
     labelText: label,
-    prefixIcon: Icon(icon, color: _reportGreen, size: 19),
+    prefixIcon: Icon(icon, color: AppTheme.brandText(context), size: 19),
     filled: true,
-    fillColor: _reportCanvas,
+    fillColor: AppColors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    border: border(_reportBorder),
-    enabledBorder: border(_reportBorder),
-    focusedBorder: border(_reportGreen),
-    disabledBorder: border(_reportBorder),
+    border: border(AppTheme.brandControl(context)),
+    enabledBorder: border(AppTheme.brandControl(context)),
+    focusedBorder: border(AppTheme.brandControl(context)),
+    disabledBorder: border(AppColors.disabledSurface),
   );
 }
 

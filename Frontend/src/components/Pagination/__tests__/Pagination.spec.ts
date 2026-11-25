@@ -23,6 +23,8 @@ describe('Pagination', () => {
     const pageNow = vi.fn();
 
     host = document.createElement('div');
+    host.style.setProperty('--school-secondary', '#7C3AED');
+    host.style.setProperty('--school-on-secondary', '#FFFFFF');
     document.body.append(host);
     app = createApp({
       render: () =>
@@ -74,6 +76,8 @@ describe('Pagination', () => {
     const active = desktop().querySelector<HTMLButtonElement>('[aria-current="page"]');
     expect(active?.textContent?.trim()).toBe('1');
     expect(active?.disabled).toBe(true);
+    expect(active?.classList.contains('pagination-page--active')).toBe(true);
+    expect(host?.style.getPropertyValue('--school-secondary')).toBe('#7C3AED');
     expect(active?.getAttribute('aria-label')).toContain('halaman aktif');
     expect(desktopButton('Halaman sebelumnya')?.disabled).toBe(true);
     expect(desktopButton('Halaman berikutnya')?.disabled).toBe(false);

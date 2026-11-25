@@ -187,7 +187,7 @@ onMounted(() => {
   <div class="px-8 py-6 font-satoshi">
     <div class="mb-10">
       <h1
-        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="text-3xl school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
       >
         Pengumuman Sekolah
       </h1>
@@ -214,7 +214,7 @@ onMounted(() => {
           <div class="h-6 w-[1px] bg-gray-200 hidden sm:block mx-1"></div>
           <div class="relative group flex items-center">
             <div
-              class="absolute left-3 text-gray-400 group-focus-within:text-seulanga-navy pointer-events-none transition-colors"
+              class="school-focus-accent absolute left-3 text-gray-400 pointer-events-none transition-colors"
             >
               <IconFilter class="text-sm" />
             </div>

@@ -17,6 +17,8 @@ import {
   formatDateOnly,
   formatSchoolDate,
   formatSchoolTime,
+  getSchoolDateString,
+  isSupportedSchoolTimezone,
   normalizeWorkDayName,
   toSchoolDateOnly,
 } from 'src/sekolah/common/time/school-timezone';
@@ -29,6 +31,7 @@ import {
 import {
   EMPLOYEE_REPORT_DETAIL_STATUSES,
   EmployeeReportDetailStatus,
+  MobileEmployeeAttendanceReportQueryDto,
   MobileReportDetailsQueryDto,
   MobileReportSummaryQueryDto,
   StudentReportDetailStatus,
@@ -40,6 +43,7 @@ import {
   calculateStudentAttendanceCounts,
   EmployeeAttendanceInput,
 } from './mobile-report-calculations';
+import { EmployeeAttendanceReportService } from '../../sekolah/laporan_presensi/employee-attendance-report.service';
 
 const STUDENT_STATUS_LABELS: Record<StatusPresensiSiswa, string> = {
   [StatusPresensiSiswa.HADIR]: 'Hadir',
@@ -79,6 +83,7 @@ export class MobileReportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: MobileReportAccessService,
+    private readonly employeeReports: EmployeeAttendanceReportService,
   ) {}
 
   async getSummary(
@@ -448,6 +453,24 @@ export class MobileReportService {
     } catch (error) {
       this.throwSafeError(error, 'Rincian laporan belum dapat dimuat.');
     }
+  }
+
+  async getEmployeeAttendanceOptions(identity: MobileAttendanceIdentity) {
+    await this.access.assertCanViewReports(identity);
+    return this.employeeReports.getEmployeeAttendanceOptions(identity);
+  }
+
+  async getEmployeeAttendanceReport(
+    identity: MobileAttendanceIdentity,
+    query: MobileEmployeeAttendanceReportQueryDto,
+    now: Date = new Date(),
+  ) {
+    await this.access.assertCanViewReports(identity);
+    return this.employeeReports.getEmployeeAttendanceReport(
+      identity,
+      query,
+      now,
+    );
   }
 
   private async getStudentDetails(

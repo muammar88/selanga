@@ -5,12 +5,8 @@ import { useNotification } from '@/composables/useNotification';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import Notification from '@/components/Modal/Notification.vue';
 
-const {
-  showNotification,
-  notificationType,
-  notificationMessage,
-  displayNotification,
-} = useNotification();
+const { showNotification, notificationType, notificationMessage, displayNotification } =
+  useNotification();
 
 const form = ref({
   telegram_bot_token: '',
@@ -43,7 +39,8 @@ const handleSubmit = async () => {
     displayNotification('Pengaturan telegram berhasil diperbarui', 'success');
   } catch (error: any) {
     console.error('Gagal memperbarui pengaturan telegram:', error);
-    const errMessage = error.response?.data?.message || 'Gagal memperbarui data pengaturan telegram';
+    const errMessage =
+      error.response?.data?.message || 'Gagal memperbarui data pengaturan telegram';
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   } finally {
     isSubmitting.value = false;
@@ -60,12 +57,14 @@ onMounted(async () => {
     <!-- Header -->
     <div class="mb-10 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold">
-        Pengaturan Telegram
-      </h1>
+        <h1
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        >
+          Pengaturan Telegram
+        </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
-        Konfigurasi API Telegram untuk Notifikasi Sekolah
-      </p>
+          Konfigurasi API Telegram untuk Notifikasi Sekolah
+        </p>
       </div>
     </div>
 
@@ -76,14 +75,18 @@ onMounted(async () => {
 
     <!-- Form Section -->
     <div v-else class="max-w-3xl space-y-6">
-      <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+      <div
+        class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
+      >
         <div class="flex items-center gap-3 mb-5">
-          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+          <div
+            class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold"
+          >
             !
           </div>
           <h2 class="text-lg font-bold text-gray-800">API Credentials</h2>
         </div>
-        
+
         <div class="space-y-4">
           <div class="space-y-1">
             <label class="block text-sm font-bold text-gray-700">Telegram Bot Token</label>
@@ -93,9 +96,11 @@ onMounted(async () => {
               placeholder="Masukkan Bot Token dari BotFather..."
               class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none font-mono"
             />
-            <p class="text-[10px] text-gray-400 mt-1 italic">Dapatkan token ini dengan membuat bot melalui @BotFather di Telegram.</p>
+            <p class="text-[10px] text-gray-400 mt-1 italic">
+              Dapatkan token ini dengan membuat bot melalui @BotFather di Telegram.
+            </p>
           </div>
-          
+
           <div class="space-y-1">
             <label class="block text-sm font-bold text-gray-700">Telegram Chat ID</label>
             <input
@@ -104,7 +109,9 @@ onMounted(async () => {
               placeholder="Masukkan Chat ID tujuan..."
               class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none font-mono"
             />
-            <p class="text-[10px] text-gray-400 mt-1 italic">ID grup atau channel tujuan pengiriman pesan.</p>
+            <p class="text-[10px] text-gray-400 mt-1 italic">
+              ID grup atau channel tujuan pengiriman pesan.
+            </p>
           </div>
         </div>
       </div>
@@ -114,7 +121,7 @@ onMounted(async () => {
         <button
           @click="handleSubmit"
           :disabled="isSubmitting"
-          class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40 transition disabled:bg-blue-400 disabled:cursor-not-allowed flex items-center gap-2"
+          class="school-theme-primary-action px-8 py-3.5 text-sm font-bold rounded-xl shadow-lg transition flex items-center gap-2"
         >
           <svg
             v-if="isSubmitting"

@@ -141,3 +141,7 @@ vite.config.ts.timestamp-*
 # Backup file
 *.bak
 *.bak.*
+
+# Local verification output, browser profiles, and deployment archives
+/output/
+/deploy-*.tar

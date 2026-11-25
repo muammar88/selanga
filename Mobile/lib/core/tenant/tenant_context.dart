@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
-import '../theme/app_colors.dart';
 import 'tenant_config.dart';
 
 class TenantContext extends ChangeNotifier {
@@ -17,36 +16,25 @@ class TenantContext extends ChangeNotifier {
   final TenantConfig _tenant;
   String? _schoolName;
   String? _logo;
-  Color? _runtimePrimary;
-  Color? _runtimeSecondary;
 
   String get schoolUuid => _tenant.schoolUuid;
   String get appName => _tenant.appName;
   String get schoolName => _schoolName ?? 'Sekolah';
   Uri get apiOrigin => _tenant.apiOrigin;
-  Color get primaryColor => _runtimePrimary ?? _tenant.primaryColor;
-  Color get secondaryColor => _runtimeSecondary ?? _tenant.secondaryColor;
+  Color get primaryColor => _tenant.primaryColor;
+  Color get secondaryColor => _tenant.secondaryColor;
   String? get logoUrl => resolveTenantAssetUrl(_logo, _tenant.apiOrigin);
   bool get hasRuntimeTenant => _schoolName != null;
 
-  void hydrate({
-    required String schoolName,
-    String? logo,
-    String? primaryColor,
-    String? secondaryColor,
-  }) {
+  void hydrate({required String schoolName, String? logo}) {
     _schoolName = schoolName.trim().isEmpty ? 'Sekolah' : schoolName.trim();
     _logo = logo;
-    _runtimePrimary = parseTenantColor(primaryColor);
-    _runtimeSecondary = parseTenantColor(secondaryColor);
     notifyListeners();
   }
 
   void clearRuntime() {
     _schoolName = null;
     _logo = null;
-    _runtimePrimary = null;
-    _runtimeSecondary = null;
     notifyListeners();
   }
 }

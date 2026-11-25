@@ -1,29 +1,34 @@
 <script setup lang="ts">
-import PrimaryButton from '@/components/Button/PrimaryButton.vue'
+import PrimaryButton from '@/components/Button/PrimaryButton.vue';
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
+import { computed, type StyleValue } from 'vue';
 // Props yang dikirim dari parent
 const props = defineProps<{
-  formStatus: boolean
-  label: string
-  width: string
-  submitLabel: string
-}>()
+  formStatus: boolean;
+  label: string;
+  width: string;
+  submitLabel: string;
+}>();
+
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(() => injectedThemeStyle?.value);
 
 // Emits ke parent component
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'cancel'): void
-  (e: 'submit'): void
-}>()
+  (e: 'close'): void;
+  (e: 'cancel'): void;
+  (e: 'submit'): void;
+}>();
 
 // Klik tombol cancel ➜ emit 'cancel'
 const handleCancel = () => {
-  emit('cancel')
-}
+  emit('cancel');
+};
 
 // Klik tombol simpan ➜ emit 'submit'
 const handleSubmit = () => {
-  emit('submit')
-}
+  emit('submit');
+};
 </script>
 
 <template>
@@ -39,6 +44,7 @@ const handleSubmit = () => {
       <div
         v-if="formStatus"
         class="fixed inset-0 z-[9999] overflow-y-auto"
+        :style="resolvedThemeStyle"
         aria-labelledby="modal-title"
         role="dialog"
         aria-modal="true"

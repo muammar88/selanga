@@ -36,7 +36,7 @@ const fetchData = async () => {
     if (response && response.data) {
       const data = response.data;
       form.value.visi = data.visi || '';
-      
+
       if (Array.isArray(data.misi)) {
         form.value.misi = data.misi.length ? data.misi : [''];
       } else {
@@ -83,7 +83,7 @@ onMounted(() => {
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Visi, Misi & Tujuan
         </h1>
@@ -101,9 +101,13 @@ onMounted(() => {
     <!-- Form Section -->
     <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <div class="lg:col-span-2 space-y-6">
-        <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md">
+        <div
+          class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md"
+        >
           <div class="flex items-center gap-3 mb-5">
-            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+            <div
+              class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold"
+            >
               1
             </div>
             <h2 class="text-lg font-bold text-gray-800">Konten Visi, Misi & Tujuan</h2>
@@ -125,23 +129,23 @@ onMounted(() => {
                   <IconPlus class="mr-1 w-3 h-3" /> Tambah Misi
                 </PrimaryButtonLight>
               </div>
-              <div v-for="(item, index) in form.misi" :key="'misi-'+index" class="flex items-center gap-2">
+              <div
+                v-for="(item, index) in form.misi"
+                :key="'misi-' + index"
+                class="flex items-center gap-2"
+              >
                 <input
                   type="text"
                   v-model="form.misi[index]"
                   :placeholder="'Misi ' + (index + 1)"
                   class="w-full rounded-xl border border-gray-200 py-3 px-4 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition outline-none"
                 />
-                <DangerButton
-                  v-if="form.misi.length > 1"
-                  @click="removeMisi(index)"
-                  title="Hapus"
-                >
+                <DangerButton v-if="form.misi.length > 1" @click="removeMisi(index)" title="Hapus">
                   <DeleteIcon />
                 </DangerButton>
               </div>
             </div>
-            
+
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <label class="block text-sm font-bold text-gray-700">Tujuan</label>
@@ -149,7 +153,11 @@ onMounted(() => {
                   <IconPlus class="mr-1 w-3 h-3" /> Tambah Tujuan
                 </PrimaryButtonLight>
               </div>
-              <div v-for="(item, index) in form.tujuan" :key="'tujuan-'+index" class="flex items-center gap-2">
+              <div
+                v-for="(item, index) in form.tujuan"
+                :key="'tujuan-' + index"
+                class="flex items-center gap-2"
+              >
                 <input
                   type="text"
                   v-model="form.tujuan[index]"
@@ -180,7 +188,7 @@ onMounted(() => {
           <button
             @click="handleSubmit"
             :disabled="isSubmitting"
-            class="w-full py-3 px-4 bg-[#0f2155] hover:bg-blue-800 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-70"
+            class="school-theme-primary-action w-full py-3 px-4 font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm"
           >
             <IconLoader2 v-if="isSubmitting" class="animate-spin" />
             <IconDeviceFloppy v-else />

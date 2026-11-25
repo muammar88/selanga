@@ -8,7 +8,12 @@
       leave-from-class="opacity-100 translate-y-0 sm:scale-100"
       leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
     >
-      <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
+      <div
+        v-if="show"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0"
+        :class="{ 'school-dashboard-theme-scope': resolvedThemeStyle }"
+        :style="resolvedThemeStyle"
+      >
         <!-- Overlay Backdrop -->
         <div
           class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
@@ -45,7 +50,7 @@
           >
             <div class="flex flex-col items-center gap-3">
               <div
-                class="w-10 h-10 border-4 border-gray-200 border-t-seulanga-primary rounded-full animate-spin"
+                class="theme-modal-spinner w-10 h-10 border-4 border-gray-200 rounded-full animate-spin"
               />
               <p class="text-sm text-gray-400 font-medium">
                 {{ loadingLabel || 'Memuat data...' }}
@@ -64,11 +69,7 @@
                 :key="tab.id"
                 @click="$emit('tab-change', tab.id)"
                 class="flex items-center gap-2 px-5 py-3 text-xs font-bold whitespace-nowrap border-b-2 transition-all"
-                :class="
-                  activeTab === tab.id
-                    ? 'border-seulanga-primary text-seulanga-primary bg-white'
-                    : 'border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-100'
-                "
+                :class="activeTab === tab.id ? 'theme-tab-active' : 'theme-tab-inactive'"
               >
                 <component v-if="tab.icon" :is="tab.icon" class="w-4 h-4" />
                 {{ tab.label }}
@@ -97,7 +98,7 @@
                 type="button"
                 @click="handleSubmit"
                 :disabled="loading"
-                class="relative px-5 py-2 text-sm font-medium text-white bg-seulanga-primary rounded-lg hover:bg-seulanga-primary/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-seulanga-primary disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
+                class="theme-modal-submit relative px-5 py-2 text-sm font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-all min-w-[120px] flex items-center justify-center gap-2 font-bold"
               >
                 <template v-if="!loading">
                   <slot name="submit-icon">
@@ -121,6 +122,8 @@
 
 <script setup lang="ts">
 import { IconX, IconDeviceFloppy } from '@tabler/icons-vue';
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
+import { computed, type StyleValue } from 'vue';
 
 export interface TabItem {
   id: string;
@@ -141,6 +144,9 @@ const props = defineProps<{
   tabs?: TabItem[];
   activeTab?: string;
 }>();
+
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(() => injectedThemeStyle?.value);
 
 const emit = defineEmits<{
   (e: 'close'): void;
@@ -184,5 +190,38 @@ const handleSubmit = () => {
 .custom-scrollbar-x::-webkit-scrollbar-thumb {
   background: #e5e7eb;
   border-radius: 4px;
+}
+
+.theme-modal-spinner {
+  border-top-color: var(--school-secondary, #0f2155);
+}
+
+.theme-tab-active {
+  border-color: var(--school-secondary, #0f2155);
+  background: #ffffff;
+  color: var(--school-secondary-ink, #0f2155);
+}
+
+.theme-tab-inactive {
+  border-color: transparent;
+  color: #9ca3af;
+}
+
+.theme-tab-inactive:hover {
+  background: #f3f4f6;
+  color: var(--school-secondary-ink, #0f2155);
+}
+
+.theme-modal-submit {
+  background: var(--school-secondary, #0f2155);
+  color: var(--school-on-secondary, #ffffff);
+}
+
+.theme-modal-submit:hover:not(:disabled) {
+  background: var(--school-secondary-hover, #0c1a44);
+}
+
+.theme-modal-submit:focus-visible {
+  --tw-ring-color: var(--school-secondary-border, #2563eb);
 }
 </style>

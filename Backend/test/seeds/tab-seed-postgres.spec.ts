@@ -51,7 +51,7 @@ describeIntegration('Tab seed PostgreSQL concurrency', () => {
 
   it('preserves existing metadata, fills missing paths, and stays stable on repeat', async () => {
     await Promise.all([tabSeed(prisma), tabAdminSeed(prisma)]);
-    expect(await prisma.tab.count()).toBe(49);
+    expect(await prisma.tab.count()).toBe(50);
     expect(await prisma.tabAdmin.count()).toBe(8);
 
     const existing = await prisma.tab.findFirstOrThrow({
@@ -77,7 +77,7 @@ describeIntegration('Tab seed PostgreSQL concurrency', () => {
     await tabSeed(prisma);
     await tabSeed(prisma);
 
-    expect(await prisma.tab.count()).toBe(49);
+    expect(await prisma.tab.count()).toBe(50);
     expect(
       await prisma.tab.count({
         where: { path: 'riwayat_absensi_mata_pelajaran' },
@@ -123,7 +123,7 @@ describeIntegration('Tab seed PostgreSQL concurrency', () => {
     expect(adminResults.some((result) => result.status === 'fulfilled')).toBe(
       true,
     );
-    expect(await prisma.tab.count()).toBe(49);
+    expect(await prisma.tab.count()).toBe(50);
     expect(await prisma.tabAdmin.count()).toBe(8);
 
     const [schoolPaths, adminPaths] = await Promise.all([

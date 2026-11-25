@@ -41,6 +41,11 @@ describe.each([
     expect(rows).toEqual(firstRun);
     expect(rows.find((row) => row.path === 'ringkasan')).toEqual(existing);
     expect(new Set(rows.map((row) => row.path)).size).toBe(rows.length);
+    if (modelName === 'tab') {
+      expect(rows.find((row) => row.path === 'pengaturan_kartu_siswa')).toEqual(
+        expect.objectContaining({ name: 'Pengaturan Kartu Siswa' }),
+      );
+    }
     expect(model.createMany).toHaveBeenCalledTimes(1);
     expect(client.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,

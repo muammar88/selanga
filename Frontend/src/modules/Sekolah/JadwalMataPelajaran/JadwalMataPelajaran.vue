@@ -42,14 +42,8 @@ const {
   hideNotification,
 } = useNotification();
 
-const {
-  showConfirmDialog,
-  confirmTitle,
-  confirmMessage,
-  displayConfirmation,
-  confirm,
-  cancel,
-} = useConfirmation();
+const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, confirm, cancel } =
+  useConfirmation();
 
 interface JadwalMataPelajaran {
   id: number;
@@ -78,10 +72,7 @@ type PageMode = 'normal' | 'legacy' | 'summary';
 
 const ALL_LEVELS = 'all';
 const ALL_DAYS = 'all';
-const dayOptions = [
-  { id: ALL_DAYS, name: 'Semua Hari' },
-  ...JADWAL_HARI_OPTIONS,
-];
+const dayOptions = [{ id: ALL_DAYS, name: 'Semua Hari' }, ...JADWAL_HARI_OPTIONS];
 
 const baseColumns = [
   {
@@ -147,9 +138,7 @@ const legacyTotal = ref(0);
 
 const years = ref<TahunAjaranOption[]>([]);
 const classes = ref<KelasOption[]>([]);
-const yearSelectOptions = computed(() =>
-  toTahunAjaranSelectOptions(years.value),
-);
+const yearSelectOptions = computed(() => toTahunAjaranSelectOptions(years.value));
 const selectedTahunAjaranId = ref<number | string>('');
 const selectedLevel = ref('');
 const selectedKelasId = ref<number | string>('');
@@ -164,13 +153,7 @@ const showLegacyModal = ref(false);
 const selectedLegacyJadwal = ref<JadwalMataPelajaran | null>(null);
 let latestRequest = 0;
 
-const summaryDays = ref<JadwalHari[]>([
-  'senin',
-  'selasa',
-  'rabu',
-  'kamis',
-  'jumat',
-]);
+const summaryDays = ref<JadwalHari[]>(['senin', 'selasa', 'rabu', 'kamis', 'jumat']);
 const summarySearch = ref('');
 const summaryOnlyEmpty = ref(true);
 const summaryPage = ref(1);
@@ -181,24 +164,20 @@ const summaryError = ref('');
 let summaryRequest = 0;
 let navigatingFromSummary = false;
 
-const { currentPage, totalPages, pages, totalRow, pageNow, perPage } =
-  usePagination(() => fetchData(), { perPage: 10, totalRow: 0 });
+const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
+  () => fetchData(),
+  { perPage: 10, totalRow: 0 },
+);
 
 const selectedYear = computed(
-  () =>
-    years.value.find(
-      (year) => String(year.id) === String(selectedTahunAjaranId.value),
-    ) ?? null,
+  () => years.value.find((year) => String(year.id) === String(selectedTahunAjaranId.value)) ?? null,
 );
 const levelOptions = computed(() => {
   const levels = Array.from(
     new Set(
       classes.value
         .map((kelas) => kelas.level)
-        .filter(
-          (level): level is number =>
-            typeof level === 'number' && Number.isInteger(level),
-        ),
+        .filter((level): level is number => typeof level === 'number' && Number.isInteger(level)),
     ),
   ).sort((left, right) => left - right);
   return [
@@ -217,49 +196,32 @@ const filteredClasses = computed(() => {
 });
 const selectedClass = computed(
   () =>
-    filteredClasses.value.find(
-      (kelas) => String(kelas.id) === String(selectedKelasId.value),
-    ) ?? null,
+    filteredClasses.value.find((kelas) => String(kelas.id) === String(selectedKelasId.value)) ??
+    null,
 );
-const hasCompleteContext = computed(
-  () => Boolean(selectedYear.value && selectedClass.value),
-);
+const hasCompleteContext = computed(() => Boolean(selectedYear.value && selectedClass.value));
 const hasSpecificDay = computed(
   () =>
     selectedDay.value !== ALL_DAYS &&
-    JADWAL_HARI_OPTIONS.some(
-      (option) => option.id === selectedDay.value,
-    ),
+    JADWAL_HARI_OPTIONS.some((option) => option.id === selectedDay.value),
 );
 const canLoadSchedule = computed(
   () =>
     mode.value === 'legacy' ||
-    (mode.value === 'normal' &&
-      hasCompleteContext.value &&
-      hasSpecificDay.value),
+    (mode.value === 'normal' && hasCompleteContext.value && hasSpecificDay.value),
 );
 const canCreateSchedule = computed(
-  () =>
-    mode.value === 'normal' &&
-    hasCompleteContext.value &&
-    hasSpecificDay.value,
+  () => mode.value === 'normal' && hasCompleteContext.value && hasSpecificDay.value,
 );
 const contextLabel = computed(() => {
   if (!selectedYear.value || !selectedClass.value) return '';
-  const level =
-    selectedLevel.value === ALL_LEVELS
-      ? 'Semua Level'
-      : `Level ${selectedLevel.value}`;
-  const day =
-    dayOptions.find((option) => option.id === selectedDay.value)?.name ??
-    'Semua Hari';
+  const level = selectedLevel.value === ALL_LEVELS ? 'Semua Level' : `Level ${selectedLevel.value}`;
+  const day = dayOptions.find((option) => option.id === selectedDay.value)?.name ?? 'Semua Hari';
   return `${selectedYear.value.name ?? 'Tahun tanpa nama'} • ${level} • ${
     selectedClass.value.name ?? 'Kelas tanpa nama'
   } • ${day}`;
 });
-const selectedClassName = computed(
-  () => selectedClass.value?.name ?? 'Kelas tanpa nama',
-);
+const selectedClassName = computed(() => selectedClass.value?.name ?? 'Kelas tanpa nama');
 const hasActiveScheduleFilter = computed(
   () =>
     selectedLevel.value !== ALL_LEVELS ||
@@ -279,8 +241,7 @@ const scheduleContext = computed(() =>
   canCreateSchedule.value && selectedYear.value && selectedClass.value
     ? {
         tahun_ajaran_id: selectedYear.value.id,
-        tahun_ajaran_name:
-          selectedYear.value.name ?? 'Tahun tanpa nama',
+        tahun_ajaran_name: selectedYear.value.name ?? 'Tahun tanpa nama',
         kelas_id: selectedClass.value.id,
         kelas_name: selectedClassName.value,
         level: selectedClass.value.level,
@@ -289,9 +250,7 @@ const scheduleContext = computed(() =>
     : null,
 );
 const orderedSummaryDays = computed(() =>
-  JADWAL_HARI_OPTIONS.map((option) => option.id).filter((day) =>
-    summaryDays.value.includes(day),
-  ),
+  JADWAL_HARI_OPTIONS.map((option) => option.id).filter((day) => summaryDays.value.includes(day)),
 );
 const summaryCoverage = computed(() => {
   if (!summaryData.value || orderedSummaryDays.value.length === 0) {
@@ -306,9 +265,7 @@ const summaryCoverage = computed(() => {
 });
 const summaryVisibleRows = computed(() => {
   const rows = summaryCoverage.value?.rows ?? [];
-  return summaryOnlyEmpty.value
-    ? rows.filter((row) => row.emptyDayCount > 0)
-    : rows;
+  return summaryOnlyEmpty.value ? rows.filter((row) => row.emptyDayCount > 0) : rows;
 });
 const summaryTotalPages = computed(() =>
   Math.max(1, Math.ceil(summaryVisibleRows.value.length / summaryPerPage)),
@@ -365,9 +322,7 @@ const fetchData = async (keyword?: string | Event) => {
         : {
             tahun_ajaran_id: Number(selectedTahunAjaranId.value),
             kelas_id: Number(selectedKelasId.value),
-            ...(selectedDay.value !== ALL_DAYS
-              ? { day: selectedDay.value as JadwalHari }
-              : {}),
+            ...(selectedDay.value !== ALL_DAYS ? { day: selectedDay.value as JadwalHari } : {}),
           };
     const response = await jadwalMataPelajaranService.getAll(
       searchQuery.value,
@@ -407,12 +362,7 @@ const fetchLegacyCount = async () => {
 
 const fetchSummary = async () => {
   const yearId = Number(selectedTahunAjaranId.value);
-  if (
-    !isAdmin ||
-    mode.value !== 'summary' ||
-    !Number.isInteger(yearId) ||
-    yearId < 1
-  ) {
+  if (!isAdmin || mode.value !== 'summary' || !Number.isInteger(yearId) || yearId < 1) {
     summaryData.value = null;
     summaryLoading.value = false;
     return;
@@ -428,10 +378,7 @@ const fetchSummary = async () => {
   } catch (error) {
     if (requestId !== summaryRequest) return;
     summaryData.value = null;
-    summaryError.value = getApiErrorMessage(
-      error,
-      'Gagal mengambil rekap hari jadwal.',
-    );
+    summaryError.value = getApiErrorMessage(error, 'Gagal mengambil rekap hari jadwal.');
   } finally {
     if (requestId === summaryRequest) summaryLoading.value = false;
   }
@@ -449,18 +396,13 @@ const loadMasters = async () => {
     classes.value = classResponse.data ?? [];
     if (
       selectedLevel.value !== ALL_LEVELS &&
-      !levelOptions.value.some(
-        (option) => option.id === selectedLevel.value,
-      )
+      !levelOptions.value.some((option) => option.id === selectedLevel.value)
     ) {
       selectedLevel.value = '';
     }
     if (
       selectedKelasId.value &&
-      !filteredClasses.value.some(
-        (kelas) =>
-          String(kelas.id) === String(selectedKelasId.value),
-      )
+      !filteredClasses.value.some((kelas) => String(kelas.id) === String(selectedKelasId.value))
     ) {
       selectedKelasId.value = '';
     }
@@ -472,10 +414,7 @@ const loadMasters = async () => {
     }
     await fetchLegacyCount();
   } catch (error) {
-    masterError.value = getApiErrorMessage(
-      error,
-      'Gagal memuat pilihan tahun ajaran dan kelas.',
-    );
+    masterError.value = getApiErrorMessage(error, 'Gagal memuat pilihan tahun ajaran dan kelas.');
     years.value = [];
     classes.value = [];
     selectedTahunAjaranId.value = '';
@@ -505,14 +444,11 @@ watch(selectedKelasId, (value, previous) => {
   selectedDay.value = ALL_DAYS;
 });
 
-watch(
-  [selectedTahunAjaranId, selectedLevel, selectedKelasId, selectedDay, mode],
-  () => {
-    if (navigatingFromSummary) return;
-    resetTable();
-    if (canLoadSchedule.value) fetchData();
-  },
-);
+watch([selectedTahunAjaranId, selectedLevel, selectedKelasId, selectedDay, mode], () => {
+  if (navigatingFromSummary) return;
+  resetTable();
+  if (canLoadSchedule.value) fetchData();
+});
 
 watch(
   () => [mode.value, selectedTahunAjaranId.value],
@@ -526,12 +462,9 @@ watch(
   },
 );
 
-watch(
-  [summaryDays, selectedLevel, summarySearch, summaryOnlyEmpty],
-  () => {
-    summaryPage.value = 1;
-  },
-);
+watch([summaryDays, selectedLevel, summarySearch, summaryOnlyEmpty], () => {
+  summaryPage.value = 1;
+});
 
 const changeMode = (nextMode: PageMode) => {
   if (nextMode === 'summary' && !isAdmin) return;
@@ -552,8 +485,7 @@ const openSummaryCell = async (
   navigatingFromSummary = true;
   mode.value = 'normal';
   selectedTahunAjaranId.value = summaryData.value?.tahun_ajaran_id ?? '';
-  selectedLevel.value =
-    row.kelas.level === null ? ALL_LEVELS : String(row.kelas.level);
+  selectedLevel.value = row.kelas.level === null ? ALL_LEVELS : String(row.kelas.level);
   selectedKelasId.value = row.kelas.id;
   selectedDay.value = day;
   searchQuery.value = '';
@@ -639,9 +571,7 @@ onMounted(loadMasters);
 <template>
   <div class="px-4 py-6 sm:px-8">
     <div class="mb-8">
-      <h1
-        class="mb-2 text-3xl font-black uppercase tracking-tight text-[#0f2155] dark:text-white"
-      >
+      <h1 class="mb-2 text-3xl font-black uppercase tracking-tight school-theme-accent dark:text-white">
         Jadwal Mata Pelajaran
       </h1>
       <p class="text-xs font-medium uppercase tracking-[0.2em] text-gray-400">
@@ -658,7 +588,7 @@ onMounted(loadMasters);
           class="rounded-lg px-4 py-2 text-sm font-semibold transition"
           :class="
             mode === 'normal'
-              ? 'bg-[#0f2155] text-white'
+              ? 'school-theme-primary-action'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
           "
           @click="changeMode('normal')"
@@ -758,10 +688,7 @@ onMounted(loadMasters);
           :disabled="!selectedTahunAjaranId"
         />
       </div>
-      <div
-        v-else-if="mode === 'summary'"
-        class="space-y-4"
-      >
+      <div v-else-if="mode === 'summary'" class="space-y-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <SelectFieldCustom
             v-model="selectedTahunAjaranId"
@@ -780,9 +707,7 @@ onMounted(loadMasters);
           />
         </div>
         <fieldset>
-          <legend class="mb-2 text-sm font-medium text-gray-700">
-            Hari yang diperiksa
-          </legend>
+          <legend class="mb-2 text-sm font-medium text-gray-700">Hari yang diperiksa</legend>
           <div class="flex flex-wrap gap-2">
             <button
               v-for="day in JADWAL_HARI_OPTIONS"
@@ -843,23 +768,13 @@ onMounted(loadMasters);
       Belum ada tahun ajaran. Tambahkan tahun ajaran terlebih dahulu.
     </div>
     <div
-      v-else-if="
-        !masterLoading &&
-        !masterError &&
-        mode === 'normal' &&
-        !classes.length
-      "
+      v-else-if="!masterLoading && !masterError && mode === 'normal' && !classes.length"
       class="mb-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600"
     >
       Belum ada kelas. Tambahkan kelas terlebih dahulu.
     </div>
     <div
-      v-else-if="
-        !masterLoading &&
-        !masterError &&
-        mode === 'normal' &&
-        !hasCompleteContext
-      "
+      v-else-if="!masterLoading && !masterError && mode === 'normal' && !hasCompleteContext"
       class="mb-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-sm text-slate-600"
     >
       Pilih tahun ajaran dan kelas untuk mulai melihat jadwal.
@@ -869,9 +784,9 @@ onMounted(loadMasters);
       v-if="mode === 'legacy' && !masterLoading && !masterError"
       class="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
     >
-      Jadwal lama tidak ditebak tahunnya oleh sistem. Tetapkan tahun hanya setelah
-      memeriksa ringkasan dan tanggal absensinya. Penetapan mempertahankan ID jadwal
-      dan seluruh riwayat presensi.
+      Jadwal lama tidak ditebak tahunnya oleh sistem. Tetapkan tahun hanya setelah memeriksa
+      ringkasan dan tanggal absensinya. Penetapan mempertahankan ID jadwal dan seluruh riwayat
+      presensi.
     </div>
 
     <div
@@ -879,7 +794,7 @@ onMounted(loadMasters);
       class="mb-4 flex flex-wrap items-center justify-between gap-2"
     >
       <p class="text-sm font-semibold text-slate-700">
-        Konteks: <span class="text-[#0f2155]">{{ contextLabel }}</span>
+        Konteks: <span class="school-theme-accent">{{ contextLabel }}</span>
       </p>
       <p class="text-xs text-slate-500">
         Jumlah siswa kelas saat ini tidak ditampilkan sebagai data historis.
@@ -935,25 +850,21 @@ onMounted(loadMasters);
             </p>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase text-slate-500">
-              Kelas dengan hari kosong
-            </p>
+            <p class="text-xs uppercase text-slate-500">Kelas dengan hari kosong</p>
             <p class="mt-1 text-2xl font-bold text-amber-700">
               {{ summaryCoverage.summary.classesWithEmptyDay }}
             </p>
           </div>
           <div class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="text-xs uppercase text-slate-500">
-              Pasangan kelas-hari kosong
-            </p>
+            <p class="text-xs uppercase text-slate-500">Pasangan kelas-hari kosong</p>
             <p class="mt-1 text-2xl font-bold text-rose-700">
               {{ summaryCoverage.summary.emptyPairCount }}
             </p>
           </div>
         </div>
         <p class="text-xs text-slate-500">
-          Angka menunjukkan jumlah entri jadwal. Kosong berarti belum ada jadwal
-          pada hari yang diperiksa.
+          Angka menunjukkan jumlah entri jadwal. Kosong berarti belum ada jadwal pada hari yang
+          diperiksa.
         </p>
         <div
           v-if="!summaryVisibleRows.length"
@@ -965,9 +876,7 @@ onMounted(loadMasters);
           <table class="min-w-full text-sm">
             <thead class="bg-slate-50">
               <tr>
-                <th class="px-4 py-3 text-left font-semibold text-slate-600">
-                  Kelas
-                </th>
+                <th class="px-4 py-3 text-left font-semibold text-slate-600">Kelas</th>
                 <th
                   v-for="day in orderedSummaryDays"
                   :key="day"
@@ -975,9 +884,7 @@ onMounted(loadMasters);
                 >
                   {{ JADWAL_HARI_LABELS[day] }}
                 </th>
-                <th class="px-3 py-3 text-center font-semibold text-slate-600">
-                  Hari kosong
-                </th>
+                <th class="px-3 py-3 text-center font-semibold text-slate-600">Hari kosong</th>
               </tr>
             </thead>
             <tbody>
@@ -992,11 +899,7 @@ onMounted(loadMasters);
                     Level {{ row.kelas.level ?? '-' }}
                   </span>
                 </td>
-                <td
-                  v-for="cell in row.days"
-                  :key="cell.day"
-                  class="px-3 py-3 text-center"
-                >
+                <td v-for="cell in row.days" :key="cell.day" class="px-3 py-3 text-center">
                   <button
                     type="button"
                     class="rounded-lg px-2 py-1 text-xs font-bold"
@@ -1097,11 +1000,7 @@ onMounted(loadMasters);
 
       <template #cell-guru="{ row }">
         <div class="flex items-center justify-center gap-2">
-          <PegawaiAvatar
-            :name="row.pegawai?.name"
-            :photo="row.pegawai?.photo"
-            :size="32"
-          />
+          <PegawaiAvatar :name="row.pegawai?.name" :photo="row.pegawai?.photo" :size="32" />
           <span class="font-mono text-xs">{{ row.pegawai?.name ?? '-' }}</span>
         </div>
       </template>

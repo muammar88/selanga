@@ -278,7 +278,7 @@ onMounted(() => {
     <div class="mb-10 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Daftar PPDB
         </h1>
@@ -306,7 +306,7 @@ onMounted(() => {
           @click="showFaqModal = true"
           variant="primary"
           size="md"
-          class="bg-[#1a7abf] hover:bg-[#156096] border-none flex items-center justify-center h-full rounded-xl"
+          class="school-theme-primary-action border-none flex items-center justify-center h-full rounded-xl"
         >
           <template #icon-left>
             <IconMessageQuestion class="w-4 h-4" />

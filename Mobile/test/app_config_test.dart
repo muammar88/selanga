@@ -4,10 +4,25 @@ import 'package:selanga_mobile/core/config/app_config.dart';
 
 void main() {
   group('AppConfig', () {
-    test('fallback primary default memakai hijau tema Frontend', () {
+    test('fallback primary default memakai biru tema Frontend', () {
       final config = AppConfig.fromEnvironment(releaseMode: false);
 
-      expect(config.primaryColor, const Color(0xFF173F35));
+      expect(config.primaryColor, const Color(0xFF0D4F82));
+      expect(config.secondaryColor, const Color(0xFFF07B1A));
+    });
+
+    test('warna build eksplisit menggantikan kedua nilai default', () {
+      final config = AppConfig.fromValues(
+        appName: 'Apps',
+        apiUrl: 'https://api.example.test',
+        schoolUuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        primaryColorValue: 0xFF7C3AED,
+        secondaryColorValue: 0xFF0F766E,
+        isRelease: true,
+      );
+
+      expect(config.primaryColor, const Color(0xFF7C3AED));
+      expect(config.secondaryColor, const Color(0xFF0F766E));
     });
 
     test('release tanpa API_URL menghasilkan konfigurasi error', () {

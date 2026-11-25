@@ -121,6 +121,21 @@ describeIntegration('Mobile student attendance PostgreSQL integration', () => {
       },
     });
     generalTypeId = generalType.id;
+    const generalScheduleGroup = await prisma.jadwalAbsensiUmumGroup.create({
+      data: { sekolah_id: school.id },
+    });
+    await prisma.jadwalAbsensiUmum.createMany({
+      data: [6, 7].map((dayOfWeek) => ({
+        sekolah_id: school.id,
+        group_id: generalScheduleGroup.id,
+        jenis_absensi_umum_id: generalType.id,
+        day_of_week: dayOfWeek,
+        name: 'Apel Pagi',
+        name_normalized: 'apel pagi',
+        start_time: '07:00',
+        end_time: '07:30',
+      })),
+    });
     const schedule = await prisma.subjectSchedule.create({
       data: {
         sekolah_id: school.id,
@@ -200,6 +215,12 @@ describeIntegration('Mobile student attendance PostgreSQL integration', () => {
           where: { sekolah_id: schoolId },
         });
         await prisma.subjectSchedule.deleteMany({
+          where: { sekolah_id: schoolId },
+        });
+        await prisma.jadwalAbsensiUmum.deleteMany({
+          where: { sekolah_id: schoolId },
+        });
+        await prisma.jadwalAbsensiUmumGroup.deleteMany({
           where: { sekolah_id: schoolId },
         });
         await prisma.jenisAbsensiUmum.deleteMany({

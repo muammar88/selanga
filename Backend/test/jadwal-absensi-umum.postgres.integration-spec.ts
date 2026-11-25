@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { MobileStudentAttendanceService } from '../src/mobile/absensi/mobile-student-attendance.service';
 import { FindJadwalAbsensiUmumQueryDto } from '../src/sekolah/jadwal_absensi_umum/dto/find-jadwal-absensi-umum-query.dto';
 import { JadwalAbsensiUmumService } from '../src/sekolah/jadwal_absensi_umum/jadwal-absensi-umum.service';
 
@@ -18,6 +19,9 @@ describeIntegration('Jadwal absensi umum PostgreSQL integration', () => {
   );
   const secondService = new JadwalAbsensiUmumService(
     secondPrisma as unknown as PrismaService,
+  );
+  const mobileStudentService = new MobileStudentAttendanceService(
+    prisma as unknown as PrismaService,
   );
 
   let schoolAId: number;
@@ -74,6 +78,109 @@ describeIntegration('Jadwal absensi umum PostgreSQL integration', () => {
       limit: 10,
       ...overrides,
     });
+
+  it('filters mobile scan options by active schedule day and tenant', async () => {
+    const schoolUuid = '00000000-0000-4000-8000-000000055001';
+    const existingType = await prisma.jenisAbsensiUmum.findFirstOrThrow({
+      where: {
+        sekolah_id: schoolAId,
+        name_normalized: 'kehadiran sekolah',
+      },
+      select: { id: true },
+    });
+    const suffix = randomUUID();
+    const isolatedGroupIds: number[] = [];
+    let inactiveTypeId: number | undefined;
+
+    try {
+      const duplicateGroup = await prisma.jadwalAbsensiUmumGroup.create({
+        data: { sekolah_id: schoolAId },
+        select: { id: true },
+      });
+      isolatedGroupIds.push(duplicateGroup.id);
+      await prisma.jadwalAbsensiUmum.create({
+        data: {
+          sekolah_id: schoolAId,
+          group_id: duplicateGroup.id,
+          jenis_absensi_umum_id: existingType.id,
+          day_of_week: 6,
+          name: `Schedule ${suffix}`,
+          name_normalized: `schedule ${suffix}`,
+          start_time: '10:00',
+          end_time: '11:00',
+        },
+      });
+
+      const inactiveType = await prisma.jenisAbsensiUmum.create({
+        data: {
+          sekolah_id: schoolAId,
+          name: `Inactive ${suffix}`,
+          name_normalized: `inactive ${suffix}`,
+          is_active: false,
+        },
+        select: { id: true },
+      });
+      inactiveTypeId = inactiveType.id;
+      const inactiveTypeGroup = await prisma.jadwalAbsensiUmumGroup.create({
+        data: { sekolah_id: schoolAId },
+        select: { id: true },
+      });
+      isolatedGroupIds.push(inactiveTypeGroup.id);
+      await prisma.jadwalAbsensiUmum.create({
+        data: {
+          sekolah_id: schoolAId,
+          group_id: inactiveTypeGroup.id,
+          jenis_absensi_umum_id: inactiveType.id,
+          day_of_week: 6,
+          name: `Inactive schedule ${suffix}`,
+          name_normalized: `inactive schedule ${suffix}`,
+          start_time: '12:00',
+          end_time: '13:00',
+        },
+      });
+
+      const identity = {
+        pegawai_id: 1,
+        sekolah_id: schoolAId,
+        sekolah_uuid: schoolUuid,
+      };
+      const monday = await mobileStudentService.getScanOptions(
+        identity,
+        new Date('2026-11-16T01:00:00.000Z'),
+      );
+      const saturday = await mobileStudentService.getScanOptions(
+        identity,
+        new Date('2026-11-21T01:00:00.000Z'),
+      );
+      const sunday = await mobileStudentService.getScanOptions(
+        identity,
+        new Date('2026-11-22T01:00:00.000Z'),
+      );
+
+      expect(monday.general_types.map((type) => type.name)).toEqual([
+        'Kegiatan',
+        'Kehadiran Sekolah',
+      ]);
+      expect(saturday.general_types.map((type) => type.name)).toEqual([
+        'Kehadiran Sekolah',
+      ]);
+      expect(sunday.general_types).toEqual([]);
+    } finally {
+      if (isolatedGroupIds.length > 0) {
+        await prisma.jadwalAbsensiUmum.deleteMany({
+          where: { group_id: { in: isolatedGroupIds } },
+        });
+        await prisma.jadwalAbsensiUmumGroup.deleteMany({
+          where: { id: { in: isolatedGroupIds } },
+        });
+      }
+      if (inactiveTypeId !== undefined) {
+        await prisma.jenisAbsensiUmum.delete({
+          where: { id: inactiveTypeId },
+        });
+      }
+    }
+  });
 
   it('preserves every legacy row and groups only identical settings', async () => {
     const [snapshotMismatch, groups, emptyGroups, mixedGroups] =
@@ -298,14 +405,8 @@ describeIntegration('Jadwal absensi umum PostgreSQL integration', () => {
 
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(
-      ConflictException,
-    );
-    const groupId = (
-      fulfilled[0] as PromiseFulfilledResult<
-        Awaited<ReturnType<typeof service.create>>
-      >
-    ).value.id;
+    expect(rejected[0].reason).toBeInstanceOf(ConflictException);
+    const groupId = fulfilled[0].value.id;
     createdGroupIds.add(groupId);
     expect(
       await prisma.jadwalAbsensiUmumGroup.count({

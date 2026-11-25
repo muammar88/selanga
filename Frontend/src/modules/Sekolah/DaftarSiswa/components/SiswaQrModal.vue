@@ -118,7 +118,7 @@ watch(
               </p>
               <h2
                 id="siswa-qr-title"
-                class="mt-1 text-xl font-black text-[#0f2155] dark:text-white"
+                class="mt-1 text-xl font-black school-theme-accent dark:text-white"
               >
                 {{ siswa?.name }}
               </h2>

@@ -17,6 +17,7 @@ import { CurrentMobileUser } from '../common/decorators/current-mobile-user.deco
 import { JwtMobileAuthGuard } from '../common/guards/jwt-auth.guard';
 import {
   MobileReportDetailsQueryDto,
+  MobileEmployeeAttendanceReportQueryDto,
   MobileReportSummaryQueryDto,
 } from './dto/mobile-report-query.dto';
 import { MobileReportService } from './mobile-report.service';
@@ -50,6 +51,36 @@ export class MobileReportController {
   ) {
     return {
       data: await this.reportService.getSummary(this.identity(user), query),
+    };
+  }
+
+  @Get('absensi-pegawai/pegawai')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  @ApiOperation({
+    summary: 'Pilihan pegawai aktif untuk filter laporan absensi',
+  })
+  async getEmployeeAttendanceOptions(@CurrentMobileUser() user: MobileUser) {
+    return {
+      data: await this.reportService.getEmployeeAttendanceOptions(
+        this.identity(user),
+      ),
+    };
+  }
+
+  @Get('absensi-pegawai')
+  @Header('Cache-Control', 'private, no-store, max-age=0')
+  @ApiOperation({
+    summary: 'Rekap atau riwayat absensi pegawai berdasarkan rentang tanggal',
+  })
+  async getEmployeeAttendanceReport(
+    @CurrentMobileUser() user: MobileUser,
+    @Query() query: MobileEmployeeAttendanceReportQueryDto,
+  ) {
+    return {
+      data: await this.reportService.getEmployeeAttendanceReport(
+        this.identity(user),
+        query,
+      ),
     };
   }
 

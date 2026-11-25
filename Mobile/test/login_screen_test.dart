@@ -109,6 +109,82 @@ void main() {
     );
   });
 
+  testWidgets('spinner dan gradasi loading terlihat pada primary putih', (
+    tester,
+  ) async {
+    final controller = FakeSessionController()..loginGate = Completer<void>();
+    final tenant = testTenant(
+      primaryColorValue: 0xFFFFFFFF,
+      secondaryColorValue: 0xFFFFFFFF,
+    )..hydrate(schoolName: 'Sekolah Putih');
+    await tester.pumpWidget(loginHarness(controller, tenant: tenant));
+    await tester.enterText(find.byKey(const Key('login-username')), 'pegawai');
+    await tester.enterText(find.byKey(const Key('login-password')), 'password');
+    await showSubmitButton(tester);
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pump();
+
+    final spinnerPaint = tester.widget<CustomPaint>(
+      find.descendant(
+        of: find.byKey(const Key('login-loading-spinner')),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    final spinnerColor = (spinnerPaint.key! as ValueKey<Color>).value;
+    final buttonInk = tester.widget<Ink>(
+      find.descendant(
+        of: find.byKey(const Key('login-submit-decoration')),
+        matching: find.byType(Ink),
+      ),
+    );
+    final loadingGradient =
+        (buttonInk.decoration! as BoxDecoration).gradient! as LinearGradient;
+    final loadingColor = loadingGradient.colors.last;
+
+    expect(spinnerColor, isNot(Colors.white));
+    expect(loadingColor, isNot(Colors.white));
+    expect(
+      _contrastRatio(loadingColor, Colors.white),
+      greaterThanOrEqualTo(AppTheme.minimumControlContrast),
+    );
+    expect(
+      _minimumGradientContrast(loadingGradient, spinnerColor),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+    );
+
+    controller.loginGate!.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('teks tombol login aman di seluruh gradasi teal', (tester) async {
+    final tenant = testTenant(
+      primaryColorValue: 0xFF0F766E,
+      secondaryColorValue: 0xFF0F766E,
+    )..hydrate(schoolName: 'Sekolah Teal');
+    await tester.pumpWidget(
+      loginHarness(FakeSessionController(), tenant: tenant),
+    );
+    await showSubmitButton(tester);
+
+    final buttonInk = tester.widget<Ink>(
+      find.descendant(
+        of: find.byKey(const Key('login-submit-decoration')),
+        matching: find.byType(Ink),
+      ),
+    );
+    final gradient =
+        (buttonInk.decoration! as BoxDecoration).gradient! as LinearGradient;
+    final foreground = tester
+        .widget<Text>(find.byKey(const Key('login-submit-label')))
+        .style!
+        .color!;
+
+    expect(
+      _minimumGradientContrast(gradient, foreground),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+    );
+  });
+
   testWidgets('tombol Masuk dapat dijalankan melalui aksi aksesibilitas', (
     tester,
   ) async {
@@ -322,16 +398,13 @@ void main() {
     expect(find.byKey(const Key('login-rise-actions')), findsOneWidget);
   });
 
-  testWidgets('palet login tetap hijau emas saat tenant memakai warna merah', (
+  testWidgets('palet login mengikuti warna tenant merah dan oranye', (
     tester,
   ) async {
-    final tenant = testTenant(appName: 'Selanga Mobile')
-      ..hydrate(
-        schoolName: 'Sekolah Warna Merah',
-        logo: null,
-        primaryColor: '#B42318',
-        secondaryColor: '#E9B824',
-      );
+    final tenant = testTenant(
+      appName: 'Selanga Mobile',
+      primaryColorValue: 0xFFB42318,
+    )..hydrate(schoolName: 'Sekolah Warna Merah', logo: null);
     final controller = FakeSessionController();
 
     await tester.pumpWidget(loginHarness(controller, tenant: tenant));
@@ -341,7 +414,7 @@ void main() {
     );
     expect(
       (header.decoration! as BoxDecoration).color,
-      const Color(0xFF173F36),
+      const Color(0xFFB42318),
     );
 
     final appName = tester.widget<Text>(
@@ -359,7 +432,7 @@ void main() {
         matching: find.byType(InputDecorator),
       ),
     );
-    expect(usernameDecorator.decoration.fillColor, const Color(0xFFFAF8F3));
+    expect(usernameDecorator.decoration.fillColor, Colors.white);
 
     final buttonInk = tester.widget<Ink>(
       find.descendant(
@@ -369,12 +442,25 @@ void main() {
     );
     final buttonDecoration = buttonInk.decoration! as BoxDecoration;
     final gradient = buttonDecoration.gradient! as LinearGradient;
-    expect(gradient.colors, const [Color(0xFF235A4C), Color(0xFF173F36)]);
+    final actionColor = gradient.colors.last;
+    final actionForeground = tester
+        .widget<Text>(find.byKey(const Key('login-submit-label')))
+        .style!
+        .color!;
+    expect(actionColor.r, greaterThan(actionColor.b));
+    expect(
+      _contrastRatio(actionColor, Colors.white),
+      greaterThanOrEqualTo(AppTheme.minimumControlContrast),
+    );
+    expect(
+      _contrastRatio(actionForeground, actionColor),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+    );
 
     final arrow = tester.widget<Container>(
       find.byKey(const Key('login-submit-arrow')),
     );
-    expect((arrow.decoration! as BoxDecoration).color, const Color(0xFFE9B824));
+    expect((arrow.decoration! as BoxDecoration).color, const Color(0xFFB42318));
     expect(find.text('Portal Pegawai Sekolah'), findsNothing);
     expect(find.text('Sekolah Warna Merah'), findsOneWidget);
   });
@@ -494,10 +580,7 @@ void main() {
     );
     expect(checkbox.value, isTrue);
     expect(checkbox.onChanged, isNull);
-    expect(
-      find.text('Sesi tersimpan otomatis di perangkat ini.'),
-      findsOneWidget,
-    );
+    expect(find.text('Ingat saya'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
         'Ingat saya. Sesi tersimpan otomatis di perangkat ini.',
@@ -552,10 +635,11 @@ void main() {
     final tenant =
         testTenant(
           appName: 'Selanga Mobile Sekolah Menengah Atas Negeri',
+          primaryColorValue: 0xFFE6ECE7,
+          secondaryColorValue: 0xFFFFFFFF,
         )..hydrate(
           schoolName: 'Sekolah Menengah Atas Negeri Satu Wilayah Pesisir Timur',
           logo: null,
-          primaryColor: '#E6ECE7',
         );
     final controller = FakeSessionController();
 
@@ -576,14 +660,24 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('login-app-name'))).style?.color,
-      Colors.white,
+      AppTheme.foregroundFor(const Color(0xFFE6ECE7)),
+    );
+    expect(
+      _contrastRatio(
+        tester
+            .widget<Text>(find.byKey(const Key('login-app-name')))
+            .style!
+            .color!,
+        const Color(0xFFE6ECE7),
+      ),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
     );
     final header = tester.widget<Container>(
       find.byKey(const Key('login-brand-header')),
     );
     expect(
       (header.decoration! as BoxDecoration).color,
-      const Color(0xFF173F36),
+      const Color(0xFFE6ECE7),
     );
     final logo = tester.widget<Container>(
       find.byKey(const Key('login-brand-logo')),
@@ -613,4 +707,30 @@ void main() {
       lessThanOrEqualTo(390),
     );
   });
+}
+
+double _contrastRatio(Color first, Color second) {
+  final firstLuminance = first.computeLuminance();
+  final secondLuminance = second.computeLuminance();
+  final lighter = firstLuminance > secondLuminance
+      ? firstLuminance
+      : secondLuminance;
+  final darker = firstLuminance > secondLuminance
+      ? secondLuminance
+      : firstLuminance;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+double _minimumGradientContrast(LinearGradient gradient, Color foreground) {
+  var minimum = double.infinity;
+  for (var step = 0; step <= 20; step++) {
+    final background = Color.lerp(
+      gradient.colors.first,
+      gradient.colors.last,
+      step / 20,
+    )!;
+    final contrast = _contrastRatio(foreground, background);
+    minimum = contrast < minimum ? contrast : minimum;
+  }
+  return minimum;
 }

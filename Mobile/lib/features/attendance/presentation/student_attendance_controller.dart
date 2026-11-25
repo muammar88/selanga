@@ -78,10 +78,10 @@ class StudentAttendanceController extends ChangeNotifier
     return null;
   }
 
-  void _update(VoidCallback change) {
+  void _update(VoidCallback change, {bool notify = true}) {
     if (_disposed) return;
     change();
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   void _clearScanQueue() {
@@ -91,7 +91,10 @@ class StudentAttendanceController extends ChangeNotifier
     _pendingPayloads.clear();
   }
 
-  Future<void> loadOptions({bool preserveSelection = false}) async {
+  Future<void> loadOptions({
+    bool preserveSelection = false,
+    String? feedbackAfterLoad,
+  }) async {
     if (_disposed) return;
     final generation = ++_optionsGeneration;
     final previousDate = _options?.date;
@@ -143,7 +146,7 @@ class StudentAttendanceController extends ChangeNotifier
         _selectedSchedule = schedule;
         _scanning = false;
         _scanInFlight = false;
-        _scanFeedback = null;
+        _scanFeedback = feedbackAfterLoad;
         _latestScan = null;
         _loading = false;
       });
@@ -157,6 +160,9 @@ class StudentAttendanceController extends ChangeNotifier
         _scanning = false;
         _scanInFlight = false;
         _optionsError = error;
+        if (feedbackAfterLoad != null) {
+          _scanFeedback = feedbackAfterLoad;
+        }
       });
     }
   }
@@ -236,14 +242,14 @@ class StudentAttendanceController extends ChangeNotifier
     });
   }
 
-  void stopScan() {
+  void stopScan({bool notify = true}) {
     if (!_scanning) return;
     _scanContextGeneration++;
     _clearScanQueue();
     _update(() {
       _scanning = false;
       _scanInFlight = false;
-    });
+    }, notify: notify);
   }
 
   void reportScannerError(String message) {
@@ -363,9 +369,20 @@ class StudentAttendanceController extends ChangeNotifier
         _lastCompletedPayload = null;
         _lastCompletedPayloadAt = null;
         _scanFeedback = error.safeMessage;
-        if (requiresRefresh) _scanning = false;
+        if (requiresRefresh) {
+          _scanning = false;
+          if (_selectedCategory == StudentAttendanceCategory.umum) {
+            _selectedGeneralType = null;
+          } else if (_selectedCategory ==
+              StudentAttendanceCategory.mataPelajaran) {
+            _selectedSchedule = null;
+          }
+          _clearScanQueue();
+        }
       });
-      if (requiresRefresh) unawaited(loadOptions());
+      if (requiresRefresh) {
+        unawaited(loadOptions(feedbackAfterLoad: error.safeMessage));
+      }
     } finally {
       if (!_disposed && generation == _scanContextGeneration) {
         _activePayload = null;
@@ -411,6 +428,7 @@ class StudentAttendanceController extends ChangeNotifier
   bool _requiresContextRefresh(String message) {
     final normalized = message.toLowerCase();
     return normalized.contains('tahun ajaran aktif') ||
+        normalized.contains('jadwal absensi umum tidak tersedia') ||
         normalized.contains('jadwal tidak tersedia') ||
         normalized.contains('jenis absensi umum tidak tersedia') ||
         normalized.contains('tanggal sekolah');

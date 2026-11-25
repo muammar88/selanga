@@ -114,7 +114,7 @@ onMounted(fetchData);
     <div class="mb-8 flex items-center justify-between">
       <div>
         <h1
-          class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+          class="text-3xl school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
         >
           Daftar Prestasi
         </h1>
@@ -124,7 +124,7 @@ onMounted(fetchData);
       </div>
       <button
         @click="openAdd"
-        class="flex items-center gap-2 px-4 py-2.5 bg-[#0f2155] text-white text-sm font-semibold rounded-xl hover:bg-[#1a3478] transition-all shadow-md"
+        class="school-theme-primary-action flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all shadow-md"
       >
         <IconPlus class="text-xs" />
         Tambah Prestasi
@@ -238,7 +238,7 @@ onMounted(fetchData);
           <button
             @click="handleSave"
             :disabled="isSaving"
-            class="px-5 py-2 text-sm font-semibold bg-[#0f2155] text-white rounded-xl hover:bg-[#1a3478] transition disabled:opacity-60"
+            class="school-theme-primary-action px-5 py-2 text-sm font-semibold rounded-xl transition"
           >
             <IconLoader2 v-if="isSaving" class="animate-spin animate- mr-1" />
             {{ isSaving ? 'Menyimpan...' : 'Simpan' }}

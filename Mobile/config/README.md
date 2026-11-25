@@ -12,6 +12,12 @@ issue 022:
 
 Konfigurasi tersebut tidak menyimpan username, password, token, atau secret.
 
+`PRIMARY_COLOR` dan `SECONDARY_COLOR` adalah integer ARGB warna Flutter.
+Nilai bawaan jika tidak diberikan adalah `0xFF0D4F82` (biru) dan
+`0xFFF07B1A` (oranye). Nilai ini menjadi satu-satunya sumber palet mobile;
+warna sekolah dari respons backend atau sesi lama tidak menggantinya.
+Perubahan palet memerlukan build APK baru.
+
 Nilai `API_URL` saat template dibuat adalah `http://192.168.1.3:3000`, yaitu
 alamat adapter Wi-Fi aktif dengan gateway LAN. IP ini dapat berubah setelah
 reconnect atau perubahan DHCP. Periksa kembali dengan:

@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { IconPhoto, IconX, IconAlertTriangle, IconLoader2, IconArrowBackUp, IconCheck } from '@tabler/icons-vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type StyleValue } from 'vue';
+import {
+  IconPhoto,
+  IconX,
+  IconAlertTriangle,
+  IconLoader2,
+  IconArrowBackUp,
+  IconCheck,
+} from '@tabler/icons-vue';
+import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Props & Emits
@@ -16,12 +24,18 @@ const props = defineProps<{
   accept?: string[];
   /** Max file size in bytes. Default: 5 MB. */
   maxSize?: number;
+  themeStyle?: StyleValue;
 }>();
 
 const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'crop', blob: Blob, preview: string): void;
 }>();
+
+const injectedThemeStyle = useSchoolDashboardTheme();
+const resolvedThemeStyle = computed<StyleValue | undefined>(
+  () => props.themeStyle ?? injectedThemeStyle?.value,
+);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Aspect Ratio Presets
@@ -443,7 +457,12 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
       leave-from-class="opacity-100 translate-y-0 sm:scale-100"
       leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
     >
-      <div v-if="show" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-0">
+      <div
+        v-if="show"
+        class="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-0"
+        :class="{ 'school-dashboard-theme-scope': resolvedThemeStyle }"
+        :style="resolvedThemeStyle"
+      >
         <!-- Backdrop -->
         <div
           class="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm transition-opacity"
@@ -459,7 +478,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
             class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50"
           >
             <div class="flex items-center gap-3">
-              <IconPhoto class="text-[#0f2155] w-6 h-6" />
+              <IconPhoto class="school-modal-brand-icon w-6 h-6" />
               <div>
                 <h3 class="text-xl font-bold text-gray-800">Crop &amp; Sesuaikan Gambar</h3>
                 <p class="text-xs text-gray-400 font-medium mt-0.5">
@@ -499,10 +518,8 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                     type="button"
                     @click="selectPreset(preset)"
                     :class="[
-                      'px-3 py-1.5 rounded-lg text-xs font-bold border transition-all',
-                      activePresetKey === preset.key
-                        ? 'bg-[#0f2155] text-white border-[#0f2155] shadow-sm'
-                        : 'bg-white text-gray-600 border-gray-200 hover:border-[#0f2155] hover:text-[#0f2155]',
+                      'crop-preset px-3 py-1.5 rounded-lg text-xs font-bold border transition-all',
+                      activePresetKey === preset.key ? 'active shadow-sm' : 'inactive',
                     ]"
                   >
                     {{ preset.label }}
@@ -569,7 +586,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
             <!-- Empty / loading state -->
             <div v-if="!error && !loadedImage" class="flex items-center justify-center py-20">
               <div class="flex flex-col items-center gap-3 text-gray-400">
-                <IconLoader2 class="w-8 h-8 animate-spin text-[#0f2155]" />
+                <IconLoader2 class="school-modal-brand-icon w-8 h-8 animate-spin" />
                 <p class="text-sm font-medium">Memuat gambar...</p>
               </div>
             </div>
@@ -602,7 +619,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                 v-if="loadedImage && !error"
                 type="button"
                 @click="applyCrop"
-                class="relative px-6 py-2 text-sm font-bold text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0f2155] bg-[#0f2155] hover:bg-[#0f2155]/85 disabled:opacity-70 transition-all min-w-[140px] flex items-center justify-center gap-2"
+                class="school-modal-primary-button relative px-6 py-2 text-sm font-bold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-all min-w-[140px] flex items-center justify-center gap-2"
               >
                 <IconCheck class="w-4 h-4" />
                 CROP &amp; GUNAKAN
@@ -632,5 +649,33 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
 }
 canvas {
   image-rendering: -webkit-optimize-contrast;
+}
+
+.school-modal-brand-icon {
+  color: var(--school-secondary);
+}
+
+.crop-preset.active {
+  background: var(--school-secondary);
+  border-color: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+
+.crop-preset.inactive:hover {
+  border-color: var(--school-secondary);
+  color: var(--school-secondary-ink);
+}
+
+.school-modal-primary-button {
+  background: var(--school-secondary);
+  color: var(--school-on-secondary);
+}
+
+.school-modal-primary-button:hover:not(:disabled) {
+  background: var(--school-secondary-hover);
+}
+
+.school-modal-primary-button:focus-visible {
+  --tw-ring-color: var(--school-secondary-border);
 }
 </style>

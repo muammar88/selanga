@@ -1,4 +1,5 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication, Logger, ValidationPipe } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { PassportStrategy } from '@nestjs/passport';
@@ -11,6 +12,7 @@ import { PengaturanUmumController } from './pengaturan-umum.controller';
 import { PengaturanUmumEntity } from './entities/pengaturan-umum.entity';
 import { PengaturanUmumService } from './pengaturan-umum.service';
 import { SekolahAdminGuard } from '../common/guards/jwt-auth.guard';
+import { LoggingInterceptor } from '../../common/interceptors/logging.interceptor';
 
 class TestJwtSekolahStrategy extends PassportStrategy(Strategy, 'jwt-sekolah') {
   constructor() {
@@ -28,6 +30,7 @@ class TestJwtSekolahStrategy extends PassportStrategy(Strategy, 'jwt-sekolah') {
 
 describe('PengaturanUmumController HTTP responses', () => {
   let app: INestApplication;
+  let logSpy: jest.SpyInstance;
   const jwtService = new JwtService();
   const accessToken = jwtService.sign(
     {
@@ -76,12 +79,18 @@ describe('PengaturanUmumController HTTP responses', () => {
   };
 
   beforeAll(async () => {
+    logSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    jest.spyOn(Logger.prototype, 'error').mockImplementation();
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule],
       controllers: [PengaturanUmumController],
       providers: [
         TestJwtSekolahStrategy,
         SekolahAdminGuard,
+        {
+          provide: APP_INTERCEPTOR,
+          useClass: LoggingInterceptor,
+        },
         { provide: PengaturanUmumService, useValue: service },
         { provide: PrismaService, useValue: {} },
       ],
@@ -99,6 +108,7 @@ describe('PengaturanUmumController HTTP responses', () => {
 
   afterAll(async () => {
     if (app) await app.close();
+    jest.restoreAllMocks();
   });
 
   beforeEach(() => {
@@ -166,6 +176,33 @@ describe('PengaturanUmumController HTTP responses', () => {
     );
   });
 
+  it('passes default colors through the global logger before multipart parsing', async () => {
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-a/pengaturan-umum')
+        .field('primary_color', '#FFFFFF')
+        .field('secondary_color', '#0F2155'),
+    ).expect(200);
+
+    expect(service.update).toHaveBeenCalledWith(
+      17,
+      expect.objectContaining({
+        primary_color: '#FFFFFF',
+        secondary_color: '#0F2155',
+      }),
+      undefined,
+      undefined,
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '[REQUEST] PUT /sekolah/school-a/pengaturan-umum',
+      ),
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[Multipart/Form-Data]'),
+    );
+  });
+
   it('accepts an empty optional token without treating it as a replacement', async () => {
     await authorize(
       request(app.getHttpServer())
@@ -224,6 +261,55 @@ describe('PengaturanUmumController HTTP responses', () => {
         .send({ timezone: null }),
     ).expect(400);
 
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('turns blank coordinate and radius fields into null', async () => {
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-a/pengaturan-umum')
+        .field('latitude', '')
+        .field('longitude', '')
+        .field('attendance_radius', ''),
+    ).expect(200);
+
+    expect(service.update).toHaveBeenCalledWith(
+      17,
+      expect.objectContaining({
+        latitude: null,
+        longitude: null,
+        attendance_radius: null,
+      }),
+      undefined,
+      undefined,
+    );
+  });
+
+  it('keeps explicit zero values and rejects nonnumeric coordinates', async () => {
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-a/pengaturan-umum')
+        .field('latitude', '0')
+        .field('longitude', '-0.25')
+        .field('attendance_radius', '0'),
+    ).expect(200);
+    expect(service.update).toHaveBeenCalledWith(
+      17,
+      expect.objectContaining({
+        latitude: 0,
+        longitude: -0.25,
+        attendance_radius: 0,
+      }),
+      undefined,
+      undefined,
+    );
+
+    jest.clearAllMocks();
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-a/pengaturan-umum')
+        .field('latitude', 'bukan-angka'),
+    ).expect(400);
     expect(service.update).not.toHaveBeenCalled();
   });
 

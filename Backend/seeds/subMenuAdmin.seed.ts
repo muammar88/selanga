@@ -1,7 +1,9 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { indexUniqueReferences, requireReference } from './seedReference';
 
-export default async function subMenuAdminSeed(prisma: PrismaClient) {
+export default async function subMenuAdminSeed(
+  prisma: Prisma.TransactionClient,
+) {
   const seedName = 'subMenuAdmin.seed.ts';
   const menus = await prisma.menuAdmin.findMany({
     select: { id: true, name: true },

@@ -5,7 +5,7 @@ defineProps<{ subTab?: string | number }>();
   <div class="p-8">
     <div class="mb-10">
       <h1
-        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="school-dashboard-accent text-3xl font-black mb-2 uppercase tracking-tight font-semibold"
       >
         Dashboard Overview
       </h1>
@@ -22,7 +22,7 @@ defineProps<{ subTab?: string | number }>();
         <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">
           Metric {{ i }}
         </p>
-        <p class="text-2xl font-black text-[#0f2155] dark:text-white">1,234</p>
+        <p class="school-dashboard-accent text-2xl font-black">1,234</p>
       </div>
     </div>
   </div>
@@ -30,5 +30,13 @@ defineProps<{ subTab?: string | number }>();
 <style scoped>
 .font-display {
   font-family: 'Satoshi', sans-serif;
+}
+
+.school-dashboard-accent {
+  color: var(--school-secondary-ink);
+}
+
+:global(.dark) .school-dashboard-accent {
+  color: var(--school-secondary-ink-dark);
 }
 </style>

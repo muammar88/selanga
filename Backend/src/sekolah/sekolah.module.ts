@@ -27,6 +27,7 @@ import { PembayaranSppModule } from './pembayaran_spp/pembayaran-spp.module';
 import { PendaftarPpdbModule } from './pendaftar_ppdb/pendaftar_ppdb.module';
 import { PendaftarPpdbLulusModule } from './pendaftar_ppdb_lulus/pendaftar_ppdb_lulus.module';
 import { PengaturanUmumModule } from './pengaturan_umum/pengaturan-umum.module';
+import { PengaturanKartuSiswaModule } from './pengaturan_kartu_siswa/pengaturan-kartu-siswa.module';
 import { PenggunaModule } from './pengguna/pengguna.module';
 import { PengumumanModule } from './pengumuman/pengumuman.module';
 import { PermitModule } from './permit/permit.module';
@@ -99,6 +100,7 @@ import { JenisAbsensiUmumModule } from './jenis_absensi_umum/jenis-absensi-umum.
     RingkasanPembayaranSppModule,
     forwardRef(() => LaporanPresensiModule),
     PengaturanUmumModule,
+    PengaturanKartuSiswaModule,
     LaporanUmumModule,
     SettingTelegramModule,
     PengumumanModule,

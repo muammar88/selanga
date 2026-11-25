@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { indexUniqueReferences, requireReference } from './seedReference';
 
-export default async function menuSeed(prisma: PrismaClient) {
+export default async function menuSeed(prisma: Prisma.TransactionClient) {
   const seedName = 'menu.seed.ts';
   const tabPaths = ['ringkasan', 'pembayaran_spp'] as const;
   const requiredTabPaths = new Set<string>(tabPaths);

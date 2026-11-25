@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import InputCurrency from '@/components/Form/InputCurrency.vue';
 import SelectField from '@/components/Form/SelectField.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { biayaSppService } from '@/service/sekolah/biaya_sekolah';

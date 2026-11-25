@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Form from '@/components/Modal/Form.vue';
+import Form from '@/components/Modal/SchoolForm.vue';
 import { useNotification } from '@/composables/useNotification';
 import { pembayaranSppService } from '@/service/sekolah/pembayaran_spp';
 import { ref, watch } from 'vue';
@@ -107,7 +107,7 @@ const formatPaymentMethod = (method: string) => {
           >Siswa & Penyetor</span
         >
         <div class="flex flex-col">
-          <span class="text-sm font-bold text-[#0f2155]">{{ data.siswa?.name || '-' }}</span>
+          <span class="text-sm font-bold school-theme-accent">{{ data.siswa?.name || '-' }}</span>
           <span class="text-xs text-indigo-700/80 mt-0.5">NIS: {{ data.siswa?.nis || '-' }}</span>
           <span class="text-xs text-gray-500 mt-2"
             >Penyetor:

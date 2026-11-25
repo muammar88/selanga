@@ -3,7 +3,7 @@ import InputCurrency from '@/components/Form/InputCurrency.vue';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
 import SelectFieldCustom from '@/components/Form/SelectFieldCustom.vue';
-import Modal from '@/components/Modal/Form.vue';
+import Modal from '@/components/Modal/SchoolForm.vue';
 import { useNotification } from '@/composables/useNotification';
 import { pembayaranSppService } from '@/service/sekolah/pembayaran_spp';
 import { siswaService } from '@/service/sekolah/siswa';

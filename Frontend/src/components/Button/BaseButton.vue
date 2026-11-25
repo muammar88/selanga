@@ -3,33 +3,28 @@ import { computed } from 'vue';
 
 const emit = defineEmits(['click']);
 
-// Props yang lebih fungsional dan deskriptif
-const props = defineProps({
-  variant: {
-    type: String,
-    default: 'primary', // primary, secondary, warning, danger
+type ButtonVariant = 'primary' | 'secondary' | 'warning' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
+type NativeButtonType = 'button' | 'submit' | 'reset';
+
+const props = withDefaults(
+  defineProps<{
+    variant?: ButtonVariant;
+    size?: ButtonSize;
+    fullWidth?: boolean;
+    disabled?: boolean;
+    loading?: boolean;
+    type?: NativeButtonType;
+  }>(),
+  {
+    variant: 'primary',
+    size: 'md',
+    fullWidth: false,
+    disabled: false,
+    loading: false,
+    type: 'button',
   },
-  size: {
-    type: String,
-    default: 'md', // sm, md, lg
-  },
-  fullWidth: {
-    type: Boolean,
-    default: false, // lebar penuh
-  },
-  disabled: {
-    type: Boolean,
-    default: false, // menonaktifkan tombol
-  },
-  loading: {
-    type: Boolean,
-    default: false, // menampilkan spinner
-  },
-  type: {
-    type: String,
-    default: 'button', // button, submit, reset
-  },
-});
+);
 
 // const windowWidth = ref(window.innerWidth);
 
@@ -71,14 +66,14 @@ const buttonClasses = computed(() => {
     'focus:ring-offset-2',
   ];
 
-  const variantClasses = {
-    primary: 'bg-seulanga-navy text-white hover:bg-[#0c1a44] focus:ring-seulanga-blue',
+  const variantClasses: Record<ButtonVariant, string> = {
+    primary: 'school-base-button-primary',
     secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300 focus:ring-gray-400',
     warning: 'bg-yellow-600 text-white hover:bg-yellow-700 focus:ring-yellow-500',
     danger: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
   };
 
-  const sizeClasses = {
+  const sizeClasses: Record<ButtonSize, string> = {
     sm: 'px-3 py-1.5 text-sm gap-1.5',
     md: 'px-4 py-2 text-base gap-2',
     lg: 'px-6 py-3 text-lg gap-2.5',
@@ -99,7 +94,7 @@ const buttonClasses = computed(() => {
   ].join(' ');
 });
 
-function handleClick(event) {
+function handleClick(event: MouseEvent) {
   if (props.disabled || props.loading) {
     event.preventDefault();
     return;
@@ -154,3 +149,24 @@ function handleClick(event) {
     <slot name="icon-right"></slot>
   </button>
 </template>
+
+<style scoped>
+.school-base-button-primary {
+  background: var(--school-secondary, #0f2155);
+  color: var(--school-on-secondary, #ffffff);
+}
+
+.school-base-button-primary:hover:not(:disabled) {
+  background: var(--school-secondary-hover, #0c1a44);
+  color: var(--school-on-secondary, #ffffff);
+}
+
+.school-base-button-primary:focus-visible {
+  --tw-ring-color: var(--school-secondary-border, #2563eb);
+}
+
+.school-base-button-primary:disabled {
+  background: #d1d5db;
+  color: #6b7280;
+}
+</style>

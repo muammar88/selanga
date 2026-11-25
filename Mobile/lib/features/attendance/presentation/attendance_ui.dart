@@ -2,17 +2,39 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/session/auth_session.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 
 abstract final class AttendanceColors {
-  static const green = Color(0xFF173F36);
-  static const gold = Color(0xFFE9B824);
-  static const canvas = Color(0xFFF7F4ED);
-  static const card = Colors.white;
-  static const input = Color(0xFFFAF8F3);
-  static const border = Color(0xFFE6E0D2);
-  static const iconSurface = Color(0xFFE8EFEC);
-  static const muted = Color(0xFF5B6B66);
-  static const danger = Color(0xFF9B2C1F);
+  static Color brandPrimaryText(BuildContext context) =>
+      AppTheme.brandText(context);
+  static Color brandAccentForeground(BuildContext context) =>
+      AppTheme.onActionFor(
+        context,
+        preferred: Theme.of(context).colorScheme.secondary,
+      );
+  static Color actionAccent(BuildContext context) => AppTheme.actionFor(
+    context,
+    preferred: Theme.of(context).colorScheme.secondary,
+  );
+  static Color brandSurface(BuildContext context) =>
+      AppTheme.brandSurface(context);
+  static Color brandControl(BuildContext context) =>
+      AppTheme.brandControl(context);
+  static const canvas = AppColors.background;
+  static const card = AppColors.white;
+  static const input = AppColors.white;
+  static const border = AppColors.border;
+  static const muted = AppColors.muted;
+  static const text = AppColors.text;
+  static const danger = AppColors.danger;
+  static const success = AppColors.success;
+  static const successSurface = AppColors.successSurface;
+  static const successBorder = AppColors.successBorder;
+  static const warning = AppColors.warning;
+  static const warningSurface = AppColors.warningSurface;
+  static const disabledSurface = AppColors.disabledSurface;
+  static const disabledText = AppColors.disabledText;
 }
 
 class AttendancePageScroll extends StatelessWidget {
@@ -70,7 +92,8 @@ class AttendanceSurfaceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AttendanceColors.green.withValues(alpha: 0.12),
+            color: AttendanceColors.brandPrimaryText(context)
+                .withValues(alpha: 0.12),
             blurRadius: 24,
             spreadRadius: -16,
             offset: const Offset(0, 10),
@@ -95,19 +118,19 @@ class AttendanceLoadingCard extends StatelessWidget {
     return AttendanceSurfaceCard(
       child: Column(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 30,
             height: 30,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              color: AttendanceColors.green,
+              color: AttendanceColors.brandPrimaryText(context),
             ),
           ),
           const SizedBox(height: 14),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AttendanceColors.muted,
               fontSize: 13,
               height: 1.45,
@@ -149,8 +172,8 @@ class AttendanceErrorCard extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AttendanceColors.green,
+            style: TextStyle(
+              color: AttendanceColors.brandPrimaryText(context),
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
@@ -159,7 +182,7 @@ class AttendanceErrorCard extends StatelessWidget {
           Text(
             error.safeMessage,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AttendanceColors.muted,
               fontSize: 13,
               height: 1.5,
@@ -198,18 +221,22 @@ class AttendanceEmptyCard extends StatelessWidget {
           Container(
             width: 58,
             height: 58,
-            decoration: const BoxDecoration(
-              color: AttendanceColors.iconSurface,
+            decoration: BoxDecoration(
+              color: AttendanceColors.brandSurface(context),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AttendanceColors.green, size: 28),
+            child: Icon(
+              icon,
+              color: AttendanceColors.brandPrimaryText(context),
+              size: 28,
+            ),
           ),
           const SizedBox(height: 14),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AttendanceColors.green,
+            style: TextStyle(
+              color: AttendanceColors.brandPrimaryText(context),
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
@@ -218,7 +245,7 @@ class AttendanceEmptyCard extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AttendanceColors.muted,
               fontSize: 13,
               height: 1.5,
@@ -257,7 +284,7 @@ class AttendanceInlineNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AttendanceColors.muted,
                 fontSize: 12.5,
                 height: 1.5,
@@ -295,19 +322,21 @@ class AttendancePrimaryButton extends StatelessWidget {
           onPressed: onPressed,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(56),
-            backgroundColor: AttendanceColors.green,
-            disabledBackgroundColor: const Color(0xFFE4E1D8),
+            backgroundColor: AttendanceColors.actionAccent(context),
+            foregroundColor: AttendanceColors.brandAccentForeground(context),
+            disabledBackgroundColor: AttendanceColors.disabledSurface,
+            disabledForegroundColor: AttendanceColors.disabledText,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),
           ),
           child: busy
-              ? const SizedBox(
+              ? SizedBox(
                   width: 22,
                   height: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Colors.white,
+                    color: AttendanceColors.brandAccentForeground(context),
                   ),
                 )
               : Row(
@@ -319,7 +348,7 @@ class AttendancePrimaryButton extends StatelessWidget {
                       child: Text(
                         label,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -366,11 +395,22 @@ class AttendanceFilterField<T> extends StatelessWidget {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AttendanceColors.border),
+          borderSide: BorderSide(color: AttendanceColors.brandControl(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AttendanceColors.border),
+          borderSide: BorderSide(color: AttendanceColors.brandControl(context)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(
+            color: AttendanceColors.brandPrimaryText(context),
+            width: 1.5,
+          ),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: AttendanceColors.disabledSurface),
         ),
       ),
     );
@@ -408,15 +448,12 @@ class AttendanceStaticFilter extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    color: AttendanceColors.muted,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: AttendanceColors.muted, fontSize: 11),
                 ),
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: AttendanceColors.green,
+                  style: TextStyle(
+                    color: AttendanceColors.brandPrimaryText(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -435,18 +472,19 @@ class AttendanceMonthNavigator extends StatelessWidget {
   const AttendanceMonthNavigator({
     super.key,
     required this.month,
-    required this.subtitle,
+    this.subtitle,
     required this.onPrevious,
     required this.onNext,
   });
 
   final String month;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
   @override
   Widget build(BuildContext context) {
+    final subtitleText = subtitle;
     return Row(
       children: [
         IconButton(
@@ -457,24 +495,26 @@ class AttendanceMonthNavigator extends StatelessWidget {
         ),
         Expanded(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 month,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AttendanceColors.green,
+                style: TextStyle(
+                  color: AttendanceColors.brandPrimaryText(context),
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AttendanceColors.muted,
-                  fontSize: 11.5,
+              if (subtitleText != null && subtitleText.isNotEmpty)
+                Text(
+                  subtitleText,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AttendanceColors.muted,
+                    fontSize: 11.5,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -511,10 +551,14 @@ class AttendanceMetricCard extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AttendanceColors.iconSurface,
+              color: AttendanceColors.brandSurface(context),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: AttendanceColors.green, size: 19),
+            child: Icon(
+              icon,
+              color: AttendanceColors.brandPrimaryText(context),
+              size: 19,
+            ),
           ),
           const SizedBox(width: 10),
           Flexible(
@@ -523,15 +567,15 @@ class AttendanceMetricCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AttendanceColors.muted,
                     fontSize: 11.5,
                   ),
                 ),
                 Text(
                   value,
-                  style: const TextStyle(
-                    color: AttendanceColors.green,
+                  style: TextStyle(
+                    color: AttendanceColors.brandPrimaryText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -561,16 +605,16 @@ class AttendanceIdentityStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.verified_user_outlined,
-            color: AttendanceColors.green,
+            color: AttendanceColors.brandPrimaryText(context),
             size: 20,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               '${session.school.name} • ${session.user.name}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AttendanceColors.muted,
                 fontSize: 12,
                 height: 1.4,

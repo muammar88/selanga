@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { ppdbService } from '@/service/sekolah/ppdb';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import LightButton from '@/components/Button/LightButton.vue';
 

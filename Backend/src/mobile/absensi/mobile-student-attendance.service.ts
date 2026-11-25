@@ -43,6 +43,9 @@ const STUDENT_STATUS_LABELS: Record<StatusPresensiSiswa, string> = {
 const STUDENT_QR_PATTERN =
   /^selanga:student:v1:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
+const toScheduleDayOfWeek = (weekdayIndex: number): number =>
+  weekdayIndex === 0 ? 7 : weekdayIndex;
+
 @Injectable()
 export class MobileStudentAttendanceService {
   constructor(private readonly prisma: PrismaService) {}
@@ -60,11 +63,19 @@ export class MobileStudentAttendanceService {
         now,
       );
       const activeYear = period.academic_year;
+      const scheduleDayOfWeek = toScheduleDayOfWeek(dateContext.weekdayIndex);
       const [generalTypes, schedules] = await Promise.all([
         this.prisma.jenisAbsensiUmum.findMany({
           where: {
             sekolah_id: identity.sekolah_id,
             is_active: true,
+            jadwalAbsensiUmum: {
+              some: {
+                sekolah_id: identity.sekolah_id,
+                day_of_week: scheduleDayOfWeek,
+                is_active: true,
+              },
+            },
           },
           orderBy: [{ name: 'asc' }, { id: 'asc' }],
           select: {
@@ -158,6 +169,7 @@ export class MobileStudentAttendanceService {
     try {
       const school = await getAttendanceSchool(this.prisma, identity);
       const dateContext = getAttendanceDateContext(school.timezone, now);
+      const scheduleDayOfWeek = toScheduleDayOfWeek(dateContext.weekdayIndex);
       if (dto.date !== dateContext.date) {
         throw new ConflictException(
           'Tanggal sekolah sudah berubah. Muat ulang opsi absensi sebelum scan lagi.',
@@ -209,6 +221,7 @@ export class MobileStudentAttendanceService {
               academicYear,
               presensiDate,
               date: dateContext.date,
+              dayOfWeek: scheduleDayOfWeek,
               now,
               timezone: school.timezone,
             });
@@ -1036,6 +1049,7 @@ export class MobileStudentAttendanceService {
       };
       presensiDate: Date;
       date: string;
+      dayOfWeek: number;
       now: Date;
       timezone: string;
     },
@@ -1066,6 +1080,20 @@ export class MobileStudentAttendanceService {
     if (!generalType) {
       throw new NotFoundException(
         'Jenis absensi umum tidak tersedia atau sudah tidak aktif',
+      );
+    }
+    const schedule = await tx.jadwalAbsensiUmum.findFirst({
+      where: {
+        sekolah_id: input.identity.sekolah_id,
+        jenis_absensi_umum_id: generalType.id,
+        day_of_week: input.dayOfWeek,
+        is_active: true,
+      },
+      select: { id: true },
+    });
+    if (!schedule) {
+      throw new ConflictException(
+        'Jadwal absensi umum tidak tersedia hari ini atau sudah berubah. Muat ulang pilihan absensi.',
       );
     }
     const student = await tx.siswa.findFirst({

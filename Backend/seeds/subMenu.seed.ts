@@ -1,7 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { indexUniqueReferences, requireReference } from './seedReference';
 
-export default async function subMenuSeed(prisma: PrismaClient) {
+export default async function subMenuSeed(prisma: Prisma.TransactionClient) {
   const seedName = 'subMenu.seed.ts';
   const tabs = await prisma.tab.findMany({
     select: { id: true, path: true },
@@ -49,7 +49,7 @@ export default async function subMenuSeed(prisma: PrismaClient) {
       name: 'Daftar Siswa',
       icon: 'school',
       path: 'daftar_siswa',
-      tab_paths: ['daftar_siswa', 'orang_tua_wali'],
+      tab_paths: ['daftar_siswa', 'pengaturan_kartu_siswa', 'orang_tua_wali'],
     },
     {
       menu_name: 'Siswa',

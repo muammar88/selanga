@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../data/reports_repository.dart';
 import '../models/report_models.dart';
-
-const _detailGreen = Color(0xFF173F36);
-const _detailGold = Color(0xFFE9B824);
-const _detailCanvas = Color(0xFFF7F4ED);
-const _detailBorder = Color(0xFFE6E0D2);
-const _detailMuted = Color(0xFF5B6B66);
-const _detailDanger = Color(0xFF9B2C1F);
 
 class ReportDetailsPage extends StatefulWidget {
   const ReportDetailsPage._({
@@ -204,19 +199,20 @@ class _ReportDetailsPageState extends State<ReportDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final count = _students.length + _employees.length;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       key: const Key('report-details-page'),
-      backgroundColor: _detailCanvas,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: _detailGreen,
-        foregroundColor: Colors.white,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         title: Text(
           widget.statusLabel,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       body: RefreshIndicator(
-        color: _detailGreen,
+        color: AppTheme.brandControl(context),
         onRefresh: () => _loadPage(1),
         child: CustomScrollView(
           key: const Key('report-details-scroll'),
@@ -240,10 +236,12 @@ class _ReportDetailsPageState extends State<ReportDetailsPage> {
               ),
             ),
             if (_loading)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
-                  child: CircularProgressIndicator(color: _detailGreen),
+                  child: CircularProgressIndicator(
+                    color: AppTheme.brandControl(context),
+                  ),
                 ),
               )
             else if (_error != null && count == 0)
@@ -284,11 +282,13 @@ class _ReportDetailsPageState extends State<ReportDetailsPage> {
                   ),
                 ),
               if (_loadingMore)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(20),
                     child: Center(
-                      child: CircularProgressIndicator(color: _detailGreen),
+                      child: CircularProgressIndicator(
+                        color: AppTheme.brandControl(context),
+                      ),
                     ),
                   ),
                 )
@@ -299,7 +299,7 @@ class _ReportDetailsPageState extends State<ReportDetailsPage> {
                     child: Text(
                       'Semua rincian sudah ditampilkan.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: _detailMuted, fontSize: 12),
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
                     ),
                   ),
                 ),
@@ -326,10 +326,11 @@ class _DetailsIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _detailGreen,
+        color: scheme.primary,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -337,8 +338,8 @@ class _DetailsIntro extends StatelessWidget {
         children: [
           Text(
             statusLabel,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: scheme.onPrimary,
               fontSize: 21,
               fontWeight: FontWeight.w700,
             ),
@@ -346,8 +347,8 @@ class _DetailsIntro extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             contextTitle,
-            style: const TextStyle(
-              color: Color(0xFFD9E5E0),
+            style: TextStyle(
+              color: scheme.onPrimary.withValues(alpha: 0.74),
               fontSize: 12,
               height: 1.45,
             ),
@@ -355,8 +356,8 @@ class _DetailsIntro extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             '$count dari $total orang',
-            style: const TextStyle(
-              color: _detailGold,
+            style: TextStyle(
+              color: scheme.onPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -435,13 +436,32 @@ class _DetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = needsAttention ? _detailDanger : _detailGreen;
+    final danger =
+        status == 'Belum presensi' ||
+        status == 'Alpa' ||
+        status == 'Tidak hadir';
+    final warning =
+        needsAttention ||
+        status == 'Terlambat' ||
+        status == 'Sakit' ||
+        status == 'Izin' ||
+        status == 'Belum diabsen';
+    final accent = danger
+        ? AppColors.danger
+        : warning
+        ? AppColors.warning
+        : AppColors.success;
+    final accentSurface = danger
+        ? AppColors.dangerSurface
+        : warning
+        ? AppColors.warningSurface
+        : AppColors.successSurface;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _detailBorder),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,8 +481,8 @@ class _DetailCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: _detailGreen,
+                  style: TextStyle(
+                    color: AppTheme.brandText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -472,7 +492,7 @@ class _DetailCard extends StatelessWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      color: _detailMuted,
+                      color: AppColors.muted,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -483,7 +503,7 @@ class _DetailCard extends StatelessWidget {
                   Text(
                     note!,
                     style: const TextStyle(
-                      color: _detailMuted,
+                      color: AppColors.muted,
                       fontSize: 12,
                       height: 1.45,
                     ),
@@ -493,7 +513,10 @@ class _DetailCard extends StatelessWidget {
                   const SizedBox(height: 5),
                   Text(
                     time!,
-                    style: const TextStyle(color: _detailMuted, fontSize: 10.5),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 10.5,
+                    ),
                   ),
                 ],
               ],
@@ -503,9 +526,7 @@ class _DetailCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              color: needsAttention
-                  ? const Color(0xFFFDF5F3)
-                  : const Color(0xFFE8EFEC),
+              color: accentSurface,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -531,24 +552,39 @@ class _DetailsError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final actionColor = AppTheme.actionFor(
+      context,
+      preferred: scheme.secondary,
+    );
+    final actionForeground = AppTheme.onActionFor(
+      context,
+      preferred: scheme.secondary,
+    );
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, color: _detailDanger),
+            const Icon(Icons.error_outline_rounded, color: AppColors.danger),
             const SizedBox(height: 10),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _detailMuted, height: 1.5),
+              style: const TextStyle(color: AppColors.muted, height: 1.5),
             ),
             const SizedBox(height: 14),
             FilledButton(
               onPressed: onRetry,
-              style: FilledButton.styleFrom(backgroundColor: _detailGreen),
-              child: const Text('Coba lagi'),
+              style: FilledButton.styleFrom(
+                backgroundColor: actionColor,
+                foregroundColor: actionForeground,
+              ),
+              child: Text(
+                'Coba lagi',
+                style: TextStyle(color: actionForeground),
+              ),
             ),
           ],
         ),
@@ -565,22 +601,30 @@ class _InlineError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final retryForeground = AppTheme.colorOnSurface(
+      AppColors.dangerSurface,
+      Theme.of(context).colorScheme.primary,
+    );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDF5F3),
+        color: AppColors.dangerSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE9C4BD)),
+        border: Border.all(color: AppColors.dangerBorder),
       ),
       child: Row(
         children: [
           const Expanded(
             child: Text(
               'Rincian berikutnya belum dapat dimuat.',
-              style: TextStyle(color: _detailDanger, fontSize: 12),
+              style: TextStyle(color: AppColors.danger, fontSize: 12),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(foregroundColor: retryForeground),
+            child: const Text('Coba lagi'),
+          ),
         ],
       ),
     );
@@ -598,7 +642,7 @@ class _DetailsEmpty extends StatelessWidget {
         child: Text(
           'Tidak ada data untuk status ini.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: _detailMuted),
+          style: TextStyle(color: AppColors.muted),
         ),
       ),
     );

@@ -13,14 +13,13 @@ import 'test_helpers.dart';
 Widget _reportsHarness({
   required ReportsController controller,
   required FakeReportsRepository reports,
+  Color primary = const Color(0xFF0D4F82),
+  Color secondary = const Color(0xFFF07B1A),
 }) {
   return MaterialApp(
-    theme: AppTheme.fromTenant(
-      const Color(0xFF173F36),
-      const Color(0xFFE9B824),
-    ),
+    theme: AppTheme.fromTenant(primary, secondary),
     home: Scaffold(
-      backgroundColor: const Color(0xFFF7F4ED),
+      backgroundColor: const Color(0xFFF2F6FB),
       body: ReportsPage(controller: controller, repository: reports),
     ),
   );
@@ -188,6 +187,23 @@ void main() {
     );
     expect(reports.summaryCalls, 1);
     expect(tester.takeException(), isNull);
+    await _closeReportsController(tester, controller);
+  });
+
+  testWidgets('cetak laporan dipindahkan ke Ringkasan web', (tester) async {
+    final reports = FakeReportsRepository();
+    final controller = ReportsController(reports);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _reportsHarness(controller: controller, reports: reports),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('employee-report-recap-button')), findsNothing);
+    expect(
+      find.byKey(const Key('employee-report-history-button')),
+      findsNothing,
+    );
+    expect(reports.employeeReportCalls, 0);
     await _closeReportsController(tester, controller);
   });
 
@@ -554,7 +570,11 @@ void main() {
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
-      _reportsHarness(controller: controller, reports: reports),
+      _reportsHarness(
+        controller: controller,
+        reports: reports,
+        primary: const Color(0xFF2B9FD4),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('report-tab-employees')));
@@ -570,6 +590,8 @@ void main() {
     expect(find.byKey(const Key('report-employee-section')), findsOneWidget);
     expect(find.byKey(const Key('report-stale-banner')), findsOneWidget);
     expect(find.byKey(const Key('report-refresh-error')), findsOneWidget);
+    _expectRetryContrast(tester, bannerKey: const Key('report-stale-banner'));
+    _expectRetryContrast(tester, bannerKey: const Key('report-refresh-error'));
     expect(reports.summaryCalls, 2);
     expect(tester.takeException(), isNull);
     await _closeReportsController(tester, controller);
@@ -810,4 +832,33 @@ void main() {
     expect(tester.takeException(), isNull);
     await _closeReportsController(tester, controller);
   });
+}
+
+void _expectRetryContrast(WidgetTester tester, {required Key bannerKey}) {
+  final banner = tester.widget<Container>(find.byKey(bannerKey));
+  final background = (banner.decoration! as BoxDecoration).color!;
+  final button = tester.widget<TextButton>(
+    find.descendant(
+      of: find.byKey(bannerKey),
+      matching: find.byType(TextButton),
+    ),
+  );
+  final foreground = button.style?.foregroundColor?.resolve({});
+  expect(foreground, isNotNull);
+  expect(
+    _contrastRatio(foreground!, background),
+    greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+  );
+}
+
+double _contrastRatio(Color first, Color second) {
+  final firstLuminance = first.computeLuminance();
+  final secondLuminance = second.computeLuminance();
+  final lighter = firstLuminance > secondLuminance
+      ? firstLuminance
+      : secondLuminance;
+  final darker = firstLuminance > secondLuminance
+      ? secondLuminance
+      : firstLuminance;
+  return (lighter + 0.05) / (darker + 0.05);
 }

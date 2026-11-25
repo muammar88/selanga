@@ -126,6 +126,48 @@ void main() {
     await _closePage(tester, controller);
   });
 
+  testWidgets('jadwal umum kosong menjelaskan jadwal hari ini', (tester) async {
+    final repository = FakeAttendanceRepository(
+      studentScanOptions: testStudentScanOptions(generalTypes: const []),
+    );
+    final controller = StudentAttendanceController(repository);
+    await tester.pumpWidget(_harness(controller, attendance: repository));
+    await tester.pumpAndSettle();
+
+    await _selectDropdown(
+      tester,
+      const Key('student-category-filter'),
+      'Absensi Umum',
+    );
+
+    expect(
+      find.byKey(const Key('student-general-types-empty')),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Tidak ada jadwal absensi umum hari ini. Admin sekolah dapat '
+        'memeriksa Jadwal Absensi Umum.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('student-general-type-filter')), findsNothing);
+    expect(controller.canStartScan, isFalse);
+
+    await _selectDropdown(
+      tester,
+      const Key('student-category-filter'),
+      'Absensi Mata Pelajaran',
+    );
+    expect(find.byKey(const Key('student-schedule-filter')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('student-schedule-filter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Matematika').last);
+    await tester.pumpAndSettle();
+    expect(controller.canStartScan, isTrue);
+    await _closePage(tester, controller);
+  });
+
   testWidgets('scan tunggal langsung menampilkan siswa Hadir dan siap lagi', (
     tester,
   ) async {

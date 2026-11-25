@@ -45,6 +45,7 @@ describe('MobileStudentAttendanceService', () => {
       findFirst: jest.fn(),
     },
     jenisAbsensiUmum: { findFirst: jest.fn() },
+    jadwalAbsensiUmum: { findFirst: jest.fn() },
   };
   const prisma = {
     sekolah: { findFirst: jest.fn(), findUnique: jest.fn() },
@@ -110,6 +111,7 @@ describe('MobileStudentAttendanceService', () => {
       id: 21,
       name: 'Apel Pagi',
     });
+    tx.jadwalAbsensiUmum.findFirst.mockResolvedValue({ id: 99 });
     prisma.jenisAbsensiUmum.findMany.mockResolvedValue([]);
     prisma.presensiSiswaUmum.findMany.mockResolvedValue([]);
     prisma.presensiSiswaUmum.count.mockResolvedValue(0);
@@ -426,7 +428,7 @@ describe('MobileStudentAttendanceService', () => {
     expect(tx.presensiSiswa.createMany).not.toHaveBeenCalled();
   });
 
-  it('lists active general types and only the employee schedules for today', async () => {
+  it('lists general types scheduled today and only the employee schedules for today', async () => {
     prisma.jenisAbsensiUmum.findMany.mockResolvedValue([
       { id: 21, name: 'Apel Pagi', description: null },
     ]);
@@ -443,7 +445,17 @@ describe('MobileStudentAttendanceService', () => {
     const result = await service.getScanOptions(identity, now);
 
     expect(prisma.jenisAbsensiUmum.findMany).toHaveBeenCalledWith({
-      where: { sekolah_id: 10, is_active: true },
+      where: {
+        sekolah_id: 10,
+        is_active: true,
+        jadwalAbsensiUmum: {
+          some: {
+            sekolah_id: 10,
+            day_of_week: 6,
+            is_active: true,
+          },
+        },
+      },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: { id: true, name: true, description: true },
     });
@@ -463,6 +475,64 @@ describe('MobileStudentAttendanceService', () => {
     expect(result.subject_schedules[0].label).toContain(
       'Matematika • XI IPA 1 • 08:00–09:30',
     );
+  });
+
+  it('maps Monday to day 1 and Sunday to day 7 using the school date', async () => {
+    await service.getScanOptions(
+      identity,
+      new Date('2026-11-16T01:00:00.000Z'),
+    );
+    expect(prisma.jenisAbsensiUmum.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          jadwalAbsensiUmum: {
+            some: {
+              sekolah_id: 10,
+              day_of_week: 1,
+              is_active: true,
+            },
+          },
+        }),
+      }),
+    );
+
+    const sundayResult = await service.getScanOptions(
+      identity,
+      new Date('2026-11-21T17:30:00.000Z'),
+    );
+    expect(prisma.jenisAbsensiUmum.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          jadwalAbsensiUmum: {
+            some: {
+              sekolah_id: 10,
+              day_of_week: 7,
+              is_active: true,
+            },
+          },
+        }),
+      }),
+    );
+    expect(sundayResult).toMatchObject({
+      date: '2026-11-22',
+      weekday: 'Minggu',
+    });
+  });
+
+  it('keeps subject options available when no general schedule matches today', async () => {
+    prisma.subjectSchedule.findMany.mockResolvedValue([
+      {
+        ...schedule,
+        subject: { name: 'Matematika' },
+        kelas: { id: 3, name: 'XI IPA 1' },
+        room: { name: 'Ruang 4' },
+      },
+    ]);
+
+    const result = await service.getScanOptions(identity, now);
+
+    expect(result.general_types).toEqual([]);
+    expect(result.subject_schedules).toHaveLength(1);
   });
 
   it('blocks every scan when no academic year is active', async () => {
@@ -524,6 +594,15 @@ describe('MobileStudentAttendanceService', () => {
         jenis_absensi_umum: { id: 21, name: 'Apel Pagi' },
       },
     });
+    expect(tx.jadwalAbsensiUmum.findFirst).toHaveBeenCalledWith({
+      where: {
+        sekolah_id: 10,
+        jenis_absensi_umum_id: 21,
+        day_of_week: 6,
+        is_active: true,
+      },
+      select: { id: true },
+    });
     expect(tx.presensiSiswaUmum.createMany).toHaveBeenCalledWith({
       data: [
         {
@@ -541,6 +620,31 @@ describe('MobileStudentAttendanceService', () => {
       ],
       skipDuplicates: true,
     });
+  });
+
+  it('rejects an active general type without a schedule today before any write', async () => {
+    tx.jadwalAbsensiUmum.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.scanStudent(
+        identity,
+        {
+          category: 'umum' as never,
+          academic_year_id: 4,
+          date: '2026-11-21',
+          jenis_absensi_umum_id: 21,
+          qr_payload: 'selanga:student:v1:11111111-1111-4111-8111-111111111111',
+        },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      status: 409,
+      message:
+        'Jadwal absensi umum tidak tersedia hari ini atau sudah berubah. Muat ulang pilihan absensi.',
+    });
+
+    expect(tx.siswa.findFirst).not.toHaveBeenCalled();
+    expect(tx.presensiSiswaUmum.createMany).not.toHaveBeenCalled();
   });
 
   it('returns already recorded without overwriting the first scan', async () => {

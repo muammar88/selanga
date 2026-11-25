@@ -111,7 +111,13 @@ cp "$release/compose.prepared.yml" docker-compose.yml
 activated=true
 docker compose -p selanga -f docker-compose.yml config --quiet
 docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx prisma migrate deploy < /dev/null
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/sync-production-navigation.ts < /dev/null
+exec 8>"$base/.selanga-navigation.lock"
+flock -n 8
+docker compose -p selanga -f docker-compose.yml run --rm --no-deps \
+  -e NAVIGATION_RELEASE_SHA="$revision" \
+  backEnd /app/node_modules/.bin/ts-node --transpile-only \
+  scripts/sync-production-navigation.ts < /dev/null
+flock -u 8
 docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-settings-secrets.ts --dry-run < /dev/null
 docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts < /dev/null > "$release/ppdb-dry-run.json"
 # This copy is non-destructive and only runs after the dry-run returned zero.

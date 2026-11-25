@@ -30,11 +30,11 @@ export class LoggingInterceptor implements NestInterceptor {
 
       if (contentType.includes('multipart/form-data')) {
         payloadString = '[Multipart/Form-Data]';
-        if (Object.keys(maskedBody).length > 0) {
+        if (this.hasEnumerableFields(maskedBody)) {
           payloadString += ` Fields: ${JSON.stringify(maskedBody)}`;
         }
       } else {
-        payloadString = JSON.stringify(maskedBody);
+        payloadString = JSON.stringify(maskedBody) ?? '[No Body]';
       }
 
       this.logger.log(
@@ -66,6 +66,7 @@ export class LoggingInterceptor implements NestInterceptor {
     if (Array.isArray(value)) {
       return value.map((item) => this.maskSensitiveData(item));
     }
+    if (Buffer.isBuffer(value)) return '[Buffer]';
     if (!value || typeof value !== 'object') return value;
 
     return Object.fromEntries(
@@ -74,6 +75,16 @@ export class LoggingInterceptor implements NestInterceptor {
         this.isSensitiveKey(key) ? '*********' : this.maskSensitiveData(child),
       ]),
     );
+  }
+
+  private hasEnumerableFields(
+    value: unknown,
+  ): value is Record<string, unknown> {
+    if (value === null || typeof value !== 'object' || Buffer.isBuffer(value)) {
+      return false;
+    }
+
+    return Object.keys(value).length > 0;
   }
 
   private isSensitiveKey(key: string): boolean {

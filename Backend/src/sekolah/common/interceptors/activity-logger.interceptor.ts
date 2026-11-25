@@ -6,8 +6,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Observable, throwError } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { concatMap, from, map, Observable } from 'rxjs';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {
   LOG_ACTIVITY_KEY,
@@ -70,8 +69,66 @@ function resolveModuleName(slug: string): string {
   );
 }
 
+type AuditJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | AuditJsonValue[]
+  | { [key: string]: AuditJsonValue };
+
+interface ActivityUser {
+  id?: unknown;
+  sekolah_id?: unknown;
+  role?: string;
+  name?: string;
+  username?: string;
+}
+
+interface ActivityRequest {
+  method: string;
+  url: string;
+  body?: unknown;
+  user?: ActivityUser;
+  ip?: string;
+  params?: Record<string, string | undefined>;
+}
+
+function resolveModuleSlug(url: string): string {
+  const pathParts = url.split('?')[0].split('/').filter(Boolean);
+  const scopeIndex = pathParts.findIndex(
+    (part) => part === 'sekolah' || part === 'mobile',
+  );
+
+  // Route sekolah/mobile selalu berbentuk /scope/:tenant/modul/...
+  // Ambil modul setelah tenant agar aksi seperti /meta atau /hero tidak
+  // menggantikan nama modul utama.
+  if (scopeIndex >= 0 && pathParts[scopeIndex + 2]) {
+    return pathParts[scopeIndex + 2];
+  }
+
+  const firstMeaningfulPart = pathParts.find(
+    (part) =>
+      part !== 'sekolah' &&
+      part !== 'mobile' &&
+      !/^[0-9]+$/.test(part) &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        part,
+      ),
+  );
+
+  return firstMeaningfulPart || 'general';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 @Injectable()
-export class ActivityLoggerInterceptor implements NestInterceptor {
+export class ActivityLoggerInterceptor implements NestInterceptor<
+  unknown,
+  unknown
+> {
   private readonly logger = new Logger(ActivityLoggerInterceptor.name);
 
   constructor(
@@ -79,8 +136,11 @@ export class ActivityLoggerInterceptor implements NestInterceptor {
     private readonly reflector: Reflector,
   ) {}
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
-    const request = context.switchToHttp().getRequest();
+  intercept(
+    context: ExecutionContext,
+    next: CallHandler<unknown>,
+  ): Observable<unknown> {
+    const request = context.switchToHttp().getRequest<ActivityRequest>();
     const { method, url } = request;
 
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
@@ -91,146 +151,240 @@ export class ActivityLoggerInterceptor implements NestInterceptor {
       return next.handle();
     }
 
+    const sekolahId = this.resolveSekolahId(request.user?.sekolah_id);
+    if (!sekolahId) {
+      return next.handle();
+    }
+
     const logOptions = this.reflector.get<LogActivityOptions>(
       LOG_ACTIVITY_KEY,
       context.getHandler(),
     );
 
-    return next.handle().pipe(
-      tap((response) => {
-        this.saveLog(request, 'SUCCESS', response, logOptions);
-      }),
-      catchError((err) => {
-        return throwError(() => err);
-      }),
-    );
+    return next
+      .handle()
+      .pipe(
+        concatMap((response) =>
+          from(
+            this.saveLog(request, sekolahId, 'SUCCESS', response, logOptions),
+          ).pipe(map(() => response)),
+        ),
+      );
   }
 
-  private saveLog(
-    request: any,
+  private resolveSekolahId(value: unknown): number | null {
+    const sekolahId = Number(value);
+    return Number.isSafeInteger(sekolahId) && sekolahId > 0 ? sekolahId : null;
+  }
+
+  private async saveLog(
+    request: ActivityRequest,
+    sekolahId: number,
     status: string,
-    response: any,
+    response: unknown,
     logOptions?: LogActivityOptions,
-  ) {
+  ): Promise<void> {
     const { method, url, body, user, ip, params } = request;
+    const moduleNameFallback = resolveModuleName(resolveModuleSlug(url));
+    let actionForError = actionMap[method] ?? 'TIDAK_DIKETAHUI';
+    let moduleForError = moduleNameFallback;
 
-    const sekolah_id = user?.sekolah_id || null;
-    const user_id = user?.role === 'admin' ? null : user?.id || null;
-    const actorName =
-      user?.name || user?.username || ROLE_MAP[user?.role] || 'Sistem';
-    const actorRole = ROLE_MAP[user?.role] || 'Sistem';
+    try {
+      const userId =
+        user?.role === 'admin' ? null : this.resolveSekolahId(user?.id);
+      const role = user?.role ?? '';
+      const actorName: string =
+        user?.name || user?.username || ROLE_MAP[role] || 'Sistem';
+      const actorRole: string = ROLE_MAP[role] || 'Sistem';
 
-    const action = logOptions?.action
-      ? logOptions.action.toUpperCase()
-      : (actionMap[method] ?? 'TIDAK DIKETAHUI');
+      const action = logOptions?.action
+        ? logOptions.action.toUpperCase()
+        : (actionMap[method] ?? 'TIDAK_DIKETAHUI');
 
-    const urlParts = url.split('?')[0].split('/').filter(Boolean);
-    const isUuid = (s: string) =>
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-    const isNumericId = (s: string) => /^\d+$/.test(s);
+      const moduleName = logOptions?.module
+        ? resolveModuleName(logOptions.module)
+        : moduleNameFallback;
 
-    const meaningfulParts = urlParts.filter(
-      (p) => !isUuid(p) && !isNumericId(p),
-    );
-    const moduleSlug = meaningfulParts[meaningfulParts.length - 1] || 'general';
+      actionForError = action;
+      moduleForError = moduleName;
 
-    const moduleName = logOptions?.module
-      ? resolveModuleName(logOptions.module)
-      : resolveModuleName(moduleSlug);
+      const entityName = this.findTargetName(response, body);
+      const responseData =
+        isRecord(response) && isRecord(response.data) ? response.data : null;
+      const responseRecord = isRecord(response) ? response : null;
+      const bodyRecord = isRecord(body) ? body : null;
+      const targetId =
+        responseData?.id ??
+        responseRecord?.id ??
+        params?.id ??
+        bodyRecord?.id ??
+        null;
+      const targetIdDescription = this.toDisplayString(targetId);
 
-    const entityName =
-      response?.data?.name ||
-      response?.data?.nama ||
-      response?.data?.title ||
-      response?.data?.judul ||
-      response?.data?.username ||
-      response?.title ||
-      response?.name ||
-      response?.nama ||
-      body?.name ||
-      body?.nama ||
-      body?.title ||
-      body?.judul ||
-      body?.username ||
-      null;
+      let description: string;
 
-    const targetId = response?.data?.id || params?.id || body?.id || null;
+      if (logOptions?.description) {
+        const explicitDesc =
+          typeof logOptions.description === 'function'
+            ? logOptions.description(request, response)
+            : logOptions.description;
 
-    let description: string;
-
-    if (logOptions?.description) {
-      const explicitDesc =
-        typeof logOptions.description === 'function'
-          ? logOptions.description(request, response)
-          : logOptions.description;
-
-      description = `${actorRole} "${actorName}" — ${explicitDesc}`;
-    } else {
-      const verbMap: Record<string, string> = {
-        CREATE: 'menambahkan data',
-        UPDATE: 'memperbarui data',
-        DELETE: 'menghapus data',
-      };
-      const verb = verbMap[action] ?? action.toLowerCase();
-
-      if (entityName) {
-        description = `${actorRole} "${actorName}" ${verb} "${entityName}" di modul ${moduleName}`;
-      } else if (targetId) {
-        description = `${actorRole} "${actorName}" ${verb} (ID: ${targetId}) di modul ${moduleName}`;
+        description = `${actorRole} "${actorName}" — ${explicitDesc}`;
       } else {
-        description = `${actorRole} "${actorName}" ${verb} di modul ${moduleName}`;
+        const verbMap: Record<string, string> = {
+          CREATE: 'menambahkan data',
+          UPDATE: 'memperbarui data',
+          DELETE: 'menghapus data',
+        };
+        const verb = verbMap[action] ?? action.toLowerCase();
+
+        if (entityName) {
+          description = `${actorRole} "${actorName}" ${verb} "${entityName}" di modul ${moduleName}`;
+        } else if (targetIdDescription) {
+          description = `${actorRole} "${actorName}" ${verb} (ID: ${targetIdDescription}) di modul ${moduleName}`;
+        } else {
+          description = `${actorRole} "${actorName}" ${verb} di modul ${moduleName}`;
+        }
       }
-    }
 
-    const meta: any = {
-      actor: { name: actorName, role: actorRole },
-      target: { id: targetId, name: entityName },
-      status,
-      body: this.maskSensitiveData(body),
-    };
+      const meta = {
+        actor: { name: actorName, role: actorRole },
+        target: {
+          id: this.toAuditJson(targetId),
+          name: this.toAuditJson(entityName),
+        },
+        status,
+        body: this.maskSensitiveData(body),
+      };
 
-    this.prisma.logs
-      .create({
+      await this.prisma.logs.create({
         data: {
-          sekolah_id: sekolah_id ? Number(sekolah_id) : null,
-          user_id: user_id ? Number(user_id) : null,
+          sekolah_id: sekolahId,
+          user_id: userId,
           action,
           module: moduleName,
           description,
-          ip_address: ip,
+          ip_address: typeof ip === 'string' ? ip : null,
           meta,
         },
-      })
-      .catch((error: { code?: string; name?: string }) => {
-        this.logger.error(
-          `Gagal menyimpan log [${action}/${moduleName}]: ${error.code || error.name || 'Error'}`,
-        );
       });
+    } catch (error: unknown) {
+      const safeError = error as { code?: string; name?: string };
+      this.logger.error(
+        `Gagal menyimpan log [${actionForError}/${moduleForError}]: ${safeError?.code || safeError?.name || 'Error'}`,
+      );
+    }
   }
 
-  private maskSensitiveData(data: any): any {
-    if (!data || typeof data !== 'object') return data;
-    const masked = { ...data };
-    for (const key of Object.keys(masked)) {
-      if (this.isSensitiveKey(key)) {
-        masked[key] = '****';
-      } else if (typeof masked[key] === 'object' && masked[key] !== null) {
-        masked[key] = this.maskSensitiveData(masked[key]);
+  private findTargetName(response: unknown, body: unknown): string | null {
+    const candidates: unknown[] = [];
+    if (isRecord(response)) {
+      candidates.push(response.data, response);
+    }
+    candidates.push(body);
+
+    const keys = [
+      'name',
+      'nama',
+      'title',
+      'judul',
+      'username',
+      'nama_kelas',
+      'nama_mapel',
+    ];
+
+    for (const candidate of candidates) {
+      if (!isRecord(candidate)) continue;
+
+      for (const key of keys) {
+        const value = candidate[key];
+        if (typeof value === 'string' && value.trim()) {
+          return value.trim();
+        }
       }
     }
+
+    return null;
+  }
+
+  private maskSensitiveData(
+    value: unknown,
+    ancestors = new WeakSet<object>(),
+  ): AuditJsonValue {
+    if (value === undefined) return null;
+    if (value === null) return null;
+    if (typeof value === 'string' || typeof value === 'boolean') return value;
+    if (typeof value === 'number') {
+      return Number.isFinite(value) ? value : String(value);
+    }
+    if (typeof value === 'bigint') return value.toString();
+    if (typeof value !== 'object') return '[Nilai tidak didukung]';
+    if (value instanceof Date) return value.toISOString();
+    if (Buffer.isBuffer(value) || ArrayBuffer.isView(value)) {
+      return '[Data biner tidak disimpan]';
+    }
+    if (ancestors.has(value)) return '[Referensi melingkar]';
+
+    ancestors.add(value);
+
+    if (Array.isArray(value)) {
+      const maskedArray = value.map((item) =>
+        this.maskSensitiveData(item, ancestors),
+      );
+      ancestors.delete(value);
+      return maskedArray;
+    }
+
+    const masked: { [key: string]: AuditJsonValue } = {};
+    for (const [key, child] of Object.entries(value)) {
+      masked[key] = this.isSensitiveKey(key)
+        ? '****'
+        : this.maskSensitiveData(child, ancestors);
+    }
+    ancestors.delete(value);
+
     return masked;
   }
 
+  private toAuditJson(value: unknown): AuditJsonValue {
+    if (value === null || value === undefined) return null;
+    if (
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      typeof value === 'number'
+    ) {
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        return String(value);
+      }
+      return value;
+    }
+
+    if (typeof value === 'bigint') return value.toString();
+    return '[Nilai tidak didukung]';
+  }
+
+  private toDisplayString(value: unknown): string | null {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return String(value);
+    }
+    if (typeof value === 'bigint') return value.toString();
+
+    return null;
+  }
+
   private isSensitiveKey(key: string): boolean {
-    const normalized = key.toLowerCase();
-    return (
-      normalized.includes('password') ||
-      normalized.includes('secret') ||
-      normalized.endsWith('token') ||
-      normalized.includes('api_key') ||
-      normalized.includes('apikey') ||
-      normalized === 'authorization' ||
-      normalized === 'cookie'
-    );
+    const normalized = key.toLowerCase().replace(/[-\s]/g, '_');
+    return [
+      'password',
+      'secret',
+      'token',
+      'api_key',
+      'apikey',
+      'authorization',
+      'cookie',
+      'credential',
+      'private_key',
+    ].some((sensitiveKey) => normalized.includes(sensitiveKey));
   }
 }

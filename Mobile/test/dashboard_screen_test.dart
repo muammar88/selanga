@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selanga_mobile/app/app_router.dart';
 import 'package:selanga_mobile/core/network/api_exception.dart';
@@ -605,6 +606,42 @@ void main() {
   });
 
   testWidgets(
+    'membuka riwayat saat scan aktif tidak memicu build saat tree terkunci',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          attendance: attendance,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+
+      _dropdownOnChanged<StudentAttendanceCategory>(
+        tester,
+        'student-category-filter',
+      )!(StudentAttendanceCategory.umum);
+      await tester.pumpAndSettle();
+      _dropdownOnChanged<int>(tester, 'student-general-type-filter')!(21);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('student-scan-start')));
+      await tester.tap(find.byKey(const Key('student-scan-start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('student-scanner-panel')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('dashboard-tab-history')));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Riwayat Absensi Umum'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'header siswa mengabaikan respons sesi lama setelah ganti pegawai',
     (tester) async {
       const newUser = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -736,12 +773,8 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(
-        schoolName: 'Sekolah Selanga',
-        primaryColor: '#B42318',
-        secondaryColor: '#E9B824',
-      );
+    final tenant = testTenant(primaryColorValue: 0xFFB42318)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
@@ -759,8 +792,43 @@ void main() {
     );
     expect(
       (header.decoration! as BoxDecoration).color,
-      const Color(0xFF173F36),
+      const Color(0xFFB42318),
     );
+  });
+
+  testWidgets('header tenant terang memakai foreground dan ikon sistem gelap', (
+    tester,
+  ) async {
+    const primary = Color(0xFFE6ECE7);
+    final controller = FakeSessionController(fakeSession: testSession());
+    final tenant = testTenant(
+      primaryColorValue: 0xFFE6ECE7,
+      secondaryColorValue: 0xFFFFFFFF,
+    )..hydrate(schoolName: 'Sekolah Tema Terang');
+
+    await tester.pumpWidget(dashboardHarness(controller, tenant));
+    await tester.pumpAndSettle();
+
+    final title = tester.widget<Text>(find.byKey(const Key('dashboard-title')));
+    expect(title.style?.color, AppTheme.foregroundFor(primary));
+    expect(
+      _contrastRatio(title.style!.color!, primary),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+    );
+    final greeting = tester.widget<Text>(
+      find.byKey(const Key('dashboard-attendance-greeting')),
+    );
+    expect(
+      _contrastRatio(
+        Color.alphaBlend(greeting.style!.color!, primary),
+        primary,
+      ),
+      greaterThanOrEqualTo(AppTheme.minimumTextContrast),
+    );
+    final systemOverlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+    );
+    expect(systemOverlay.value.statusBarIconBrightness, Brightness.dark);
   });
 
   testWidgets(
@@ -1174,6 +1242,35 @@ void main() {
     expect(find.byKey(const Key('dashboard-employee-history')), findsOneWidget);
   });
 
+  testWidgets('ringkasan Absensi Pegawai utama tetap menampilkan nilai', (
+    tester,
+  ) async {
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(
+        controller,
+        testTenant(),
+        attendance: FakeAttendanceRepository(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final summary = find.byKey(const Key('employee-attendance-summary'));
+    expect(summary, findsOneWidget);
+    for (final label in ['Hadir', 'Terlambat', 'Izin', 'Sakit']) {
+      expect(
+        find.descendant(of: summary, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    for (final value in ['12', '2', '1', '0']) {
+      expect(
+        find.descendant(of: summary, matching: find.text(value)),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('respons status hari ini lama tidak menimpa respons terbaru', (
     tester,
   ) async {
@@ -1223,8 +1320,7 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
@@ -1285,8 +1381,7 @@ void main() {
     'bar navigasi mengikuti permukaan putih dan area sentuh minimum',
     (tester) async {
       final controller = FakeSessionController(fakeSession: testSession());
-      final tenant = testTenant()
-        ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+      final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
       await tester.pumpWidget(dashboardHarness(controller, tenant));
       await tester.pumpAndSettle();
@@ -1323,7 +1418,7 @@ void main() {
       );
       expect(
         (employeePill.decoration! as BoxDecoration).color,
-        const Color(0xFF173F36).withValues(alpha: 0.10),
+        const Color(0xFF0D4F82).withValues(alpha: 0.10),
       );
       expect(
         tester.getSize(find.byKey(const Key('dashboard-nav-employee'))).width,
@@ -1336,8 +1431,7 @@ void main() {
 
   testWidgets('indikator aktif dianimasikan selama 300 ms', (tester) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, disableAnimations: false),
@@ -1369,8 +1463,8 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#0F2155');
+    final tenant = testTenant(primaryColorValue: 0xFF0F2155)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
@@ -1457,8 +1551,7 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
     final semantics = tester.ensureSemantics();
@@ -1481,8 +1574,7 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
 
@@ -1521,8 +1613,8 @@ void main() {
   ) async {
     final profileRepository = FakeProfileRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#B42318');
+    final tenant = testTenant(primaryColorValue: 0xFFB42318)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, profile: profileRepository),
@@ -2074,8 +2166,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final controller = FakeSessionController(fakeSession: testSession());
-      final tenant = testTenant()
-        ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+      final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
       await tester.pumpWidget(
         dashboardHarness(
@@ -2134,8 +2225,7 @@ void main() {
     for (final scenario in scenarios) {
       await tester.binding.setSurfaceSize(scenario.size);
       final controller = FakeSessionController(fakeSession: testSession());
-      final tenant = testTenant()
-        ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+      final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
       await tester.pumpWidget(
         dashboardHarness(controller, tenant, textScale: scenario.textScale),
       );
@@ -2158,8 +2248,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant(appName: 'Selanga Mobile Sekolah Negeri')
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#B42318');
+    final tenant = testTenant(
+      appName: 'Selanga Mobile Sekolah Negeri',
+      primaryColorValue: 0xFFB42318,
+    )..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, textScale: 1.5),
@@ -2185,8 +2277,8 @@ void main() {
   ) async {
     final attendance = FakeAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#B42318');
+    final tenant = testTenant(primaryColorValue: 0xFFB42318)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2208,8 +2300,8 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#B42318');
+    final tenant = testTenant(primaryColorValue: 0xFFB42318)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(dashboardHarness(controller, tenant));
     await tester.pumpAndSettle();
@@ -2233,8 +2325,7 @@ void main() {
         ),
       );
       final controller = FakeSessionController(fakeSession: testSession());
-      final tenant = testTenant()
-        ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+      final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
       await tester.pumpWidget(
         dashboardHarness(controller, tenant, attendance: attendance),
@@ -2259,8 +2350,7 @@ void main() {
       employeeToday: testEmployeeToday(serverTimeDisplay: '08:59'),
     );
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2346,8 +2436,7 @@ void main() {
       studentRoster: testStudentRoster(seeded: false),
     );
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2381,8 +2470,7 @@ void main() {
       studentRoster: testStudentRoster(savedNote: 'Surat dokter terlampir'),
     );
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2409,8 +2497,7 @@ void main() {
   ) async {
     final attendance = _DelayedSaveAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2452,8 +2539,7 @@ void main() {
   ) async {
     final attendance = _RacingAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2483,8 +2569,7 @@ void main() {
   ) async {
     final attendance = FakeAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2518,8 +2603,7 @@ void main() {
   ) async {
     final attendance = FakeAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2558,8 +2642,7 @@ void main() {
   ) async {
     final attendance = _RetryRosterRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2668,8 +2751,7 @@ void main() {
       ),
     );
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2699,8 +2781,7 @@ void main() {
   testWidgets('tick jam tidak memicu fetch absensi berulang', (tester) async {
     final attendance = FakeAttendanceRepository();
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2725,8 +2806,7 @@ void main() {
         safeMessage: 'Anda tidak memiliki akses ke data ini.',
       );
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#173F36');
+    final tenant = testTenant()..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(controller, tenant, attendance: attendance),
@@ -2747,8 +2827,8 @@ void main() {
     tester,
   ) async {
     final controller = FakeSessionController(fakeSession: testSession());
-    final tenant = testTenant()
-      ..hydrate(schoolName: 'Sekolah Selanga', primaryColor: '#B42318');
+    final tenant = testTenant(primaryColorValue: 0xFFB42318)
+      ..hydrate(schoolName: 'Sekolah Selanga');
 
     await tester.pumpWidget(
       dashboardHarness(
@@ -3247,4 +3327,16 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+double _contrastRatio(Color first, Color second) {
+  final firstLuminance = first.computeLuminance();
+  final secondLuminance = second.computeLuminance();
+  final lighter = firstLuminance > secondLuminance
+      ? firstLuminance
+      : secondLuminance;
+  final darker = firstLuminance > secondLuminance
+      ? secondLuminance
+      : firstLuminance;
+  return (lighter + 0.05) / (darker + 0.05);
 }

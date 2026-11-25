@@ -19,7 +19,7 @@ class TenantLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = tenant.logoUrl;
     if (url == null) {
-      return showFallback ? _fallback() : const SizedBox.shrink();
+      return showFallback ? _fallback(context) : const SizedBox.shrink();
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(size * 0.22),
@@ -30,12 +30,12 @@ class TenantLogo extends StatelessWidget {
         fit: BoxFit.contain,
         semanticLabel: 'Logo ${tenant.schoolName}',
         errorBuilder: (_, _, _) =>
-            showFallback ? _fallback() : const SizedBox.shrink(),
+            showFallback ? _fallback(context) : const SizedBox.shrink(),
       ),
     );
   }
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
     return Semantics(
       label: 'Logo Selanga',
       image: true,
@@ -44,7 +44,7 @@ class TenantLogo extends StatelessWidget {
         height: size,
         padding: EdgeInsets.all(size * 0.12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFCF5),
+          color: Theme.of(context).colorScheme.primaryContainer,
           borderRadius: BorderRadius.circular(size * 0.22),
         ),
         child: Image.asset(

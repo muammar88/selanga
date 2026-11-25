@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { IconChevronRight, IconCircle } from '@tabler/icons-vue';
-import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import type {
@@ -11,6 +10,7 @@ import type {
 } from '@/types/navigation';
 import type { Sekolah } from '@/types/sekolah';
 import { findInitialTabGroup, findNavigationLocation } from '@/utils/tabNavigation';
+import { getSchoolLogoUrl } from '@/utils/schoolBranding';
 import { resolveTablerIcon } from '@/utils/tablerIcon';
 import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
@@ -30,6 +30,7 @@ const activeLocation = computed(() =>
 );
 const activeMenuId = computed(() => activeLocation.value?.menu.id ?? null);
 const activeSubmenuId = computed(() => activeLocation.value?.submenu?.id ?? null);
+const schoolLogoUrl = computed(() => getSchoolLogoUrl(sekolahStore.pageMeta?.logo, selangaLogo));
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -115,23 +116,19 @@ watch(
 
 <template>
   <aside
-    class="sidebar-container bg-gradient-to-b from-seulanga-navy via-[#132238] to-[#1f4bab] w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r border-white/5 transition-transform duration-300 ease-in-out"
+    class="sidebar-container w-[260px] h-screen flex flex-col fixed left-0 top-0 z-50 border-r transition-transform duration-300 ease-in-out"
     :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
   >
     <!-- Header -->
-    <div class="px-6 pt-3 pb-3 border-b border-white/5">
+    <div class="px-6 pt-3 pb-3 border-b sidebar-border">
       <div
-        class="absolute -top-40 -right-40 w-[700px] h-[700px] bg-blue-400/20 rounded-full blur-[120px] pointer-events-none"
+        class="sidebar-decoration absolute -top-40 -right-40 w-[700px] h-[700px] rounded-full blur-[120px] pointer-events-none"
       ></div>
 
       <div class="flex items-center gap-2">
         <div class="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden">
           <img
-            :src="
-              sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
-                ? API_URL + `/public/sekolah/logo/${sekolahStore.pageMeta?.logo}`
-                : selangaLogo
-            "
+            :src="schoolLogoUrl"
             :alt="
               sekolahStore.pageMeta?.logo && sekolahStore.pageMeta?.logo !== 'default.webp'
                 ? `Logo ${sekolahStore.pageMeta?.title}`
@@ -141,10 +138,10 @@ watch(
           />
         </div>
         <div class="flex flex-col min-w-0">
-          <h1 class="text-white font-semibold text-sm tracking-tight truncate">
+          <h1 class="sidebar-title font-semibold text-sm tracking-tight truncate">
             {{ sekolah?.name ?? '-' }}
           </h1>
-          <p class="text-blue-200/50 text-[10px] uppercase tracking-widest font-medium truncate">
+          <p class="sidebar-muted text-[10px] uppercase tracking-widest font-medium truncate">
             Sistem Sekolah
           </p>
         </div>
@@ -154,9 +151,7 @@ watch(
     <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto py-4 px-4 space-y-2 no-scrollbar">
       <div class="px-3 mb-2 mt-2">
-        <h3
-          class="text-[10px] font-semibold font-black text-gray-400 dark:text-gray-500 uppercase tracking-[0.2em]"
-        >
+        <h3 class="sidebar-muted text-[10px] font-semibold font-black uppercase tracking-[0.2em]">
           Menu Utama
         </h3>
       </div>
@@ -206,12 +201,8 @@ watch(
               :key="sub.id"
               type="button"
               @click="handleSubMenuClick(sub)"
-              class="w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors flex items-center gap-2"
-              :class="
-                activeSubmenuId === sub.id
-                  ? 'text-white bg-white/10'
-                  : 'text-blue-200/50 hover:text-white hover:bg-white/5'
-              "
+              class="sidebar-sublink w-full text-left px-3 py-2 rounded-md text-[12px] font-medium transition-colors flex items-center gap-2"
+              :class="activeSubmenuId === sub.id ? 'active' : 'inactive'"
               :aria-current="activeSubmenuId === sub.id ? 'page' : undefined"
             >
               <IconCircle size="8" stroke-width="3" aria-hidden="true" />
@@ -224,19 +215,19 @@ watch(
     </nav>
 
     <!-- Footer -->
-    <div class="p-4 border-t border-white/5">
-      <div class="bg-white/5 rounded-xl p-3 flex items-center gap-3">
+    <div class="p-4 border-t sidebar-border">
+      <div class="sidebar-panel rounded-xl p-3 flex items-center gap-3">
         <div
-          class="w-8 h-8 rounded-lg bg-seulanga-blue flex items-center justify-center text-xs font-bold text-white shadow-lg shadow-blue-500/20"
+          class="sidebar-avatar w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shadow-lg"
         >
           AD
         </div>
 
         <div class="flex-1 min-w-0">
-          <p class="text-[11px] font-medium text-white truncate">Administrator</p>
+          <p class="sidebar-title text-[11px] font-medium truncate">Administrator</p>
 
           <p
-            class="text-[9px] text-blue-200/40 truncate uppercase tracking-widest font-medium font-black"
+            class="sidebar-muted text-[9px] truncate uppercase tracking-widest font-medium font-black"
           >
             Main Server
           </p>
@@ -247,6 +238,42 @@ watch(
 </template>
 
 <style scoped>
+.sidebar-container {
+  background: linear-gradient(
+    to bottom,
+    var(--school-secondary-sidebar-start),
+    var(--school-secondary-sidebar-end)
+  );
+  border-color: var(--school-sidebar-border);
+  color: var(--school-on-secondary);
+}
+
+.sidebar-decoration {
+  background: var(--school-sidebar-glow);
+}
+
+.sidebar-title {
+  color: var(--school-on-secondary);
+}
+
+.sidebar-muted {
+  color: var(--school-sidebar-muted);
+}
+
+.sidebar-border {
+  border-color: var(--school-sidebar-border);
+}
+
+.sidebar-panel {
+  background: var(--school-sidebar-subtle);
+}
+
+.sidebar-avatar {
+  background: var(--school-secondary-active);
+  color: var(--school-on-secondary);
+  box-shadow: 0 10px 20px -12px var(--school-sidebar-glow);
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -257,18 +284,37 @@ watch(
 }
 
 .sidebar-link.inactive {
-  color: rgba(191, 219, 254, 0.6);
+  color: var(--school-sidebar-muted);
 }
 
 .sidebar-link.inactive:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  background: var(--school-sidebar-hover);
+  color: var(--school-on-secondary);
 }
 
 .sidebar-link.active {
-  background: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  background: var(--school-secondary-active);
+  color: var(--school-on-secondary);
+}
+
+.sidebar-link:focus-visible,
+.sidebar-sublink:focus-visible {
+  outline: 2px solid var(--school-on-secondary);
+  outline-offset: 2px;
+}
+
+.sidebar-sublink.active {
+  background: var(--school-sidebar-subtle);
+  color: var(--school-on-secondary);
+}
+
+.sidebar-sublink.inactive {
+  color: var(--school-sidebar-muted);
+}
+
+.sidebar-sublink.inactive:hover {
+  background: var(--school-sidebar-hover);
+  color: var(--school-on-secondary);
 }
 
 .rotate-90 {

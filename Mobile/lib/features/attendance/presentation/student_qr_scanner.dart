@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 typedef StudentQrScannerBuilder = Widget Function(
   BuildContext context,
   ValueChanged<String> onPayload,
@@ -80,7 +82,7 @@ class _StudentQrScannerViewState extends State<StudentQrScannerView> {
               fit: BoxFit.cover,
               onDetect: _onDetect,
               placeholderBuilder: (_) => const ColoredBox(
-                color: Color(0xFF102A24),
+                color: AppColors.scannerOverlay,
                 child: Center(
                   child: CircularProgressIndicator(color: Colors.white),
                 ),
@@ -88,7 +90,7 @@ class _StudentQrScannerViewState extends State<StudentQrScannerView> {
               errorBuilder: (context, error) {
                 _reportError(error);
                 return ColoredBox(
-                  color: const Color(0xFF102A24),
+                  color: AppColors.scannerOverlay,
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
@@ -135,13 +137,13 @@ class _StudentQrScannerViewState extends State<StudentQrScannerView> {
                 ),
               ),
             ),
-            const Positioned(
+            Positioned(
               left: 16,
               right: 16,
               bottom: 16,
-              child: DecoratedBox(
+              child: const DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0xCC102A24),
+                  color: AppColors.scannerOverlaySoft,
                   borderRadius: BorderRadius.all(Radius.circular(14)),
                 ),
                 child: Padding(

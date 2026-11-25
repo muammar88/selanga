@@ -1,5 +1,6 @@
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/authenticated_client.dart';
+import '../models/employee_attendance_report_models.dart';
 import '../models/report_models.dart';
 import 'reports_repository.dart';
 
@@ -55,6 +56,36 @@ class ReportsApi implements ReportsRepository {
       }),
     );
     return _parse(() => ReportEmployeeDetails.fromJson(response.data));
+  }
+
+  @override
+  Future<EmployeeAttendanceReportOptions>
+  getEmployeeAttendanceReportOptions() async {
+    final response = await client.get('laporan/absensi-pegawai/pegawai');
+    return _parse(
+      () => EmployeeAttendanceReportOptions.fromJson(response.data),
+    );
+  }
+
+  @override
+  Future<EmployeeAttendanceReport> getEmployeeAttendanceReport({
+    required EmployeeAttendanceReportType type,
+    required String startDate,
+    required String endDate,
+    int? employeeId,
+    EmployeeAttendanceStatusFilter status = EmployeeAttendanceStatusFilter.all,
+  }) async {
+    final response = await client.get(
+      _withQuery('laporan/absensi-pegawai', {
+        'jenis': type.apiValue,
+        'tanggal_mulai': startDate,
+        'tanggal_selesai': endDate,
+        if (type == EmployeeAttendanceReportType.history)
+          'status': status.apiValue,
+        if (employeeId != null) 'pegawai_id': '$employeeId',
+      }),
+    );
+    return _parse(() => EmployeeAttendanceReport.fromJson(response.data));
   }
 
   T _parse<T>(T Function() parser) {

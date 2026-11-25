@@ -108,19 +108,15 @@ watch(
         :aria-selected="tabStore.activeTabPath === tab.path"
         aria-controls="sekolah-tabpanel"
         :aria-label="tab.name"
-        class="group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-medium font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
-        :class="
-          tabStore.activeTabPath === tab.path
-            ? 'bg-seulanga-navy dark:bg-gray-950 border-gray-100 dark:border-gray-800 text-white shadow-[0_-4px_10px_rgba(37,99,235,0.05)]'
-            : 'bg-white dark:bg-gray-800 border-transparent text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
-        "
+        class="school-tab-button group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-medium font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
+        :class="tabStore.activeTabPath === tab.path ? 'school-tab-active' : 'school-tab-inactive'"
       >
         <component :is="resolveTablerIcon(tab.icon)" v-if="tab.icon" size="14" aria-hidden="true" />
         <span class="hidden sm:inline whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div
           v-if="tabStore.activeTabPath === tab.path"
-          class="absolute bottom-0 left-3 right-3 h-0.5 bg-gray-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"
+          class="school-tab-indicator absolute bottom-0 left-3 right-3 h-0.5 rounded-full"
         ></div>
       </button>
     </div>
@@ -143,6 +139,51 @@ watch(
 <style scoped>
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+.school-tab-active {
+  background: var(--school-secondary);
+  border-color: var(--school-secondary-border);
+  color: var(--school-on-secondary);
+  box-shadow: 0 -4px 12px -8px var(--school-secondary);
+}
+
+.school-tab-inactive {
+  background: #ffffff;
+  border-color: transparent;
+  color: #6b7280;
+}
+
+.school-tab-inactive:hover {
+  background: #f3f4f6;
+  color: var(--school-secondary-ink);
+}
+
+.school-tab-active:focus-visible,
+.school-tab-inactive:focus-visible {
+  outline: 2px solid var(--school-secondary-ink);
+  outline-offset: -2px;
+}
+
+.school-tab-indicator {
+  background: var(--school-on-secondary);
+  opacity: 0.55;
+  box-shadow: 0 0 10px var(--school-secondary-border);
+}
+
+:global(.dark) .school-tab-inactive {
+  background: #1f2937;
+  color: #9ca3af;
+}
+
+:global(.dark) .school-tab-inactive:hover {
+  background: #374151;
+  color: #ffffff;
+}
+
+:global(.dark) .school-tab-active:focus-visible,
+:global(.dark) .school-tab-inactive:focus-visible {
+  outline-color: var(--school-secondary-ink-dark);
 }
 .no-scrollbar {
   -ms-overflow-style: none;

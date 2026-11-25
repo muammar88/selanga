@@ -20,6 +20,11 @@ async function fetchData() {
     const response = await get_main_data();
     navigation.value = response.data.menus;
     sekolah.value = response.data.sekolah;
+    sekolahStore.setThemeColors(
+      response.data.sekolah.primary_color,
+      response.data.sekolah.secondary_color,
+      response.data.sekolah.meta?.colors,
+    );
 
     sekolahStore.setPageMeta({
       theme: response.data?.sekolah.theme_path || 'default',

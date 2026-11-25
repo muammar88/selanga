@@ -149,12 +149,7 @@ class SessionManager extends SessionController {
 
   void _applySession(AuthSession next) {
     _session = next;
-    tenant.hydrate(
-      schoolName: next.school.name,
-      logo: next.school.logo,
-      primaryColor: next.school.primaryColor,
-      secondaryColor: next.school.secondaryColor,
-    );
+    tenant.hydrate(schoolName: next.school.name, logo: next.school.logo);
     notifyListeners();
   }
 

@@ -54,8 +54,12 @@ describe('JwtMobileStrategy', () => {
     );
     expect(result).toMatchObject({
       id: 7,
+      role: 'pegawai',
       sekolah_id: 10,
       sekolah_uuid: payload.school_uuid,
+      user: {
+        role: 'pegawai',
+      },
     });
   });
 

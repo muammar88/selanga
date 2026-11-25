@@ -8,6 +8,7 @@ import 'package:selanga_mobile/core/network/api_client.dart';
 import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/network/authenticated_client.dart';
 import 'package:selanga_mobile/features/reports/data/reports_api.dart';
+import 'package:selanga_mobile/features/reports/models/employee_attendance_report_models.dart';
 
 import 'test_helpers.dart';
 
@@ -180,6 +181,70 @@ void main() {
       ),
     );
   });
+
+  test(
+    'laporan absensi pegawai mengirim filter lengkap dan mem-parse hasil',
+    () async {
+      final requests = <http.Request>[];
+      final api = buildApi(
+        MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/absensi-pegawai/pegawai')) {
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'school': {
+                    'uuid': testSchoolUuid,
+                    'name': 'Sekolah Selanga',
+                    'timezone': 'Asia/Jakarta',
+                  },
+                  'employees': [
+                    {
+                      'id': 7,
+                      'name': 'Ahmad Fauzi',
+                      'nip': '19800101',
+                      'jabatan': 'Guru',
+                      'status_pegawai': 'PNS',
+                    },
+                  ],
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response(
+            jsonEncode({'data': employeeAttendanceReportPayload()}),
+            200,
+          );
+        }),
+      );
+
+      final options = await api.getEmployeeAttendanceReportOptions();
+      final report = await api.getEmployeeAttendanceReport(
+        type: EmployeeAttendanceReportType.history,
+        startDate: '2026-11-01',
+        endDate: '2026-11-22',
+        employeeId: 7,
+        status: EmployeeAttendanceStatusFilter.fieldDuty,
+      );
+
+      expect(options.employees.single.employmentStatus, 'PNS');
+      expect(
+        requests[0].url.path,
+        '/mobile/$testSchoolUuid/laporan/absensi-pegawai/pegawai',
+      );
+      expect(requests[1].url.queryParameters, {
+        'jenis': 'riwayat',
+        'tanggal_mulai': '2026-11-01',
+        'tanggal_selesai': '2026-11-22',
+        'status': 'dinas_luar',
+        'pegawai_id': '7',
+      });
+      expect(report.items.single.checkIn, '07:15');
+      expect(report.summary.fieldDuty, 1);
+      expect(report.printDateLabel, '25 November 2026');
+    },
+  );
 }
 
 Map<String, dynamic> schedulePayload() => {
@@ -314,4 +379,87 @@ Map<String, dynamic> reportSummaryPayload() => {
     ],
     'employees_total': 1,
   },
+};
+
+Map<String, dynamic> employeeAttendanceReportPayload() => {
+  'jenis': 'riwayat',
+  'periode': {
+    'tanggal_mulai': '2026-11-01',
+    'tanggal_selesai': '2026-11-22',
+    'tanggal_mulai_label': '1 November 2026',
+    'tanggal_selesai_label': '22 November 2026',
+    'hari_kalender': 22,
+  },
+  'timezone': 'Asia/Jakarta',
+  'tanggal_cetak_label': '25 November 2026',
+  'dibuat_pada': '2026-11-22T01:00:00.000Z',
+  'sekolah': {
+    'nama': 'Sekolah Selanga',
+    'alamat': 'Jalan Sekolah',
+    'kabupaten_kota': 'Aceh Barat Daya',
+    'email': 'sekolah@example.test',
+    'website': 'https://sekolah.example.test',
+    'kepala_sekolah': {
+      'nama': 'Kepala Sekolah',
+      'nip': '19800101',
+      'jabatan': 'Kepala Sekolah',
+    },
+  },
+  'filter': {
+    'pegawai': {'id': 7, 'nama': 'Ahmad Fauzi', 'nip': '19800101'},
+    'status': 'dinas_luar',
+    'status_label': 'Dinas Luar',
+  },
+  'employees': [
+    {
+      'id': 7,
+      'nama': 'Ahmad Fauzi',
+      'nip': '19800101',
+      'jabatan': 'Guru',
+      'status_pegawai': 'PNS',
+      'hadir': 1,
+      'izin': 0,
+      'dinas_luar': 1,
+      'sakit': 0,
+      'cuti_hamil': 0,
+      'tk': 0,
+      'total_hari': 2,
+      'hari_wajib_belum_dapat_ditentukan': 0,
+    },
+  ],
+  'items': [
+    {
+      'employee_id': 7,
+      'nama': 'Ahmad Fauzi',
+      'nip': '19800101',
+      'jabatan': 'Guru',
+      'status_pegawai': 'PNS',
+      'tanggal': '2026-11-20',
+      'tanggal_label': '20 November 2026',
+      'hari': 'Jumat',
+      'status': 'dinas_luar',
+      'status_label': 'Dinas Luar',
+      'check_in': '07:15',
+      'check_out': '15:05',
+      'attendance_evaluation': 'ON_TIME',
+      'keterangan': 'Dinas Luar',
+      'permit': {
+        'type': 'dinas_luar',
+        'start_date': '2026-11-20',
+        'end_date': '2026-11-20',
+      },
+    },
+  ],
+  'summary': {
+    'hadir': 0,
+    'izin': 0,
+    'dinas_luar': 1,
+    'sakit': 0,
+    'cuti_hamil': 0,
+    'tk': 0,
+    'total_hari': 1,
+    'hari_wajib_belum_dapat_ditentukan': 0,
+    'total_records': 1,
+  },
+  'catatan': ['Satu pegawai pada satu tanggal hanya dihitung sekali.'],
 };

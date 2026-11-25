@@ -188,7 +188,7 @@ onMounted(() => {
     <!-- Header -->
     <div class="mb-10">
       <h1
-        class="text-3xl font-black text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
       >
         Riwayat Absensi Pegawai
       </h1>
@@ -400,7 +400,7 @@ onMounted(() => {
 }
 
 .base-table-search-input:focus {
-  border-color: #0f2155; /* seulanga-navy */
-  box-shadow: 0 0 0 3px rgba(15, 33, 85, 0.08); /* rgba of seulanga.navy */
+  border-color: var(--school-secondary-ink, #0f2155);
+  box-shadow: 0 0 0 3px var(--school-secondary-ink, #0f2155);
 }
 </style>

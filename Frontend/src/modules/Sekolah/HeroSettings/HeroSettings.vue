@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { IconPhoto, IconSchool, IconList, IconLoader2, IconInfoCircle, IconBulb } from '@tabler/icons-vue';
+import {
+  IconPhoto,
+  IconSchool,
+  IconList,
+  IconLoader2,
+  IconInfoCircle,
+  IconBulb,
+} from '@tabler/icons-vue';
 
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
 import Notification from '@/components/Modal/Notification.vue';
@@ -35,9 +42,12 @@ const heroImagePreview = ref<string | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const isImageError = ref(false);
 
-watch(() => form.value.hero_image, () => {
-  isImageError.value = false;
-});
+watch(
+  () => form.value.hero_image,
+  () => {
+    isImageError.value = false;
+  },
+);
 
 const fetchData = async () => {
   isLoading.value = true;
@@ -115,7 +125,7 @@ onMounted(fetchData);
     <!-- Header -->
     <div class="mb-8">
       <h1
-        class="text-3xl text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight font-semibold"
+        class="text-3xl school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
       >
         Hero Settings
       </h1>
@@ -281,7 +291,7 @@ onMounted(fetchData);
         <button
           @click="handleSubmit"
           :disabled="isSaving"
-          class="w-full py-3 bg-[#0f2155] text-white font-bold rounded-xl hover:bg-[#1a3478] transition-all shadow-md disabled:opacity-60 flex items-center justify-center gap-2"
+          class="school-theme-primary-action w-full py-3 font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
         >
           <IconLoader2 v-if="isSaving" class="animate-spin animate-" />
           {{ isSaving ? 'Menyimpan...' : 'Simpan Pengaturan Hero' }}

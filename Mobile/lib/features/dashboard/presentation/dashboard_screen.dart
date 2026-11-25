@@ -7,6 +7,8 @@ import '../../../app/app_router.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/session/session_refresher.dart';
 import '../../../core/tenant/tenant_context.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../attendance/data/attendance_repository.dart';
 import '../../attendance/presentation/employee_attendance_controller.dart';
@@ -19,16 +21,6 @@ import '../../reports/data/reports_repository.dart';
 import '../../reports/presentation/reports_controller.dart';
 import '../../reports/presentation/reports_page.dart';
 import '../../../shared/widgets/mobile_avatar.dart';
-
-const _shellGreen = Color(0xFF173F36);
-const _shellGold = Color(0xFFE9B824);
-const _shellCanvas = Color(0xFFF7F4ED);
-const _shellCard = Color(0xFFFFFFFF);
-const _shellBorder = Color(0xFFE6E0D2);
-const _shellIconSurface = Color(0xFFE8EFEC);
-const _shellMuted = Color(0xFF5B6B66);
-const _shellDanger = Color(0xFF9B2C1F);
-const _shellDangerSurface = Color(0xFFFDF5F3);
 
 enum _ShellDestination { employee, student, reports, account }
 
@@ -158,15 +150,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            style: TextButton.styleFrom(foregroundColor: _shellGreen),
             child: const Text('Batal'),
           ),
           FilledButton(
             key: const Key('logout-confirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(
-              backgroundColor: _shellDanger,
-              foregroundColor: Colors.white,
+              backgroundColor: AppColors.danger,
+              foregroundColor: AppColors.white,
             ),
             child: const Text('Keluar'),
           ),
@@ -212,6 +203,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       _studentAttendanceController ??= StudentAttendanceController(
         widget.attendance,
       );
+    }
+    if (_destination == _ShellDestination.student &&
+        destination != _ShellDestination.student) {
+      _studentAttendanceController?.stopScan();
     }
     if (destination == _ShellDestination.reports) {
       _ensureReportsController();
@@ -572,19 +567,18 @@ class _DashboardScreenState extends State<DashboardScreen>
       builder: (dialogContext) => AlertDialog(
         title: Text(
           title,
-          style: const TextStyle(
-            color: _shellGreen,
+          style: TextStyle(
+            color: AppTheme.brandText(dialogContext),
             fontWeight: FontWeight.w800,
           ),
         ),
         content: Text(
           message,
-          style: const TextStyle(color: _shellMuted, height: 1.5),
+          style: const TextStyle(color: AppColors.muted, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            style: TextButton.styleFrom(foregroundColor: _shellGreen),
             child: const Text('Mengerti'),
           ),
         ],
@@ -605,19 +599,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         final selectedView = _destination == _ShellDestination.employee
             ? _employeeView
             : _studentView;
+        final scheme = Theme.of(context).colorScheme;
+        final useDarkSystemIcons = scheme.primary.computeLuminance() > 0.5;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light.copyWith(
             statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
-            systemNavigationBarColor: _shellCard,
+            statusBarIconBrightness: useDarkSystemIcons
+                ? Brightness.dark
+                : Brightness.light,
+            statusBarBrightness: useDarkSystemIcons
+                ? Brightness.light
+                : Brightness.dark,
+            systemNavigationBarColor: AppColors.white,
             systemNavigationBarDividerColor: Colors.transparent,
             systemNavigationBarIconBrightness: Brightness.dark,
           ),
           child: Scaffold(
             key: const Key('dashboard-screen'),
-            backgroundColor: _shellCanvas,
+            backgroundColor: AppColors.background,
             bottomNavigationBar: _BottomNavigation(
               selected: _destination,
               canViewReports:
@@ -640,6 +640,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                     employeeAttendance: _employeeAttendanceController,
                     studentAttendance: _studentAttendanceController,
                     onViewChanged: (view) {
+                      if (_destination == _ShellDestination.student &&
+                          _studentView == _AttendanceView.attendance &&
+                          view == _AttendanceView.history) {
+                        _studentAttendanceController?.stopScan();
+                      }
                       setState(() {
                         if (_destination == _ShellDestination.employee) {
                           _employeeView = view;
@@ -823,23 +828,30 @@ class _DashboardHeader extends StatelessWidget {
             : isReports
             ? 0.68
             : 0.62);
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       key: const Key('dashboard-header'),
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        color: _shellGreen,
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(36),
           bottomRight: Radius.circular(36),
         ),
       ),
       child: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: ExcludeSemantics(
               child: IgnorePointer(
-                child: CustomPaint(painter: _DashboardHeaderPainter()),
+                child: CustomPaint(
+                  painter: _DashboardHeaderPainter(
+                    midColor: AppTheme.brandMid(context),
+                    lightColor: AppTheme.brandLight(context),
+                    accentColor: scheme.secondary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -940,6 +952,7 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
     final isReports = destination == _ShellDestination.reports;
     final profileName = profile?.name?.trim();
     final attendanceController = employeeAttendance;
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -957,7 +970,7 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
                     _attendanceGreeting(now, profileName),
                     key: const Key('dashboard-attendance-greeting'),
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: scheme.onPrimary.withValues(alpha: 0.8),
                       fontSize: 13,
                       height: 1.4,
                     ),
@@ -966,8 +979,8 @@ class _AttendanceHeaderIdentity extends StatelessWidget {
                   Text(
                     title,
                     key: const Key('dashboard-title'),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: scheme.onPrimary,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                       height: 1.3,
@@ -1090,14 +1103,15 @@ class _ScheduleSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       key: Key('$keyPrefix-schedule'),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.09),
+        color: scheme.onPrimary.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.13)),
+        border: Border.all(color: scheme.onPrimary.withValues(alpha: 0.13)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1105,8 +1119,8 @@ class _ScheduleSurface extends StatelessWidget {
           Text(
             copy.title,
             key: Key('$keyPrefix-schedule-title'),
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: scheme.onPrimary,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               height: 1.45,
@@ -1118,7 +1132,7 @@ class _ScheduleSurface extends StatelessWidget {
               copy.detail!,
               key: Key('$keyPrefix-schedule-detail'),
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.74),
+                color: scheme.onPrimary.withValues(alpha: 0.74),
                 fontSize: 11.5,
                 height: 1.5,
               ),
@@ -1154,6 +1168,7 @@ class _AccountHeaderIdentity extends StatelessWidget {
         : error != null
         ? 'Profil belum dimuat'
         : 'Akun pegawai';
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1163,12 +1178,12 @@ class _AccountHeaderIdentity extends StatelessWidget {
           height: 88,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _shellCanvas,
+            color: AppColors.background,
             shape: BoxShape.circle,
-            border: Border.all(color: _shellGold, width: 3),
+            border: Border.all(color: scheme.secondary, width: 3),
             boxShadow: [
               BoxShadow(
-                color: _shellGold.withValues(alpha: 0.25),
+                color: scheme.secondary.withValues(alpha: 0.25),
                 blurRadius: 0,
                 spreadRadius: 8,
               ),
@@ -1193,8 +1208,8 @@ class _AccountHeaderIdentity extends StatelessWidget {
               : name,
           key: const Key('dashboard-user-name'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: scheme.onPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w700,
             height: 1.4,
@@ -1204,14 +1219,14 @@ class _AccountHeaderIdentity extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
-            color: _shellGold.withValues(alpha: 0.16),
+            color: scheme.secondary.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: _shellGold.withValues(alpha: 0.35)),
+            border: Border.all(color: scheme.secondary.withValues(alpha: 0.35)),
           ),
           child: Text(
             statusLabel,
-            style: const TextStyle(
-              color: _shellGold,
+            style: TextStyle(
+              color: scheme.onPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.4,
@@ -1231,15 +1246,16 @@ class _ShellTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
       label: 'Pilihan tampilan',
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: scheme.onPrimary.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          border: Border.all(color: scheme.onPrimary.withValues(alpha: 0.14)),
         ),
         child: Row(
           children: [
@@ -1281,6 +1297,7 @@ class _ShellTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       selected: selected,
@@ -1300,7 +1317,7 @@ class _ShellTabButton extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 42),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? _shellCanvas : Colors.transparent,
+                color: selected ? AppColors.background : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: selected
                     ? [
@@ -1316,8 +1333,8 @@ class _ShellTabButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: selected
-                      ? _shellGreen
-                      : Colors.white.withValues(alpha: 0.88),
+                      ? AppTheme.brandText(context)
+                      : scheme.onPrimary.withValues(alpha: 0.88),
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1331,11 +1348,19 @@ class _ShellTabButton extends StatelessWidget {
 }
 
 class _DashboardHeaderPainter extends CustomPainter {
-  const _DashboardHeaderPainter();
+  const _DashboardHeaderPainter({
+    required this.midColor,
+    required this.lightColor,
+    required this.accentColor,
+  });
+
+  final Color midColor;
+  final Color lightColor;
+  final Color accentColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final dotPaint = Paint()..color = const Color(0xFF3A5D56);
+    final dotPaint = Paint()..color = lightColor.withValues(alpha: 0.34);
     for (var y = 10.0; y < 145; y += 16) {
       for (var x = 10.0; x < 220; x += 16) {
         if (x + y < size.width * 0.58) {
@@ -1344,7 +1369,7 @@ class _DashboardHeaderPainter extends CustomPainter {
       }
     }
     final outline = Paint()
-      ..color = const Color(0xFF3A5D56)
+      ..color = lightColor.withValues(alpha: 0.42)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawCircle(Offset(size.width + 64, -82), 150, outline);
@@ -1352,12 +1377,15 @@ class _DashboardHeaderPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(-52, size.height + 10),
       118,
-      Paint()..color = _shellGold.withValues(alpha: 0.16),
+      Paint()..color = accentColor.withValues(alpha: 0.16),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _DashboardHeaderPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DashboardHeaderPainter oldDelegate) =>
+      oldDelegate.midColor != midColor ||
+      oldDelegate.lightColor != lightColor ||
+      oldDelegate.accentColor != accentColor;
 }
 
 class _BottomNavigation extends StatelessWidget {
@@ -1378,7 +1406,7 @@ class _BottomNavigation extends StatelessWidget {
     return Container(
       key: const Key('dashboard-bottom-navigation'),
       decoration: BoxDecoration(
-        color: _shellCard,
+        color: AppColors.white,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -1484,13 +1512,14 @@ class _BottomNavigationItem extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 300);
+    final scheme = Theme.of(context).colorScheme;
     final labelContent = selected
         ? Padding(
             padding: const EdgeInsets.only(left: 8),
             child: Text(
               label,
-              style: const TextStyle(
-                color: _shellGreen,
+              style: TextStyle(
+                color: AppTheme.brandText(context),
                 fontSize: 14,
                 height: 1.35,
                 fontWeight: FontWeight.w600,
@@ -1521,7 +1550,7 @@ class _BottomNavigationItem extends StatelessWidget {
                   : const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: selected
-                    ? _shellGreen.withValues(alpha: 0.10)
+                    ? scheme.primary.withValues(alpha: 0.10)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -1533,7 +1562,9 @@ class _BottomNavigationItem extends StatelessWidget {
                   Icon(
                     icon,
                     size: 24,
-                    color: selected ? _shellGreen : Colors.grey.shade400,
+                    color: selected
+                        ? AppTheme.brandText(context)
+                        : AppColors.muted,
                   ),
                   Flexible(
                     child: duration == Duration.zero
@@ -1599,28 +1630,38 @@ class _AccountPage extends StatelessWidget {
     final positionName = profileData?.position?.name?.trim();
     final schoolName = profileData?.school.name?.trim();
     final refreshDisabled = profileLoading || profileSaving;
+    final scheme = Theme.of(context).colorScheme;
+    final brandText = AppTheme.brandText(context);
+    final actionColor = AppTheme.actionFor(
+      context,
+      preferred: scheme.secondary,
+    );
+    final actionForeground = AppTheme.onActionFor(
+      context,
+      preferred: scheme.secondary,
+    );
 
     return _ScrollPage(
       pageKey: const Key('dashboard-account-page'),
       children: [
         if (profileData == null && profileLoading)
-          const _SurfaceCard(
+          _SurfaceCard(
             child: Row(
-              key: Key('account-profile-loading'),
+              key: const Key('account-profile-loading'),
               children: [
                 SizedBox(
                   width: 24,
                   height: 24,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: _shellGreen,
+                    color: brandText,
                   ),
                 ),
-                SizedBox(width: 14),
-                Expanded(
+                const SizedBox(width: 14),
+                const Expanded(
                   child: Text(
                     'Memuat profil terbaru dari database...',
-                    style: TextStyle(color: _shellMuted, height: 1.45),
+                    style: TextStyle(color: AppColors.muted, height: 1.45),
                   ),
                 ),
               ],
@@ -1634,14 +1675,14 @@ class _AccountPage extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.cloud_off_outlined,
-                  color: _shellDanger,
+                  color: AppColors.danger,
                   size: 30,
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Profil belum dapat dimuat',
                   style: TextStyle(
-                    color: _shellGreen,
+                    color: brandText,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1650,15 +1691,15 @@ class _AccountPage extends StatelessWidget {
                 Text(
                   profileError?.safeMessage ??
                       'Profil belum dapat dimuat. Coba lagi.',
-                  style: const TextStyle(color: _shellMuted, height: 1.45),
+                  style: const TextStyle(color: AppColors.muted, height: 1.45),
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
                   key: const Key('account-profile-retry'),
                   onPressed: profileLoading ? null : onRefreshProfile,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _shellGreen,
-                    foregroundColor: Colors.white,
+                    backgroundColor: actionColor,
+                    foregroundColor: actionForeground,
                     minimumSize: const Size.fromHeight(48),
                   ),
                   icon: const Icon(Icons.refresh_rounded),
@@ -1674,22 +1715,22 @@ class _AccountPage extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7E8),
+                color: AppColors.warningSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFF0D39B)),
+                border: Border.all(color: AppColors.warningBorder),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.warning_amber_rounded,
-                    color: Color(0xFF8A5A12),
+                    color: AppColors.warning,
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
                       'Pembaruan profil gagal. Data terakhir tetap ditampilkan.',
                       style: TextStyle(
-                        color: Color(0xFF6F4A13),
+                        color: AppColors.warning,
                         fontSize: 12.5,
                         height: 1.4,
                       ),
@@ -1699,7 +1740,7 @@ class _AccountPage extends StatelessWidget {
                     tooltip: 'Coba perbarui profil',
                     onPressed: profileLoading ? null : onRefreshProfile,
                     icon: const Icon(Icons.refresh_rounded),
-                    color: _shellGreen,
+                    color: brandText,
                   ),
                 ],
               ),
@@ -1720,14 +1761,14 @@ class _AccountPage extends StatelessWidget {
                       key: const Key('account-profile-refresh'),
                       tooltip: 'Muat ulang profil',
                       onPressed: refreshDisabled ? null : onRefreshProfile,
-                      color: _shellGreen,
+                      color: brandText,
                       icon: profileLoading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 19,
                               height: 19,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: _shellGreen,
+                                color: brandText,
                               ),
                             )
                           : const Icon(Icons.refresh_rounded),
@@ -1746,11 +1787,12 @@ class _AccountPage extends StatelessWidget {
                     autofillHints: const [AutofillHints.name],
                     inputFormatters: [LengthLimitingTextInputFormatter(150)],
                     style: const TextStyle(
-                      color: _shellGreen,
+                      color: AppColors.text,
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                     ),
                     decoration: _accountInputDecoration(
+                      context,
                       hintText: 'Masukkan nama lengkap',
                       prefixIcon: Icons.badge_outlined,
                     ),
@@ -1787,11 +1829,12 @@ class _AccountPage extends StatelessWidget {
                       ],
                       onChanged: profileSaving ? null : onGenderChanged,
                       style: const TextStyle(
-                        color: _shellGreen,
+                        color: AppColors.text,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
                       decoration: _accountInputDecoration(
+                        context,
                         hintText: 'Pilih jenis kelamin',
                         prefixIcon: Icons.wc_outlined,
                       ).copyWith(errorMaxLines: 2),
@@ -1821,22 +1864,22 @@ class _AccountPage extends StatelessWidget {
                         ? () => unawaited(onSaveProfile())
                         : null,
                     style: FilledButton.styleFrom(
-                      backgroundColor: _shellGreen,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: _shellBorder,
-                      disabledForegroundColor: _shellMuted,
+                      backgroundColor: actionColor,
+                      foregroundColor: actionForeground,
+                      disabledBackgroundColor: AppColors.disabledSurface,
+                      disabledForegroundColor: AppColors.disabledText,
                       minimumSize: const Size.fromHeight(50),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
                     icon: profileSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: actionForeground,
                             ),
                           )
                         : const Icon(Icons.save_outlined),
@@ -1920,7 +1963,7 @@ class _AccountPage extends StatelessWidget {
           onTap: onLogout,
           child: ExcludeSemantics(
             child: Material(
-              color: _shellDangerSurface,
+              color: AppColors.dangerSurface,
               borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 key: const Key('logout-button'),
@@ -1931,7 +1974,7 @@ class _AccountPage extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: const Color(0xFFE9C4BD),
+                      color: AppColors.dangerBorder,
                       width: 1.5,
                     ),
                     borderRadius: BorderRadius.circular(18),
@@ -1939,14 +1982,18 @@ class _AccountPage extends StatelessWidget {
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.logout_rounded, color: _shellDanger, size: 19),
+                      Icon(
+                        Icons.logout_rounded,
+                        color: AppColors.danger,
+                        size: 19,
+                      ),
                       SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           'Keluar dari akun',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: _shellDanger,
+                            color: AppColors.danger,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1963,7 +2010,11 @@ class _AccountPage extends StatelessWidget {
         Text(
           'Logo dan identitas sekolah berasal dari tenant aktif: ${tenant.appName}.',
           textAlign: TextAlign.center,
-          style: const TextStyle(color: _shellMuted, fontSize: 11, height: 1.4),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: 11,
+            height: 1.4,
+          ),
         ),
       ],
     );
@@ -2017,11 +2068,12 @@ class _SurfaceCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: _shellCard,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: _shellGreen.withValues(alpha: 0.12),
+            color: Theme.of(context).colorScheme.primary
+                .withValues(alpha: 0.12),
             blurRadius: 24,
             spreadRadius: -16,
             offset: const Offset(0, 10),
@@ -2055,10 +2107,10 @@ class _AccountCardHeading extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: _shellIconSurface,
+            color: AppTheme.brandSurface(context),
             borderRadius: BorderRadius.circular(14),
           ),
-          child: Icon(icon, color: _shellGreen, size: 21),
+          child: Icon(icon, color: AppTheme.brandText(context), size: 21),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -2067,8 +2119,8 @@ class _AccountCardHeading extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: _shellGreen,
+                style: TextStyle(
+                  color: AppTheme.brandText(context),
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   height: 1.35,
@@ -2078,7 +2130,7 @@ class _AccountCardHeading extends StatelessWidget {
               Text(
                 subtitle,
                 style: const TextStyle(
-                  color: _shellMuted,
+                  color: AppColors.muted,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -2101,8 +2153,8 @@ class _AccountInputLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
-        color: _shellGreen,
+      style: TextStyle(
+        color: AppTheme.brandText(context),
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
       ),
@@ -2121,19 +2173,19 @@ class _AccountInfoNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _shellIconSurface,
+        color: AppTheme.brandSurface(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: _shellGreen, size: 18),
+          Icon(icon, color: AppTheme.brandText(context), size: 18),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               text,
               style: const TextStyle(
-                color: _shellMuted,
+                color: AppColors.muted,
                 fontSize: 12,
                 height: 1.45,
               ),
@@ -2156,16 +2208,16 @@ class _AccountSaveError extends StatelessWidget {
       key: const Key('account-profile-save-error'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _shellDangerSurface,
+        color: AppColors.dangerSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE9C4BD)),
+        border: Border.all(color: AppColors.dangerBorder),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
             Icons.error_outline_rounded,
-            color: _shellDanger,
+            color: AppColors.danger,
             size: 19,
           ),
           const SizedBox(width: 9),
@@ -2173,7 +2225,7 @@ class _AccountSaveError extends StatelessWidget {
             child: Text(
               '${error.safeMessage} Isian Anda tetap tersimpan.',
               style: const TextStyle(
-                color: _shellDanger,
+                color: AppColors.danger,
                 fontSize: 12.5,
                 height: 1.45,
               ),
@@ -2196,15 +2248,15 @@ class _AccountSaveSuccess extends StatelessWidget {
       key: const Key('account-profile-save-success'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF5EF),
+        color: AppColors.successSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFB9DCC8)),
+        border: Border.all(color: AppColors.successBorder),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.check_circle_outline_rounded,
-            color: _shellGreen,
+            color: AppColors.success,
             size: 19,
           ),
           const SizedBox(width: 9),
@@ -2212,7 +2264,7 @@ class _AccountSaveSuccess extends StatelessWidget {
             child: Text(
               message,
               style: const TextStyle(
-                color: _shellGreen,
+                color: AppColors.success,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 height: 1.45,
@@ -2244,7 +2296,7 @@ class _AccountField extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: showDivider
-            ? const Border(bottom: BorderSide(color: _shellBorder))
+            ? const Border(bottom: BorderSide(color: AppColors.border))
             : null,
       ),
       child: Column(
@@ -2252,14 +2304,14 @@ class _AccountField extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(color: _shellMuted, fontSize: 11.5),
+            style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
           ),
           const SizedBox(height: 2),
           Text(
             value,
             key: valueKey,
-            style: const TextStyle(
-              color: _shellGreen,
+            style: TextStyle(
+              color: AppTheme.brandText(context),
               fontSize: 14.5,
               fontWeight: FontWeight.w500,
               height: 1.45,
@@ -2302,10 +2354,14 @@ class _AccountAction extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: _shellIconSurface,
+                    color: AppTheme.brandSurface(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: _shellGreen, size: 19),
+                  child: Icon(
+                    icon,
+                    color: AppTheme.brandText(context),
+                    size: 19,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -2315,8 +2371,8 @@ class _AccountAction extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: const TextStyle(
-                          color: _shellGreen,
+                        style: TextStyle(
+                          color: AppTheme.brandText(context),
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2324,7 +2380,7 @@ class _AccountAction extends StatelessWidget {
                       Text(
                         detail,
                         style: const TextStyle(
-                          color: _shellMuted,
+                          color: AppColors.muted,
                           fontSize: 11.5,
                           height: 1.35,
                         ),
@@ -2335,7 +2391,7 @@ class _AccountAction extends StatelessWidget {
                 if (onTap != null)
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: _shellMuted,
+                    color: AppColors.muted,
                     size: 20,
                   ),
               ],
@@ -2468,7 +2524,8 @@ String? _normalizeGender(String? value) {
   return value == 'laki_laki' || value == 'perempuan' ? value : null;
 }
 
-InputDecoration _accountInputDecoration({
+InputDecoration _accountInputDecoration(
+  BuildContext context, {
   required String hintText,
   required IconData prefixIcon,
 }) {
@@ -2479,17 +2536,17 @@ InputDecoration _accountInputDecoration({
 
   return InputDecoration(
     hintText: hintText,
-    hintStyle: const TextStyle(color: _shellMuted, fontSize: 14),
-    prefixIcon: Icon(prefixIcon, color: _shellGreen, size: 20),
+    hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
+    prefixIcon: Icon(prefixIcon, color: AppTheme.brandText(context), size: 20),
     filled: true,
-    fillColor: _shellCanvas,
+    fillColor: AppColors.white,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-    border: border(_shellBorder),
-    enabledBorder: border(_shellBorder),
-    focusedBorder: border(_shellGreen),
-    disabledBorder: border(_shellBorder),
-    errorBorder: border(_shellDanger),
-    focusedErrorBorder: border(_shellDanger),
-    errorStyle: const TextStyle(color: _shellDanger, fontSize: 11.5),
+    border: border(AppTheme.brandControl(context)),
+    enabledBorder: border(AppTheme.brandControl(context)),
+    focusedBorder: border(AppTheme.brandControl(context)),
+    disabledBorder: border(AppColors.disabledSurface),
+    errorBorder: border(AppColors.danger),
+    focusedErrorBorder: border(AppColors.danger),
+    errorStyle: const TextStyle(color: AppColors.danger, fontSize: 11.5),
   );
 }

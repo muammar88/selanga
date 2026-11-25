@@ -38,6 +38,44 @@ jobs:
 
           docker push "$FRONTEND_IMAGE_REPOSITORY:$GITHUB_SHA"
 
+      - name: Prepare navigation sync package
+        id: navigation-package
+        run: |
+          set -euo pipefail
+          package_root="$(mktemp -d "$RUNNER_TEMP/selanga-navigation-package.XXXXXX")"
+          trap 'rm -rf -- "$package_root"' EXIT
+
+          mkdir -p "$package_root/scripts" "$package_root/seeds"
+          cp Backend/scripts/sync-production-navigation.ts "$package_root/scripts/"
+          cp \
+            Backend/seeds/menu.seed.ts \
+            Backend/seeds/menuAdmin.seed.ts \
+            Backend/seeds/seedReference.ts \
+            Backend/seeds/subMenu.seed.ts \
+            Backend/seeds/subMenuAdmin.seed.ts \
+            Backend/seeds/tab.seed.ts \
+            Backend/seeds/tabAdmin.seed.ts \
+            "$package_root/seeds/"
+          printf '%s\n' "$GITHUB_SHA" > "$package_root/release.sha"
+
+          archive="$RUNNER_TEMP/selanga-navigation-$GITHUB_RUN_ID-$GITHUB_SHA.tar.gz"
+          tar -C "$package_root" -czf "$archive" .
+          checksum="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+
+          echo "archive_path=$archive" >> "$GITHUB_OUTPUT"
+          echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
+          echo "Navigation package prepared for release $GITHUB_SHA ($checksum)"
+
+      - name: Upload navigation sync package
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.IP_SERVER_DATABASE_MACHINE }}
+          username: ${{ secrets.SSH_USER_DATABASE_MACHINE }}
+          key: ${{ secrets.SSH_PRIVATE_KEY_DATABASE_MACHINE }}
+          source: ${{ steps.navigation-package.outputs.archive_path }}
+          target: /tmp
+          overwrite: true
+
       - name: Deploy frontend only
         uses: appleboy/ssh-action@v1
         with:
@@ -50,7 +88,21 @@ jobs:
             set -eu
 
             target_tag='${{ github.sha }}'
+            navigation_run_id='${{ github.run_id }}'
+            expected_navigation_sha256='${{ steps.navigation-package.outputs.sha256 }}'
+            navigation_archive="/tmp/selanga-navigation-${navigation_run_id}-${target_tag}.tar.gz"
+            navigation_workspace=''
             frontend_image="muammar88/selanga-frontend:$target_tag"
+
+            cleanup_navigation_release() {
+              if [ -n "$navigation_workspace" ]; then
+                case "$navigation_workspace" in
+                  /tmp/selanga-navigation.*) rm -rf -- "$navigation_workspace" ;;
+                esac
+              fi
+              rm -f -- "$navigation_archive"
+            }
+            trap cleanup_navigation_release EXIT
 
             echo "Pull immutable frontend image"
             docker pull "$frontend_image"
@@ -98,6 +150,25 @@ jobs:
               fi
             done
             IFS="$old_ifs"
+
+            if [ ! -f "$navigation_archive" ]; then
+              echo "Navigation release package was not uploaded: $navigation_archive" >&2
+              exit 1
+            fi
+            printf '%s  %s\n' "$expected_navigation_sha256" "$navigation_archive" \
+              | sha256sum -c -
+
+            navigation_workspace="$(mktemp -d "/tmp/selanga-navigation.${navigation_run_id}.XXXXXX")"
+            tar -xzf "$navigation_archive" -C "$navigation_workspace"
+            if [ "$(cat "$navigation_workspace/release.sha")" != "$target_tag" ]; then
+              echo "Navigation source SHA does not match the frontend release." >&2
+              exit 1
+            fi
+            if [ ! -f "$navigation_workspace/scripts/sync-production-navigation.ts" ]; then
+              echo "Navigation sync entry point is missing from the release package." >&2
+              exit 1
+            fi
+            echo "Navigation package verified: release=$target_tag sha256=$expected_navigation_sha256"
 
             previous_frontend_image_id="$(docker inspect --format '{{.Image}}' selanga_frontend)"
             if ! docker image inspect "$previous_frontend_image_id" >/dev/null 2>&1; then
@@ -256,6 +327,8 @@ jobs:
             chmod 700 "$rollback_script"
 
             abort_release() {
+              echo "Frontend rollback does not revert navigation already synchronized for $target_tag." >&2
+              echo "Navigation changes are required to remain compatible with the previous frontend." >&2
               if "$rollback_script"; then
                 exit 1
               fi
@@ -273,6 +346,27 @@ jobs:
               echo "Docker Compose did not return any configured images." >&2
               abort_release
             fi
+
+            navigation_lock="$compose_working_dir/.selanga-navigation.lock"
+            exec 8>"$navigation_lock"
+            if ! flock -n 8; then
+              echo "Another release is synchronizing navigation; frontend activation was skipped." >&2
+              exit 1
+            fi
+
+            echo "Synchronize navigation release=$target_tag source=$navigation_workspace"
+            if ! docker compose run --rm --no-deps -T \
+              -e NAVIGATION_RELEASE_SHA="$target_tag" \
+              -v "$navigation_workspace:/app/.selanga-navigation-release:ro" \
+              backEnd /app/node_modules/.bin/ts-node --transpile-only \
+              /app/.selanga-navigation-release/scripts/sync-production-navigation.ts \
+              < /dev/null; then
+              echo "Navigation synchronization failed for release=$target_tag." >&2
+              echo "Frontend activation was skipped; the navigation transaction was not committed." >&2
+              exit 1
+            fi
+            flock -u 8
+            echo "Navigation synchronization succeeded for release=$target_tag."
 
             wait_for_frontend() {
               health_attempt=1

@@ -178,7 +178,9 @@ onMounted(() => {
   <div class="px-8 py-6">
     <div class="mb-8 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-black font-semibold text-[#0f2155] dark:text-white mb-2 uppercase tracking-tight">
+        <h1
+          class="text-3xl font-black font-semibold school-theme-accent dark:text-white mb-2 uppercase tracking-tight"
+        >
           Jalur PPDB
         </h1>
         <p class="text-xs text-gray-400 font-medium uppercase tracking-[0.2em]">
@@ -188,11 +190,17 @@ onMounted(() => {
     </div>
 
     <!-- Active PPDB badge -->
-    <div v-if="activePpdbName" class="mb-4 inline-flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+    <div
+      v-if="activePpdbName"
+      class="mb-4 inline-flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 text-xs font-semibold px-3 py-1.5 rounded-full"
+    >
       <span class="w-2 h-2 bg-green-500 rounded-full inline-block"></span>
       PPDB Aktif: {{ activePpdbName }}
     </div>
-    <div v-else-if="!isLoading" class="mb-4 inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+    <div
+      v-else-if="!isLoading"
+      class="mb-4 inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold px-3 py-1.5 rounded-full"
+    >
       <span class="w-2 h-2 bg-amber-400 rounded-full inline-block"></span>
       Tidak ada PPDB aktif — aktifkan PPDB terlebih dahulu untuk menambahkan jalur.
     </div>
@@ -224,7 +232,9 @@ onMounted(() => {
 
       <template #cell-kuota="{ row }">
         <div class="text-sm text-center">
-          <span v-if="row.kuota !== null" class="font-semibold text-[#0f2155]">{{ row.kuota }}</span>
+          <span v-if="row.kuota !== null" class="font-semibold school-theme-accent">{{
+            row.kuota
+          }}</span>
           <span v-else class="text-gray-400">-</span>
           <span v-if="row.persen" class="ml-1 text-xs text-gray-400">({{ row.persen }})</span>
         </div>
@@ -235,10 +245,13 @@ onMounted(() => {
           v-if="row.tag"
           :class="[
             'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold',
-            row.tag_type === 'success' ? 'bg-green-100 text-green-700' :
-            row.tag_type === 'warning' ? 'bg-amber-100 text-amber-700' :
-            row.tag_type === 'danger' ? 'bg-red-100 text-red-700' :
-            'bg-blue-100 text-blue-700'
+            row.tag_type === 'success'
+              ? 'bg-green-100 text-green-700'
+              : row.tag_type === 'warning'
+                ? 'bg-amber-100 text-amber-700'
+                : row.tag_type === 'danger'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-blue-100 text-blue-700',
           ]"
         >
           {{ row.tag }}
@@ -249,7 +262,7 @@ onMounted(() => {
       <template #cell-featured="{ row }">
         <span
           v-if="row.featured"
-          class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#0f2155]/10 text-[#0f2155]"
+          class="school-theme-accent-soft inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
         >
           ⭐ Unggulan
         </span>
@@ -308,7 +321,10 @@ onMounted(() => {
       :mode="formMode"
       :initial-data="selectedJalur"
       :loading="isSubmitting"
-      @close="showFormModal = false; selectedJalur = null;"
+      @close="
+        showFormModal = false;
+        selectedJalur = null;
+      "
       @success="fetchData"
     />
 
@@ -316,7 +332,10 @@ onMounted(() => {
     <JalurPpdbSyaratModal
       :show="showSyaratModal"
       :jalur="selectedJalur"
-      @close="showSyaratModal = false; selectedJalur = null;"
+      @close="
+        showSyaratModal = false;
+        selectedJalur = null;
+      "
       @success="fetchData"
     />
 
@@ -324,7 +343,10 @@ onMounted(() => {
     <JalurPpdbJadwalModal
       :show="showJadwalModal"
       :jalur="selectedJalur"
-      @close="showJadwalModal = false; selectedJalur = null;"
+      @close="
+        showJadwalModal = false;
+        selectedJalur = null;
+      "
       @success="fetchData"
     />
   </div>

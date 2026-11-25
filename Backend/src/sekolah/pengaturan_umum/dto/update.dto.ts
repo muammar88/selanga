@@ -1,4 +1,4 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsNumber,
@@ -9,6 +9,16 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { SCHOOL_TIMEZONE_OPTIONS } from '../../common/time/school-timezone';
+
+function optionalNumber(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value === 'number') return value;
+
+  const normalized = String(value).trim();
+  if (normalized === '') return null;
+  return Number(normalized);
+}
 
 export class UpdatePengaturanUmumDto {
   @IsString({ message: 'Nama harus berupa teks' })
@@ -31,29 +41,20 @@ export class UpdatePengaturanUmumDto {
   @IsOptional()
   kabupaten_kota?: string;
 
-  @Type(() => Number)
   @IsNumber({}, { message: 'Latitude harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) =>
-    value === '' ? null : value === undefined ? undefined : parseFloat(value),
-  )
-  latitude?: number;
+  @Transform(({ value }) => optionalNumber(value))
+  latitude?: number | null;
 
-  @Type(() => Number)
   @IsNumber({}, { message: 'Longitude harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) =>
-    value === '' ? null : value === undefined ? undefined : parseFloat(value),
-  )
-  longitude?: number;
+  @Transform(({ value }) => optionalNumber(value))
+  longitude?: number | null;
 
-  @Type(() => Number)
   @IsNumber({}, { message: 'Attendance radius harus berupa angka' })
   @IsOptional()
-  @Transform(({ value }) =>
-    value === '' ? null : value === undefined ? undefined : parseFloat(value),
-  )
-  attendance_radius?: number;
+  @Transform(({ value }) => optionalNumber(value))
+  attendance_radius?: number | null;
 
   @IsString({ message: 'Access token harus berupa teks' })
   @IsOptional()

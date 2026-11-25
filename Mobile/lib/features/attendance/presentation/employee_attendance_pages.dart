@@ -114,8 +114,8 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
                           ? '--:--'
                           : _formatClock(widget.controller.schoolNow),
                       key: const Key('employee-clock'),
-                      style: const TextStyle(
-                        color: AttendanceColors.green,
+                      style: TextStyle(
+                        color: AttendanceColors.brandPrimaryText(context),
                         fontSize: 44,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -1,
@@ -128,7 +128,7 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
                           ? 'Waktu server belum tersedia'
                           : '${today.weekday}, ${formatAttendanceApiDate(today.date)}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AttendanceColors.muted,
                         fontSize: 13,
                         height: 1.45,
@@ -140,7 +140,7 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
                           ? 'Waktu perangkat tidak dipakai sebagai waktu resmi'
                           : 'Waktu server • ${today.timezone}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AttendanceColors.muted,
                         fontSize: 11.5,
                         height: 1.4,
@@ -155,7 +155,7 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
                         'Pulang ${today.workSchedule!.startCheckOut ?? 'belum diatur'}–'
                         '${today.workSchedule!.endCheckOut ?? 'belum diatur'}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AttendanceColors.muted,
                           fontSize: 11,
                           height: 1.45,
@@ -329,20 +329,14 @@ class _EmployeeHistoryPageState extends State<EmployeeHistoryPage> {
           )
         else ...[
           AttendanceSurfaceCard(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                AttendanceMonthNavigator(
-                  month: formatAttendanceMonth(month),
-                  subtitle: 'Riwayat kehadiran Anda',
-                  onPrevious: () =>
-                      unawaited(_load(month: shiftAttendanceMonth(month, -1))),
-                  onNext: () =>
-                      unawaited(_load(month: shiftAttendanceMonth(month, 1))),
-                ),
-                const SizedBox(height: 12),
-                _EmployeeSummaryGrid(summary: history?.summary),
-              ],
+            key: const Key('employee-history-month-picker'),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: AttendanceMonthNavigator(
+              month: formatAttendanceMonth(month),
+              onPrevious: () =>
+                  unawaited(_load(month: shiftAttendanceMonth(month, -1))),
+              onNext: () =>
+                  unawaited(_load(month: shiftAttendanceMonth(month, 1))),
             ),
           ),
           const SizedBox(height: 14),
@@ -351,9 +345,7 @@ class _EmployeeHistoryPageState extends State<EmployeeHistoryPage> {
               key: const Key('employee-history-empty'),
               icon: Icons.history_toggle_off_rounded,
               title: 'Belum ada catatan',
-              message:
-                  'Tidak ada absensi pegawai pada bulan yang dipilih. '
-                  'Data izin dan sakit tetap dihitung pada ringkasan bila tersedia.',
+              message: 'Tidak ada absensi pegawai pada bulan yang dipilih.',
             )
           else
             for (final item in history.items) ...[
@@ -387,16 +379,17 @@ class _EmployeeSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AttendanceSurfaceCard(
+      key: const Key('employee-attendance-summary'),
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
                   'Ringkasan bulan ini',
                   style: TextStyle(
-                    color: AttendanceColors.green,
+                    color: AttendanceColors.brandPrimaryText(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -461,8 +454,8 @@ class _EmployeeSummaryGrid extends StatelessWidget {
                     children: [
                       Text(
                         entry.$2?.toString() ?? '—',
-                        style: const TextStyle(
-                          color: AttendanceColors.green,
+                        style: TextStyle(
+                          color: AttendanceColors.brandPrimaryText(context),
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -470,7 +463,7 @@ class _EmployeeSummaryGrid extends StatelessWidget {
                       Text(
                         entry.$1,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AttendanceColors.muted,
                           fontSize: 10.5,
                           height: 1.3,
@@ -495,6 +488,12 @@ class _EmployeeHistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final late = item.evaluation == 'LATE';
+    final statusColor = late
+        ? AttendanceColors.warning
+        : AttendanceColors.success;
+    final statusSurface = late
+        ? AttendanceColors.warningSurface
+        : AttendanceColors.successSurface;
     return AttendanceSurfaceCard(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -505,14 +504,12 @@ class _EmployeeHistoryTile extends StatelessWidget {
             height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: late
-                  ? const Color(0xFFFBF0CC)
-                  : AttendanceColors.iconSurface,
+              color: statusSurface,
               borderRadius: BorderRadius.circular(13),
             ),
             child: Icon(
               late ? Icons.schedule_rounded : Icons.event_available_outlined,
-              color: AttendanceColors.green,
+              color: statusColor,
               size: 20,
             ),
           ),
@@ -523,8 +520,8 @@ class _EmployeeHistoryTile extends StatelessWidget {
               children: [
                 Text(
                   formatAttendanceApiDate(item.date),
-                  style: const TextStyle(
-                    color: AttendanceColors.green,
+                  style: TextStyle(
+                    color: AttendanceColors.brandPrimaryText(context),
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -533,7 +530,7 @@ class _EmployeeHistoryTile extends StatelessWidget {
                 Text(
                   'Masuk ${item.checkIn?.displayTime ?? 'belum tercatat'} • '
                   'Pulang ${item.checkOut?.displayTime ?? 'belum tercatat'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AttendanceColors.muted,
                     fontSize: 12,
                     height: 1.4,
@@ -542,7 +539,7 @@ class _EmployeeHistoryTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   item.evaluationReason ?? item.evaluationLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AttendanceColors.muted,
                     fontSize: 11.5,
                     height: 1.4,
@@ -556,16 +553,14 @@ class _EmployeeHistoryTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: late
-                    ? const Color(0xFFFBF0CC)
-                    : AttendanceColors.iconSurface,
+                color: statusSurface,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
                 item.evaluationLabel,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AttendanceColors.green,
+                style: TextStyle(
+                  color: statusColor,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -605,7 +600,7 @@ class _PaginationBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Text(
             'Halaman $page dari $totalPages',
-            style: const TextStyle(color: AttendanceColors.muted, fontSize: 12),
+            style: TextStyle(color: AttendanceColors.muted, fontSize: 12),
           ),
         ),
         IconButton(

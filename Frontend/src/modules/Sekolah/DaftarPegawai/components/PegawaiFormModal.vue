@@ -3,7 +3,7 @@ import InputPassword from '@/components/Form/InputPassword.vue';
 import InputText from '@/components/Form/InputText.vue';
 import SelectField from '@/components/Form/SelectField.vue';
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import PegawaiAvatar from '@/components/Pegawai/PegawaiAvatar.vue';
 import { useNotification } from '@/composables/useNotification';

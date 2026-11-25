@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { absensiSiswaService } from '@/service/sekolah/absensi_siswa';
 import { siswaService } from '@/service/sekolah/siswa';
 import { jadwalMataPelajaranService } from '@/service/sekolah/jadwal_mata_pelajaran';
-import BaseFormModal from '@/components/Modal/Form.vue';
+import BaseFormModal from '@/components/Modal/SchoolForm.vue';
 import InputText from '@/components/Form/InputText.vue';
 import TextArea from '@/components/Form/TextArea.vue';
 import SelectField from '@/components/Form/SelectField.vue';

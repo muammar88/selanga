@@ -2,7 +2,7 @@
 import DropdownUser from './DropdownUser.vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
-import { IconMenu2, IconX, IconLogout } from '@tabler/icons-vue';
+import { IconMenu2, IconX } from '@tabler/icons-vue';
 const sidebarStore = useSidebarStore();
 const sekolahStore = useSekolahStore();
 const emit = defineEmits<{
@@ -13,8 +13,8 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class=" bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-40"
-    style="height: 4.30rem"
+    class="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-40"
+    style="height: 4.3rem"
   >
     <div class="absolute inset-0 dot-pattern opacity-10 pointer-events-none"></div>
     <div
@@ -54,15 +54,7 @@ const emit = defineEmits<{
 
     <!-- Right: Widgets -->
     <div class="flex items-center gap-2 lg:gap-4">
-      <DropdownUser @open-profile="emit('open-profile')" />
-      <!-- Logout Button (Triggers Modal) -->
-      <button
-        @click="emit('open-logout')"
-        class="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 flex items-center justify-center text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all font-bold"
-        title="Logout"
-      >
-        <IconLogout size="20" />
-      </button>
+      <DropdownUser @open-profile="emit('open-profile')" @logout="emit('open-logout')" />
     </div>
   </header>
 </template>

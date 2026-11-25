@@ -6,10 +6,11 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { getJabatanOptions, getMe, update } from '@/service/update_profile_sekolah';
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, ref, watch, type StyleValue } from 'vue';
 
 const props = defineProps<{
   isOpen: boolean;
+  themeStyle?: StyleValue;
 }>();
 
 const emit = defineEmits(['close']);
@@ -123,7 +124,6 @@ const handleSave = async () => {
 
     // Token sekarang dikelola via cookie oleh backend
 
-
     displayNotification('Profil berhasil diperbarui', 'success');
 
     setTimeout(() => {
@@ -163,6 +163,7 @@ onMounted(() => {
     title="Edit Profil"
     :loading="isLoading"
     submit-label="Simpan Perubahan"
+    :theme-style="themeStyle"
     @close="emit('close')"
     @cancel="emit('close')"
     @submit="handleSave"
@@ -254,6 +255,7 @@ onMounted(() => {
     :show-notification="showNotification"
     :notification-type="notificationType"
     :notification-message-html="notificationMessage"
+    :theme-style="themeStyle"
     @close="hideNotification"
   />
 </template>

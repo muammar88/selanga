@@ -7,21 +7,9 @@ import '../../../app/app_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/session/session_refresher.dart';
 import '../../../core/tenant/tenant_context.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/tenant_logo.dart';
-
-const _loginGreen = Color(0xFF173F36);
-const _loginGreenLight = Color(0xFF235A4C);
-const _loginGold = Color(0xFFE9B824);
-const _loginCanvas = Color(0xFFF7F4ED);
-const _loginSurface = Color(0xFFFFFFFF);
-const _loginInput = Color(0xFFFAF8F3);
-const _loginBorder = Color(0xFFE6E0D2);
-const _loginIconSurface = Color(0xFFE8EFEC);
-const _loginMuted = Color(0xFF5B6B66);
-const _loginHeaderOutline = Color(0xFF6B8F87);
-const _loginHeaderBlob = Color(0xFF59623D);
-const _loginDanger = Color(0xFF9F2D2D);
-const _loginDangerSoft = Color(0xFFFFF2F0);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -210,18 +198,20 @@ class _LoginScreenState extends State<LoginScreen>
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text(
+        title: Text(
           'Lupa kata sandi?',
-          style: TextStyle(color: _loginGreen, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            color: AppTheme.brandText(dialogContext),
+            fontWeight: FontWeight.w800,
+          ),
         ),
         content: const Text(
           'Untuk mengatur ulang kata sandi, hubungi admin sekolah Anda.',
-          style: TextStyle(color: _loginMuted, height: 1.45),
+          style: TextStyle(color: AppColors.muted, height: 1.45),
         ),
         actions: [
           TextButton(
             key: const Key('login-password-help-close'),
-            style: TextButton.styleFrom(foregroundColor: _loginGreen),
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('Mengerti'),
           ),
@@ -257,18 +247,24 @@ class _LoginScreenState extends State<LoginScreen>
     final riseOptions = _riseAnimation(400);
     final riseActions = _riseAnimation(480);
     final reduceMotion = _reduceMotion;
+    final useDarkSystemIcons =
+        Theme.of(context).colorScheme.primary.computeLuminance() > 0.5;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: _loginCanvas,
+        statusBarIconBrightness: useDarkSystemIcons
+            ? Brightness.dark
+            : Brightness.light,
+        statusBarBrightness: useDarkSystemIcons
+            ? Brightness.light
+            : Brightness.dark,
+        systemNavigationBarColor: AppColors.background,
         systemNavigationBarDividerColor: Colors.transparent,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: _loginCanvas,
+        backgroundColor: AppColors.background,
         body: SingleChildScrollView(
           key: const Key('login-scroll-view'),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -311,11 +307,12 @@ class _LoginScreenState extends State<LoginScreen>
                               cardPadding - 1,
                             ),
                             decoration: BoxDecoration(
-                              color: _loginSurface,
+                              color: AppColors.white,
                               borderRadius: BorderRadius.circular(30),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _loginGreen.withValues(alpha: 0.12),
+                                  color: AppTheme.brandPrimary(context)
+                                      .withValues(alpha: 0.12),
                                   blurRadius: 34,
                                   spreadRadius: -8,
                                   offset: const Offset(0, 18),
@@ -344,7 +341,9 @@ class _LoginScreenState extends State<LoginScreen>
                                                 .textTheme
                                                 .headlineSmall
                                                 ?.copyWith(
-                                                  color: _loginGreen,
+                                                  color: AppTheme.brandText(
+                                                    context,
+                                                  ),
                                                   fontSize: 24,
                                                   fontWeight: FontWeight.w800,
                                                   letterSpacing: -0.5,
@@ -358,7 +357,7 @@ class _LoginScreenState extends State<LoginScreen>
                                             key: const Key('login-subtitle'),
                                             textAlign: TextAlign.left,
                                             style: const TextStyle(
-                                              color: _loginMuted,
+                                              color: AppColors.muted,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w400,
                                               height: 1.45,
@@ -378,13 +377,12 @@ class _LoginScreenState extends State<LoginScreen>
                                             key: const Key('login-error'),
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
-                                              color: _loginDangerSoft,
+                                              color: AppColors.dangerSurface,
                                               borderRadius:
                                                   BorderRadius.circular(12),
                                               border: Border.all(
-                                                color: _loginDanger.withValues(
-                                                  alpha: 0.24,
-                                                ),
+                                                color: AppColors.danger
+                                                    .withValues(alpha: 0.24),
                                               ),
                                             ),
                                             child: Row(
@@ -393,7 +391,7 @@ class _LoginScreenState extends State<LoginScreen>
                                               children: [
                                                 const Icon(
                                                   Icons.error_outline,
-                                                  color: _loginDanger,
+                                                  color: AppColors.danger,
                                                   size: 20,
                                                 ),
                                                 const SizedBox(width: 10),
@@ -401,7 +399,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                   child: Text(
                                                     _errorMessage!,
                                                     style: const TextStyle(
-                                                      color: _loginDanger,
+                                                      color: AppColors.danger,
                                                       height: 1.4,
                                                     ),
                                                   ),
@@ -434,13 +432,17 @@ class _LoginScreenState extends State<LoginScreen>
                                               ],
                                               textInputAction:
                                                   TextInputAction.next,
-                                              cursorColor: _loginGreen,
+                                              cursorColor:
+                                                  AppTheme.brandControl(
+                                                    context,
+                                                  ),
                                               style: const TextStyle(
-                                                color: _loginGreen,
+                                                color: AppColors.text,
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w500,
                                               ),
                                               decoration: _loginInputDecoration(
+                                                context,
                                                 hintText: 'Masukkan username',
                                                 prefixIcon: const _InputIconBox(
                                                   key: Key(
@@ -490,13 +492,17 @@ class _LoginScreenState extends State<LoginScreen>
                                               ],
                                               textInputAction:
                                                   TextInputAction.done,
-                                              cursorColor: _loginGreen,
+                                              cursorColor:
+                                                  AppTheme.brandControl(
+                                                    context,
+                                                  ),
                                               style: const TextStyle(
-                                                color: _loginGreen,
+                                                color: AppColors.text,
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.w500,
                                               ),
                                               decoration: _loginInputDecoration(
+                                                context,
                                                 hintText: 'Masukkan kata sandi',
                                                 prefixIcon: const _InputIconBox(
                                                   key: Key(
@@ -512,7 +518,9 @@ class _LoginScreenState extends State<LoginScreen>
                                                   tooltip: _obscurePassword
                                                       ? 'Tampilkan kata sandi'
                                                       : 'Sembunyikan kata sandi',
-                                                  color: _loginGreen,
+                                                  color: AppTheme.brandText(
+                                                    context,
+                                                  ),
                                                   onPressed: _submitting
                                                       ? null
                                                       : () {
@@ -555,7 +563,7 @@ class _LoginScreenState extends State<LoginScreen>
                                               textScale > 1.3 ||
                                               constraints.maxWidth < 290;
                                           final forgotPassword =
-                                              _GoldUnderlineAction(
+                                              _LoginTextAction(
                                                 actionKey: const Key(
                                                   'login-forgot-password',
                                                 ),
@@ -623,7 +631,7 @@ class _LoginScreenState extends State<LoginScreen>
                         key: Key('login-footer'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: _loginMuted,
+                          color: AppColors.muted,
                           fontSize: 13.5,
                           height: 1.4,
                         ),
@@ -683,7 +691,8 @@ class _LoginFocusFrame extends StatelessWidget {
           boxShadow: focusNode.hasFocus
               ? [
                   BoxShadow(
-                    color: _loginGreen.withValues(alpha: 0.12),
+                    color: AppTheme.brandControl(context)
+                        .withValues(alpha: 0.12),
                     blurRadius: 0,
                     spreadRadius: 4,
                   ),
@@ -735,12 +744,13 @@ class _LoginBrandHeader extends StatelessWidget {
     final badgeLabel = tenant.hasRuntimeTenant
         ? tenant.schoolName
         : 'Portal Pegawai Sekolah';
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       key: const Key('login-brand-header'),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: _loginGreen,
+        color: scheme.primary,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(compact ? 30 : 44),
           bottomRight: Radius.circular(compact ? 30 : 44),
@@ -761,6 +771,9 @@ class _LoginBrandHeader extends StatelessWidget {
                     painter: _LoginHeaderPainter(
                       floatProgress: floatProgress.value,
                       floatReverseProgress: floatReverseProgress.value,
+                      midColor: AppTheme.brandMid(context),
+                      lightColor: AppTheme.brandLight(context),
+                      accentColor: AppTheme.accentSoft(context),
                     ),
                   ),
                 ),
@@ -806,7 +819,7 @@ class _LoginBrandHeader extends StatelessWidget {
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
                                             border: Border.all(
-                                              color: _loginGold,
+                                              color: scheme.secondary,
                                               width: 1.4,
                                             ),
                                           ),
@@ -826,7 +839,7 @@ class _LoginBrandHeader extends StatelessWidget {
                               height: logoSize,
                               padding: EdgeInsets.all(logoPadding),
                               decoration: BoxDecoration(
-                                color: _loginSurface,
+                                color: AppColors.white,
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
@@ -854,7 +867,7 @@ class _LoginBrandHeader extends StatelessWidget {
                         key: const Key('login-app-name'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: _loginSurface,
+                          color: scheme.onPrimary,
                           fontSize: compact ? 26 : 30,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.8,
@@ -875,15 +888,18 @@ class _LoginBrandHeader extends StatelessWidget {
                             vertical: compact ? 7 : 8,
                           ),
                           decoration: BoxDecoration(
-                            color: _loginGold.withValues(alpha: 0.035),
+                            color: scheme.onPrimary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: _loginGold, width: 1.3),
+                            border: Border.all(
+                              color: scheme.secondary,
+                              width: 1.3,
+                            ),
                           ),
                           child: Text(
                             badgeLabel,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: _loginGold,
+                              color: scheme.onPrimary,
                               fontSize: compact ? 14 : 15,
                               fontWeight: FontWeight.w700,
                               height: 1.25,
@@ -907,21 +923,26 @@ class _LoginHeaderPainter extends CustomPainter {
   const _LoginHeaderPainter({
     required this.floatProgress,
     required this.floatReverseProgress,
+    required this.midColor,
+    required this.lightColor,
+    required this.accentColor,
   });
 
   final double floatProgress;
   final double floatReverseProgress;
+  final Color midColor;
+  final Color lightColor;
+  final Color accentColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final outlinePaint = Paint()
-      ..color = _loginHeaderOutline.withValues(alpha: 0.34)
+      ..color = lightColor.withValues(alpha: 0.42)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
-    final dotPaint = Paint()
-      ..color = _loginHeaderOutline.withValues(alpha: 0.52);
-    final blobPaint = Paint()..color = _loginHeaderBlob.withValues(alpha: 0.92);
-    final goldPaint = Paint()..color = _loginGold.withValues(alpha: 0.84);
+    final dotPaint = Paint()..color = lightColor.withValues(alpha: 0.56);
+    final blobPaint = Paint()..color = midColor.withValues(alpha: 0.92);
+    final accentPaint = Paint()..color = accentColor.withValues(alpha: 0.9);
     final floatValue = 0.5 - (0.5 * _cosCycle(floatProgress));
     final reverseValue = 0.5 - (0.5 * _cosCycle(1 - floatReverseProgress));
 
@@ -963,14 +984,17 @@ class _LoginHeaderPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(size.width - 46, size.height * 0.62),
       18,
-      goldPaint,
+      accentPaint,
     );
   }
 
   @override
   bool shouldRepaint(covariant _LoginHeaderPainter oldDelegate) =>
       oldDelegate.floatProgress != floatProgress ||
-      oldDelegate.floatReverseProgress != floatReverseProgress;
+      oldDelegate.floatReverseProgress != floatReverseProgress ||
+      oldDelegate.midColor != midColor ||
+      oldDelegate.lightColor != lightColor ||
+      oldDelegate.accentColor != accentColor;
 
   double _cosCycle(double progress) => math.cos(progress * 2 * math.pi);
 }
@@ -984,8 +1008,8 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: _loginGreen,
+      style: TextStyle(
+        color: AppTheme.brandText(context),
         fontSize: 14,
         fontWeight: FontWeight.w800,
         height: 1.25,
@@ -1005,10 +1029,10 @@ class _InputIconBox extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: _loginIconSurface,
+        color: AppTheme.brandSurface(context),
         borderRadius: BorderRadius.circular(11),
       ),
-      child: Icon(icon, color: _loginGreen, size: 21),
+      child: Icon(icon, color: AppTheme.brandText(context), size: 21),
     );
   }
 }
@@ -1030,9 +1054,16 @@ class _RememberSessionIndicator extends StatelessWidget {
           children: [
             CheckboxTheme(
               data: CheckboxThemeData(
-                fillColor: const WidgetStatePropertyAll(_loginGreen),
-                checkColor: const WidgetStatePropertyAll(_loginSurface),
-                side: const BorderSide(color: _loginGreen, width: 1.4),
+                fillColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.primary,
+                ),
+                checkColor: WidgetStatePropertyAll(
+                  Theme.of(context).colorScheme.onPrimary,
+                ),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 1.4,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
                 ),
@@ -1053,7 +1084,7 @@ class _RememberSessionIndicator extends StatelessWidget {
                     Text(
                       'Ingat saya',
                       style: TextStyle(
-                        color: _loginMuted,
+                        color: AppColors.muted,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         height: 1.25,
@@ -1063,7 +1094,7 @@ class _RememberSessionIndicator extends StatelessWidget {
                     // Text(
                     //   'Sesi tersimpan otomatis di perangkat ini.',
                     //   style: TextStyle(
-                    //     color: _loginMuted,
+                    //     color: AppColors.muted,
                     //     fontSize: 11,
                     //     height: 1.25,
                     //   ),
@@ -1079,8 +1110,8 @@ class _RememberSessionIndicator extends StatelessWidget {
   }
 }
 
-class _GoldUnderlineAction extends StatelessWidget {
-  const _GoldUnderlineAction({
+class _LoginTextAction extends StatelessWidget {
+  const _LoginTextAction({
     required this.actionKey,
     required this.label,
     required this.onPressed,
@@ -1109,15 +1140,20 @@ class _GoldUnderlineAction extends StatelessWidget {
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.only(bottom: 3),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(
-                      bottom: BorderSide(color: _loginGold, width: 2),
+                      bottom: BorderSide(
+                        color: Theme.of(context).colorScheme.secondary,
+                        width: 2,
+                      ),
                     ),
                   ),
                   child: Text(
                     label,
                     style: TextStyle(
-                      color: onPressed == null ? _loginMuted : _loginGreen,
+                      color: onPressed == null
+                          ? AppColors.disabledText
+                          : AppTheme.brandText(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
@@ -1155,17 +1191,27 @@ class _LoginSubmitButtonState extends State<_LoginSubmitButton> {
 
   @override
   Widget build(BuildContext context) {
-    final gradient = widget.submitting
-        ? const LinearGradient(
-            colors: [Color(0xFF5B776F), Color(0xFF47645C)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
-        : const LinearGradient(
-            colors: [_loginGreenLight, _loginGreen],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          );
+    final scheme = Theme.of(context).colorScheme;
+    final actionColor = AppTheme.actionFor(
+      context,
+      preferred: scheme.secondary,
+    );
+    final submittingColor = AppTheme.actionFor(
+      context,
+      preferred: scheme.primary,
+    );
+    final safeGradient = AppTheme.accessibleGradient(
+      start: widget.submitting
+          ? AppTheme.softActionFor(context, preferred: scheme.primary)
+          : AppTheme.softActionFor(context, preferred: scheme.secondary),
+      end: widget.submitting ? submittingColor : actionColor,
+    );
+    final gradient = LinearGradient(
+      colors: [safeGradient.start, safeGradient.end],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+    final foreground = safeGradient.foreground;
 
     return Semantics(
       button: true,
@@ -1185,7 +1231,8 @@ class _LoginSubmitButtonState extends State<_LoginSubmitButton> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: _loginGreen.withValues(alpha: 0.2),
+                  color: (widget.submitting ? submittingColor : actionColor)
+                      .withValues(alpha: 0.2),
                   blurRadius: 20,
                   spreadRadius: -3,
                   offset: const Offset(0, 9),
@@ -1218,7 +1265,7 @@ class _LoginSubmitButtonState extends State<_LoginSubmitButton> {
                     InkWell(
                       key: const Key('login-submit'),
                       borderRadius: BorderRadius.circular(18),
-                      focusColor: _loginGold.withValues(alpha: 0.24),
+                      focusColor: scheme.primary.withValues(alpha: 0.24),
                       onTap: widget.onPressed == null
                           ? null
                           : () {
@@ -1247,28 +1294,33 @@ class _LoginSubmitButtonState extends State<_LoginSubmitButton> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (widget.submitting) ...[
-                                    _LoginSpinner(animate: widget.animateShine),
+                                    _LoginSpinner(
+                                      animate: widget.animateShine,
+                                      color: foreground,
+                                    ),
                                     const SizedBox(width: 10),
-                                    const Flexible(
+                                    Flexible(
                                       child: Text(
                                         'Memverifikasi...',
-                                        key: Key('login-submit-loading-label'),
+                                        key: const Key(
+                                          'login-submit-loading-label',
+                                        ),
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          color: _loginSurface,
+                                          color: foreground,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w800,
                                         ),
                                       ),
                                     ),
                                   ] else ...[
-                                    const Flexible(
+                                    Flexible(
                                       child: Text(
                                         'Masuk',
-                                        key: Key('login-submit-label'),
+                                        key: const Key('login-submit-label'),
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          color: _loginSurface,
+                                          color: foreground,
                                           fontSize: 17,
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: 0.1,
@@ -1280,13 +1332,13 @@ class _LoginSubmitButtonState extends State<_LoginSubmitButton> {
                                       key: const Key('login-submit-arrow'),
                                       width: 34,
                                       height: 34,
-                                      decoration: const BoxDecoration(
-                                        color: _loginGold,
+                                      decoration: BoxDecoration(
+                                        color: scheme.primary,
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(
+                                      child: Icon(
                                         Icons.arrow_forward_rounded,
-                                        color: _loginGreen,
+                                        color: scheme.onPrimary,
                                         size: 23,
                                       ),
                                     ),
@@ -1339,9 +1391,10 @@ class _LoginShinePainter extends CustomPainter {
 }
 
 class _LoginSpinner extends StatefulWidget {
-  const _LoginSpinner({required this.animate});
+  const _LoginSpinner({required this.animate, required this.color});
 
   final bool animate;
+  final Color color;
 
   @override
   State<_LoginSpinner> createState() => _LoginSpinnerState();
@@ -1391,7 +1444,10 @@ class _LoginSpinnerState extends State<_LoginSpinner>
             animation: _controller,
             builder: (context, _) => Transform.rotate(
               angle: widget.animate ? _controller.value * math.pi * 2 : 0,
-              child: const CustomPaint(painter: _LoginSpinnerPainter()),
+              child: CustomPaint(
+                key: ValueKey<Color>(widget.color),
+                painter: _LoginSpinnerPainter(widget.color),
+              ),
             ),
           ),
         ),
@@ -1401,18 +1457,20 @@ class _LoginSpinnerState extends State<_LoginSpinner>
 }
 
 class _LoginSpinnerPainter extends CustomPainter {
-  const _LoginSpinnerPainter();
+  const _LoginSpinnerPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final paint = Paint()
-      ..color = _loginSurface.withValues(alpha: 0.35)
+      ..color = color.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(rect.deflate(1.2), 0, math.pi * 2, false, paint);
-    paint.color = _loginSurface;
+    paint.color = color;
     canvas.drawArc(
       rect.deflate(1.2),
       -math.pi / 2,
@@ -1423,20 +1481,22 @@ class _LoginSpinnerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LoginSpinnerPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _LoginSpinnerPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
-InputDecoration _loginInputDecoration({
+InputDecoration _loginInputDecoration(
+  BuildContext context, {
   required String hintText,
   required Widget prefixIcon,
   Widget? suffixIcon,
 }) {
   return InputDecoration(
     filled: true,
-    fillColor: _loginInput,
+    fillColor: AppColors.white,
     hintText: hintText,
     hintStyle: const TextStyle(
-      color: _loginMuted,
+      color: AppColors.muted,
       fontSize: 15,
       fontWeight: FontWeight.w400,
     ),
@@ -1449,11 +1509,14 @@ InputDecoration _loginInputDecoration({
     suffixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 54),
     isDense: true,
     contentPadding: EdgeInsets.fromLTRB(0, 16, suffixIcon == null ? 14 : 4, 16),
-    enabledBorder: _loginInputBorder(_loginBorder),
-    disabledBorder: _loginInputBorder(_loginBorder),
-    focusedBorder: _loginInputBorder(_loginGreen, width: 1.7),
-    errorBorder: _loginInputBorder(_loginDanger),
-    focusedErrorBorder: _loginInputBorder(_loginDanger, width: 1.7),
+    enabledBorder: _loginInputBorder(AppTheme.brandControl(context)),
+    disabledBorder: _loginInputBorder(AppColors.disabledSurface),
+    focusedBorder: _loginInputBorder(
+      AppTheme.brandControl(context),
+      width: 1.7,
+    ),
+    errorBorder: _loginInputBorder(AppColors.danger),
+    focusedErrorBorder: _loginInputBorder(AppColors.danger, width: 1.7),
   );
 }
 

@@ -140,6 +140,86 @@ describe('PengaturanUmumService', () => {
       });
     });
 
+    it('maps every form field and preserves zero-valued coordinates and radius', async () => {
+      const dto = {
+        name: 'Sekolah Lengkap',
+        tagline: 'Tagline Uji',
+        alamat: 'Jalan Uji',
+        kabupaten_kota: 'Kota Uji',
+        primary_color: '#7C3AED',
+        secondary_color: '#0F766E',
+        latitude: 0,
+        longitude: -0.25,
+        attendance_radius: 0,
+        description: 'Deskripsi Uji',
+        timezone: 'Asia/Makassar',
+        facebook_url: 'https://facebook.example.test',
+        instagram_url: 'https://instagram.example.test',
+        youtube_url: 'https://youtube.example.test',
+        twitter_url: 'https://twitter.example.test',
+        tiktok_url: 'https://tiktok.example.test',
+        whatsapp_number: '628123456789',
+        operational_hours: '07:00-16:00',
+      };
+      const updated = {
+        id: 17,
+        ...dto,
+        logo: '/public/sekolah/17/logo/logo.webp',
+        icon: '/public/sekolah/17/icon/icon.png',
+        meta: { colors: { primary: '#000000' } },
+        access_token: 'dummy-encrypted-access',
+        refresh_token: null,
+      };
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({ id: 17 });
+      mockPrismaService.sekolah.update.mockResolvedValue(updated);
+
+      const result = await service.update(17, dto);
+
+      expect(prisma.sekolah.update).toHaveBeenCalledWith({
+        where: { id: 17 },
+        data: dto,
+      });
+      expect(result).toMatchObject({
+        ...dto,
+        logo: '/public/sekolah/17/logo/logo.webp',
+        icon: '/public/sekolah/17/icon/icon.png',
+        has_access_token: true,
+        has_refresh_token: false,
+      });
+      expect(result.primary_color).toBe('#7C3AED');
+      expect(result.secondary_color).toBe('#0F766E');
+      expect(instanceToPlain(result)).not.toHaveProperty('access_token');
+      expect(instanceToPlain(result)).not.toHaveProperty('refresh_token');
+    });
+
+    it('writes null when optional coordinate and radius fields are cleared', async () => {
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({ id: 17 });
+      mockPrismaService.sekolah.update.mockResolvedValue({
+        id: 17,
+        latitude: null,
+        longitude: null,
+        attendance_radius: null,
+      });
+
+      const result = await service.update(17, {
+        latitude: null,
+        longitude: null,
+        attendance_radius: null,
+      });
+
+      expect(prisma.sekolah.update).toHaveBeenCalledWith({
+        where: { id: 17 },
+        data: {
+          latitude: null,
+          longitude: null,
+          attendance_radius: null,
+        },
+      });
+      expect(result.latitude).toBeNull();
+      expect(result.longitude).toBeNull();
+      expect(result.attendance_radius).toBeNull();
+    });
+
     it('should encrypt only the replacement token', async () => {
       const mockSekolah = {
         id: 1,
