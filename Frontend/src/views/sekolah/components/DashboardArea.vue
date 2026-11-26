@@ -47,7 +47,7 @@ provideSchoolDashboardTheme(themeStyle);
 
     <!-- Right Content -->
     <div
-      class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out"
+      class="school-dashboard-content-panel flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out"
       :class="[sidebarStore.isSidebarOpen ? 'lg:ml-[260px]' : 'ml-0']"
     >
       <HeaderArea @open-profile="showEditProfile = true" @open-logout="showLogoutModal = true" />

@@ -148,3 +148,6 @@ vite.config.ts.timestamp-*
 
 # User-uploaded student photos are runtime data, never release source.
 /Backend/uploads/sekolah/*/siswa/
+
+# School building photos are tenant runtime data, not deployment source.
+/Backend/uploads/sekolah/*/sidebar_building_image/

@@ -145,12 +145,32 @@ describe('SidebarArea sekolah', () => {
     const decoration = host.querySelector<HTMLElement>('.sidebar-building-image');
     const image = decoration?.querySelector<HTMLImageElement>('img');
     const adminCard = host.querySelector<HTMLElement>('.sidebar-panel');
+    const footer = host.querySelector<HTMLElement>('footer');
+    const sidebarMain = host.querySelector<HTMLElement>('.sidebar-main');
+    const navigationElement = host.querySelector<HTMLElement>('nav');
+    const aside = host.querySelector<HTMLElement>('.sidebar-container');
+    const avatar = host.querySelector<HTMLElement>('.sidebar-avatar');
 
     expect(image?.getAttribute('src')).toContain(
       '/public/sekolah/17/sidebar_building_image/building-a.webp',
     );
     expect(image?.getAttribute('alt')).toBe('');
+    expect(image?.hasAttribute('tabindex')).toBe(false);
+    expect(aside?.classList.contains('fixed')).toBe(true);
+    expect(aside?.classList.contains('relative')).toBe(false);
+    expect(aside?.classList.contains('isolate')).toBe(true);
     expect(decoration?.getAttribute('aria-hidden')).toBe('true');
+    expect(decoration?.parentElement).toBe(sidebarMain);
+    expect(navigationElement?.parentElement).toBe(sidebarMain);
+    expect(decoration?.nextElementSibling).toBe(navigationElement);
+    expect(footer?.contains(decoration ?? null)).toBe(false);
+    expect(adminCard?.parentElement).toBe(footer);
+    expect(footer?.classList.contains('sidebar-profile-footer')).toBe(true);
+    expect(adminCard?.classList.contains('rounded-xl')).toBe(false);
+    expect(adminCard?.classList.contains('sidebar-panel')).toBe(true);
+    expect(avatar?.classList.contains('h-8')).toBe(true);
+    expect(avatar?.classList.contains('w-8')).toBe(true);
+    expect(avatar?.classList.contains('shadow-lg')).toBe(false);
     expect(decoration?.classList.contains('is-loaded')).toBe(false);
     expect(
       decoration && adminCard

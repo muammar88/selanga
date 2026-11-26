@@ -47,6 +47,7 @@ const RATIO_PRESETS = [
   { key: '2:1', label: '2:1', ratio: 2 },
   { key: '1:1', label: '1:1', ratio: 1 },
   { key: '4:3', label: '4:3', ratio: 4 / 3 },
+  { key: '4:5', label: '4:5', ratio: 4 / 5 },
   { key: '3:4', label: '3:4', ratio: 3 / 4 },
   { key: '16:9', label: '16:9', ratio: 16 / 9 },
   { key: '9:16', label: '9:16', ratio: 9 / 16 },
@@ -501,6 +502,23 @@ const canApplyCrop = computed(() => {
   const { w, h } = cropRect.value;
   return Boolean(loadedImage.value && !error.value && w >= 1 && h >= 1);
 });
+const previewCanvasSize = computed(() => {
+  const ratio = activatedRatio.value;
+  if (!ratio) return { width: 136, height: 136 };
+
+  const width = 136;
+  return {
+    width,
+    height: Math.max(1, Math.round(width / ratio)),
+  };
+});
+const previewFrameStyle = computed<StyleValue>(() => {
+  const { width, height } = previewCanvasSize.value;
+  return {
+    width: `${width + 4}px`,
+    height: `${height + 4}px`,
+  };
+});
 </script>
 
 <template>
@@ -620,9 +638,14 @@ const canApplyCrop = computed(() => {
                     </p>
                     <div
                       class="mx-auto border-2 border-dashed border-gray-200 rounded-xl overflow-hidden bg-gray-50 flex items-center justify-center"
-                      style="width: 140px; height: 140px"
+                      :style="previewFrameStyle"
                     >
-                      <canvas ref="previewCanvasRef" width="136" height="136" class="rounded-lg" />
+                      <canvas
+                        ref="previewCanvasRef"
+                        :width="previewCanvasSize.width"
+                        :height="previewCanvasSize.height"
+                        class="rounded-lg"
+                      />
                     </div>
                     <p class="text-[10px] text-gray-400 mt-1.5 text-center">Hasil setelah crop</p>
                   </div>

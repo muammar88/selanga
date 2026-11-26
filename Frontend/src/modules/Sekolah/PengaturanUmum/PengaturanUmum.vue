@@ -124,7 +124,8 @@ const fetchData = async (): Promise<boolean> => {
 const openCropModal = (file: File, target: 'logo' | 'icon' | 'sidebar_building_image') => {
   pendingCropFile.value = file;
   cropTarget.value = target;
-  cropAspectRatio.value = target === 'icon' ? 1 : null;
+  cropAspectRatio.value =
+    target === 'icon' ? 1 : target === 'sidebar_building_image' ? 4 / 5 : null;
   showCropModal.value = true;
 };
 
@@ -1181,8 +1182,9 @@ onMounted(async () => {
                 id="pengaturan-foto-bangunan-help"
                 class="mt-1 text-[11px] leading-5 text-gray-500"
               >
-                Tampil samar di bagian bawah sidebar. Gunakan JPEG, PNG, atau WebP maksimal 2 MiB.
-                Crop sebelum menyimpan agar bangunan tetap terlihat utuh.
+                Foto tampil memenuhi lebar bagian bawah sidebar dengan gradasi. Crop menggunakan
+                rasio tetap 4:5. JPEG, PNG, atau WebP, maksimal 2 MiB. Unggah ulang foto lama untuk
+                menyesuaikan komposisi barunya.
               </p>
             </div>
 
@@ -1191,12 +1193,15 @@ onMounted(async () => {
               @dragover.prevent
               @drop="onSidebarBuildingImageDrop"
             >
-              <div v-if="sidebarBuildingImageDisplay" class="w-full">
+              <div
+                v-if="sidebarBuildingImageDisplay"
+                class="aspect-[4/5] w-full overflow-hidden rounded-lg bg-white shadow-sm"
+              >
                 <img
                   :key="sidebarBuildingImageDisplay"
                   :src="sidebarBuildingImageDisplay"
                   alt="Preview foto bangunan sekolah"
-                  class="mx-auto max-h-36 w-full rounded-lg bg-white object-contain p-1 shadow-sm"
+                  class="h-full w-full object-cover"
                   @error="handleSidebarBuildingImagePreviewError"
                 />
               </div>

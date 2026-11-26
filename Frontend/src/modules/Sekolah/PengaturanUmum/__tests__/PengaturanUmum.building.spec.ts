@@ -13,37 +13,46 @@ vi.mock('@/components/Modal/ImageCropModal.vue', async () => {
       props: {
         show: Boolean,
         imageFile: Object,
+        aspectRatio: Number,
         label: String,
       },
       emits: ['crop', 'close'],
       setup(props, { emit }) {
         return () =>
           props.show
-            ? h('div', { 'data-testid': 'crop-modal' }, [
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    'data-testid': 'crop-confirm',
-                    onClick: () =>
-                      emit(
-                        'crop',
-                        new Blob(['cropped-building'], { type: 'image/jpeg' }),
-                        'data:image/jpeg;base64,Y3JvcHBlZA==',
-                      ),
-                  },
-                  'Crop dan gunakan',
-                ),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    'data-testid': 'crop-cancel',
-                    onClick: () => emit('close'),
-                  },
-                  'Batal',
-                ),
-              ])
+            ? h(
+                'div',
+                {
+                  'data-testid': 'crop-modal',
+                  'data-aspect-ratio': props.aspectRatio ?? 'free',
+                  'data-label': props.label,
+                },
+                [
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      'data-testid': 'crop-confirm',
+                      onClick: () =>
+                        emit(
+                          'crop',
+                          new Blob(['cropped-building'], { type: 'image/jpeg' }),
+                          'data:image/jpeg;base64,Y3JvcHBlZA==',
+                        ),
+                    },
+                    'Crop dan gunakan',
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      'data-testid': 'crop-cancel',
+                      onClick: () => emit('close'),
+                    },
+                    'Batal',
+                  ),
+                ],
+              )
             : null;
       },
     }),
@@ -120,8 +129,12 @@ describe('PengaturanUmum foto bangunan sekolah', () => {
   }
 
   async function chooseBuildingFile() {
-    const input = host?.querySelector<HTMLInputElement>('#pengaturan-foto-bangunan');
-    if (!input) throw new Error('Input foto bangunan tidak ditemukan');
+    await chooseFile(2);
+  }
+
+  async function chooseFile(inputIndex: number) {
+    const input = host?.querySelectorAll<HTMLInputElement>('input[type="file"]')[inputIndex];
+    if (!input) throw new Error('Input file tidak ditemukan');
     const file = new File(['building'], 'building.jpg', { type: 'image/jpeg' });
     Object.defineProperty(input, 'files', {
       configurable: true,
@@ -161,6 +174,36 @@ describe('PengaturanUmum foto bangunan sekolah', () => {
     expect(host?.querySelector('[data-testid="crop-modal"]')).not.toBeNull();
     expect(host?.querySelector<HTMLInputElement>('#pengaturan-foto-bangunan')?.value).toBe('');
     expect(pengaturanUmumService.update).not.toHaveBeenCalled();
+  });
+
+  it('locks the building crop to 4:5 and leaves logo and icon behavior unchanged', async () => {
+    await mountSettings();
+
+    await chooseBuildingFile();
+    expect(
+      Number(host?.querySelector('[data-testid="crop-modal"]')?.getAttribute('data-aspect-ratio')),
+    ).toBeCloseTo(4 / 5);
+    host?.querySelector<HTMLButtonElement>('[data-testid="crop-cancel"]')?.click();
+    await nextTick();
+
+    await chooseFile(1);
+    expect(
+      host?.querySelector('[data-testid="crop-modal"]')?.getAttribute('data-aspect-ratio'),
+    ).toBe('1');
+    host?.querySelector<HTMLButtonElement>('[data-testid="crop-cancel"]')?.click();
+    await nextTick();
+
+    await chooseFile(0);
+    expect(
+      host?.querySelector('[data-testid="crop-modal"]')?.getAttribute('data-aspect-ratio'),
+    ).toBe('free');
+    host?.querySelector<HTMLButtonElement>('[data-testid="crop-cancel"]')?.click();
+    await nextTick();
+
+    await chooseBuildingFile();
+    expect(
+      Number(host?.querySelector('[data-testid="crop-modal"]')?.getAttribute('data-aspect-ratio')),
+    ).toBeCloseTo(4 / 5);
   });
 
   it('keeps the previously saved photo when crop is cancelled', async () => {
