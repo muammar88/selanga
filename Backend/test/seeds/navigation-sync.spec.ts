@@ -171,7 +171,7 @@ describe('production navigation orchestration', () => {
     jest.restoreAllMocks();
   });
 
-  it('runs all six navigation seeds and access migration in one serializable transaction', async () => {
+  it('runs only the six navigation seeds without reading or mutating account permissions', async () => {
     const harness = createHarness();
     const order: string[] = [];
     jest
@@ -230,44 +230,13 @@ describe('production navigation orchestration', () => {
       where: { id: 77 },
       data: { name: 'Akademik', path: 'akademik', icon: 'books' },
     });
-    expect(harness.groupSekolah.update).toHaveBeenCalledWith({
-      where: { id: 801 },
-      data: {
-        access: {
-          submenus: [501, 900, 502],
-          tabs: [101, 901, 102],
-          retained: true,
-        },
-      },
-    });
-    expect(harness.groupSekolah.update).toHaveBeenCalledWith({
-      where: { id: 803 },
-      data: {
-        access: {
-          submenus: [601],
-          tabs: [201, 901, 202, 203],
-          retained: 'student-card',
-        },
-      },
-    });
-    expect(harness.userSekolah.update).toHaveBeenCalledWith({
-      where: { id: 805 },
-      data: {
-        access: {
-          submenus: [601],
-          tabs: [201, 202, 203],
-        },
-      },
-    });
-    expect(harness.groupSekolah.update).not.toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 804 } }),
-    );
-    expect(harness.userSekolah.update).not.toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 806 } }),
-    );
+    expect(harness.groupSekolah.findMany).not.toHaveBeenCalled();
+    expect(harness.userSekolah.findMany).not.toHaveBeenCalled();
+    expect(harness.groupSekolah.update).not.toHaveBeenCalled();
+    expect(harness.userSekolah.update).not.toHaveBeenCalled();
   });
 
-  it('grants separated student-card tabs once without widening unrelated access', async () => {
+  it('preserves account permissions even when new navigation tabs are created', async () => {
     const harness = createHarness();
     const groups = [
       { id: 803, access: { tabs: [201, 901], retained: 'student-card' } },
@@ -302,7 +271,7 @@ describe('production navigation orchestration', () => {
     expect(groups).toEqual([
       {
         id: 803,
-        access: { tabs: [201, 901, 202, 203], retained: 'student-card' },
+        access: { tabs: [201, 901], retained: 'student-card' },
       },
       {
         id: 804,
@@ -310,11 +279,11 @@ describe('production navigation orchestration', () => {
       },
     ]);
     expect(users).toEqual([
-      { id: 805, access: { tabs: [201, 202, 203] } },
+      { id: 805, access: { tabs: [201] } },
       { id: 806, access: { tabs: [203] } },
     ]);
-    expect(harness.groupSekolah.update).toHaveBeenCalledTimes(1);
-    expect(harness.userSekolah.update).toHaveBeenCalledTimes(1);
+    expect(harness.groupSekolah.update).not.toHaveBeenCalled();
+    expect(harness.userSekolah.update).not.toHaveBeenCalled();
   });
 
   it('does not restore revoked student-card access on later synchronization', async () => {

@@ -85,7 +85,7 @@ jobs:
           target: /tmp
           overwrite: true
 
-      - name: Deploy frontend only
+      - name: Deploy backend and frontend
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.IP_SERVER_DATABASE_MACHINE }}

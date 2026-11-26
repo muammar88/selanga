@@ -98,7 +98,8 @@ release = pathlib.Path(sys.argv[1])
 live = json.loads(subprocess.check_output(['docker', 'inspect', 'selanga_backend']))[0]
 current = dict(item.split('=', 1) for item in live['Config']['Env'] if '=' in item)
 prepared = json.loads(subprocess.check_output([
-    'docker', 'compose', '-p', 'selanga', '--env-file', str(release / 'env.prepared'),
+    'docker', 'compose', '-p', 'selanga', '--project-directory', str(pathlib.Path.cwd()),
+    '--env-file', str(release / 'env.prepared'),
     '-f', str(release / 'compose.prepared.yml'), 'config', '--format', 'json',
 ], stderr=subprocess.PIPE))['services']['backEnd'].get('environment', {})
 for key in ['DATABASE_URL', 'SETTINGS_ENCRYPTION_KEY', 'SETTINGS_ENCRYPTION_KEY_VERSION',
@@ -153,10 +154,6 @@ docker compose -p selanga -f docker-compose.yml run --rm --no-deps \
   backEnd /app/node_modules/.bin/ts-node --transpile-only \
   scripts/sync-production-navigation.ts < /dev/null
 flock -u 8
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-settings-secrets.ts --dry-run < /dev/null
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts < /dev/null > "$release/ppdb-dry-run.json"
-# This copy is non-destructive and only runs after the dry-run returned zero.
-docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx ts-node --transpile-only scripts/migrate-ppdb-files.ts --apply --confirm < /dev/null > "$release/ppdb-copy.json"
 docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
 healthy=false
 for attempt in $(seq 1 15); do

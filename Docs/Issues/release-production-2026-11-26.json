@@ -14,6 +14,12 @@
     "newDatabaseMigrationsInThisCommit": 0,
     "testDatabase": "Created locally with a unique name and removed after testing; application database was not reset"
   },
+  "followup": {
+    "firstRun": "45798750396 stopped during Compose preflight before stopping backend or mutating the database",
+    "fix": "Resolve prepared Compose env_file and relative paths from the live project directory",
+    "nativeComposeProof": "Without --project-directory exit 1; with --project-directory exit 0 using an isolated local env_file fixture",
+    "productionSeederScope": "Only the six school/administrator navigation tables; account/group permissions remain unchanged. No full seed or automatic legacy PPDB/secret migration"
+  },
   "productionProtections": [
     "Immutable matching backend/frontend image SHA labels",
     "Backend activation before frontend activation",

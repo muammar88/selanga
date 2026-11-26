@@ -32,7 +32,7 @@ function stepIndex(name: string): number {
 describe('navigation deployment workflow', () => {
   it('packages only release navigation sources and verifies their SHA/checksum', () => {
     const packageStep = steps[stepIndex('Prepare navigation sync package')];
-    const deployStep = steps[stepIndex('Deploy frontend only')];
+    const deployStep = steps[stepIndex('Deploy backend and frontend')];
     const packageCommand = packageStep.run ?? '';
     const deployScript = String(deployStep.with?.script ?? '');
 
@@ -71,7 +71,7 @@ describe('navigation deployment workflow', () => {
       stepIndex('Upload navigation sync package'),
     );
     expect(stepIndex('Upload navigation sync package')).toBeLessThan(
-      stepIndex('Deploy frontend only'),
+      stepIndex('Deploy backend and frontend'),
     );
 
     const upload = steps[stepIndex('Upload navigation sync package')];
@@ -82,7 +82,7 @@ describe('navigation deployment workflow', () => {
   });
 
   it('synchronizes navigation after Compose validation and before frontend activation', () => {
-    const deployStep = steps[stepIndex('Deploy frontend only')];
+    const deployStep = steps[stepIndex('Deploy backend and frontend')];
     const script = String(deployStep.with?.script ?? '');
     const configIndex = script.indexOf('docker compose config --images');
     const lockIndex = script.indexOf('.selanga-navigation.lock');
@@ -119,7 +119,7 @@ describe('navigation deployment workflow', () => {
     });
     expect(workflow.jobs.deploy['continue-on-error']).not.toBe(true);
 
-    const deployStep = steps[stepIndex('Deploy frontend only')];
+    const deployStep = steps[stepIndex('Deploy backend and frontend')];
     const script = String(deployStep.with?.script ?? '');
     expect(script).not.toContain('|| true');
     expect(script).toContain(
@@ -137,9 +137,9 @@ describe('navigation deployment workflow', () => {
 
   it('ships the matching backend before frontend activation and preserves production data', () => {
     expect(stepIndex('Build and push backend image')).toBeLessThan(
-      stepIndex('Deploy frontend only'),
+      stepIndex('Deploy backend and frontend'),
     );
-    const script = String(steps[stepIndex('Deploy frontend only')].with?.script ?? '');
+    const script = String(steps[stepIndex('Deploy backend and frontend')].with?.script ?? '');
     expect(script.indexOf('bash "$navigation_workspace/scripts/deploy-backend-production.sh"'))
       .toBeLessThan(script.indexOf('echo "Deploy immutable frontend image'));
     expect(backendDeploy.indexOf('pg_dump -U postgres'))
@@ -149,6 +149,8 @@ describe('navigation deployment workflow', () => {
     expect(backendDeploy).toContain('Required persistent writable mount missing');
     expect(backendDeploy).toContain('Production environment differs');
     expect(backendDeploy).not.toMatch(/migrate reset|db push|down --volumes|down -v/);
+    expect(backendDeploy).not.toMatch(/prisma db seed|prisma\/seed|migrate-ppdb-files|migrate-settings-secrets/);
+    expect(backendDeploy).toContain("'--project-directory', str(pathlib.Path.cwd())");
     const packageCommand = steps[stepIndex('Prepare navigation sync package')].run ?? '';
     expect(packageCommand).toContain('archive_path=$(basename "$archive")');
     expect(packageCommand).toContain('cp scripts/deploy-backend-production.sh');

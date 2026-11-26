@@ -181,6 +181,11 @@ diperiksa dengan `tar -t`. Pemeriksaan ini belum merupakan uji restore lengkap.
 Setiap percobaan memakai direktori backup baru. Migrasi menggunakan `prisma migrate
 deploy`; deployment tidak menjalankan reset database, seed data contoh, atau
 penghapusan volume. Data unggahan lokal tidak dipakai menggantikan data server.
+Seeder production hanya menyinkronkan menu, submenu, dan tab untuk sekolah serta
+administrator melalui transaksi navigasi; tidak membuat data contoh atau akun.
+Hak akses akun/grup existing tidak diubah; izin tab baru diberikan lewat pengaturan
+role oleh administrator sesuai kebutuhan.
+Migrasi file PPDB dan secret lama tidak dijalankan otomatis pada deployment ini.
 
 Jika aktivasi backend gagal, image dan konfigurasi aplikasi sebelumnya dipulihkan.
 Migrasi yang sudah berhasil tetap dipertahankan; rollback aplikasi tidak melakukan
