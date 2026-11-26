@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import SessionInfoBar from '@/components/Session/SessionInfoBar.vue';
+import { useAuthStore } from '@/stores/authStore';
 import type { Navigation } from '@/types/navigation';
 import { resolveTablerIcon } from '@/utils/tablerIcon';
-import { computed, ref, watch } from 'vue';
+import { buildSchoolBreadcrumb } from '@/utils/sessionInfo';
+import { computed, nextTick } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
 
@@ -10,6 +13,7 @@ const props = defineProps<{
 }>();
 
 const tabStore = useTabStore();
+const authStore = useAuthStore();
 
 const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
@@ -23,83 +27,47 @@ const activeTabButtonId = computed(() =>
   activeTab.value ? `sekolah-tab-${activeTab.value.id}` : undefined,
 );
 
-const breadcrumb = computed(() => {
-  const path = tabStore.activeTabPath;
+function handleTabKeydown(event: KeyboardEvent, index: number) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
 
-  for (const menu of props.navigation) {
-    const menuTab = menu.tabs?.find((tab) => tab.path === path);
+  const tabs = tabStore.getTab;
+  let nextIndex = index;
+  if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+  if (event.key === 'Home') nextIndex = 0;
+  if (event.key === 'End') nextIndex = tabs.length - 1;
 
-    if (menuTab) {
-      return [menu.name];
+  const nextTab = tabs[nextIndex];
+  if (!nextTab) return;
+  tabStore.setActiveTab(nextTab.path);
+  void nextTick(() => {
+    if (tabStore.activeTabPath === nextTab.path) {
+      document.getElementById(`sekolah-tab-${nextTab.id}`)?.focus();
     }
+  });
+}
 
-    for (const sub of menu.submenus ?? []) {
-      const tab = sub.tabs?.find((item) => item.path === path);
-
-      if (tab) {
-        return [menu.name, sub.name];
-      }
-    }
-  }
-
-  return [];
-});
-
-const prevBreadcrumb = ref<string[]>([]);
-const changedIndex = ref(-1);
-
-watch(
-  breadcrumb,
-  (newVal) => {
-    changedIndex.value = -1;
-
-    const max = Math.max(prevBreadcrumb.value.length, newVal.length);
-
-    for (let i = 0; i < max; i++) {
-      if (prevBreadcrumb.value[i] !== newVal[i]) {
-        changedIndex.value = i;
-        break;
-      }
-    }
-
-    prevBreadcrumb.value = [...newVal];
-  },
-  { immediate: true },
+const breadcrumb = computed(() =>
+  buildSchoolBreadcrumb(
+    props.navigation,
+    tabStore.activeTabPath,
+    activeTab.value?.name,
+  ),
 );
 </script>
 
 <template>
   <div class="flex-1 flex flex-col min-h-0 bg-[#F9FAFB] dark:bg-gray-950">
-    <div
-      class="flex bg-gray-200 justify-start gap-2 px-6 py-2 text-xs text-gray-500 dark:bg-gray-900 dark:border-gray-800"
-    >
-      <template v-for="(item, index) in breadcrumb" :key="`${item}-${index}`">
-        <span
-          :class="[
-            index === breadcrumb.length - 1 ? 'text-gray-900 dark:text-white font-semibold' : '',
-            index >= changedIndex && changedIndex !== -1 ? 'animate-fade-in' : '',
-          ]"
-        >
-          {{ item }}
-        </span>
-
-        <span
-          v-if="index < breadcrumb.length - 1"
-          class="text-gray-400"
-          :class="index >= changedIndex ? 'animate-fade-in' : ''"
-        >
-          /
-        </span>
-      </template>
-    </div>
+    <SessionInfoBar :role="authStore.user?.role" :breadcrumb="breadcrumb" />
     <!-- Main Tab Bar -->
     <div
-      class="flex items-center bg-gray-50 gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
+      class="flex items-center bg-[#F9FAFB] gap-1 dark:bg-gray-950 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
       role="tablist"
       aria-label="Tab sekolah"
     >
       <button
-        v-for="tab in tabStore.getTab"
+        v-for="(tab, index) in tabStore.getTab"
         :key="tab.id"
         :id="`sekolah-tab-${tab.id}`"
         type="button"
@@ -107,7 +75,9 @@ watch(
         role="tab"
         :aria-selected="tabStore.activeTabPath === tab.path"
         aria-controls="sekolah-tabpanel"
+        :tabindex="tabStore.activeTabPath === tab.path ? 0 : -1"
         :aria-label="tab.name"
+        @keydown="handleTabKeydown($event, index)"
         class="school-tab-button group relative flex items-center gap-2 px-5 py-2.5 text-[11px] font-medium font-black uppercase tracking-wider rounded-t-xl transition-all duration-300 cursor-pointer border-x border-t -mb-[1px]"
         :class="tabStore.activeTabPath === tab.path ? 'school-tab-active' : 'school-tab-inactive'"
       >
@@ -233,16 +203,4 @@ watch(
   animation: fadeUpIn 0.4s ease-out;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease;
-}
 </style>

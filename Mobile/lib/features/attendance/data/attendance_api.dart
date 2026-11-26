@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/authenticated_client.dart';
 import '../models/attendance_models.dart';
+import '../models/attendance_device_location.dart';
 import 'attendance_repository.dart';
 
 class AttendanceApi implements AttendanceRepository {
@@ -14,12 +15,17 @@ class AttendanceApi implements AttendanceRepository {
       _runEmployee(() => client.get('absensi-pegawai/hari-ini'));
 
   @override
-  Future<EmployeeToday> checkIn() =>
-      _runEmployee(() => client.post('absensi-pegawai/masuk'));
+  Future<EmployeeToday> checkIn({required AttendanceDeviceLocation location}) =>
+      _runEmployee(
+        () => client.post('absensi-pegawai/masuk', body: location.toJson()),
+      );
 
   @override
-  Future<EmployeeToday> checkOut() =>
-      _runEmployee(() => client.post('absensi-pegawai/pulang'));
+  Future<EmployeeToday> checkOut({
+    required AttendanceDeviceLocation location,
+  }) => _runEmployee(
+    () => client.post('absensi-pegawai/pulang', body: location.toJson()),
+  );
 
   Future<EmployeeToday> _runEmployee(
     Future<ApiResponse> Function() request,

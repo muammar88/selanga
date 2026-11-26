@@ -26,6 +26,8 @@ import {
 import { UpdatePengaturanUmumDto } from './dto/update.dto';
 import { PengaturanUmumService } from './pengaturan-umum.service';
 
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
 @Controller('sekolah/:sekolah_uuid/pengaturan-umum')
 @UseGuards(JwtSekolahAuthGuard, SekolahTenantGuard)
 @UseInterceptors(ClassSerializerInterceptor)
@@ -41,14 +43,34 @@ export class PengaturanUmumController {
   @Put()
   @UseGuards(SekolahAdminGuard)
   @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'logo', maxCount: 1 },
-      { name: 'icon', maxCount: 1 },
-    ]),
+    FileFieldsInterceptor(
+      [
+        { name: 'logo', maxCount: 1 },
+        { name: 'icon', maxCount: 1 },
+        { name: 'sidebar_building_image', maxCount: 1 },
+      ],
+      {
+        limits: {
+          fileSize: MAX_IMAGE_BYTES,
+          files: 3,
+        },
+      },
+    ),
     new ImageProcessorInterceptor({
       overrides: {
         logo: { width: 500, height: 500, format: 'webp', quality: 80 },
         icon: { width: 256, height: 256, format: 'png' },
+        sidebar_building_image: {
+          width: 720,
+          format: 'webp',
+          quality: 80,
+          maxInputBytes: MAX_IMAGE_BYTES,
+          maxInputBytesMessage: 'Ukuran foto maksimal 2 MiB.',
+          maxInputPixels: 20_000_000,
+          maxInputPixelsMessage: 'Resolusi foto melebihi batas 20 juta piksel.',
+          allowedInputFormats: ['jpeg', 'png', 'webp'],
+          rejectAnimated: true,
+        },
       },
     }),
   )
@@ -56,12 +78,26 @@ export class PengaturanUmumController {
     @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Body() updateDto: UpdatePengaturanUmumDto,
     @UploadedFiles()
-    files: { logo?: Express.Multer.File[]; icon?: Express.Multer.File[] },
+    files: {
+      logo?: Express.Multer.File[];
+      icon?: Express.Multer.File[];
+      sidebar_building_image?: Express.Multer.File[];
+    },
   ): Promise<{ data: any }> {
     const logoFile = files?.logo?.[0];
     const iconFile = files?.icon?.[0];
+    const sidebarBuildingImage = files?.sidebar_building_image?.[0];
 
-    for (const file of [logoFile, iconFile]) {
+    if (
+      sidebarBuildingImage &&
+      updateDto.remove_sidebar_building_image === true
+    ) {
+      throw new BadRequestException(
+        'Pilih salah satu: unggah foto bangunan baru atau hapus foto lama.',
+      );
+    }
+
+    for (const file of [logoFile, iconFile, sidebarBuildingImage]) {
       if (file) {
         if (!/image\/(png|jpeg|jpg|webp)/.test(file.mimetype)) {
           throw new BadRequestException(
@@ -81,6 +117,8 @@ export class PengaturanUmumController {
       updateDto,
       logoFile,
       iconFile,
+      sidebarBuildingImage,
+      updateDto.remove_sidebar_building_image === true,
     );
     return { data: result };
   }

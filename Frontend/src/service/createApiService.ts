@@ -3,6 +3,7 @@ import { API_URL } from '@/config/config';
 import { useSekolahStore } from '@/stores/sekolahStore';
 
 interface ApiServiceOptions {
+  getTenantPath?: (uuid: string) => string;
   getRefreshUrl: (uuid: string) => string;
   onRefreshError?: () => void;
 }
@@ -17,15 +18,18 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
     (config) => {
       const sekolahStore = useSekolahStore();
       const uuid = sekolahStore.uuid;
+      const tenantPath = options.getTenantPath?.(uuid) ?? `/sekolah/${uuid}`;
 
       if (
         config.url &&
         !config.url.startsWith('/sekolah/') &&
+        config.url !== tenantPath &&
+        !config.url.startsWith(`${tenantPath}/`) &&
         !config.url.startsWith('http') &&
         uuid
       ) {
         const separator = config.url.startsWith('/') ? '' : '/';
-        config.url = `/sekolah/${uuid}${separator}${config.url}`;
+        config.url = `${tenantPath}${separator}${config.url}`;
       }
       return config;
     },
@@ -33,7 +37,10 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
   );
 
   let isRefreshing = false;
-  let failedRequestsQueue: ((token: boolean) => void)[] = [];
+  let failedRequestsQueue: {
+    resolve: () => void;
+    reject: (error: unknown) => void;
+  }[] = [];
 
   api.interceptors.response.use(
     (response) => response,
@@ -46,12 +53,9 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
       ) {
         if (isRefreshing) {
           return new Promise((resolve, reject) => {
-            failedRequestsQueue.push((token) => {
-              if (token) {
-                resolve(api(originalRequest));
-              } else {
-                reject(error);
-              }
+            failedRequestsQueue.push({
+              resolve: () => resolve(api(originalRequest)),
+              reject,
             });
           });
         }
@@ -65,11 +69,15 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
 
           await axios.post(refreshUrl, {}, { withCredentials: true });
 
-          failedRequestsQueue.forEach((cb) => cb(true));
+          const queuedRequests = failedRequestsQueue;
           failedRequestsQueue = [];
+          queuedRequests.forEach((request) => request.resolve());
 
           return api(originalRequest);
         } catch (refreshError) {
+          const queuedRequests = failedRequestsQueue;
+          failedRequestsQueue = [];
+          queuedRequests.forEach((request) => request.reject(refreshError));
           console.error('Refresh token gagal, harap login ulang');
           if (options.onRefreshError) {
             options.onRefreshError();

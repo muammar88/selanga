@@ -44,7 +44,7 @@ const handlePresensi = async () => {
   try {
     const attendanceTime = await getPegawaiAttendanceTime();
 
-    await api.post(`/pegawai/presensi`, {
+    await api.post(`/presensi`, {
       ...attendanceTime,
     });
 
@@ -62,7 +62,7 @@ const handlePresensi = async () => {
 
 onMounted(async () => {
   try {
-    const res = await api.get(`/pegawai/list_presensi`);
+    const res = await api.get(`/list_presensi`);
     const rawList = res.data?.data || [];
 
     // Map to frontend properties

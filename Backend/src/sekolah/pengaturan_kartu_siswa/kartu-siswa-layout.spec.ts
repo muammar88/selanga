@@ -16,6 +16,8 @@ describe('Kartu siswa layout validation', () => {
       width: 118,
       visible: true,
     });
+    expect(first.depan.textColor).toBe('#0F2155');
+    expect(first.belakang.textColor).toBe('#0F2155');
     expect(Object.keys(first.depan.blocks)).toHaveLength(8);
     expect(Object.keys(first.belakang.blocks)).toEqual([
       'ketentuan',

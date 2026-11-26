@@ -1,10 +1,11 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
+import { SekolahTenantGuard } from '../common/guards/jwt-auth.guard';
 import { JWTPegawaiAuthGuard } from '../common/guards/jwt-pegawai-auth.guard';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { DashboardPegawaiService } from './dashboard_pegawai.service';
 
-@Controller('sekolah/:uuid/pegawai/dashboard')
-@UseGuards(JWTPegawaiAuthGuard)
+@Controller('pegawai/:uuid/dashboard')
+@UseGuards(JWTPegawaiAuthGuard, SekolahTenantGuard)
 export class DashboardPegawaiController {
   constructor(private readonly service: DashboardPegawaiService) {}
 

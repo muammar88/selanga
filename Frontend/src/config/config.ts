@@ -23,3 +23,10 @@ export const API_URL =
   import.meta.env.MODE === 'development'
     ? `${window.location.protocol}//api.${rootDomain}:3000`
     : `${window.location.protocol}//api.${rootDomain}`;
+
+export function resolveApiMediaUrl(path: string | null | undefined): string | null {
+  const value = path?.trim();
+  if (!value) return null;
+  if (/^(?:https?:|blob:|data:|\/\/)/i.test(value)) return value;
+  return `${API_URL}${value.startsWith('/') ? '' : '/'}${value}`;
+}

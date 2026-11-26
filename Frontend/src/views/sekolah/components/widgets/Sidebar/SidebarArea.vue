@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconChevronRight, IconCircle } from '@tabler/icons-vue';
+import { IconChevronRight } from '@tabler/icons-vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import type {
@@ -15,6 +15,7 @@ import { resolveTablerIcon } from '@/utils/tablerIcon';
 import { computed, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import selangaLogo from '@/assets/images/brand/selanga-logo.png';
+import { resolveApiMediaUrl } from '@/config/config';
 
 const props = defineProps<{
   navigation: Navigation;
@@ -31,6 +32,29 @@ const activeLocation = computed(() =>
 const activeMenuId = computed(() => activeLocation.value?.menu.id ?? null);
 const activeSubmenuId = computed(() => activeLocation.value?.submenu?.id ?? null);
 const schoolLogoUrl = computed(() => getSchoolLogoUrl(sekolahStore.pageMeta?.logo, selangaLogo));
+const sidebarBuildingImageUrl = computed(() =>
+  resolveApiMediaUrl(sekolahStore.pageMeta?.meta?.sidebar_building_image),
+);
+const sidebarBuildingImageLoaded = ref(false);
+const sidebarBuildingImageFailed = ref(false);
+
+watch(
+  sidebarBuildingImageUrl,
+  () => {
+    sidebarBuildingImageLoaded.value = false;
+    sidebarBuildingImageFailed.value = false;
+  },
+  { immediate: true },
+);
+
+const handleSidebarBuildingImageLoad = () => {
+  sidebarBuildingImageLoaded.value = true;
+};
+
+const handleSidebarBuildingImageError = () => {
+  sidebarBuildingImageFailed.value = true;
+  sidebarBuildingImageLoaded.value = false;
+};
 
 const toggleMenu = (menuId: number) => {
   const isCurrentlyOpen = expandedMenus.value[menuId];
@@ -71,7 +95,7 @@ const handleSubMenuClick = (submenu: NavigationSubmenu) => {
 };
 
 const openTabGroup = (tabs: NavigationTab[] | undefined) => {
-  tabStore.addTab(tabs ?? []);
+  tabStore.requestTabGroup(tabs ?? []);
 };
 
 watch(
@@ -149,7 +173,7 @@ watch(
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 overflow-y-auto py-4 px-4 space-y-2 no-scrollbar">
+    <nav class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-4 px-4 space-y-2 no-scrollbar">
       <div class="px-3 mb-2 mt-2">
         <h3 class="sidebar-muted text-[10px] font-semibold font-black uppercase tracking-[0.2em]">
           Menu Utama
@@ -205,9 +229,14 @@ watch(
               :class="activeSubmenuId === sub.id ? 'active' : 'inactive'"
               :aria-current="activeSubmenuId === sub.id ? 'page' : undefined"
             >
-              <IconCircle size="8" stroke-width="3" aria-hidden="true" />
+              <component
+                :is="resolveTablerIcon(sub.icon)"
+                class="shrink-0"
+                size="16"
+                aria-hidden="true"
+              />
 
-              <span>{{ sub.name }}</span>
+              <span class="min-w-0 truncate">{{ sub.name }}</span>
             </button>
           </div>
         </transition>
@@ -215,7 +244,22 @@ watch(
     </nav>
 
     <!-- Footer -->
-    <div class="p-4 border-t sidebar-border">
+    <div class="p-4 border-t sidebar-border shrink-0">
+      <div
+        v-if="sidebarBuildingImageUrl && !sidebarBuildingImageFailed"
+        class="sidebar-building-image"
+        :class="{ 'is-loaded': sidebarBuildingImageLoaded }"
+        aria-hidden="true"
+      >
+        <img
+          :key="sidebarBuildingImageUrl"
+          :src="sidebarBuildingImageUrl"
+          alt=""
+          draggable="false"
+          @load="handleSidebarBuildingImageLoad"
+          @error="handleSidebarBuildingImageError"
+        />
+      </div>
       <div class="sidebar-panel rounded-xl p-3 flex items-center gap-3">
         <div
           class="sidebar-avatar w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold shadow-lg"
@@ -266,6 +310,35 @@ watch(
 
 .sidebar-panel {
   background: var(--school-sidebar-subtle);
+}
+
+.sidebar-building-image {
+  width: min(180px, 100%);
+  height: 0;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 7px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebar-building-image.is-loaded {
+  height: auto;
+  margin-bottom: 12px;
+  opacity: 1;
+}
+
+.sidebar-building-image img {
+  display: block;
+  width: auto;
+  max-width: 180px;
+  height: auto;
+  max-height: 90px;
+  margin: 0 auto;
+  object-fit: contain;
+  filter: blur(3px);
+  opacity: 0.35;
+  user-select: none;
 }
 
 .sidebar-avatar {
@@ -339,5 +412,11 @@ watch(
   opacity: 1;
   transform: translateY(0);
   max-height: 500px;
+}
+
+@media (max-height: 680px) {
+  .sidebar-building-image {
+    display: none;
+  }
 }
 </style>

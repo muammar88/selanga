@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -17,8 +18,9 @@ import {
 } from '@nestjs/swagger';
 import { JwtMobileAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentMobileUser } from '../common/decorators/current-mobile-user.decorator';
-import { MobileAttendanceIdentity } from './attendance-support';
-import { AttendanceHistoryQueryDto } from './dto/attendance-query.dto';
+import { EmployeeAttendanceIdentity } from 'src/sekolah/presensi_pegawai/attendance-support';
+import { EmployeeAttendanceHistoryQueryDto } from 'src/sekolah/presensi_pegawai/dto/employee-attendance-history-query.dto';
+import { RecordEmployeeAttendanceDto } from 'src/sekolah/presensi_pegawai/dto/record-employee-attendance.dto';
 import { MobileEmployeeAttendanceService } from './mobile-employee-attendance.service';
 
 type MobileUser = {
@@ -60,9 +62,12 @@ export class MobileEmployeeAttendanceController {
   })
   @Post('masuk')
   @HttpCode(HttpStatus.OK)
-  async checkIn(@CurrentMobileUser() user: MobileUser) {
+  async checkIn(
+    @CurrentMobileUser() user: MobileUser,
+    @Body() location: RecordEmployeeAttendanceDto,
+  ) {
     return {
-      data: await this.attendanceService.checkIn(this.identity(user)),
+      data: await this.attendanceService.checkIn(this.identity(user), location),
     };
   }
 
@@ -75,9 +80,15 @@ export class MobileEmployeeAttendanceController {
   })
   @Post('pulang')
   @HttpCode(HttpStatus.OK)
-  async checkOut(@CurrentMobileUser() user: MobileUser) {
+  async checkOut(
+    @CurrentMobileUser() user: MobileUser,
+    @Body() location: RecordEmployeeAttendanceDto,
+  ) {
     return {
-      data: await this.attendanceService.checkOut(this.identity(user)),
+      data: await this.attendanceService.checkOut(
+        this.identity(user),
+        location,
+      ),
     };
   }
 
@@ -87,14 +98,14 @@ export class MobileEmployeeAttendanceController {
   @Get('riwayat')
   async getHistory(
     @CurrentMobileUser() user: MobileUser,
-    @Query() query: AttendanceHistoryQueryDto,
+    @Query() query: EmployeeAttendanceHistoryQueryDto,
   ) {
     return {
       data: await this.attendanceService.getHistory(this.identity(user), query),
     };
   }
 
-  private identity(user: MobileUser): MobileAttendanceIdentity {
+  private identity(user: MobileUser): EmployeeAttendanceIdentity {
     if (!user) throw new UnauthorizedException('Sesi mobile tidak valid');
     return {
       pegawai_id: user.id,

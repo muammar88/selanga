@@ -12,6 +12,9 @@ export const tabComponents: Record<string, any> = {
   pengaturan_kartu_siswa: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarSiswa/components/PengaturanKartuSiswa.vue'),
   ),
+  cetak_kartu_siswa: defineAsyncComponent(
+    () => import('@modules/Sekolah/DaftarSiswa/components/CetakKartuSiswa.vue'),
+  ),
   daftar_jurusan: defineAsyncComponent(
     () => import('@modules/Sekolah/DaftarJurusan/DaftarJurusan.vue'),
   ),

@@ -96,6 +96,8 @@ describe('Pengaturan umum timezone HTTP authorization and validation', () => {
       expect.objectContaining({ timezone: 'Asia/Makassar' }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
 
     jest.clearAllMocks();
@@ -110,6 +112,8 @@ describe('Pengaturan umum timezone HTTP authorization and validation', () => {
       expect.not.objectContaining({ timezone: expect.anything() }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
   });
 

@@ -12,6 +12,7 @@ describe('SiswaController', () => {
 
   const mockSiswaService = {
     findAll: jest.fn(),
+    preparePrintData: jest.fn(),
     getOptions: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
@@ -51,7 +52,50 @@ describe('SiswaController', () => {
       const result = await controller.findAll(1, 'search', '1', '10');
 
       expect(result).toEqual(expectedResult);
-      expect(service.findAll).toHaveBeenCalledWith(1, 'search', 1, 10);
+      expect(service.findAll).toHaveBeenCalledWith(
+        1,
+        'search',
+        1,
+        10,
+        undefined,
+      );
+    });
+
+    it('passes an explicit unassigned class filter', async () => {
+      const expectedResult = { data: { list: [], total: 0 } };
+      mockSiswaService.findAll.mockResolvedValue(expectedResult);
+
+      await controller.findAll(1, '', '2', '25', 'unassigned');
+
+      expect(service.findAll).toHaveBeenCalledWith(1, '', 2, 25, null);
+    });
+
+    it.each([
+      ['0', '10', undefined],
+      ['1', '0', undefined],
+      ['1', '101', undefined],
+      ['1', '10', 'invalid'],
+      ['1', '10', '0'],
+    ])(
+      'rejects invalid page/limit/class values',
+      async (page, limit, kelasId) => {
+        await expect(
+          controller.findAll(1, undefined, page, limit, kelasId),
+        ).rejects.toThrow();
+        expect(service.findAll).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('preparePrintData', () => {
+    it('returns the tenant-scoped print snapshot', async () => {
+      const data = [{ id: 2, name: 'Siswa B' }];
+      mockSiswaService.preparePrintData.mockResolvedValue(data);
+
+      const result = await controller.preparePrintData(9, { ids: [2] });
+
+      expect(result).toEqual({ data });
+      expect(service.preparePrintData).toHaveBeenCalledWith(9, [2]);
     });
   });
 

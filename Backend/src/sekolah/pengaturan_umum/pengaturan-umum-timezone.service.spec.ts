@@ -14,7 +14,13 @@ describe('PengaturanUmumService timezone', () => {
         }),
       },
     };
-    const service = new (PengaturanUmumService as any)(prisma, {
+    const transactionalPrisma = {
+      ...prisma,
+      $transaction: jest.fn(async (operation) =>
+        operation({ ...prisma, $queryRaw: jest.fn() }),
+      ),
+    };
+    const service = new (PengaturanUmumService as any)(transactionalPrisma, {
       get: jest.fn(),
     }) as PengaturanUmumService;
 

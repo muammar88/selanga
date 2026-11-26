@@ -76,6 +76,12 @@ describe('UpdateProfileService', () => {
       mockPrisma.pegawai.update.mockResolvedValue({
         ...mockPegawai,
         name: 'Updated',
+        sekolah: {
+          jwt_secret_sekolah: 'secret-sekolah',
+          jwt_secret_expires_sekolah: '1d',
+          jwt_refresh_secret_sekolah: 'refresh-secret-sekolah',
+          jwt_refresh_secret_expires_sekolah: '7d',
+        },
       });
 
       const result = await service.updatePegawai(
@@ -107,6 +113,41 @@ describe('UpdateProfileService', () => {
   });
 
   describe('Security (Serialization Check)', () => {
+    it('returns the school-session role with a sanitized profile', async () => {
+      mockPrisma.sekolah.findUnique.mockResolvedValue({
+        id: 1,
+        name: 'Sekolah Uji',
+        username: 'sekolah',
+        password: 'hashed-secret',
+        jwt_secret_sekolah: 'jwt-secret',
+      });
+
+      const result = await service.getMeSekolahOrPegawai(1, 'admin');
+
+      expect(result.role).toBe('admin');
+      expect(result.name).toBe('Sekolah Uji');
+      expect(result.password).toBeUndefined();
+      expect(result.jwt_secret_sekolah).toBeUndefined();
+    });
+
+    it('returns the employee role from the authenticated school session', async () => {
+      mockPrisma.pegawai.findUnique.mockResolvedValue({
+        id: 7,
+        name: 'Pegawai Uji',
+        username: 'pegawai',
+        password: 'hashed-secret',
+        refresh_token: 'refresh-secret',
+        jabatanSekolah: { name: 'Guru' },
+      });
+
+      const result = await service.getMeSekolahOrPegawai(7, 'pegawai');
+
+      expect(result.role).toBe('pegawai');
+      expect(result.name).toBe('Pegawai Uji');
+      expect(result.password).toBeUndefined();
+      expect(result.refresh_token).toBeUndefined();
+    });
+
     it('should NOT include password in the returned data', async () => {
       const mockAdmin = { id: 1, fullname: 'Admin', password: 'hashed-secret' };
       mockPrisma.admin.findUnique.mockResolvedValue(mockAdmin);

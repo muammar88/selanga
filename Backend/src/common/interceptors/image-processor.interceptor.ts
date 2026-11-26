@@ -17,6 +17,8 @@ export interface ImageProcessorOptions {
   withoutEnlargement?: boolean;
   maxInputBytes?: number;
   maxInputPixels?: number;
+  maxInputBytesMessage?: string;
+  maxInputPixelsMessage?: string;
   allowedInputFormats?: Array<'jpeg' | 'png' | 'webp'>;
   rejectAnimated?: boolean;
   overrides?: Record<string, Omit<ImageProcessorOptions, 'overrides'>>;
@@ -92,7 +94,9 @@ export class ImageProcessorInterceptor implements NestInterceptor {
           options.maxInputBytes !== undefined &&
           file.buffer.length > options.maxInputBytes
         ) {
-          throw new PayloadTooLargeException('Ukuran foto maksimal 5 MiB.');
+          throw new PayloadTooLargeException(
+            options.maxInputBytesMessage || 'Ukuran foto terlalu besar.',
+          );
         }
 
         const metadata = await sharpInstance.metadata();
@@ -115,7 +119,8 @@ export class ImageProcessorInterceptor implements NestInterceptor {
             options.maxInputPixels
         ) {
           throw new BadRequestException(
-            'Resolusi foto melebihi batas 20 juta piksel.',
+            options.maxInputPixelsMessage ||
+              'Resolusi foto melebihi batas yang diizinkan.',
           );
         }
       }

@@ -4,6 +4,7 @@ import { JwtAdminAuthGuard } from 'src/administrator/common/guards/jwt-auth.guar
 import { JwtSekolahAuthGuard } from 'src/sekolah/common/guards/jwt-auth.guard';
 import { UpdateProfileController } from './update-profile.controller';
 import { UpdateProfileService } from './update-profile.service';
+import { AuthPegawaiService } from 'src/sekolah/auth_pegawai/auth_pegawai.service';
 
 describe('UpdateProfileController', () => {
   let controller: UpdateProfileController;
@@ -21,6 +22,7 @@ describe('UpdateProfileController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UpdateProfileController],
       providers: [
+        { provide: AuthPegawaiService, useValue: { getCookieDomain: jest.fn() } },
         {
           provide: UpdateProfileService,
           useValue: mockUpdateProfileService,
@@ -86,7 +88,13 @@ describe('UpdateProfileController', () => {
       const dto = { username: 'newschool' };
       const sekolah_id = 10;
 
-      await controller.updateSekolah(sekolah_id, mockReq, dto);
+      const mockRes = { cookie: jest.fn() };
+      mockUpdateProfileService.updateSekolah.mockResolvedValue({
+        access_token: 'school-access',
+        refresh_token: 'school-refresh',
+        data: {},
+      });
+      await controller.updateSekolah(sekolah_id, mockReq, dto, mockRes as any);
 
       expect(service.updateSekolah).toHaveBeenCalledWith(
         sekolah_id,

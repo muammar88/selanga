@@ -191,6 +191,15 @@
                 >Kontak</router-link
               >
             </li>
+            <li>
+              <router-link
+                to="/login-pegawai"
+                class="nav-link"
+                :class="{ aktif: isActive('/login-pegawai') }"
+                @click="closeNav"
+                >Absensi Pegawai</router-link
+              >
+            </li>
             <li v-if="ppdb?.active">
               <router-link to="/ppdb" class="btn-ppdb mt-1 md:mt-0 text-white" @click="closeNav"
                 >🎓 {{ ppdb.name || 'AREA PPDB' }}</router-link

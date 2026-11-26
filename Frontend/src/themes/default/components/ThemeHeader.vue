@@ -73,7 +73,13 @@ onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
       </nav>
 
       <div class="default-header__actions">
-        <router-link to="/login" class="default-button default-button--small"
+        <router-link
+          to="/login-pegawai"
+          class="default-button default-button--small default-button--secondary default-header__employee"
+        >
+          Absensi pegawai
+        </router-link>
+        <router-link to="/login" class="default-button default-button--small default-header__admin"
           >Masuk portal</router-link
         >
         <button
@@ -105,7 +111,7 @@ onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
       <div class="default-mobile-nav__actions">
         <router-link to="/login" class="default-button">Portal sekolah</router-link>
         <router-link to="/login-pegawai" class="default-button default-button--secondary">
-          Portal pegawai
+          Absensi pegawai
         </router-link>
       </div>
     </div>

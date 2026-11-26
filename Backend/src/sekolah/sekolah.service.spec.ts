@@ -58,6 +58,11 @@ describe('SekolahService', () => {
         id: 1,
         uuid: 'uuid-123',
         name: 'SMA 1',
+        meta: {
+          colors: { primary: '#FFFFFF', secondary: '#0D4F82' },
+          sidebar_building_image:
+            '/public/sekolah/1/sidebar_building_image/building.webp',
+        },
         access_token: 'dummy-stored-access',
         refresh_token: 'dummy-stored-refresh',
         jwt_secret_sekolah: 'dummy-jwt-secret',
@@ -69,6 +74,11 @@ describe('SekolahService', () => {
       expect(result.data.sekolah).not.toHaveProperty('access_token');
       expect(result.data.sekolah).not.toHaveProperty('refresh_token');
       expect(result.data.sekolah).not.toHaveProperty('jwt_secret_sekolah');
+      expect(result.data.sekolah.meta).toEqual({
+        colors: { primary: '#FFFFFF', secondary: '#0D4F82' },
+        sidebar_building_image:
+          '/public/sekolah/1/sidebar_building_image/building.webp',
+      });
     });
 
     it('should filter menus for non-admin role', async () => {

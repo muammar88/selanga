@@ -141,6 +141,7 @@ export class SekolahService {
 
       const resultSekolahTo = {
         ...resultSekolah,
+        meta,
         subscription_end_at: resultSekolah.subscription_end_at
           ? moment(resultSekolah.subscription_end_at).format('DD MMMM YYYY')
           : null,

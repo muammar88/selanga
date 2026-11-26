@@ -729,6 +729,12 @@
   }
 }
 
+@media (max-width: 900px) {
+  .default-theme .default-header__admin {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .default-shell {
     width: min(100% - 32px, 1240px);

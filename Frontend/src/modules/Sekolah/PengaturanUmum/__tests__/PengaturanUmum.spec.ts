@@ -90,7 +90,7 @@ describe('PengaturanUmum dashboard colors', () => {
     await nextTick();
 
     expect(findTextInput('#FFFFFF')).toBeDefined();
-    expect(findTextInput('#0F2155')).toBeDefined();
+    expect(findTextInput('#0D4F82')).toBeDefined();
     const nameInput = Array.from(
       host?.querySelectorAll<HTMLInputElement>('input[type="text"]') ?? [],
     ).find((input) => input.value === 'Sekolah Uji');

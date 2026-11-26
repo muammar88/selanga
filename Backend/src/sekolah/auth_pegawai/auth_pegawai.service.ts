@@ -8,6 +8,21 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginPegawaiDto } from './dto/login-pegawai.dto';
 
+const INDONESIAN_MULTI_LABEL_SUFFIXES = new Set([
+  'ac.id',
+  'biz.id',
+  'co.id',
+  'desa.id',
+  'go.id',
+  'mil.id',
+  'my.id',
+  'net.id',
+  'or.id',
+  'ponpes.id',
+  'sch.id',
+  'web.id',
+]);
+
 @Injectable()
 export class AuthPegawaiService {
   constructor(
@@ -18,16 +33,43 @@ export class AuthPegawaiService {
   private cleanUrl(url: string | null): string {
     if (!url) return '';
     try {
-      let clean = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-      clean = clean.split(':')[0];
-      const parts = clean.split('.');
-      if (parts.length > 2) {
-        return parts.slice(-2).join('.');
+      const parsed = new URL(
+        /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`,
+      );
+      const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
+      if (
+        !hostname.includes('.') ||
+        /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
+      ) {
+        return hostname;
       }
-      return clean;
-    } catch (e) {
-      return (url || '').split(':')[0];
+
+      const parts = hostname.split('.');
+      const suffix = parts.slice(-2).join('.');
+      const suffixLength = INDONESIAN_MULTI_LABEL_SUFFIXES.has(suffix) ? 2 : 1;
+      if (parts.length <= suffixLength) return '';
+      return parts.slice(-(suffixLength + 1)).join('.');
+    } catch {
+      return '';
     }
+  }
+
+  async getCookieDomain(uuid: string): Promise<string | undefined> {
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      include: { site: true },
+    });
+    if (!sekolah) {
+      throw new NotFoundException('Sekolah tidak ditemukan');
+    }
+    const domain = this.cleanUrl(sekolah.site?.url || null);
+    if (
+      !domain.includes('.') ||
+      /^\d{1,3}(?:\.\d{1,3}){3}$/.test(domain)
+    ) {
+      return undefined;
+    }
+    return `.${domain}`;
   }
 
   async login(uuid: string, dto: LoginPegawaiDto) {
@@ -92,10 +134,10 @@ export class AuthPegawaiService {
     };
   }
 
-  async refreshToken(token: string) {
+  async refreshToken(token: string, uuid: string) {
     try {
       const decoded = this.jwtService.decode(token) as any;
-      if (!decoded || !decoded.uuid) {
+      if (!decoded || decoded.uuid !== uuid) {
         throw new UnauthorizedException('Invalid token payload');
       }
 
@@ -115,11 +157,19 @@ export class AuthPegawaiService {
         },
       );
 
+      if (payloadVerify.role !== 'pegawai' || payloadVerify.uuid !== uuid) {
+        throw new UnauthorizedException('Sesi bukan sesi pegawai pada sekolah ini');
+      }
+
       const pegawai = await this.prisma.pegawai.findUnique({
         where: { id: payloadVerify.id },
       });
 
-      if (!pegawai || pegawai.status_aktif !== 'aktif') {
+      if (
+        !pegawai ||
+        pegawai.sekolah_id !== sekolah.id ||
+        pegawai.status_aktif !== 'aktif'
+      ) {
         throw new UnauthorizedException('Pegawai tidak ditemukan atau tidak aktif');
       }
 

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import Form from '@/components/Modal/SchoolForm.vue';
 import { useNotification } from '@/composables/useNotification';
-import { pembayaranSppService } from '@/service/sekolah/pembayaran_spp';
-import { ref, watch } from 'vue';
+import { pembayaranSppService, type SppReceiptData } from '@/service/sekolah/pembayaran_spp';
+import { IconReceipt2 } from '@tabler/icons-vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
+import { formatPaymentMethod, formatRupiah } from '../kwitansiSpp';
 
 const props = defineProps<{
   show: boolean;
@@ -11,25 +13,32 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void;
+  (e: 'open-receipt', id: number): void;
 }>();
 
 const { displayNotification } = useNotification();
-const data = ref<any>(null);
+const data = ref<SppReceiptData | null>(null);
 const isLoading = ref(false);
+let requestVersion = 0;
 
 const fetchData = async () => {
   if (!props.id) return;
+  const version = ++requestVersion;
   isLoading.value = true;
   data.value = null;
 
   try {
     const res = await pembayaranSppService.getDetailTransaction(props.id);
+    if (version !== requestVersion || !props.show) return;
     data.value = res.data;
   } catch (error: any) {
+    if (version !== requestVersion) return;
     console.error('Gagal memuat detail transaksi:', error);
     displayNotification('Gagal memuat detail transaksi', 'error');
   } finally {
-    isLoading.value = false;
+    if (version === requestVersion) {
+      isLoading.value = false;
+    }
   }
 };
 
@@ -43,21 +52,9 @@ watch(
   { immediate: true },
 );
 
-const formatRupiah = (angka: number) => {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-  }).format(angka || 0);
-};
-
-const formatPaymentMethod = (method: string) => {
-  const map: Record<string, string> = {
-    cash: 'Tunai (Cash)',
-    transfer: 'Transfer Bank',
-  };
-  return map[method?.toLowerCase()] || method || '-';
-};
+onBeforeUnmount(() => {
+  requestVersion += 1;
+});
 </script>
 
 <template>
@@ -104,15 +101,14 @@ const formatPaymentMethod = (method: string) => {
       <!-- Informasi Siswa -->
       <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100/60 space-y-2">
         <span class="text-[10px] uppercase font-bold tracking-wider text-indigo-400"
-          >Siswa & Penyetor</span
+          >Siswa / Pembayaran Atas Nama</span
         >
         <div class="flex flex-col">
           <span class="text-sm font-bold school-theme-accent">{{ data.siswa?.name || '-' }}</span>
           <span class="text-xs text-indigo-700/80 mt-0.5">NIS: {{ data.siswa?.nis || '-' }}</span>
-          <span class="text-xs text-gray-500 mt-2"
-            >Penyetor:
-            <span class="font-semibold text-gray-700">{{ data.payer_name || '-' }}</span></span
-          >
+          <span v-if="data.siswa?.kelas?.name" class="text-xs text-gray-500 mt-1">
+            Kelas: <span class="font-semibold text-gray-700">{{ data.siswa.kelas.name }}</span>
+          </span>
         </div>
       </div>
 
@@ -198,6 +194,15 @@ const formatPaymentMethod = (method: string) => {
         >
         <span class="text-sm text-amber-800 leading-relaxed">{{ data.note }}</span>
       </div>
+
+      <button
+        type="button"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-bold text-indigo-800 transition hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        @click="emit('open-receipt', data.id)"
+      >
+        <IconReceipt2 size="18" />
+        Lihat / Cetak Ulang Kwitansi
+      </button>
     </div>
   </Form>
 </template>

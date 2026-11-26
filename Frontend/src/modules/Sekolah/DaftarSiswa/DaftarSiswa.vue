@@ -2,11 +2,10 @@
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
+import { resolveApiMediaUrl } from '@/config/config';
 import { siswaService } from '@/service/sekolah/siswa';
-import { nextTick, onMounted, ref } from 'vue';
-import { IconChevronsUp, IconCreditCard, IconQrcode, IconUsers } from '@tabler/icons-vue';
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { onMounted, ref } from 'vue';
+import { IconChevronsUp, IconQrcode } from '@tabler/icons-vue';
 
 interface SiswaRow {
   id: number;
@@ -23,7 +22,6 @@ interface SiswaRow {
 // Modal Page
 import SiswaFormModal from './components/SiswaFormModal.vue';
 import SiswaQrModal from './components/SiswaQrModal.vue';
-import PengaturanKartuSiswa from './components/PengaturanKartuSiswa.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -91,11 +89,6 @@ const tableColumns = [
 const dataSiswa = ref<SiswaRow[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
-const activeTab = ref<'siswa' | 'kartu'>('siswa');
-const kartuEditorRef = ref<{
-  hasUnsavedChanges: boolean;
-  discardChanges: () => void;
-} | null>(null);
 
 // Form State
 const showFormModal = ref(false);
@@ -211,55 +204,14 @@ const handlePromote = (row: SiswaRow) => {
   );
 };
 
-const internalTabs = [
-  { key: 'siswa' as const, label: 'Data Siswa', icon: IconUsers },
-  { key: 'kartu' as const, label: 'Pengaturan Kartu Siswa', icon: IconCreditCard },
-];
-
-const switchInternalTab = (tab: 'siswa' | 'kartu') => {
-  if (activeTab.value === tab) return false;
-  if (activeTab.value === 'kartu' && kartuEditorRef.value?.hasUnsavedChanges) {
-    displayConfirmation(
-      'Perubahan Belum Disimpan',
-      'Perubahan pengaturan kartu siswa akan hilang jika Anda membuka tab Data Siswa. Lanjutkan?',
-      () => {
-        activeTab.value = tab;
-      },
-      'Lanjutkan',
-      'danger',
-    );
-    return false;
-  }
-  activeTab.value = tab;
-  return true;
-};
-
-const handleInternalTabKeydown = (event: KeyboardEvent, index: number) => {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-  event.preventDefault();
-  let nextIndex = index;
-  if (event.key === 'ArrowLeft')
-    nextIndex = (index - 1 + internalTabs.length) % internalTabs.length;
-  if (event.key === 'ArrowRight') nextIndex = (index + 1) % internalTabs.length;
-  if (event.key === 'Home') nextIndex = 0;
-  if (event.key === 'End') nextIndex = internalTabs.length - 1;
-  const nextTab = internalTabs[nextIndex];
-  if (!nextTab) return;
-  if (switchInternalTab(nextTab.key)) {
-    nextTick(() => {
-      document.getElementById(`daftar-siswa-tab-${nextTab.key}`)?.focus();
-    });
-  }
-};
-
 onMounted(() => {
   fetchData();
 });
 </script>
 
 <template>
-  <div class="px-8 py-6">
-    <div class="mb-10 flex items-center justify-between">
+  <div class="px-4 py-6 sm:px-8">
+    <div class="mb-8 flex items-center justify-between sm:mb-10">
       <div>
         <h1
           class="text-3xl font-black school-theme-accent dark:text-white mb-2 uppercase tracking-tight font-semibold"
@@ -272,55 +224,19 @@ onMounted(() => {
       </div>
     </div>
 
-    <div
-      class="mb-5 flex max-w-full gap-1 overflow-x-auto rounded-xl border border-gray-200 bg-gray-100 p-1 dark:border-gray-800 dark:bg-gray-900"
-      role="tablist"
-      aria-label="Bagian daftar siswa"
+    <BaseTable
+      :columns="tableColumns"
+      :data="dataSiswa"
+      :loading="isLoading"
+      :pagination="{ currentPage, totalPages, pages, totalRow, perPage }"
+      search-placeholder="Cari siswa (Nama/NIS)..."
+      add-label="Tambah Siswa"
+      @search="fetchData"
+      @add="handleAdd"
+      @page-change="pageNow"
+      :showNumbering="false"
+      :showActions="false"
     >
-      <button
-        v-for="(tab, index) in internalTabs"
-        :id="`daftar-siswa-tab-${tab.key}`"
-        :key="tab.key"
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === tab.key"
-        :aria-controls="`daftar-siswa-panel-${tab.key}`"
-        :tabindex="activeTab === tab.key ? 0 : -1"
-        class="inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-        :class="
-          activeTab === tab.key
-            ? 'school-theme-primary-action shadow-sm'
-            : 'text-gray-600 hover:bg-white hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
-        "
-        @click="switchInternalTab(tab.key)"
-        @keydown="handleInternalTabKeydown($event, index)"
-      >
-        <component :is="tab.icon" size="16" aria-hidden="true" />
-        {{ tab.label }}
-      </button>
-    </div>
-
-    <section
-      v-show="activeTab === 'siswa'"
-      id="daftar-siswa-panel-siswa"
-      role="tabpanel"
-      :aria-labelledby="`daftar-siswa-tab-siswa`"
-      tabindex="0"
-      class="focus:outline-none"
-    >
-      <BaseTable
-        :columns="tableColumns"
-        :data="dataSiswa"
-        :loading="isLoading"
-        :pagination="{ currentPage, totalPages, pages, totalRow, perPage }"
-        search-placeholder="Cari siswa (Nama/NIS)..."
-        add-label="Tambah Siswa"
-        @search="fetchData"
-        @add="handleAdd"
-        @page-change="pageNow"
-        :showNumbering="false"
-        :showActions="false"
-      >
         <template #cell-siswa_info="{ row }">
           <div class="flex items-center gap-3">
             <div
@@ -328,7 +244,8 @@ onMounted(() => {
             >
               <img
                 v-if="row.photo"
-                :src="`${API_URL}${row.photo}`"
+                :src="resolveApiMediaUrl(row.photo) || undefined"
+                :alt="`Foto ${row.name}`"
                 class="w-full h-full object-cover"
               />
               <span v-else class="text-indigo-600 font-bold">{{ row.name.charAt(0) }}</span>
@@ -392,19 +309,7 @@ onMounted(() => {
             </DangerButton>
           </div>
         </template>
-      </BaseTable>
-    </section>
-
-    <section
-      v-if="activeTab === 'kartu'"
-      id="daftar-siswa-panel-kartu"
-      role="tabpanel"
-      :aria-labelledby="`daftar-siswa-tab-kartu`"
-      tabindex="0"
-      class="focus:outline-none"
-    >
-      <PengaturanKartuSiswa ref="kartuEditorRef" />
-    </section>
+    </BaseTable>
 
     <SiswaFormModal
       :show="showFormModal"

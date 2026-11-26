@@ -201,6 +201,27 @@ class EmployeeCheckOut {
   }
 }
 
+class EmployeeAttendanceLocationPolicy {
+  const EmployeeAttendanceLocationPolicy({
+    required this.configured,
+    required this.required,
+    this.radiusMeters,
+  });
+
+  final bool configured;
+  final bool required;
+  final double? radiusMeters;
+
+  factory EmployeeAttendanceLocationPolicy.fromJson(Object? value) {
+    final map = _asMap(value);
+    return EmployeeAttendanceLocationPolicy(
+      configured: map['configured'] == true,
+      required: map['required'] == true,
+      radiusMeters: _optionalDouble(map['radius_meters']),
+    );
+  }
+}
+
 class EmployeeToday {
   const EmployeeToday({
     required this.serverTime,
@@ -208,6 +229,7 @@ class EmployeeToday {
     required this.timezone,
     required this.date,
     required this.weekday,
+    required this.location,
     required this.checkInCapability,
     required this.checkOutCapability,
     this.workSchedule,
@@ -222,6 +244,7 @@ class EmployeeToday {
   final String timezone;
   final String date;
   final String weekday;
+  final EmployeeAttendanceLocationPolicy location;
   final AttendanceWorkSchedule? workSchedule;
   final AttendanceHoliday? holiday;
   final EmployeePermit? permit;
@@ -238,6 +261,7 @@ class EmployeeToday {
       timezone: _requiredString(json['timezone']),
       date: _requiredString(json['date']),
       weekday: _requiredString(json['weekday']),
+      location: EmployeeAttendanceLocationPolicy.fromJson(json['location']),
       workSchedule: json['work_schedule'] == null
           ? null
           : AttendanceWorkSchedule.fromJson(json['work_schedule']),

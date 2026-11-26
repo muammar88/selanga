@@ -30,7 +30,7 @@ const fetchSchedules = async () => {
 
     // Call server with exact limit and page parameters
     const response = await api.get(
-      `/pegawai/jadwal-mengajar?limit=${scheduleLimit.value}&page=${currentPage.value}`,
+      `/jadwal-mengajar?limit=${scheduleLimit.value}&page=${currentPage.value}`,
     );
 
     const allJadwal = response.data?.data?.list || [];

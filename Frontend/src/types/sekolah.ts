@@ -7,10 +7,12 @@ export interface Sekolah {
   primary_color: string | null;
   secondary_color: string | null;
   meta?: {
+    sidebar_building_image?: string | null;
     colors?: {
       primary?: string | null;
       secondary?: string | null;
     };
+    [key: string]: unknown;
   } | null;
   alamat: string;
   kabupaten_kota: string | null;

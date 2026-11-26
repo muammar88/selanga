@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, type StyleValue } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type StyleValue } from 'vue';
 import {
   IconPhoto,
   IconX,
@@ -9,6 +9,7 @@ import {
   IconCheck,
 } from '@tabler/icons-vue';
 import { useSchoolDashboardTheme } from '@/composables/useSchoolDashboardTheme';
+import { toCanvasPoint } from '@/utils/imageCropCoordinates';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Props & Emits
@@ -42,6 +43,8 @@ const resolvedThemeStyle = computed<StyleValue | undefined>(
 // ─────────────────────────────────────────────────────────────────────────────
 const RATIO_PRESETS = [
   { key: 'free', label: 'Bebas', ratio: null },
+  { key: 'original', label: 'Gunakan gambar asli', ratio: null },
+  { key: '2:1', label: '2:1', ratio: 2 },
   { key: '1:1', label: '1:1', ratio: 1 },
   { key: '4:3', label: '4:3', ratio: 4 / 3 },
   { key: '3:4', label: '3:4', ratio: 3 / 4 },
@@ -67,7 +70,21 @@ const isRatioLocked = computed(() => props.aspectRatio !== undefined && props.as
 const selectPreset = (preset: (typeof RATIO_PRESETS)[0]) => {
   activePresetKey.value = preset.key;
   activatedRatio.value = preset.ratio;
-  if (loadedImage.value) applyDefaultCrop();
+  if (!loadedImage.value || !canvasRef.value) return;
+
+  if (preset.key === 'original') {
+    cropRect.value = {
+      x: 0,
+      y: 0,
+      w: canvasRef.value.width,
+      h: canvasRef.value.height,
+    };
+    draw();
+    drawPreview();
+    return;
+  }
+
+  applyDefaultCrop();
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -98,6 +115,7 @@ const validateFile = (file: File): string | null => {
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const previewCanvasRef = ref<HTMLCanvasElement | null>(null);
 const loadedImage = ref<HTMLImageElement | null>(null);
+let loadRequestId = 0;
 
 const displayWidth = ref(0);
 const displayHeight = ref(0);
@@ -215,17 +233,21 @@ const isInsideCrop = (mx: number, my: number) => {
   return mx >= x && mx <= x + w && my >= y && my <= y + h;
 };
 // Clamp value between min and max
-const clamp = (val: number, min: number, max: number) => Math.min(Math.max(val, min), max);
-
 // Get position relative to canvas, clamped to canvas bounds
 const getCanvasPos = (e: MouseEvent | TouchEvent) => {
-  const canvas = canvasRef.value!;
+  const canvas = canvasRef.value;
+  if (!canvas) return null;
   const rect = canvas.getBoundingClientRect();
-  const src = 'touches' in e ? (e as TouchEvent).touches[0] : (e as MouseEvent);
-  return {
-    x: clamp(src.clientX - rect.left, 0, canvas.width),
-    y: clamp(src.clientY - rect.top, 0, canvas.height),
-  };
+  const src =
+    'touches' in e
+      ? ((e as TouchEvent).touches[0] ?? (e as TouchEvent).changedTouches[0])
+      : (e as MouseEvent);
+  if (!src) return null;
+
+  return toCanvasPoint(src, rect, {
+    width: canvas.width,
+    height: canvas.height,
+  });
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -245,7 +267,9 @@ const detachWindowDragListeners = () => {
 
 const onMouseDown = (e: MouseEvent | TouchEvent) => {
   e.preventDefault();
-  const { x, y } = getCanvasPos(e);
+  const position = getCanvasPos(e);
+  if (!position) return;
+  const { x, y } = position;
   isDragging.value = true;
   attachWindowDragListeners();
   const handle = getHitHandle(x, y);
@@ -267,8 +291,10 @@ const onMouseDown = (e: MouseEvent | TouchEvent) => {
 
 const onMouseMove = (e: MouseEvent | TouchEvent) => {
   if (!isDragging.value) return;
-  const { x, y } = getCanvasPos(e);
-  const canvas = canvasRef.value!;
+  const position = getCanvasPos(e);
+  const canvas = canvasRef.value;
+  if (!position || !canvas) return;
+  const { x, y } = position;
 
   if (dragMode.value === 'create') {
     const w = x - dragStart.value.x;
@@ -328,6 +354,12 @@ const applyDefaultCrop = () => {
   if (!canvasRef.value || !loadedImage.value) return;
   const cw = canvasRef.value.width;
   const ch = canvasRef.value.height;
+  if (activePresetKey.value === 'original') {
+    cropRect.value = { x: 0, y: 0, w: cw, h: ch };
+    draw();
+    drawPreview();
+    return;
+  }
   const ratio = activatedRatio.value;
   let w = cw * 0.75;
   let h = ratio ? w / ratio : ch * 0.75;
@@ -344,6 +376,7 @@ const applyDefaultCrop = () => {
 
 const loadImage = () => {
   if (!props.imageFile) return;
+  const requestId = ++loadRequestId;
   error.value = null;
   const validationError = validateFile(props.imageFile);
   if (validationError) {
@@ -354,18 +387,27 @@ const loadImage = () => {
   const win = window as any;
   const reader = new win.FileReader();
   reader.onload = (ev: any) => {
+    if (requestId !== loadRequestId) return;
     const img = new win.Image();
-    img.onload = () => {
-      loadedImage.value = img;
+    img.onload = async () => {
+      if (requestId !== loadRequestId) return;
       const maxW = 680;
       const maxH = 380;
       const ratio = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight, 1);
       displayWidth.value = Math.floor(img.naturalWidth * ratio);
       displayHeight.value = Math.floor(img.naturalHeight * ratio);
-      const canvas = canvasRef.value!;
+      loadedImage.value = img;
+      await nextTick();
+
+      const canvas = canvasRef.value;
+      if (!canvas || requestId !== loadRequestId || !props.show) return;
       canvas.width = displayWidth.value;
       canvas.height = displayHeight.value;
       applyDefaultCrop();
+    };
+    img.onerror = () => {
+      if (requestId !== loadRequestId) return;
+      error.value = 'Gambar tidak dapat dibaca. Gunakan JPEG, PNG, atau WebP yang valid.';
     };
     img.src = ev.target!.result as string;
   };
@@ -378,6 +420,7 @@ const loadImage = () => {
 const applyCrop = () => {
   if (!loadedImage.value || !canvasRef.value || error.value) return;
   const { x, y, w, h } = cropRect.value;
+  if (w < 1 || h < 1) return;
   const canvas = canvasRef.value;
   const rx = loadedImage.value.naturalWidth / canvas.width;
   const ry = loadedImage.value.naturalHeight / canvas.height;
@@ -414,6 +457,7 @@ watch(
   () => props.show,
   (val) => {
     if (val) {
+      loadRequestId += 1;
       error.value = null;
       loadedImage.value = null;
       // Reset ratio lock
@@ -423,6 +467,9 @@ watch(
           ? (RATIO_PRESETS.find((p) => p.ratio === props.aspectRatio)?.key ?? 'free')
           : 'free';
       if (props.imageFile) loadImage();
+    } else {
+      loadRequestId += 1;
+      loadedImage.value = null;
     }
   },
 );
@@ -445,6 +492,15 @@ const acceptedMimeLabel = computed(() =>
   ACCEPTED.value.map((m) => m.split('/')[1].toUpperCase()).join(', '),
 );
 const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
+const cropLabel = computed(() => {
+  if (props.label === 'icon') return 'Icon / Favicon';
+  if (props.label === 'sidebar_building_image') return 'Foto Bangunan Sekolah';
+  return 'Logo Sekolah';
+});
+const canApplyCrop = computed(() => {
+  const { w, h } = cropRect.value;
+  return Boolean(loadedImage.value && !error.value && w >= 1 && h >= 1);
+});
 </script>
 
 <template>
@@ -472,6 +528,9 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
         <!-- Modal -->
         <div
           class="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl flex flex-col overflow-hidden max-h-[96vh]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="image-crop-title"
         >
           <!-- Header (matches Form.vue) -->
           <div
@@ -480,16 +539,20 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
             <div class="flex items-center gap-3">
               <IconPhoto class="school-modal-brand-icon w-6 h-6" />
               <div>
-                <h3 class="text-xl font-bold text-gray-800">Crop &amp; Sesuaikan Gambar</h3>
+                <h3 id="image-crop-title" class="text-xl font-bold text-gray-800">
+                  Crop &amp; Sesuaikan Gambar
+                </h3>
                 <p class="text-xs text-gray-400 font-medium mt-0.5">
-                  {{ label === 'icon' ? 'Icon / Favicon' : 'Logo Sekolah' }}
+                  {{ cropLabel }}
                   <span v-if="isRatioLocked"> · Rasio terkunci {{ activePresetKey }}</span>
                 </p>
               </div>
             </div>
             <button
-              @click="emit('close')"
+              type="button"
+              aria-label="Tutup editor crop"
               class="text-gray-400 hover:text-gray-600 transition-colors"
+              @click="emit('close')"
             >
               <IconX class="w-6 h-6" />
             </button>
@@ -516,6 +579,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                     v-for="preset in RATIO_PRESETS"
                     :key="preset.key"
                     type="button"
+                    :aria-pressed="activePresetKey === preset.key"
                     @click="selectPreset(preset)"
                     :class="[
                       'crop-preset px-3 py-1.5 rounded-lg text-xs font-bold border transition-all',
@@ -536,11 +600,13 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                   <canvas
                     ref="canvasRef"
                     class="rounded cursor-crosshair select-none max-w-full max-h-[360px]"
+                    aria-label="Area crop gambar. Gunakan mouse atau sentuhan untuk menyesuaikan."
                     :style="{ width: displayWidth + 'px', height: displayHeight + 'px' }"
                     @mousedown="onMouseDown"
                     @mousemove="onMouseMove"
                     @touchstart.passive="onMouseDown"
                     @touchmove.passive="onMouseMove"
+                    @touchend="onMouseUp"
                   />
                 </div>
 
@@ -619,6 +685,7 @@ const maxSizeMb = computed(() => (MAX_SIZE.value / 1024 / 1024).toFixed(0));
                 v-if="loadedImage && !error"
                 type="button"
                 @click="applyCrop"
+                :disabled="!canApplyCrop"
                 class="school-modal-primary-button relative px-6 py-2 text-sm font-bold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-70 transition-all min-w-[140px] flex items-center justify-center gap-2"
               >
                 <IconCheck class="w-4 h-4" />

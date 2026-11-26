@@ -134,4 +134,23 @@ describe('navigation deployment workflow', () => {
     expect(backendDeploy).toContain('NAVIGATION_RELEASE_SHA="$revision"');
     expect(backendDeploy).toContain('scripts/sync-production-navigation.ts');
   });
+
+  it('ships the matching backend before frontend activation and preserves production data', () => {
+    expect(stepIndex('Build and push backend image')).toBeLessThan(
+      stepIndex('Deploy frontend only'),
+    );
+    const script = String(steps[stepIndex('Deploy frontend only')].with?.script ?? '');
+    expect(script.indexOf('bash "$navigation_workspace/scripts/deploy-backend-production.sh"'))
+      .toBeLessThan(script.indexOf('echo "Deploy immutable frontend image'));
+    expect(backendDeploy.indexOf('pg_dump -U postgres'))
+      .toBeLessThan(backendDeploy.indexOf('npx prisma migrate deploy'));
+    expect(backendDeploy.indexOf('tar -tzf'))
+      .toBeLessThan(backendDeploy.indexOf('npx prisma migrate deploy'));
+    expect(backendDeploy).toContain('Required persistent writable mount missing');
+    expect(backendDeploy).toContain('Production environment differs');
+    expect(backendDeploy).not.toMatch(/migrate reset|db push|down --volumes|down -v/);
+    const packageCommand = steps[stepIndex('Prepare navigation sync package')].run ?? '';
+    expect(packageCommand).toContain('archive_path=$(basename "$archive")');
+    expect(packageCommand).toContain('cp scripts/deploy-backend-production.sh');
+  });
 });

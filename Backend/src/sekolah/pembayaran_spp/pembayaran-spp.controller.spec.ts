@@ -11,6 +11,7 @@ describe('PembayaranSppController', () => {
 
   const mockService = {
     payment: jest.fn(),
+    findSiswaByNis: jest.fn(),
     findTodayTransactions: jest.fn(),
     findOneTransaction: jest.fn(),
   };
@@ -52,6 +53,18 @@ describe('PembayaranSppController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('findSiswaByNis', () => {
+    it('should keep the NIS string and use the school from the session', async () => {
+      const expectedResult = { data: { siswa: { id: 1 } } };
+      mockService.findSiswaByNis.mockResolvedValue(expectedResult);
+
+      const result = await controller.findSiswaByNis(1, '00123');
+
+      expect(result).toEqual(expectedResult);
+      expect(service.findSiswaByNis).toHaveBeenCalledWith(1, '00123');
+    });
   });
 
   describe('findTodayTransactions', () => {

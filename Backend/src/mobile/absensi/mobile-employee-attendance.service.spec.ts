@@ -1,6 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { AttendanceEvaluation, PermitType } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
+import {
+  calculateDistanceMeters,
+  isWithinAttendanceRadius,
+} from 'src/sekolah/presensi_pegawai/employee-attendance.service';
 import { MobileEmployeeAttendanceService } from './mobile-employee-attendance.service';
 
 describe('MobileEmployeeAttendanceService', () => {
@@ -35,6 +39,9 @@ describe('MobileEmployeeAttendanceService', () => {
       uuid: identity.sekolah_uuid,
       timezone: 'Asia/Jakarta',
       name: 'Sekolah A',
+      latitude: 4.695135,
+      longitude: 96.759255,
+      attendance_radius: 100,
     });
     prisma.presensi.findFirst.mockResolvedValue(null);
     prisma.oneTimeHolliday.findFirst.mockResolvedValue(null);
@@ -53,6 +60,13 @@ describe('MobileEmployeeAttendanceService', () => {
     service = new MobileEmployeeAttendanceService(
       prisma as unknown as PrismaService,
     );
+  });
+
+  it('uses meter output and includes the exact radius boundary', () => {
+    expect(calculateDistanceMeters(0, 0, 0, 0)).toBe(0);
+    expect(calculateDistanceMeters(0, 0, 0, 0.001)).toBeGreaterThan(100);
+    expect(isWithinAttendanceRadius(100, 100)).toBe(true);
+    expect(isWithinAttendanceRadius(100.0001, 100)).toBe(false);
   });
 
   it('uses school time, work rules, and exposes an enabled check-in', async () => {
@@ -135,7 +149,16 @@ describe('MobileEmployeeAttendanceService', () => {
         evaluation_timezone_snapshot: 'Asia/Jakarta',
       });
 
-    const result = await service.checkIn(identity, now);
+    const result = await service.checkIn(
+      identity,
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: now.toISOString(),
+      },
+      now,
+    );
 
     expect(prisma.presensi.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -149,6 +172,8 @@ describe('MobileEmployeeAttendanceService', () => {
           sekolah_id: 10,
           pegawai_id: 7,
           check_in_time: now,
+          check_in_latitude: 4.695135,
+          check_in_longitude: 96.759255,
           attendance_evaluation: AttendanceEvaluation.ON_TIME,
           evaluation_timezone_snapshot: 'Asia/Jakarta',
         }),
@@ -172,6 +197,12 @@ describe('MobileEmployeeAttendanceService', () => {
 
     const result = await service.checkIn(
       identity,
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: '2026-11-21T02:00:00.000Z',
+      },
       new Date('2026-11-21T02:00:00.000Z'),
     );
 
@@ -181,9 +212,18 @@ describe('MobileEmployeeAttendanceService', () => {
   });
 
   it('rejects check-out without a valid check-in', async () => {
-    await expect(service.checkOut(identity, now)).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(
+      service.checkOut(
+        identity,
+        {
+          latitude: 4.695135,
+          longitude: 96.759255,
+          accuracy: 12,
+          captured_at: now.toISOString(),
+        },
+        now,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.presensi.updateMany).not.toHaveBeenCalled();
   });
 
@@ -211,7 +251,16 @@ describe('MobileEmployeeAttendanceService', () => {
       });
     prisma.presensi.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.checkOut(identity, new Date('2026-11-21T09:00:00.000Z'));
+    await service.checkOut(
+      identity,
+      {
+        latitude: 4.6952,
+        longitude: 96.7593,
+        accuracy: 18,
+        captured_at: '2026-11-21T09:00:00.000Z',
+      },
+      new Date('2026-11-21T09:00:00.000Z'),
+    );
 
     expect(prisma.presensi.updateMany).toHaveBeenCalledWith({
       where: expect.objectContaining({
@@ -220,8 +269,92 @@ describe('MobileEmployeeAttendanceService', () => {
         check_in_time: { not: null },
         check_out_time: null,
       }),
-      data: { check_out_time: new Date('2026-11-21T09:00:00.000Z') },
+      data: {
+        check_out_time: new Date('2026-11-21T09:00:00.000Z'),
+        check_out_latitude: 4.6952,
+        check_out_longitude: 96.7593,
+      },
     });
+  });
+
+  it.each([
+    [
+      'missing school location',
+      { latitude: null, longitude: null, attendance_radius: null },
+      'location_not_configured',
+    ],
+    [
+      'zero radius',
+      { attendance_radius: 0 },
+      'location_not_configured',
+    ],
+    [
+      'outside the configured radius',
+      {},
+      'outside_attendance_area',
+    ],
+  ])('rejects %s before writing', async (_label, schoolPatch, reasonCode) => {
+    prisma.sekolah.findFirst.mockResolvedValue({
+      id: 10,
+      uuid: identity.sekolah_uuid,
+      timezone: 'Asia/Jakarta',
+      name: 'Sekolah A',
+      latitude: 4.695135,
+      longitude: 96.759255,
+      attendance_radius: 100,
+      ...schoolPatch,
+    });
+
+    await expect(
+      service.checkIn(
+        identity,
+        {
+          latitude: reasonCode === 'outside_attendance_area' ? 4.6962 : 4.695135,
+          longitude: 96.759255,
+          accuracy: 10,
+          captured_at: now.toISOString(),
+        },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ reason_code: reasonCode }),
+    });
+    expect(prisma.presensi.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'stale location',
+      { captured_at: '2026-11-21T00:58:59.000Z' },
+      'location_stale',
+    ],
+    [
+      'future location',
+      { captured_at: '2026-11-21T01:00:31.000Z' },
+      'location_from_future',
+    ],
+    [
+      'poor accuracy',
+      { accuracy: 100.01 },
+      'location_accuracy_insufficient',
+    ],
+  ])('rejects %s before writing', async (_label, patch, reasonCode) => {
+    await expect(
+      service.checkIn(
+        identity,
+        {
+          latitude: 4.695135,
+          longitude: 96.759255,
+          accuracy: 10,
+          captured_at: now.toISOString(),
+          ...patch,
+        },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ reason_code: reasonCode }),
+    });
+    expect(prisma.presensi.upsert).not.toHaveBeenCalled();
   });
 
   it('keeps history and summary scoped to the employee for the full month', async () => {

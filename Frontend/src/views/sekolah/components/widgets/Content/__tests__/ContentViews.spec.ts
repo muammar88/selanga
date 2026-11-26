@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 
+import { useAuthStore } from '@/stores/authStore';
 import { useTabStore } from '@/stores/useTabStore';
 import type { Navigation } from '@/types/navigation';
 import type { Tab } from '@/types/tab';
@@ -97,11 +98,14 @@ describe('ContentViews Sekolah', () => {
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]');
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const icon = buttons[0].querySelector('svg');
+    const sessionClock = host.querySelector<HTMLTimeElement>('time.session-datetime');
 
     expect(tabList).not.toBeNull();
     expect(panel).not.toBeNull();
     expect(buttons).toHaveLength(3);
     expect(icon).not.toBeNull();
+    expect(sessionClock).not.toBeNull();
+    expect(sessionClock?.dateTime).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(mockMountCounts.siswa).toBe(1);
 
     buttons[1].focus();
@@ -117,6 +121,7 @@ describe('ContentViews Sekolah', () => {
     expect(document.activeElement).toBe(buttons[1]);
     expect(buttons[1].getAttribute('aria-selected')).toBe('true');
     expect(mockMountCounts).toEqual({ siswa: 1, pegawai: 1, kelas: 0 });
+    expect(host.querySelector('time.session-datetime')).toBe(sessionClock);
 
     buttons[1].click();
     await waitForContent('pegawai');
@@ -134,5 +139,131 @@ describe('ContentViews Sekolah', () => {
     expect(store.activeTabPath).toBe('kelas');
     expect(buttons[2].getAttribute('aria-selected')).toBe('true');
     expect(mockMountCounts.kelas).toBe(1);
+  });
+
+  it('moves focus and selection with arrow, Home, and End keys', async () => {
+    const pinia = createPinia();
+    const store = useTabStore(pinia);
+    store.addTab(tabs);
+
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp({ render: () => h(ContentViews, { navigation }) });
+    app.use(pinia);
+    app.mount(host);
+    await waitForContent('siswa');
+
+    const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    buttons[0].focus();
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await waitForContent('pegawai');
+    expect(store.activeTabPath).toBe('pegawai');
+    expect(document.activeElement).toBe(buttons[1]);
+
+    buttons[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await waitForContent('kelas');
+    expect(store.activeTabPath).toBe('kelas');
+    expect(document.activeElement).toBe(buttons[2]);
+
+    buttons[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    await waitForContent('siswa');
+    expect(store.activeTabPath).toBe('siswa');
+    expect(document.activeElement).toBe(buttons[0]);
+  });
+
+  it('shows the administrator session message and current tab breadcrumb', async () => {
+    const pinia = createPinia();
+    const store = useTabStore(pinia);
+    const authStore = useAuthStore(pinia);
+    store.addTab(tabs);
+    store.setActiveTab('pegawai');
+    authStore.user = {
+      id: 1,
+      name: 'Administrator',
+      username: 'admin',
+      role: 'admin',
+    };
+
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp({ render: () => h(ContentViews, { navigation }) });
+    app.use(pinia);
+    app.mount(host);
+    await waitForContent('pegawai');
+
+    expect(host.querySelector('.session-message')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Sesi administrator aktif. Seluruh aksi Anda pada panel ini tercatat dalam audit log sistem.',
+    );
+
+    const breadcrumb = host.querySelector<HTMLElement>('nav[aria-label="Breadcrumb"]');
+    expect(breadcrumb).not.toBeNull();
+    expect(breadcrumb?.querySelector('ol')).not.toBeNull();
+    expect(
+      Array.from(breadcrumb?.querySelectorAll('.session-breadcrumb__label') ?? []).map(
+        (item) => item.textContent?.trim(),
+      ),
+    ).toEqual(['Siswa', 'Data Siswa', 'Pegawai']);
+    expect(
+      breadcrumb
+        ?.querySelectorAll('.session-breadcrumb__label')
+        .item(2)
+        .getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      Array.from(breadcrumb?.querySelectorAll('.session-breadcrumb__separator') ?? []).every(
+        (separator) => separator.getAttribute('aria-hidden') === 'true',
+      ),
+    ).toBe(true);
+    expect(breadcrumb?.querySelectorAll('a')).toHaveLength(0);
+    expect(host.querySelector('.session-message__icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows the employee message without administrator audit copy', async () => {
+    const pinia = createPinia();
+    const store = useTabStore(pinia);
+    const authStore = useAuthStore(pinia);
+    store.addTab(tabs);
+    authStore.user = {
+      id: 2,
+      name: 'Pegawai',
+      username: 'pegawai',
+      role: 'pegawai',
+    };
+
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp({ render: () => h(ContentViews, { navigation }) });
+    app.use(pinia);
+    app.mount(host);
+    await waitForContent('siswa');
+
+    expect(host.querySelector('.session-message')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Sesi pegawai aktif. Selamat datang di panel pegawai. Silakan akses layanan sesuai hak akses Anda.',
+    );
+    expect(host.textContent).not.toContain('audit log sistem');
+  });
+
+  it('uses the neutral message for an unknown role', async () => {
+    const pinia = createPinia();
+    const store = useTabStore(pinia);
+    const authStore = useAuthStore(pinia);
+    store.addTab(tabs);
+    authStore.user = {
+      id: 3,
+      name: 'Pengguna',
+      username: 'pengguna',
+      role: 'role-baru',
+    };
+
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp({ render: () => h(ContentViews, { navigation }) });
+    app.use(pinia);
+    app.mount(host);
+    await waitForContent('siswa');
+
+    expect(host.querySelector('.session-message')?.textContent?.trim()).toBe(
+      'Informasi sesi belum tersedia.',
+    );
   });
 });

@@ -11,7 +11,9 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { JwtAdminAuthGuard } from 'src/administrator/common/guards/jwt-auth.guard';
-import { JwtSekolahAuthGuard } from 'src/sekolah/common/guards/jwt-auth.guard';
+import { JwtSekolahAuthGuard, SekolahTenantGuard } from 'src/sekolah/common/guards/jwt-auth.guard';
+import { JWTPegawaiAuthGuard } from 'src/sekolah/common/guards/jwt-pegawai-auth.guard';
+import { AuthPegawaiService } from 'src/sekolah/auth_pegawai/auth_pegawai.service';
 import { CurrentSekolah } from './common/decorators/current-sekolah-update-profile.decorator';
 import { UpdateProfileSekolahDto } from './dto/update-profile-admin-sekolah.dto';
 import { UpdateProfileAdminDto } from './dto/update-profile-admin.dto';
@@ -21,7 +23,10 @@ import { UpdateProfileService } from './update-profile.service';
 @Controller()
 @UseInterceptors(ClassSerializerInterceptor)
 export class UpdateProfileController {
-  constructor(private readonly updateProfileService: UpdateProfileService) {}
+  constructor(
+    private readonly updateProfileService: UpdateProfileService,
+    private readonly authPegawaiService: AuthPegawaiService,
+  ) {}
 
   // ─────────────────────────────────────────
   // ADMIN SYSTEM ROUTES (Tanpa UUID Sekolah)
@@ -121,6 +126,29 @@ export class UpdateProfileController {
     @Body() dto: UpdateProfilePegawaiDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    return this.savePegawai(sekolah_id, req, dto, res, 'token-sekolah');
+  }
+
+  @UseGuards(JWTPegawaiAuthGuard, SekolahTenantGuard)
+  @Put('pegawai/:uuid/profil')
+  async updateEmployeeProfile(
+    @CurrentSekolah('sekolah_id') sekolahId: number,
+    @Req() req: Request,
+    @Body() dto: UpdateProfilePegawaiDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const domain = await this.authPegawaiService.getCookieDomain(req.params['uuid'] as string);
+    return this.savePegawai(sekolahId, req, dto, res, 'token-pegawai', domain);
+  }
+
+  private async savePegawai(
+    sekolah_id: number,
+    req: Request,
+    dto: UpdateProfilePegawaiDto,
+    res: Response,
+    cookieName: 'token-sekolah' | 'token-pegawai',
+    domain?: string,
+  ) {
     const { id, uuid, role } = (req as any).user;
     const result = await this.updateProfileService.updatePegawai(
       sekolah_id,
@@ -132,14 +160,21 @@ export class UpdateProfileController {
       },
     );
 
-    res.cookie('token-sekolah', result.access_token, {
+    if (cookieName === 'token-pegawai') {
+      res.clearCookie(cookieName, { path: '/' });
+      res.clearCookie(`${cookieName}-refresh`, { path: '/' });
+    }
+
+    res.cookie(cookieName, result.access_token, {
+      domain,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
     });
 
-    res.cookie('token-sekolah-refresh', result.refresh_token, {
+    res.cookie(`${cookieName}-refresh`, result.refresh_token, {
+      domain,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',

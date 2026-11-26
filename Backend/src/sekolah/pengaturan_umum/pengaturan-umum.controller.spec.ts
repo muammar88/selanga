@@ -70,7 +70,31 @@ describe('PengaturanUmumController', () => {
         updateDto,
         mockFiles.logo[0],
         mockFiles.icon[0],
+        undefined,
+        false,
       );
+    });
+
+    it('rejects an upload and removal flag sent together', async () => {
+      const updateDto: UpdatePengaturanUmumDto = {
+        remove_sidebar_building_image: true,
+      };
+      const buildingFile = {
+        fieldname: 'sidebar_building_image',
+        buffer: Buffer.from('building'),
+        mimetype: 'image/webp',
+        size: 100,
+      } as Express.Multer.File;
+
+      await expect(
+        controller.update(1, updateDto, {
+          sidebar_building_image: [buildingFile],
+        }),
+      ).rejects.toThrow(
+        'Pilih salah satu: unggah foto bangunan baru atau hapus foto lama.',
+      );
+
+      expect(service.update).not.toHaveBeenCalled();
     });
   });
 });

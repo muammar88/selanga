@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-26",
+  "scope": "Changes for issues 061-071 and safe backend/frontend deployment",
+  "verification": {
+    "backendBuild": "passed",
+    "frontendBuild": "passed",
+    "frontendTests": { "passed": 351 },
+    "mobileTests": { "passed": 198, "skipped": 20 },
+    "changedBackendTests": { "passed": 221, "skipped": 4 },
+    "isolatedPostgresAttendanceTests": { "passed": 4 },
+    "navigationAndSeedTestsIncludingPostgres": { "passed": 50 },
+    "finalWorkflowAndSeedTestsWithoutDatabase": { "passed": 45, "skipped": 5 },
+    "deploymentShellSyntax": "passed",
+    "newDatabaseMigrationsInThisCommit": 0,
+    "testDatabase": "Created locally with a unique name and removed after testing; application database was not reset"
+  },
+  "productionProtections": [
+    "Immutable matching backend/frontend image SHA labels",
+    "Backend activation before frontend activation",
+    "Reject differing persistent upload mounts, database connection, or existing secrets",
+    "Stop application writer before database and upload backup",
+    "Fresh private backup directory for every deployment attempt",
+    "Check PostgreSQL backup manifest and upload archive before migrate deploy",
+    "No database reset, full example seed, volume deletion, or automatic database restore",
+    "Restore previous backend application configuration and image if activation fails",
+    "Keep existing frontend health check, image verification, and rollback",
+    "Exclude locally uploaded student photos from Git"
+  ],
+  "limitations": [
+    "A full backend test run found 13 failures in 8 suites; the 2 timezone regression suites were corrected and passed. Other failing suites concern public landing mocks, school agenda mocks, administrator school upload mocks, and administrator/school authentication mocks; a fully green backend suite is not claimed.",
+    "Backup manifest validation is not a complete restore drill.",
+    "Database migrations already committed are retained on application rollback.",
+    "Mobile clients must be updated to send location; Git push does not distribute Android/iOS applications.",
+    "Production deployment success must be checked in GitHub Actions and cannot be inferred from local tests."
+  ]
+}

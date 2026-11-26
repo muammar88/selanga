@@ -165,3 +165,29 @@ Selanga dikembangkan untuk:
 ## 👨‍💻 Pengembang
 
 Dikembangkan oleh tim **Selanga**.
+
+## Deployment production
+
+Push ke `master` membangun image backend dan frontend dengan tag SHA commit yang
+sama. Backend diaktifkan sebelum frontend. Server harus menyediakan Docker Compose,
+Python 3 dengan PyYAML, `flock`, dan mount writable existing untuk `/app/uploads`
+serta `/app/private-uploads`. Deployment berhenti jika mount, koneksi database, atau
+secret existing tidak cocok; jangan menghapus volume untuk mengatasi penolakan ini.
+
+Sebelum migrasi, backend dihentikan sementara dan database serta kedua direktori
+unggahan dicadangkan ke `.selanga-releases/backend-<SHA>/attempt.*` pada server
+(akses root). Backup PostgreSQL diperiksa dengan `pg_restore -l`, arsip unggahan
+diperiksa dengan `tar -t`. Pemeriksaan ini belum merupakan uji restore lengkap.
+Setiap percobaan memakai direktori backup baru. Migrasi menggunakan `prisma migrate
+deploy`; deployment tidak menjalankan reset database, seed data contoh, atau
+penghapusan volume. Data unggahan lokal tidak dipakai menggantikan data server.
+
+Jika aktivasi backend gagal, image dan konfigurasi aplikasi sebelumnya dipulihkan.
+Migrasi yang sudah berhasil tetap dipertahankan; rollback aplikasi tidak melakukan
+restore database otomatis karena dapat menimpa data baru. Jangan menjalankan
+restore ke database production tanpa pemeriksaan dan rencana pemulihan tersendiri.
+Rollback frontend tersedia melalui `.selanga-releases/rollback-frontend.sh`.
+
+Rilis ini mewajibkan koordinat lokasi pada absensi mobile. Distribusikan aplikasi
+mobile terbaru kepada pegawai; versi lama yang belum mengirim lokasi akan ditolak.
+Push Git tidak mendistribusikan aplikasi Android/iOS ke perangkat pengguna.

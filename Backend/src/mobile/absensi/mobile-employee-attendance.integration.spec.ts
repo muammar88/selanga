@@ -44,6 +44,9 @@ describeIntegration('Mobile employee attendance PostgreSQL integration', () => {
         username: `mobile-attendance-${suffix}`,
         password: 'not-used',
         timezone: 'Asia/Jakarta',
+        latitude: 4.695135,
+        longitude: 96.759255,
+        attendance_radius: 100,
       },
     });
     schoolId = school.id;
@@ -110,8 +113,26 @@ describeIntegration('Mobile employee attendance PostgreSQL integration', () => {
 
   it('serializes parallel check-in and preserves the first timestamp', async () => {
     const results = await Promise.all([
-      service.checkIn(identity, nowCheckIn),
-      service.checkIn(identity, nowCheckIn),
+      service.checkIn(
+        identity,
+        {
+          latitude: 4.695135,
+          longitude: 96.759255,
+          accuracy: 12,
+          captured_at: nowCheckIn.toISOString(),
+        },
+        nowCheckIn,
+      ),
+      service.checkIn(
+        identity,
+        {
+          latitude: 4.6952,
+          longitude: 96.7593,
+          accuracy: 15,
+          captured_at: nowCheckIn.toISOString(),
+        },
+        nowCheckIn,
+      ),
     ]);
     const records = await prisma.presensi.findMany({
       where: {
@@ -125,14 +146,40 @@ describeIntegration('Mobile employee attendance PostgreSQL integration', () => {
     expect(records[0].check_in_time?.toISOString()).toBe(
       nowCheckIn.toISOString(),
     );
+    expect([
+      [4.695135, 96.759255],
+      [4.6952, 96.7593],
+    ]).toContainEqual([records[0].check_in_latitude, records[0].check_in_longitude]);
+    expect(records[0].sekolah_id).toBe(schoolId);
+    expect(records[0].pegawai_id).toBe(pegawaiId);
+    expect(records[0].attendance_evaluation).toBe('ON_TIME');
+    expect(records[0].evaluation_timezone_snapshot).toBe('Asia/Jakarta');
     expect(results[0].status.check_in?.at).toBe(nowCheckIn.toISOString());
     expect(results[1].status.check_in?.at).toBe(nowCheckIn.toISOString());
   });
 
   it('serializes parallel check-out without overwriting the first timestamp', async () => {
     await Promise.all([
-      service.checkOut(identity, nowCheckOut),
-      service.checkOut(identity, nowCheckOut),
+      service.checkOut(
+        identity,
+        {
+          latitude: 4.695135,
+          longitude: 96.759255,
+          accuracy: 12,
+          captured_at: nowCheckOut.toISOString(),
+        },
+        nowCheckOut,
+      ),
+      service.checkOut(
+        identity,
+        {
+          latitude: 4.6952,
+          longitude: 96.7593,
+          accuracy: 15,
+          captured_at: nowCheckOut.toISOString(),
+        },
+        nowCheckOut,
+      ),
     ]);
     const records = await prisma.presensi.findMany({
       where: {
@@ -146,5 +193,43 @@ describeIntegration('Mobile employee attendance PostgreSQL integration', () => {
     expect(records[0].check_out_time?.toISOString()).toBe(
       nowCheckOut.toISOString(),
     );
+    expect([
+      [4.695135, 96.759255],
+      [4.6952, 96.7593],
+    ]).toContainEqual([records[0].check_out_latitude, records[0].check_out_longitude]);
+  });
+
+  it('preserves all stored timestamps and coordinates on later retries and reads the same history', async () => {
+    const where = { pegawai_id_presensi_date: {
+      pegawai_id: pegawaiId, presensi_date: new Date('2026-11-21T00:00:00Z'),
+    } };
+    const before = await prisma.presensi.findUniqueOrThrow({ where });
+    const retryAt = new Date('2026-11-21T09:01:00Z');
+    const location = { latitude: 4.6953, longitude: 96.7594, accuracy: 10, captured_at: retryAt.toISOString() };
+    expect((await service.checkIn(identity, location, retryAt)).action.already_recorded).toBe(true);
+    expect((await service.checkOut(identity, location, retryAt)).action.already_recorded).toBe(true);
+    expect(await prisma.presensi.findUniqueOrThrow({ where })).toEqual(before);
+    const history = await service.getHistory(identity, { month: '2026-11', page: 1, limit: 10 }, retryAt);
+    expect(history.total).toBe(1);
+    expect(history.items[0]).toMatchObject({
+      id: before.id, date: '2026-11-21',
+      check_in: { at: before.check_in_time!.toISOString() },
+      check_out: { at: before.check_out_time!.toISOString() },
+    });
+  });
+
+  it('rejects out-of-area, stale, inaccurate and premature check-out without inserting records', async () => {
+    const nextSaturday = new Date('2026-11-28T01:05:00Z');
+    const location = { latitude: 4.695135, longitude: 96.759255, accuracy: 12, captured_at: nextSaturday.toISOString() };
+    const before = await prisma.presensi.count({ where: { sekolah_id: schoolId } });
+    for (const patch of [
+      { latitude: 5 },
+      { captured_at: '2026-11-28T01:00:00Z' },
+      { accuracy: 101 },
+    ]) {
+      await expect(service.checkIn(identity, { ...location, ...patch }, nextSaturday)).rejects.toMatchObject({ status: 400 });
+    }
+    await expect(service.checkOut(identity, location, nextSaturday)).rejects.toMatchObject({ status: 400 });
+    expect(await prisma.presensi.count({ where: { sekolah_id: schoolId } })).toBe(before);
   });
 });

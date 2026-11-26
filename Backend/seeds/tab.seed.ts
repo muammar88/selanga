@@ -1,7 +1,9 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { indexUniqueReferences } from './seedReference';
 
-export async function seedTabNavigation(prisma: Prisma.TransactionClient) {
+export async function seedTabNavigation(
+  prisma: Prisma.TransactionClient,
+): Promise<string[]> {
   const tabs = [
     {
       name: 'Ringkasan',
@@ -404,6 +406,14 @@ export async function seedTabNavigation(prisma: Prisma.TransactionClient) {
       created_at: new Date(),
       updated_at: new Date(),
     },
+    {
+      name: 'Cetak Kartu Siswa',
+      icon: 'printer',
+      path: 'cetak_kartu_siswa',
+      desc: 'Pemilihan siswa, pratinjau, dan cetak massal kartu siswa sekolah.',
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
   ];
   const paths = new Set(tabs.map((tab) => tab.path));
   const existing = await prisma.tab.findMany({
@@ -418,10 +428,11 @@ export async function seedTabNavigation(prisma: Prisma.TransactionClient) {
   );
   const missing = tabs.filter((tab) => !byPath.has(tab.path));
   if (missing.length > 0) await prisma.tab.createMany({ data: missing });
+  return missing.map((tab) => tab.path);
 }
 
 export default async function tabSeed(prisma: PrismaClient) {
-  await prisma.$transaction(seedTabNavigation, {
+  return prisma.$transaction(seedTabNavigation, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 }

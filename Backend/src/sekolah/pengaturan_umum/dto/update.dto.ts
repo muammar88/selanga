@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsNumber,
   IsOptional,
@@ -9,6 +10,17 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { SCHOOL_TIMEZONE_OPTIONS } from '../../common/time/school-timezone';
+
+function optionalBoolean(value: unknown): boolean | string | undefined {
+  if (value === undefined) return undefined;
+  if (value === true || value === 'true' || value === 1 || value === '1') {
+    return true;
+  }
+  if (value === false || value === 'false' || value === 0 || value === '0') {
+    return false;
+  }
+  return typeof value === 'string' ? value : String(value);
+}
 
 function optionalNumber(value: unknown): number | null | undefined {
   if (value === undefined) return undefined;
@@ -21,6 +33,11 @@ function optionalNumber(value: unknown): number | null | undefined {
 }
 
 export class UpdatePengaturanUmumDto {
+  @IsBoolean({ message: 'Penghapusan foto bangunan harus berupa boolean' })
+  @IsOptional()
+  @Transform(({ value }) => optionalBoolean(value))
+  remove_sidebar_building_image?: boolean;
+
   @IsString({ message: 'Nama harus berupa teks' })
   @IsOptional()
   name?: string;

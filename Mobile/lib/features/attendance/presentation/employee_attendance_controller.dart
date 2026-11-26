@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../data/attendance_repository.dart';
+import '../data/device_location_provider.dart';
 import '../models/attendance_models.dart';
 
 class EmployeeAttendanceActionOutcome {
@@ -18,7 +19,11 @@ class EmployeeAttendanceActionOutcome {
 
 class EmployeeAttendanceController extends ChangeNotifier
     with WidgetsBindingObserver {
-  EmployeeAttendanceController(this._attendance) {
+  EmployeeAttendanceController(
+    this._attendance, {
+    DeviceLocationProvider? locationProvider,
+  }) : _locationProvider =
+           locationProvider ?? const GeolocatorDeviceLocationProvider() {
     WidgetsBinding.instance.addObserver(this);
     _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!_disposed) notifyListeners();
@@ -27,8 +32,11 @@ class EmployeeAttendanceController extends ChangeNotifier
   }
 
   final AttendanceRepository _attendance;
+  final DeviceLocationProvider _locationProvider;
   EmployeeToday? _today;
   ApiException? _error;
+  ApiException? _actionError;
+  bool _canOpenLocationSettings = false;
   bool _loading = true;
   bool _acting = false;
   bool _disposed = false;
@@ -41,6 +49,8 @@ class EmployeeAttendanceController extends ChangeNotifier
 
   EmployeeToday? get today => _today;
   ApiException? get error => _error;
+  ApiException? get actionError => _actionError;
+  bool get canOpenLocationSettings => _canOpenLocationSettings;
   bool get loading => _loading;
   bool get acting => _acting;
 
@@ -52,6 +62,8 @@ class EmployeeAttendanceController extends ChangeNotifier
     _requestGeneration++;
     _today = null;
     _error = null;
+    _actionError = null;
+    _canOpenLocationSettings = false;
     _loading = false;
     _acting = false;
     _capabilityRefreshTimer?.cancel();
@@ -120,15 +132,21 @@ class EmployeeAttendanceController extends ChangeNotifier
     if (_disposed || _acting || !capability.allowed) return null;
     final checkingIn = _today?.checkIn == null;
     _acting = true;
+    _actionError = null;
+    _canOpenLocationSettings = false;
     notifyListeners();
 
     try {
+      final location = await _locationProvider.getCurrentLocation(
+        radiusMeters: _today?.location.radiusMeters,
+      );
       final status = checkingIn
-          ? await _attendance.checkIn()
-          : await _attendance.checkOut();
+          ? await _attendance.checkIn(location: location)
+          : await _attendance.checkOut(location: location);
       if (_disposed) return null;
       _today = status;
       _error = null;
+      _actionError = null;
       _schoolClockAnchor = _parseSchoolClock(status.serverTimeDisplay);
       _localAnchor = DateTime.now();
       notifyListeners();
@@ -139,11 +157,21 @@ class EmployeeAttendanceController extends ChangeNotifier
         checkingIn: checkingIn,
         status: status,
       );
-    } on ApiException {
+    } on DeviceLocationException catch (error) {
       if (_disposed) return null;
+      _actionError = ApiException(
+        kind: ApiErrorKind.validation,
+        safeMessage: error.safeMessage,
+      );
+      _canOpenLocationSettings = error.canOpenSettings;
+      rethrow;
+    } on ApiException catch (error) {
+      if (_disposed) return null;
+      _actionError = error;
       // POST tidak diulang otomatis. Muat ulang status agar timeout tidak
       // menawarkan pengiriman kedua sebelum hasil server diketahui.
       await load(showLoading: false);
+      _actionError = error;
       rethrow;
     } finally {
       if (!_disposed) {
@@ -151,6 +179,11 @@ class EmployeeAttendanceController extends ChangeNotifier
         notifyListeners();
       }
     }
+  }
+
+  Future<void> openLocationSettings() async {
+    if (_disposed) return;
+    await _locationProvider.openLocationSettings();
   }
 
   void _scheduleRefreshes(EmployeeToday today) {

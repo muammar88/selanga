@@ -4,6 +4,7 @@ import type {
   KartuSiswaSchool,
   KartuSiswaSide,
   KartuSiswaSideLayout,
+  KartuSiswaStudent,
 } from '../pengaturanKartuSiswa';
 import {
   getKartuSiswaBlockHeight,
@@ -26,6 +27,8 @@ const props = defineProps<{
   publicationText: string;
   signerName: string;
   signerPosition: string;
+  student?: KartuSiswaStudent;
+  printMode?: boolean;
 }>();
 
 const sampleStudent = {
@@ -34,6 +37,7 @@ const sampleStudent = {
   kelas: 'XII IPA 1',
   birth: 'Banda Aceh, 14 Mei 2010',
   address: 'Jl. Pendidikan No. 12, Banda Aceh',
+  photoUrl: null,
 };
 
 const sampleContent =
@@ -56,16 +60,21 @@ function visible(key: string): boolean {
   );
 }
 
-function defaultBackground(): string {
-  if (props.side === 'depan') {
-    return 'linear-gradient(135deg, #173f36 0%, #0f2155 100%)';
-  }
-  return 'linear-gradient(145deg, #ffffff 0%, #eef6f3 100%)';
-}
-
 function initial(value: string | null | undefined): string {
   return value?.trim()?.charAt(0)?.toUpperCase() || 'S';
 }
+
+const studentData = computed(() => props.student ?? sampleStudent);
+const isPrintMode = computed(() => props.printMode === true);
+const studentName = computed(() => studentData.value.name?.trim() || '-');
+const studentPhotoInitials = computed(() =>
+  studentName.value
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'S',
+);
 
 function blockHeight(key: string): number {
   return getKartuSiswaBlockHeight(key, props.layout.blocks[key]?.width ?? 72);
@@ -93,7 +102,7 @@ defineExpose({
     :style="{
       width: `${KARTU_SISWA_WIDTH}px`,
       height: `${KARTU_SISWA_HEIGHT}px`,
-      background: backgroundUrl ? undefined : defaultBackground(),
+      backgroundColor: backgroundUrl ? 'transparent' : '#ffffff',
     }"
     :aria-label="`Pratinjau kartu siswa sisi ${side}`"
   >
@@ -145,35 +154,45 @@ defineExpose({
       <div
         class="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-100 to-slate-300"
       >
-        <span class="text-4xl font-black text-slate-500">AP</span>
+        <img
+          v-if="studentData.photoUrl"
+          :src="studentData.photoUrl"
+          :alt="`Foto ${studentName}`"
+          class="h-full w-full object-cover"
+        />
+        <span v-else class="text-4xl font-black text-slate-500">
+          {{ isPrintMode ? studentPhotoInitials : 'AP' }}
+        </span>
       </div>
     </div>
 
     <div v-if="visible('nama')" class="absolute" :style="styleFor('nama')">
       <p class="text-[10px] font-bold uppercase tracking-[0.2em] opacity-65">Nama siswa</p>
-      <p class="truncate text-[19px] font-black">{{ sampleStudent.name }}</p>
+      <p class="truncate text-[19px] font-black">{{ studentName }}</p>
     </div>
 
     <div v-if="visible('nis')" class="absolute" :style="styleFor('nis')">
       <p class="text-[9px] font-bold uppercase tracking-[0.18em] opacity-65">NIS</p>
-      <p class="truncate text-[13px] font-bold">{{ sampleStudent.nis }}</p>
+      <p class="truncate text-[13px] font-bold">{{ studentData.nis || '-' }}</p>
     </div>
 
     <div v-if="visible('kelas')" class="absolute" :style="styleFor('kelas')">
       <p class="text-[9px] font-bold uppercase tracking-[0.18em] opacity-65">Kelas</p>
-      <p class="truncate text-[13px] font-bold">{{ sampleStudent.kelas }}</p>
+      <p class="truncate text-[13px] font-bold">{{ studentData.kelas || '-' }}</p>
     </div>
 
     <div v-if="visible('ttl')" class="absolute" :style="styleFor('ttl')">
       <p class="text-[9px] font-bold uppercase tracking-[0.18em] opacity-65">
         Tempat / tanggal lahir
       </p>
-      <p class="truncate text-[11px] font-semibold">{{ sampleStudent.birth }}</p>
+      <p class="truncate text-[11px] font-semibold">{{ studentData.birth || '-' }}</p>
     </div>
 
     <div v-if="visible('alamat')" class="absolute" :style="styleFor('alamat')">
       <p class="text-[9px] font-bold uppercase tracking-[0.18em] opacity-65">Alamat</p>
-      <p class="line-clamp-2 text-[11px] font-semibold leading-4">{{ sampleStudent.address }}</p>
+      <p class="line-clamp-2 text-[11px] font-semibold leading-4">
+        {{ studentData.address || '-' }}
+      </p>
     </div>
 
     <div
@@ -184,7 +203,7 @@ defineExpose({
       <img
         v-if="qrDataUrl"
         :src="qrDataUrl"
-        alt="QR data contoh siswa"
+        :alt="isPrintMode ? `QR ${studentName}` : 'QR data contoh siswa'"
         class="h-full w-full object-contain"
       />
       <div v-else class="flex h-full w-full items-center justify-center text-[9px] text-slate-400">
@@ -199,7 +218,7 @@ defineExpose({
     >
       <p class="mb-2 text-[12px] font-black uppercase tracking-[0.16em]">Ketentuan penggunaan</p>
       <p class="whitespace-pre-wrap text-[11px] font-medium leading-[1.45]">
-        {{ content || sampleContent }}
+        {{ content || (isPrintMode ? '-' : sampleContent) }}
       </p>
     </div>
 
@@ -231,18 +250,20 @@ defineExpose({
       />
       <div v-else class="mx-auto h-[58px] w-full" aria-hidden="true"></div>
       <div class="border-t border-current pt-1">
-        <p class="truncate text-[11px] font-black">{{ signerName || 'Nama Kepala Sekolah' }}</p>
+        <p class="truncate text-[11px] font-black">
+          {{ signerName || (isPrintMode ? '-' : 'Nama Kepala Sekolah') }}
+        </p>
         <p class="truncate text-[9px] font-semibold opacity-75">
-          {{ signerPosition || 'Kepala Sekolah' }}
+          {{ signerPosition || (isPrintMode ? '-' : 'Kepala Sekolah') }}
         </p>
       </div>
     </div>
 
     <div v-if="visible('penerbitan')" class="absolute text-right" :style="styleFor('penerbitan')">
       <p class="text-[10px] font-semibold leading-4">
-        {{ publicationText || samplePublicationText }}
+        {{ publicationText || (isPrintMode ? '-' : samplePublicationText) }}
       </p>
-      <p class="text-[9px] font-medium opacity-70">Data contoh</p>
+      <p v-if="!isPrintMode" class="text-[9px] font-medium opacity-70">Data contoh</p>
     </div>
   </section>
 </template>

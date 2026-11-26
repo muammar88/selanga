@@ -25,6 +25,7 @@ import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSiswaDto } from './dto/create.dto';
+import { PrintSiswaDataDto } from './dto/print-data.dto';
 import { UpdateSiswaDto } from './dto/update.dto';
 import { SiswaEntity } from './entities/siswa.entity';
 import { FindSiswaPipe } from './pipes/siswa-find.pipe';
@@ -42,15 +43,47 @@ export class SiswaController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('kelas_id') kelasId?: string,
   ): Promise<{ data: { list: any[]; total: number } }> {
+    const parsedPage = this.parsePositiveInteger(page, 1, 'page');
+    const parsedLimit = this.parsePositiveInteger(limit, 10, 'limit', 100);
+    let kelasFilter: number | null | undefined;
+    if (kelasId === 'unassigned') {
+      kelasFilter = null;
+    } else if (kelasId !== undefined) {
+      kelasFilter = this.parsePositiveInteger(kelasId, 1, 'kelas_id');
+    }
+
     const feed = await this.siswaService.findAll(
       sekolah_id,
       search,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 10,
+      parsedPage,
+      parsedLimit,
+      kelasFilter,
     );
 
     return feed;
+  }
+
+  private parsePositiveInteger(
+    value: string | undefined,
+    fallback: number,
+    field: string,
+    max?: number,
+  ): number {
+    if (value === undefined) return fallback;
+    if (!/^\d+$/.test(value)) {
+      throw new BadRequestException(`${field} harus berupa bilangan bulat positif`);
+    }
+    const parsed = Number(value);
+    if (!Number.isSafeInteger(parsed) || parsed < 1 || (max && parsed > max)) {
+      throw new BadRequestException(
+        max
+          ? `${field} harus antara 1 dan ${max}`
+          : `${field} harus berupa bilangan bulat positif`,
+      );
+    }
+    return parsed;
   }
 
   @Get('options')
@@ -73,6 +106,16 @@ export class SiswaController {
   ) {
     return {
       data: await this.siswaService.getQr(sekolah_id, id),
+    };
+  }
+
+  @Post('print-data')
+  async preparePrintData(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Body() dto: PrintSiswaDataDto,
+  ) {
+    return {
+      data: await this.siswaService.preparePrintData(sekolah_id, dto.ids),
     };
   }
 

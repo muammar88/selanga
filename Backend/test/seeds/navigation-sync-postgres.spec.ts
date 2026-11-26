@@ -73,11 +73,11 @@ describeIntegration('production navigation PostgreSQL transaction', () => {
   it('creates complete school/admin navigation, preserves identities, and keeps extra rows', async () => {
     await synchronizeProductionNavigation(prisma, releaseSha);
 
-    expect(await prisma.tab.count()).toBe(50);
+    expect(await prisma.tab.count()).toBe(51);
     expect(await prisma.tabAdmin.count()).toBe(8);
     expect(await prisma.menu.count()).toBe(7);
     expect(await prisma.menuAdmin.count()).toBe(4);
-    expect(await prisma.submenu.count()).toBe(18);
+    expect(await prisma.submenu.count()).toBe(16);
     expect(await prisma.subMenuAdmin.count()).toBe(4);
 
     const schoolMenu = await prisma.menu.findFirstOrThrow({
@@ -145,6 +145,6 @@ describeIntegration('production navigation PostgreSQL transaction', () => {
     expect(JSON.parse(refreshedAdminSubmenu.tab ?? '[]')).toHaveLength(2);
 
     expect(await prisma.menu.count()).toBe(8);
-    expect(await prisma.submenu.count()).toBe(19);
+    expect(await prisma.submenu.count()).toBe(17);
   }, 30_000);
 });

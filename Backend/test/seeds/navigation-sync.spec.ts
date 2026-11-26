@@ -60,6 +60,9 @@ function createHarness() {
     return [
       { id: 101, path: 'riwayat_absensi_siswa' },
       { id: 102, path: 'riwayat_absensi_mata_pelajaran' },
+      { id: 201, path: 'daftar_siswa' },
+      { id: 202, path: 'pengaturan_kartu_siswa' },
+      { id: 203, path: 'cetak_kartu_siswa' },
     ].filter((row) => paths.includes(row.path));
   });
   const submenu = delegate(async ({ where }: any = {}) => {
@@ -91,11 +94,34 @@ function createHarness() {
         retained: true,
       },
     },
+    {
+      id: 803,
+      access: {
+        submenus: [601],
+        tabs: [201, 901],
+        retained: 'student-card',
+      },
+    },
+    {
+      id: 804,
+      access: {
+        tabs: [202, 203],
+        retained: 'no-student-list',
+      },
+    },
   ]);
   const userSekolah = delegate(async () => [
     {
       id: 802,
       access: { submenus: [502], tabs: [102] },
+    },
+    {
+      id: 805,
+      access: { submenus: [601], tabs: [201, 202] },
+    },
+    {
+      id: 806,
+      access: { tabs: [203] },
     },
   ]);
 
@@ -136,8 +162,8 @@ describe('production navigation orchestration', () => {
     jest.mocked(menuAdminSeed).mockResolvedValue(undefined);
     jest.mocked(subMenuSeed).mockResolvedValue(undefined);
     jest.mocked(subMenuAdminSeed).mockResolvedValue(undefined);
-    jest.mocked(seedTabNavigation).mockResolvedValue(undefined);
-    jest.mocked(seedTabAdminNavigation).mockResolvedValue(undefined);
+    jest.mocked(seedTabNavigation).mockResolvedValue([]);
+    jest.mocked(seedTabAdminNavigation).mockResolvedValue([]);
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
@@ -150,10 +176,16 @@ describe('production navigation orchestration', () => {
     const order: string[] = [];
     jest
       .mocked(seedTabNavigation)
-      .mockImplementation(async () => void order.push('tab'));
+      .mockImplementation(async () => {
+        order.push('tab');
+        return ['cetak_kartu_siswa'];
+      });
     jest
       .mocked(seedTabAdminNavigation)
-      .mockImplementation(async () => void order.push('tabAdmin'));
+      .mockImplementation(async () => {
+        order.push('tabAdmin');
+        return [];
+      });
     jest
       .mocked(menuSeed)
       .mockImplementation(async () => void order.push('menu'));
@@ -208,6 +240,106 @@ describe('production navigation orchestration', () => {
         },
       },
     });
+    expect(harness.groupSekolah.update).toHaveBeenCalledWith({
+      where: { id: 803 },
+      data: {
+        access: {
+          submenus: [601],
+          tabs: [201, 901, 202, 203],
+          retained: 'student-card',
+        },
+      },
+    });
+    expect(harness.userSekolah.update).toHaveBeenCalledWith({
+      where: { id: 805 },
+      data: {
+        access: {
+          submenus: [601],
+          tabs: [201, 202, 203],
+        },
+      },
+    });
+    expect(harness.groupSekolah.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 804 } }),
+    );
+    expect(harness.userSekolah.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 806 } }),
+    );
+  });
+
+  it('grants separated student-card tabs once without widening unrelated access', async () => {
+    const harness = createHarness();
+    const groups = [
+      { id: 803, access: { tabs: [201, 901], retained: 'student-card' } },
+      { id: 804, access: { tabs: [202, 203], retained: 'no-student-list' } },
+    ];
+    const users = [
+      { id: 805, access: { tabs: [201] } },
+      { id: 806, access: { tabs: [203] } },
+    ];
+    harness.groupSekolah.findMany.mockResolvedValue(groups);
+    harness.userSekolah.findMany.mockResolvedValue(users);
+    harness.groupSekolah.update.mockImplementation(async (...args: unknown[]) => {
+      const { where, data } = args[0] as any;
+      const row = groups.find((item) => item.id === where.id);
+      if (row) row.access = data.access;
+      return row ?? {};
+    });
+    harness.userSekolah.update.mockImplementation(async (...args: unknown[]) => {
+      const { where, data } = args[0] as any;
+      const row = users.find((item) => item.id === where.id);
+      if (row) row.access = data.access;
+      return row ?? {};
+    });
+    jest
+      .mocked(seedTabNavigation)
+      .mockResolvedValueOnce(['cetak_kartu_siswa'])
+      .mockResolvedValueOnce([]);
+
+    await synchronizeProductionNavigation(harness.prisma, RELEASE_SHA);
+    await synchronizeProductionNavigation(harness.prisma, RELEASE_SHA);
+
+    expect(groups).toEqual([
+      {
+        id: 803,
+        access: { tabs: [201, 901, 202, 203], retained: 'student-card' },
+      },
+      {
+        id: 804,
+        access: { tabs: [202, 203], retained: 'no-student-list' },
+      },
+    ]);
+    expect(users).toEqual([
+      { id: 805, access: { tabs: [201, 202, 203] } },
+      { id: 806, access: { tabs: [203] } },
+    ]);
+    expect(harness.groupSekolah.update).toHaveBeenCalledTimes(1);
+    expect(harness.userSekolah.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not restore revoked student-card access on later synchronization', async () => {
+    const harness = createHarness();
+    const groups = [
+      {
+        id: 803,
+        access: { submenus: [601], tabs: [201], retained: 'revoked-card-tabs' },
+      },
+    ];
+    const users = [
+      {
+        id: 805,
+        access: { submenus: [601], tabs: [201], retained: 'revoked-card-tabs' },
+      },
+    ];
+    harness.groupSekolah.findMany.mockResolvedValue(groups);
+    harness.userSekolah.findMany.mockResolvedValue(users);
+    jest.mocked(seedTabNavigation).mockResolvedValue([]);
+
+    await synchronizeProductionNavigation(harness.prisma, RELEASE_SHA);
+
+    expect(groups[0]?.access.tabs).toEqual([201]);
+    expect(users[0]?.access.tabs).toEqual([201]);
+    expect(harness.groupSekolah.update).not.toHaveBeenCalled();
     expect(harness.userSekolah.update).not.toHaveBeenCalled();
   });
 

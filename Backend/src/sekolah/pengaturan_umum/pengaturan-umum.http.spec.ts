@@ -173,6 +173,8 @@ describe('PengaturanUmumController HTTP responses', () => {
       expect.objectContaining({ access_token: 'dummy-new-access-token' }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
   });
 
@@ -192,6 +194,8 @@ describe('PengaturanUmumController HTTP responses', () => {
       }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
     expect(logSpy).toHaveBeenCalledWith(
       expect.stringContaining(
@@ -216,6 +220,27 @@ describe('PengaturanUmumController HTTP responses', () => {
       expect.objectContaining({ access_token: '' }),
       undefined,
       undefined,
+      undefined,
+      false,
+    );
+  });
+
+  it('parses the sidebar photo removal flag from multipart input', async () => {
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-a/pengaturan-umum')
+        .field('remove_sidebar_building_image', 'true'),
+    ).expect(200);
+
+    expect(service.update).toHaveBeenCalledWith(
+      17,
+      expect.objectContaining({
+        remove_sidebar_building_image: true,
+      }),
+      undefined,
+      undefined,
+      undefined,
+      true,
     );
   });
 
@@ -242,6 +267,8 @@ describe('PengaturanUmumController HTTP responses', () => {
       expect.objectContaining({ timezone: 'Asia/Makassar' }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
 
     jest.clearAllMocks();
@@ -282,6 +309,8 @@ describe('PengaturanUmumController HTTP responses', () => {
       }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
   });
 
@@ -302,6 +331,8 @@ describe('PengaturanUmumController HTTP responses', () => {
       }),
       undefined,
       undefined,
+      undefined,
+      false,
     );
 
     jest.clearAllMocks();
@@ -320,6 +351,16 @@ describe('PengaturanUmumController HTTP responses', () => {
       .field('timezone', 'Asia/Makassar');
 
     expect(response.status).toBe(403);
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects a school administrator from mutating another tenant', async () => {
+    await authorize(
+      request(app.getHttpServer())
+        .put('/sekolah/school-b/pengaturan-umum')
+        .field('remove_sidebar_building_image', 'true'),
+    ).expect(403);
+
     expect(service.update).not.toHaveBeenCalled();
   });
 

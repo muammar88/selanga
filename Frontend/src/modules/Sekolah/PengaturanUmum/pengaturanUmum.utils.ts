@@ -7,6 +7,7 @@ import {
   resolveSchoolColors,
   type SchoolColors,
 } from '@/utils/schoolBranding';
+import { resolveApiMediaUrl } from '@/config/config';
 
 export interface PengaturanUmumForm {
   name: string;
@@ -34,6 +35,7 @@ export interface PengaturanUmumForm {
 export interface AppliedPengaturanUmum {
   currentLogo: string;
   currentIcon: string;
+  currentSidebarBuildingImage: string;
   hasAccessToken: boolean;
   hasRefreshToken: boolean;
   colors: SchoolColors;
@@ -76,6 +78,8 @@ export interface PengaturanUmumResponse {
       primary?: unknown;
       secondary?: unknown;
     };
+    sidebar_building_image?: unknown;
+    [key: string]: unknown;
   } | null;
 }
 
@@ -169,6 +173,12 @@ export function applyPengaturanUmumResponse(
   return {
     currentLogo: getSchoolLogoUrl(data.logo),
     currentIcon: getSchoolIconUrl(data.icon),
+    currentSidebarBuildingImage:
+      resolveApiMediaUrl(
+        typeof data.meta?.sidebar_building_image === 'string'
+          ? data.meta.sidebar_building_image
+          : null,
+      ) ?? '',
     hasAccessToken: data.has_access_token === true,
     hasRefreshToken: data.has_refresh_token === true,
     colors,

@@ -78,4 +78,38 @@ describe('useTabStore', () => {
     expect(store.tabs).toEqual([]);
     expect(store.activeTabPath).toBe('');
   });
+
+  it('lets a navigation guard cancel tab and submenu changes until commit is called', () => {
+    const store = useTabStore();
+    store.addTab([siswa, pegawai]);
+    const committed: string[] = [];
+    const release = store.registerNavigationGuard((commit) => {
+      committed.push('guarded');
+      return false;
+    });
+
+    expect(store.setActiveTab('pegawai')).toBe(false);
+    expect(store.requestTabGroup([kelas])).toBe(false);
+    expect(store.activeTabPath).toBe('siswa');
+    expect(store.tabs.map((tab) => tab.path)).toEqual(['siswa', 'pegawai']);
+    expect(committed).toEqual(['guarded', 'guarded']);
+
+    release();
+    expect(store.setActiveTab('pegawai')).toBe(true);
+    expect(store.activeTabPath).toBe('pegawai');
+  });
+
+  it('commits the originally requested navigation after guard confirmation', () => {
+    const store = useTabStore();
+    store.addTab([siswa, pegawai]);
+    const release = store.registerNavigationGuard((commit) => {
+      commit();
+      return true;
+    });
+
+    expect(store.requestTabGroup([kelas])).toBe(true);
+    expect(store.tabs.map((tab) => tab.path)).toEqual(['kelas']);
+    expect(store.activeTabPath).toBe('kelas');
+    release();
+  });
 });

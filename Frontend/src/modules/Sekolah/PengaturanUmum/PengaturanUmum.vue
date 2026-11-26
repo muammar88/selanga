@@ -4,6 +4,7 @@ import { IconMap, IconArrowBackUp, IconSearch, IconCloudUpload } from '@tabler/i
 import { useNotification } from '@/composables/useNotification';
 import { pengaturanUmumService } from '@/service/sekolah/pengaturan_umum';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import type { SekolahMeta } from '@/stores/sekolahStore';
 import { getSafeErrorDiagnostics } from '@/utils/errorDiagnostics';
 import {
   applyPengaturanUmumResponse,
@@ -16,7 +17,7 @@ import {
   type PengaturanUmumResponse,
 } from './pengaturanUmum.utils';
 import { createSchoolThemeStyle } from '@/utils/schoolBranding';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 // Components
 import LoadingSpinner from '@/components/Loading/LoadingSpinner.vue';
@@ -37,11 +38,16 @@ const form = ref(createPengaturanUmumForm());
 
 const currentLogo = ref('');
 const currentIcon = ref('');
+const currentSidebarBuildingImage = ref('');
 const logoFile = ref<File | null>(null);
 const iconFile = ref<File | null>(null);
+const sidebarBuildingImageFile = ref<File | null>(null);
 
 const logoPreview = ref<string | null>(null);
 const iconPreview = ref<string | null>(null);
+const sidebarBuildingImagePreview = ref<string | null>(null);
+const removeSidebarBuildingImage = ref(false);
+const sidebarBuildingImagePreviewFailed = ref(false);
 
 const isLoading = ref(false);
 const isSubmitting = ref(false);
@@ -53,6 +59,13 @@ const hasRefreshToken = ref(false);
 const colorErrors = ref<SchoolColorErrors>({});
 
 const initialCoordinates = ref({ latitude: '', longitude: '' });
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const ALLOWED_SIDEBAR_BUILDING_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
 const themeStyle = computed(() =>
   createSchoolThemeStyle(
     sekolahStore.pageMeta.primary_color,
@@ -62,7 +75,7 @@ const themeStyle = computed(() =>
 
 // Crop Modal State
 const showCropModal = ref(false);
-const cropTarget = ref<'logo' | 'icon' | null>(null);
+const cropTarget = ref<'logo' | 'icon' | 'sidebar_building_image' | null>(null);
 const pendingCropFile = ref<File | null>(null);
 const cropAspectRatio = ref<number | null>(null);
 
@@ -74,8 +87,15 @@ const applyServerSettings = (data: PengaturanUmumResponse) => {
   hasRefreshToken.value = applied.hasRefreshToken;
   currentIcon.value = applied.currentIcon;
   currentLogo.value = applied.currentLogo;
+  currentSidebarBuildingImage.value = applied.currentSidebarBuildingImage;
+  sidebarBuildingImagePreviewFailed.value = false;
   colorErrors.value = {};
   sekolahStore.setThemeColors(applied.colors.primary, applied.colors.secondary);
+  if (data.meta !== undefined) {
+    sekolahStore.setPageMeta({
+      meta: (data.meta ?? {}) as SekolahMeta,
+    });
+  }
 };
 
 const fetchData = async (): Promise<boolean> => {
@@ -101,7 +121,7 @@ const fetchData = async (): Promise<boolean> => {
   }
 };
 
-const openCropModal = (file: File, target: 'logo' | 'icon') => {
+const openCropModal = (file: File, target: 'logo' | 'icon' | 'sidebar_building_image') => {
   pendingCropFile.value = file;
   cropTarget.value = target;
   cropAspectRatio.value = target === 'icon' ? 1 : null;
@@ -132,19 +152,92 @@ const onIconDrop = (event: DragEvent) => {
   if (file && file.type.startsWith('image/')) openCropModal(file, 'icon');
 };
 
+const clearSidebarBuildingImageObjectUrl = () => {
+  if (!sidebarBuildingImagePreview.value) return;
+  if (typeof URL.revokeObjectURL === 'function') {
+    URL.revokeObjectURL(sidebarBuildingImagePreview.value);
+  }
+  sidebarBuildingImagePreview.value = null;
+};
+
+const setSidebarBuildingImageDraft = (file: File) => {
+  clearSidebarBuildingImageObjectUrl();
+  sidebarBuildingImageFile.value = file;
+  sidebarBuildingImagePreview.value = URL.createObjectURL(file);
+  removeSidebarBuildingImage.value = false;
+  sidebarBuildingImagePreviewFailed.value = false;
+};
+
+const handleSidebarBuildingImageSelection = (file: File) => {
+  if (!ALLOWED_SIDEBAR_BUILDING_TYPES.has(file.type)) {
+    displayNotification('Foto harus berupa JPEG, PNG, atau WebP.', 'error');
+    return;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    displayNotification('Ukuran foto maksimal 2 MiB.', 'error');
+    return;
+  }
+  openCropModal(file, 'sidebar_building_image');
+};
+
+const onSidebarBuildingImageChange = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (file) handleSidebarBuildingImageSelection(file);
+  target.value = '';
+};
+
+const onSidebarBuildingImageDrop = (event: DragEvent) => {
+  event.preventDefault();
+  const file = event.dataTransfer?.files?.[0];
+  if (file) handleSidebarBuildingImageSelection(file);
+};
+
+const closeCropModal = () => {
+  showCropModal.value = false;
+  pendingCropFile.value = null;
+  cropTarget.value = null;
+};
+
 const onCropDone = (blob: Blob, preview: string) => {
-  const ext = cropTarget.value === 'icon' ? 'png' : 'webp';
-  const file = new File([blob], `${cropTarget.value}.${ext}`, { type: blob.type });
+  const target = cropTarget.value;
+  if (!target) return;
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+  const file = new File([blob], `${target}.${ext}`, { type: blob.type });
   if (cropTarget.value === 'logo') {
     logoFile.value = file;
     logoPreview.value = preview;
-  } else {
+  } else if (cropTarget.value === 'icon') {
     iconFile.value = file;
     iconPreview.value = preview;
+  } else {
+    setSidebarBuildingImageDraft(file);
   }
-  showCropModal.value = false;
-  pendingCropFile.value = null;
+  closeCropModal();
 };
+
+const handleRemoveSidebarBuildingImage = () => {
+  clearSidebarBuildingImageObjectUrl();
+  sidebarBuildingImageFile.value = null;
+  removeSidebarBuildingImage.value = true;
+};
+
+const handleCancelRemoveSidebarBuildingImage = () => {
+  removeSidebarBuildingImage.value = false;
+  sidebarBuildingImagePreviewFailed.value = false;
+};
+
+const handleSidebarBuildingImagePreviewError = () => {
+  sidebarBuildingImagePreviewFailed.value = true;
+};
+
+const sidebarBuildingImageDisplay = computed(() => {
+  if (removeSidebarBuildingImage.value) return '';
+  return (
+    sidebarBuildingImagePreview.value ||
+    (sidebarBuildingImagePreviewFailed.value ? '' : currentSidebarBuildingImage.value)
+  );
+});
 
 const clearColorError = (field: SchoolColorField) => {
   if (!colorErrors.value[field]) return;
@@ -160,6 +253,7 @@ const handleResetColors = () => {
 };
 
 const handleSubmit = async () => {
+  if (isSubmitting.value) return;
   if (!form.value.name) {
     displayNotification('Nama sekolah tidak boleh kosong', 'error');
     return;
@@ -188,6 +282,11 @@ const handleSubmit = async () => {
     if (iconFile.value) {
       formData.append('icon', iconFile.value);
     }
+    if (sidebarBuildingImageFile.value) {
+      formData.append('sidebar_building_image', sidebarBuildingImageFile.value);
+    } else if (removeSidebarBuildingImage.value) {
+      formData.append('remove_sidebar_building_image', 'true');
+    }
 
     const response = await pengaturanUmumService.update(formData);
     const data = response?.data;
@@ -200,6 +299,7 @@ const handleSubmit = async () => {
       title: data.name || sekolahStore.pageMeta.title,
       logo: data.logo || sekolahStore.pageMeta.logo,
       icon: data.icon || sekolahStore.pageMeta.icon,
+      meta: (data.meta ?? {}) as SekolahMeta,
     });
 
     // Clean preview state
@@ -207,6 +307,9 @@ const handleSubmit = async () => {
     iconPreview.value = null;
     logoFile.value = null;
     iconFile.value = null;
+    sidebarBuildingImageFile.value = null;
+    clearSidebarBuildingImageObjectUrl();
+    removeSidebarBuildingImage.value = false;
 
     const refreshed = await fetchData();
     displayNotification(
@@ -223,6 +326,10 @@ const handleSubmit = async () => {
     isSubmitting.value = false;
   }
 };
+
+onBeforeUnmount(() => {
+  clearSidebarBuildingImageObjectUrl();
+});
 
 const map = ref<any>(null);
 const marker = ref<any>(null);
@@ -975,7 +1082,7 @@ onMounted(async () => {
       <div class="space-y-6">
         <!-- Upload Card Section -->
         <div
-          class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md sticky top-6"
+          class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm transition hover:shadow-md lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
         >
           <div class="flex items-center gap-3 mb-5">
             <div
@@ -1063,6 +1170,103 @@ onMounted(async () => {
               Rekomendasi file format PNG, JPG, JPEG. Ukuran 256x256 px.
             </p>
           </div>
+
+          <!-- School Building Image -->
+          <div class="mt-8 space-y-4 border-t border-gray-100 pt-8">
+            <div>
+              <label for="pengaturan-foto-bangunan" class="block text-sm font-bold text-gray-700">
+                Foto Bangunan Sekolah
+              </label>
+              <p
+                id="pengaturan-foto-bangunan-help"
+                class="mt-1 text-[11px] leading-5 text-gray-500"
+              >
+                Tampil samar di bagian bawah sidebar. Gunakan JPEG, PNG, atau WebP maksimal 2 MiB.
+                Crop sebelum menyimpan agar bangunan tetap terlihat utuh.
+              </p>
+            </div>
+
+            <div
+              class="relative flex min-h-[140px] items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-200 bg-gray-50/50 p-4 transition hover:border-amber-300"
+              @dragover.prevent
+              @drop="onSidebarBuildingImageDrop"
+            >
+              <div v-if="sidebarBuildingImageDisplay" class="w-full">
+                <img
+                  :key="sidebarBuildingImageDisplay"
+                  :src="sidebarBuildingImageDisplay"
+                  alt="Preview foto bangunan sekolah"
+                  class="mx-auto max-h-36 w-full rounded-lg bg-white object-contain p-1 shadow-sm"
+                  @error="handleSidebarBuildingImagePreviewError"
+                />
+              </div>
+              <div v-else class="px-4 text-center text-gray-400">
+                <IconCloudUpload class="mx-auto mb-2 h-9 w-9 text-gray-300" />
+                <p
+                  v-if="sidebarBuildingImagePreviewFailed"
+                  class="text-xs font-semibold text-rose-600"
+                  role="alert"
+                >
+                  Foto tersimpan gagal dimuat. Pilih foto baru atau hapus foto ini.
+                </p>
+                <p
+                  v-else-if="removeSidebarBuildingImage"
+                  class="text-xs font-semibold text-rose-600"
+                >
+                  Foto akan dihapus setelah tombol Simpan ditekan.
+                </p>
+                <p v-else class="text-xs font-semibold">Pilih atau seret foto bangunan ke sini</p>
+              </div>
+            </div>
+
+            <input
+              id="pengaturan-foto-bangunan"
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              class="peer sr-only"
+              :aria-describedby="'pengaturan-foto-bangunan-help'"
+              @change="onSidebarBuildingImageChange"
+            />
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label
+                for="pengaturan-foto-bangunan"
+                class="inline-flex cursor-pointer items-center rounded-lg school-theme-accent-soft px-3 py-2 text-xs font-bold transition hover:opacity-80 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-700"
+              >
+                {{
+                  currentSidebarBuildingImage || sidebarBuildingImagePreview
+                    ? 'Ganti foto'
+                    : 'Pilih foto'
+                }}
+              </label>
+              <button
+                v-if="
+                  !removeSidebarBuildingImage &&
+                  (currentSidebarBuildingImage || sidebarBuildingImagePreview)
+                "
+                type="button"
+                class="rounded-lg px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                :disabled="isSubmitting"
+                aria-label="Hapus foto bangunan sekolah"
+                @click="handleRemoveSidebarBuildingImage"
+              >
+                Hapus foto
+              </button>
+              <button
+                v-if="removeSidebarBuildingImage"
+                type="button"
+                class="rounded-lg px-3 py-2 text-xs font-bold text-gray-600 transition hover:bg-gray-100"
+                :disabled="isSubmitting"
+                @click="handleCancelRemoveSidebarBuildingImage"
+              >
+                Batalkan hapus
+              </button>
+            </div>
+
+            <p v-if="sidebarBuildingImagePreview" class="text-[11px] font-semibold text-amber-700">
+              Draft crop belum disimpan.
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -1089,7 +1293,7 @@ onMounted(async () => {
       "
       :max-size="2 * 1024 * 1024"
       :theme-style="themeStyle"
-      @close="showCropModal = false"
+      @close="closeCropModal"
       @crop="onCropDone"
     />
   </div>

@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-11-26T05:52:42.196Z",
+  "path": "http://localhost:5173/dashboard -> Siswa/Daftar Siswa",
+  "evidence_type": "stub API + browser Edge headless; data sintetis",
+  "initial": {
+    "labels": [
+      "Daftar Siswa",
+      "Pengaturan Kartu Siswa",
+      "Cetak Kartu Siswa",
+      "Orang Tua / Wali"
+    ],
+    "active": "Daftar Siswa",
+    "internalTablistPresent": false,
+    "internalPanelsPresent": false,
+    "editorPresent": false,
+    "searchVisible": true,
+    "documentWidth": 1416,
+    "viewportWidth": 1416
+  },
+  "keyboard": {
+    "active": "Pengaturan Kartu Siswa",
+    "selected": "Pengaturan Kartu Siswa",
+    "editorVisible": true
+  },
+  "draft_guard_before_cancel": {
+    "dialogCount": 1,
+    "selected": "Pengaturan Kartu Siswa",
+    "draft": "Draf browser Issue 067",
+    "copy": "Perubahan Belum DisimpanPerubahan pengaturan kartu siswa akan hilang jika Anda meninggalkan halaman ini. Lanjutkan? Batal Tinggalkan Halaman"
+  },
+  "draft_guard_after_cancel": {
+    "selected": "Pengaturan Kartu Siswa",
+    "draft": "Draf browser Issue 067"
+  },
+  "submenu_guard": {
+    "selected": "Pengaturan Kartu Siswa",
+    "draft": "Draf browser Issue 067",
+    "dialogCount": 1
+  },
+  "print_page": {
+    "selected": "Cetak Kartu Siswa",
+    "editorPresent": false,
+    "printSearchPresent": true,
+    "breadcrumb": [
+      "Siswa",
+      "Daftar Siswa",
+      "Cetak Kartu Siswa"
+    ],
+    "dialogCount": 0
+  },
+  "clean_return": {
+    "dialogCount": 0,
+    "selected": "Daftar Siswa",
+    "internalTablistPresent": false,
+    "editorPresent": false
+  },
+  "mobile": {
+    "viewportWidth": 390,
+    "documentWidth": 390,
+    "tabBarScrollable": false,
+    "editorVisible": true,
+    "selected": "Pengaturan Kartu Siswa"
+  },
+  "screenshots": [
+    "tabs-daftar-siswa-1440.png",
+    "pengaturan-kartu-1440.png",
+    "cetak-kartu-1440.png",
+    "pengaturan-kartu-390.png"
+  ],
+  "checks": [
+    "Empat tab utama tampil berurutan dan Daftar Siswa menjadi tab awal.",
+    "Daftar Siswa tidak memiliki tablist internal, panel internal, editor, atau form cetak.",
+    "Pengaturan dan Cetak dapat dibuka langsung dari tab utama.",
+    "ArrowRight memindahkan pilihan dan fokus ke Pengaturan Kartu Siswa.",
+    "Guard draft menahan pindah tab dan submenu; Batal mempertahankan draft.",
+    "Konfirmasi guard berpindah tepat ke Cetak dan breadcrumb mengikuti halaman aktif.",
+    "Editor yang bersih pindah tanpa dialog tambahan.",
+    "Desktop 1440 px dan mobile 390 px diperiksa tanpa overflow dokumen."
+  ],
+  "limitations": [
+    "API dan siswa memakai stub sintetis; backend/database nyata tidak diuji di browser.",
+    "Dialog printer fisik tidak dibuka; lifecycle cetak dibuktikan oleh tes komponen."
+  ]
+}

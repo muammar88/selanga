@@ -30,11 +30,19 @@ describe('PengaturanUmumService', () => {
     'service-test',
   );
 
-  const mockPrismaService = {
+  const transactionClient = {
+    $queryRaw: jest.fn(),
     sekolah: {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+  };
+  const mockPrismaService = {
+    $transaction: jest.fn(
+      async (operation: (tx: typeof transactionClient) => Promise<unknown>) =>
+        operation(transactionClient),
+    ),
+    sekolah: transactionClient.sekolah,
   };
 
   beforeEach(async () => {
@@ -64,6 +72,8 @@ describe('PengaturanUmumService', () => {
     prisma = module.get<PrismaService>(PrismaService);
     configService = module.get<ConfigService>(ConfigService);
     jest.clearAllMocks();
+    (fs.existsSync as jest.Mock).mockReturnValue(false);
+    (fs.promises.unlink as jest.Mock).mockResolvedValue(undefined);
   });
 
   it('should be defined', () => {
@@ -351,9 +361,167 @@ describe('PengaturanUmumService', () => {
       expect(fs.promises.unlink).toHaveBeenCalledTimes(2);
       expect(prisma.sekolah.update).toHaveBeenCalled();
     });
+
+    it('stores a new sidebar building image without removing the old file before persist', async () => {
+      const oldPath =
+        '/public/sekolah/17/sidebar_building_image/old-building.webp';
+      const buildingFile = {
+        originalname: 'building.webp',
+        buffer: Buffer.from('building'),
+      } as Express.Multer.File;
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 17,
+        meta: {
+          hero: { headline_prefix: 'Tetap Ada' },
+          sidebar_building_image: oldPath,
+        },
+      });
+      mockPrismaService.sekolah.update.mockImplementation(({ data }: any) =>
+        Promise.resolve({
+          id: 17,
+          meta: data.meta,
+        }),
+      );
+
+      const result = await service.update(
+        17,
+        {},
+        undefined,
+        undefined,
+        buildingFile,
+      );
+
+      const updateData = mockPrismaService.sekolah.update.mock.calls[0][0].data;
+      expect(updateData.meta.hero).toEqual({ headline_prefix: 'Tetap Ada' });
+      expect(updateData.meta.sidebar_building_image).toMatch(
+        /^\/public\/sekolah\/17\/sidebar_building_image\/.+\.webp$/,
+      );
+      expect(updateData.meta.sidebar_building_image).not.toBe(oldPath);
+      expect(result.meta.sidebar_building_image).toBe(
+        updateData.meta.sidebar_building_image,
+      );
+      expect(fs.writeFileSync).toHaveBeenCalledTimes(1);
+      expect(fs.promises.unlink).toHaveBeenCalledWith(
+        expect.stringContaining('old-building.webp'),
+      );
+    });
+
+    it('removes only the new file when persisting the replacement fails', async () => {
+      const oldPath =
+        '/public/sekolah/17/sidebar_building_image/old-building.webp';
+      const buildingFile = {
+        originalname: 'building.webp',
+        buffer: Buffer.from('building'),
+      } as Express.Multer.File;
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 17,
+        meta: { sidebar_building_image: oldPath },
+      });
+      mockPrismaService.sekolah.update.mockRejectedValueOnce(
+        new Error('database unavailable'),
+      );
+
+      await expect(
+        service.update(17, {}, undefined, undefined, buildingFile),
+      ).rejects.toThrow('Gagal memperbarui data sekolah');
+
+      expect(fs.promises.unlink).toHaveBeenCalledTimes(1);
+      const deletedPath = (fs.promises.unlink as jest.Mock).mock
+        .calls[0][0] as string;
+      expect(deletedPath).toContain('sidebar_building_image');
+      expect(deletedPath).not.toContain('old-building.webp');
+    });
+
+    it('removes the sidebar building metadata and old file idempotently', async () => {
+      const oldPath =
+        '/public/sekolah/17/sidebar_building_image/old-building.webp';
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 17,
+        meta: {
+          colors: { primary: '#123456' },
+          sidebar_building_image: oldPath,
+        },
+      });
+      mockPrismaService.sekolah.update.mockImplementation(({ data }: any) =>
+        Promise.resolve({ id: 17, meta: data.meta }),
+      );
+
+      const result = await service.update(
+        17,
+        {},
+        undefined,
+        undefined,
+        undefined,
+        true,
+      );
+
+      expect(result.meta).toEqual({
+        colors: { primary: '#123456' },
+        sidebar_building_image: null,
+      });
+      expect(fs.promises.unlink).toHaveBeenCalledWith(
+        expect.stringContaining('old-building.webp'),
+      );
+
+      jest.clearAllMocks();
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 17,
+        meta: {},
+      });
+      mockPrismaService.sekolah.update.mockResolvedValue({
+        id: 17,
+        meta: { sidebar_building_image: null },
+      });
+
+      await expect(
+        service.update(17, {}, undefined, undefined, undefined, true),
+      ).resolves.toBeDefined();
+      expect(fs.promises.unlink).not.toHaveBeenCalled();
+    });
+
+    it('does not delete a sidebar building path owned by another tenant', async () => {
+      const foreignPath =
+        '/public/sekolah/18/sidebar_building_image/other-school.webp';
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 17,
+        meta: { sidebar_building_image: foreignPath },
+      });
+      mockPrismaService.sekolah.update.mockResolvedValue({
+        id: 17,
+        meta: { sidebar_building_image: null },
+      });
+
+      await service.update(17, {}, undefined, undefined, undefined, true);
+
+      expect(fs.promises.unlink).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateMeta', () => {
+    it('uses the same transactional lock for settings and metadata mutations', async () => {
+      mockPrismaService.sekolah.findUnique.mockResolvedValue({
+        id: 1,
+        meta: {
+          sidebar_building_image:
+            '/public/sekolah/1/sidebar_building_image/current.webp',
+        },
+      });
+      mockPrismaService.sekolah.update.mockResolvedValue({
+        id: 1,
+        meta: {
+          sidebar_building_image:
+            '/public/sekolah/1/sidebar_building_image/current.webp',
+          about: { headline: 'Tetap' },
+        },
+      });
+
+      await service.update(1, { name: 'Sekolah A' });
+      await service.updateMeta(1, { about: { headline: 'Tetap' } });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
+      expect(transactionClient.$queryRaw).toHaveBeenCalledTimes(2);
+    });
+
     it('should preserve settings and omit stored token fields', async () => {
       const mockSekolah = {
         id: 1,
@@ -377,6 +545,20 @@ describe('PengaturanUmumService', () => {
       expect(response.has_refresh_token).toBe(true);
       expect(response).not.toHaveProperty('access_token');
       expect(response).not.toHaveProperty('refresh_token');
+    });
+
+    it('rejects direct sidebar building path updates from PATCH metadata', async () => {
+      await expect(
+        service.updateMeta(1, {
+          sidebar_building_image:
+            '/public/sekolah/1/sidebar_building_image/other.webp',
+        }),
+      ).rejects.toThrow(
+        'Foto bangunan sekolah harus diubah melalui unggahan Pengaturan Umum.',
+      );
+
+      expect(prisma.sekolah.findUnique).not.toHaveBeenCalled();
+      expect(prisma.sekolah.update).not.toHaveBeenCalled();
     });
   });
 });

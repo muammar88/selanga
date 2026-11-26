@@ -293,6 +293,75 @@ async function preserveEquivalentAttendanceAccess(
   }
 }
 
+async function preserveEquivalentStudentCardAccess(
+  tx: Prisma.TransactionClient,
+): Promise<void> {
+  const tabs = await tx.tab.findMany({
+    where: {
+      path: {
+        in: [
+          'daftar_siswa',
+          'pengaturan_kartu_siswa',
+          'cetak_kartu_siswa',
+        ],
+      },
+    },
+    select: { id: true, path: true },
+  });
+  const tabIdByPath = new Map<string, number>();
+  for (const tab of tabs) {
+    if (!tab.path) continue;
+    const existingId = tabIdByPath.get(tab.path);
+    if (existingId !== undefined && existingId !== tab.id) {
+      throw new Error(`Path tab siswa "${tab.path}" ambigu`);
+    }
+    tabIdByPath.set(tab.path, tab.id);
+  }
+
+  const studentListId = tabIdByPath.get('daftar_siswa');
+  const cardSettingsId = tabIdByPath.get('pengaturan_kartu_siswa');
+  const cardPrintId = tabIdByPath.get('cetak_kartu_siswa');
+  if (
+    studentListId === undefined ||
+    cardSettingsId === undefined ||
+    cardPrintId === undefined
+  ) {
+    return;
+  }
+
+  const grants = [
+    { model: tx.groupSekolah, rows: await tx.groupSekolah.findMany() },
+    { model: tx.userSekolah, rows: await tx.userSekolah.findMany() },
+  ];
+  for (const { model, rows } of grants) {
+    for (const row of rows) {
+      const access = row.access as {
+        tabs?: unknown;
+      } | null;
+      if (!access) continue;
+      const grantedTabs = Array.isArray(access.tabs)
+        ? access.tabs.map(Number).filter(Number.isFinite)
+        : [];
+      if (!grantedTabs.includes(studentListId)) continue;
+
+      const nextTabs = [...grantedTabs];
+      if (!nextTabs.includes(cardSettingsId)) nextTabs.push(cardSettingsId);
+      if (!nextTabs.includes(cardPrintId)) nextTabs.push(cardPrintId);
+      if (
+        nextTabs.length === grantedTabs.length &&
+        nextTabs.every((tabId, index) => tabId === grantedTabs[index])
+      ) {
+        continue;
+      }
+
+      await (model as { update: (args: unknown) => Promise<unknown> }).update({
+        where: { id: row.id },
+        data: { access: { ...access, tabs: nextTabs } },
+      });
+    }
+  }
+}
+
 export async function synchronizeProductionNavigation(
   prisma: PrismaClient,
   releaseSha: string,
@@ -305,7 +374,7 @@ export async function synchronizeProductionNavigation(
 
   await prisma.$transaction(async (tx) => {
     await assertDatabaseSchemaCompatibility(tx);
-    await seedTabNavigation(tx);
+    const createdTabPaths = await seedTabNavigation(tx);
     await seedTabAdminNavigation(tx);
     await menuSeed(tx);
     await menuAdminSeed(tx);
@@ -313,6 +382,9 @@ export async function synchronizeProductionNavigation(
     await subMenuSeed(tx);
     await subMenuAdminSeed(tx);
     await preserveEquivalentAttendanceAccess(tx);
+    if (createdTabPaths.includes('cetak_kartu_siswa')) {
+      await preserveEquivalentStudentCardAccess(tx);
+    }
   }, NAVIGATION_TRANSACTION_OPTIONS);
 
   console.log(

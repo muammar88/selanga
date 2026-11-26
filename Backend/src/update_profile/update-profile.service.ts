@@ -270,7 +270,10 @@ export class UpdateProfileService {
         where: { id },
       });
       if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
-      return plainToInstance(SekolahProfile, sekolah);
+      return {
+        ...instanceToPlain(plainToInstance(SekolahProfile, sekolah)),
+        role,
+      };
     } else if (role === 'pegawai') {
       const pegawai = await this.prisma.pegawai.findUnique({
         where: { id },
@@ -282,10 +285,15 @@ export class UpdateProfileService {
 
       const { jabatanSekolah, ...pegawaiData } = pegawai;
 
-      return plainToInstance(PegawaiProfile, {
-        ...pegawaiData,
-        jabatan_sekolah: jabatanSekolah?.name,
-      });
+      return {
+        ...instanceToPlain(
+          plainToInstance(PegawaiProfile, {
+            ...pegawaiData,
+            jabatan_sekolah: jabatanSekolah?.name,
+          }),
+        ),
+        role,
+      };
     }
     throw new BadRequestException('Role tidak valid');
   }

@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-11-26T03:23:03.481Z",
+  "path": "http://localhost:5173/dashboard -> Akademik/Data Siswa -> Daftar Siswa -> Cetak Kartu Siswa",
+  "evidence_type": "stub API + browser Edge headless; data sintetis",
+  "tab_state": {
+    "count": 3,
+    "initial": "Data Siswa",
+    "labels": [
+      "Data Siswa",
+      "Pengaturan Kartu Siswa",
+      "Cetak Kartu Siswa"
+    ]
+  },
+  "desktop_metrics": {
+    "viewportWidth": 1416,
+    "documentWidth": 1416,
+    "pages": 3,
+    "cards": 17,
+    "qrImages": 17,
+    "pageWidth": "793.688px",
+    "pageHeight": "1122.52px",
+    "pagePadding": "37.7953px",
+    "gridColumns": "323.516px 323.516px",
+    "gridRows": "203.717px",
+    "gap": "15.1181px",
+    "cardWidth": "323.516px",
+    "cardHeight": "203.703px",
+    "containsSampleName": false,
+    "printButtonEnabled": true
+  },
+  "mobile_metrics": {
+    "viewportWidth": 390,
+    "documentWidth": 390,
+    "previewWidth": 358,
+    "tabBarScrollable": true
+  },
+  "print_document_metrics": {
+    "pages": 3,
+    "cards": 17,
+    "qrImages": 17,
+    "hasDashboardControls": false,
+    "hasSampleName": false,
+    "hasRealSyntheticStudent": true,
+    "pageTextLengths": [
+      1494,
+      1501,
+      187
+    ]
+  },
+  "qr_decode": {
+    "supported": false,
+    "decoded": null
+  },
+  "data_tab_regression": {
+    "dataPanelVisible": true,
+    "searchVisible": true,
+    "printPanelRemoved": true,
+    "editorVisible": true
+  },
+  "screenshots": [
+    "cetak-kartu-tabs-1440.png",
+    "cetak-kartu-preview-1440.png",
+    "cetak-kartu-tabs-390.png",
+    "cetak-kartu-preview-390.png"
+  ],
+  "pdf": "cetak-kartu-17-siswa-a4.pdf",
+  "checks": [
+    "Tiga tab tampil dan Data Siswa menjadi tab awal.",
+    "Pencarian NIS dan filter kelas/belum ada kelas bekerja; perubahan filter mereset pilihan.",
+    "Pilih halaman menghasilkan 10 pilihan; pilih semua filter menghasilkan 17 pilihan.",
+    "17 siswa menghasilkan 3 halaman A4, maksimum 8 kartu per halaman.",
+    "Dokumen cetak terisolasi hanya memuat kartu dan QR, tanpa kontrol dashboard.",
+    "Data contoh editor tidak masuk ke dokumen cetak nyata.",
+    "Kembali ke Data Siswa dan editor kartu tetap berfungsi.",
+    "Decoder QR browser tidak tersedia; payload dan jumlah QR diverifikasi secara terstruktur.",
+    "Desktop 1440 px dan mobile 390 px diperiksa."
+  ],
+  "limitations": [
+    "API dan seluruh data siswa menggunakan stub sintetis; backend/database nyata tidak diuji di browser.",
+    "PDF dibuat melalui Chromium print-to-PDF dari DOM dokumen cetak yang sama, bukan melalui dialog printer fisik.",
+    "QR tidak dipindai oleh kamera; payload resmi dan jumlah gambar QR diverifikasi di DOM."
+  ]
+}

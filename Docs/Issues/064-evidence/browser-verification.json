@@ -1,0 +1,51 @@
+{
+  "generated_at": "2026-11-26T03:57:43.588Z",
+  "proof": "Browser smoke memakai Edge headless, geolocation simulasi, dan server API stub.",
+  "post_requests": [
+    {
+      "latitude": 4.695135,
+      "longitude": 96.759255,
+      "accuracy": 12,
+      "captured_at": "2026-11-26T03:57:38.831Z"
+    },
+    {
+      "latitude": 4.697,
+      "longitude": 96.759255,
+      "accuracy": 12,
+      "captured_at": "2026-11-26T03:57:40.227Z"
+    },
+    {
+      "latitude": 4.695135,
+      "longitude": 96.759255,
+      "accuracy": 12,
+      "captured_at": "2026-11-26T03:57:42.591Z"
+    }
+  ],
+  "checks": {
+    "inside_success_visible": true,
+    "outside_rejection_visible": true,
+    "permission_denied_visible": true,
+    "sma9abdya_theme_rendered": true,
+    "horizontal_overflow": {
+      "width_360": false,
+      "width_768": false,
+      "width_1440": false
+    },
+    "focus_audit": {
+      "unlabeledButtons": 0,
+      "unlabeledInputs": 0,
+      "horizontalOverflow": false
+    }
+  },
+  "screenshots": [
+    "area-absensi-inside-1440.png",
+    "area-absensi-inside-768.png",
+    "area-absensi-inside-360.png",
+    "area-absensi-outside-360.png",
+    "area-absensi-permission-denied-390.png",
+    "area-absensi-sma9abdya-1440.png"
+  ],
+  "limitations": [
+    "Posisi dan respons server disimulasikan melalui CDP; bukan pengujian GPS fisik."
+  ]
+}

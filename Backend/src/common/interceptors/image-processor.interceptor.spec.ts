@@ -155,6 +155,48 @@ describe('ImageProcessorInterceptor', () => {
       expect(file.mimetype).toBe('image/webp');
     });
 
+    it('keeps the cropped aspect ratio when configured with a width-only limit', async () => {
+      const validated = new ImageProcessorInterceptor({
+        width: 720,
+        format: 'webp',
+        quality: 80,
+        maxInputBytes: 2 * 1024 * 1024,
+        maxInputPixels: 20_000_000,
+        allowedInputFormats: ['jpeg', 'png', 'webp'],
+        rejectAnimated: true,
+      });
+      const file = {
+        buffer: Buffer.from('landscape-crop'),
+        mimetype: 'image/jpeg',
+        originalname: 'building.jpg',
+      };
+      const sharpInstance = {
+        metadata: jest.fn().mockResolvedValue({
+          format: 'jpeg',
+          width: 1440,
+          height: 720,
+          pages: 1,
+        }),
+        rotate: jest.fn().mockReturnThis(),
+        resize: jest.fn().mockReturnThis(),
+        webp: jest.fn().mockReturnThis(),
+        toBuffer: jest.fn().mockResolvedValue(Buffer.from('webp-data')),
+      };
+      (sharp as unknown as jest.Mock).mockReturnValue(sharpInstance);
+
+      await validated.intercept(
+        buildContext(file) as unknown as ExecutionContext,
+        mockNext as CallHandler,
+      );
+
+      expect(sharpInstance.resize).toHaveBeenCalledWith({
+        width: 720,
+        height: undefined,
+        withoutEnlargement: true,
+        fit: 'contain',
+      });
+    });
+
     it.each([
       ['unsupported SVG content', { format: 'svg', width: 10, height: 10 }],
       ['animated content', { format: 'webp', width: 10, height: 10, pages: 2 }],
@@ -197,6 +239,25 @@ describe('ImageProcessorInterceptor', () => {
           mockNext as CallHandler,
         ),
       ).rejects.toThrow(PayloadTooLargeException);
+    });
+
+    it('uses the feature-specific 2 MiB message for oversized original input', async () => {
+      const validated = new ImageProcessorInterceptor({
+        maxInputBytes: 4,
+        maxInputBytesMessage: 'Ukuran foto maksimal 2 MiB.',
+      });
+      const file = {
+        buffer: Buffer.alloc(5),
+        mimetype: 'image/jpeg',
+        originalname: 'photo.jpg',
+      };
+
+      await expect(
+        validated.intercept(
+          buildContext(file) as unknown as ExecutionContext,
+          mockNext as CallHandler,
+        ),
+      ).rejects.toThrow('Ukuran foto maksimal 2 MiB.');
     });
   });
 });

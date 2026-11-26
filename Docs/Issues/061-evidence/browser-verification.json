@@ -1,0 +1,229 @@
+{
+  "generated_at": "2026-11-26T02:50:46.838Z",
+  "path": "http://localhost:5174/dashboard -> Akademik/Data Siswa -> Pengaturan Kartu Siswa",
+  "measurements": {
+    "390": {
+      "viewportWidth": 390,
+      "documentWidth": 390,
+      "panelWithinViewport": true,
+      "pagePaddingLeft": "16px",
+      "pagePaddingRight": "16px",
+      "headerPadding": [
+        "16px",
+        "16px",
+        "16px",
+        "16px"
+      ],
+      "contentPadding": [
+        "16px",
+        "16px",
+        "16px",
+        "16px"
+      ],
+      "contentLabelFontSize": "14px",
+      "publicationInputFontSize": "14px",
+      "publicationInputPadding": [
+        "12px",
+        "16px",
+        "12px",
+        "16px"
+      ],
+      "editorRowGap": "normal",
+      "sectionSpacing": 24,
+      "assetGridGap": "24px",
+      "assetColumns": 1,
+      "mainGridGap": "24px",
+      "mainColumns": 1,
+      "assetCards": 4,
+      "stageWidth": 324,
+      "cardAspect": 1.588235294117647,
+      "centerDelta": 0,
+      "sideBySide": false,
+      "previewWithinPanel": true,
+      "interactiveWithinViewport": true,
+      "keyboardTargets": 40
+    },
+    "768": {
+      "viewportWidth": 768,
+      "documentWidth": 768,
+      "panelWithinViewport": true,
+      "pagePaddingLeft": "32px",
+      "pagePaddingRight": "32px",
+      "headerPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentLabelFontSize": "14px",
+      "publicationInputFontSize": "14px",
+      "publicationInputPadding": [
+        "12px",
+        "16px",
+        "12px",
+        "16px"
+      ],
+      "editorRowGap": "normal",
+      "sectionSpacing": 32,
+      "assetGridGap": "24px",
+      "assetColumns": 2,
+      "mainGridGap": "24px",
+      "mainColumns": 1,
+      "assetCards": 4,
+      "stageWidth": 648,
+      "cardAspect": 1.588235294117647,
+      "centerDelta": 0,
+      "sideBySide": false,
+      "previewWithinPanel": true,
+      "interactiveWithinViewport": true,
+      "keyboardTargets": 40
+    },
+    "1024": {
+      "viewportWidth": 1024,
+      "documentWidth": 1024,
+      "panelWithinViewport": true,
+      "pagePaddingLeft": "32px",
+      "pagePaddingRight": "32px",
+      "headerPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentLabelFontSize": "14px",
+      "publicationInputFontSize": "14px",
+      "publicationInputPadding": [
+        "12px",
+        "16px",
+        "12px",
+        "16px"
+      ],
+      "editorRowGap": "normal",
+      "sectionSpacing": 32,
+      "assetGridGap": "24px",
+      "assetColumns": 2,
+      "mainGridGap": "24px",
+      "mainColumns": 1,
+      "assetCards": 4,
+      "stageWidth": 648,
+      "cardAspect": 1.588235294117647,
+      "centerDelta": 0,
+      "sideBySide": false,
+      "previewWithinPanel": true,
+      "interactiveWithinViewport": true,
+      "keyboardTargets": 40
+    },
+    "1440": {
+      "viewportWidth": 1416,
+      "documentWidth": 1416,
+      "panelWithinViewport": true,
+      "pagePaddingLeft": "32px",
+      "pagePaddingRight": "32px",
+      "headerPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentPadding": [
+        "24px",
+        "24px",
+        "24px",
+        "24px"
+      ],
+      "contentLabelFontSize": "14px",
+      "publicationInputFontSize": "14px",
+      "publicationInputPadding": [
+        "12px",
+        "16px",
+        "12px",
+        "16px"
+      ],
+      "editorRowGap": "normal",
+      "sectionSpacing": 32,
+      "assetGridGap": "24px",
+      "assetColumns": 2,
+      "mainGridGap": "32px",
+      "mainColumns": 12,
+      "assetCards": 4,
+      "stageWidth": 648,
+      "cardAspect": 1.588235294117647,
+      "centerDelta": 0.0078125,
+      "sideBySide": true,
+      "previewWithinPanel": true,
+      "interactiveWithinViewport": true,
+      "keyboardTargets": 40
+    }
+  },
+  "dragResult": {
+    "stageWidth": 324,
+    "start": {
+      "x": 172,
+      "y": 108
+    },
+    "end": {
+      "x": 136,
+      "y": 126
+    },
+    "expected": {
+      "x": 136,
+      "y": 126
+    }
+  },
+  "inputPositionResult": {
+    "inputValue": 180,
+    "reset": {
+      "x": 172,
+      "y": 108
+    },
+    "visualX": 180
+  },
+  "darkMode": {
+    "active": true,
+    "headerBackground": "rgb(17, 24, 39)",
+    "asideBackground": "rgb(17, 24, 39)",
+    "textColor": "rgb(255, 255, 255)"
+  },
+  "studentTabAccessible": true,
+  "studentTabLayout": {
+    "documentWidth": 390,
+    "panelWithinViewport": true,
+    "searchVisible": true,
+    "addButtonVisible": true
+  },
+  "assetInteraction": {
+    "uploaded": {
+      "previewVisible": true,
+      "removeVisible": true
+    },
+    "removed": true
+  },
+  "resetCancelled": true,
+  "saveConfirmation": true,
+  "screenshots": [
+    "kartu-depan-1440.png",
+    "kartu-belakang-390.png"
+  ],
+  "browser_checks": [
+    "Empat viewport diperiksa tanpa overflow dokumen atau kontrol.",
+    "Drag pada preview berskala menghasilkan koordinat sesuai konversi 648 px.",
+    "Input X/Y memindahkan komponen dan dapat dikembalikan.",
+    "Dark mode aktif dengan permukaan dan teks editor tetap kontras.",
+    "Unggah PNG sintetis, hapus, batal reset, dan simpan berhasil pada stub lokal."
+  ],
+  "evidence_limits": [
+    "Browser memakai stub API lokal; persistensi ke backend/database nyata tidak diuji."
+  ]
+}

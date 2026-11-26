@@ -24,19 +24,39 @@ type CapturedRequest = {
 describe('createApiService transport', () => {
   let server: Server;
   let api: AxiosInstance;
+  let employeeApi: AxiosInstance;
   let pegawaiService: typeof import('@/service/sekolah/pegawai').pegawaiService;
   let requests: CapturedRequest[] = [];
+  let authenticatedRouteFails = false;
+  let refreshFails = false;
+  let refreshDelayMs = 0;
 
   beforeAll(async () => {
     server = createServer((request, response) => {
       const chunks: Buffer[] = [];
       request.on('data', (chunk: Buffer) => chunks.push(chunk));
-      request.on('end', () => {
+      request.on('end', async () => {
         requests.push({
           path: request.url ?? '',
           headers: request.headers,
           body: Buffer.concat(chunks),
         });
+        if (request.url?.endsWith('/auth/refresh') && refreshDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
+        }
+        if (
+          (authenticatedRouteFails && request.url?.includes('/limited/')) ||
+          (refreshFails && request.url?.endsWith('/auth/refresh'))
+        ) {
+          response.writeHead(401, {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin':
+              request.headers.origin ?? 'http://localhost:3000',
+            'Access-Control-Allow-Credentials': 'true',
+          });
+          response.end('{"message":"Unauthorized"}');
+          return;
+        }
         response.writeHead(200, {
           'Content-Type': 'application/json',
           'Access-Control-Allow-Origin': request.headers.origin ?? 'http://localhost:3000',
@@ -53,6 +73,7 @@ describe('createApiService transport', () => {
     const address = server.address() as AddressInfo;
     globalThis.__selangaTestApiUrl = `http://127.0.0.1:${address.port}`;
     api = (await import('@/service/api_sekolah')).default;
+    employeeApi = (await import('@/service/api_pegawai')).default;
     pegawaiService = (
       await import('@/service/sekolah/pegawai')
     ).pegawaiService;
@@ -62,6 +83,9 @@ describe('createApiService transport', () => {
     setActivePinia(createPinia());
     useSekolahStore().uuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     requests = [];
+    authenticatedRouteFails = false;
+    refreshFails = false;
+    refreshDelayMs = 0;
   });
 
   afterAll(async () => {
@@ -107,5 +131,52 @@ describe('createApiService transport', () => {
     const request = requests[0];
     expect(request.headers['content-type']).toBe('application/json');
     expect(request.body.toString('utf8')).toBe('{"name":"Pegawai JSON"}');
+  });
+
+  it('keeps employee CRUD detail and options requests under the school namespace', async () => {
+    api.defaults.adapter = 'fetch';
+    await pegawaiService.getById('7');
+    await pegawaiService.getOptions();
+    expect(requests.map((request) => request.path)).toEqual([
+      '/sekolah/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pegawai/7',
+      '/sekolah/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/pegawai/options',
+    ]);
+  });
+
+  it('scopes self-service requests and session refresh to the employee namespace', async () => {
+    employeeApi.defaults.adapter = 'fetch';
+    await employeeApi.get('/profil');
+    await employeeApi.get('/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/dashboard');
+    authenticatedRouteFails = true;
+    await expect(employeeApi.get('/limited/one')).rejects.toBeDefined();
+    expect(requests.map((request) => request.path)).toEqual([
+      '/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/profil',
+      '/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/dashboard',
+      '/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/limited/one',
+      '/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/auth/refresh',
+      '/pegawai/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/limited/one',
+    ]);
+  });
+
+  it('rejects every queued request when shared session refresh fails', async () => {
+    authenticatedRouteFails = true;
+    refreshFails = true;
+    refreshDelayMs = 30;
+
+    const results = await Promise.allSettled([
+      api.get('/limited/one'),
+      api.get('/limited/two'),
+    ]);
+
+    expect(results.map((result) => result.status)).toEqual([
+      'rejected',
+      'rejected',
+    ]);
+    expect(
+      requests.filter((request) => request.path.includes('/limited/')),
+    ).toHaveLength(2);
+    expect(
+      requests.filter((request) => request.path.endsWith('/auth/refresh')),
+    ).toHaveLength(1);
   });
 });

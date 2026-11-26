@@ -33,11 +33,13 @@ describe.each([
       created_at: new Date('2026-01-01'),
     };
     const { rows, model, client, prisma } = memoryClient([existing]);
-    await seed(prisma);
+    const firstCreated = await seed(prisma);
     const firstRun = rows.map((row) => ({ ...row }));
-    await seed(prisma);
+    const secondCreated = await seed(prisma);
 
     expect(rows.length).toBeGreaterThan(1);
+    expect(firstCreated.length).toBeGreaterThan(0);
+    expect(secondCreated).toEqual([]);
     expect(rows).toEqual(firstRun);
     expect(rows.find((row) => row.path === 'ringkasan')).toEqual(existing);
     expect(new Set(rows.map((row) => row.path)).size).toBe(rows.length);
@@ -45,6 +47,10 @@ describe.each([
       expect(rows.find((row) => row.path === 'pengaturan_kartu_siswa')).toEqual(
         expect.objectContaining({ name: 'Pengaturan Kartu Siswa' }),
       );
+      expect(rows.find((row) => row.path === 'cetak_kartu_siswa')).toEqual(
+        expect.objectContaining({ name: 'Cetak Kartu Siswa', icon: 'printer' }),
+      );
+      expect(firstCreated).toContain('cetak_kartu_siswa');
     }
     expect(model.createMany).toHaveBeenCalledTimes(1);
     expect(client.$transaction).toHaveBeenCalledWith(expect.any(Function), {

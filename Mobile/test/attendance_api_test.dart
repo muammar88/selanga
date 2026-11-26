@@ -8,6 +8,7 @@ import 'package:selanga_mobile/core/network/api_client.dart';
 import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/network/authenticated_client.dart';
 import 'package:selanga_mobile/features/attendance/data/attendance_api.dart';
+import 'package:selanga_mobile/features/attendance/models/attendance_device_location.dart';
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 
 import 'test_helpers.dart';
@@ -81,10 +82,23 @@ void main() {
       }),
     );
 
-    final today = await api.checkIn();
+    final today = await api.checkIn(
+      location: AttendanceDeviceLocation(
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        capturedAt: DateTime.utc(2026, 11, 21, 1),
+      ),
+    );
 
     expect(captured.method, 'POST');
     expect(captured.url.path, '/mobile/$testSchoolUuid/absensi-pegawai/masuk');
+    expect(jsonDecode(captured.body), {
+      'latitude': 4.695135,
+      'longitude': 96.759255,
+      'accuracy': 12.0,
+      'captured_at': '2026-11-21T01:00:00.000Z',
+    });
     expect(today.checkIn?.displayTime, '08:05');
   });
 
@@ -622,6 +636,7 @@ Map<String, dynamic> employeeTodayPayload({Map<String, dynamic>? checkIn}) => {
   'timezone': 'Asia/Jakarta',
   'date': '2026-11-21',
   'weekday': 'Sabtu',
+  'location': {'configured': true, 'required': true, 'radius_meters': 100},
   'holiday': null,
   'permit': null,
   'work_schedule': {

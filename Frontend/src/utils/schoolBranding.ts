@@ -4,7 +4,7 @@ const PLATFORM_FALLBACK_ICONS = new Set(['', 'favicon.ico', 'default.webp', 'sel
 const PLATFORM_FALLBACK_LOGOS = new Set(['', 'default.webp', 'selanga.png']);
 
 export const DEFAULT_SCHOOL_PRIMARY_COLOR = '#FFFFFF';
-export const DEFAULT_SCHOOL_SECONDARY_COLOR = '#0F2155';
+export const DEFAULT_SCHOOL_SECONDARY_COLOR = '#0D4F82';
 const SCHOOL_DARK_FOREGROUND = '#000000';
 const SCHOOL_LIGHT_FOREGROUND = '#FFFFFF';
 const SCHOOL_DARK_SURFACE = '#111827';

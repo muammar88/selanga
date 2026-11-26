@@ -80,7 +80,7 @@ describe('school branding settings', () => {
     expect(style['--school-primary']).toBe(DEFAULT_SCHOOL_PRIMARY_COLOR);
     expect(style['--school-secondary']).toBe(DEFAULT_SCHOOL_SECONDARY_COLOR);
     expect(style['--school-on-primary']).toBe(getSchoolReadableTextColor('#FFFFFF'));
-    expect(style['--school-on-secondary']).toBe(getSchoolReadableTextColor('#0F2155'));
+    expect(style['--school-on-secondary']).toBe(getSchoolReadableTextColor('#0D4F82'));
     expect(
       getSchoolColorContrast(style['--school-on-primary'], style['--school-primary']),
     ).toBeGreaterThanOrEqual(4.5);

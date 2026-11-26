@@ -14,6 +14,7 @@ import 'moment/locale/id';
 import path from 'path';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSiswaDto } from './dto/create.dto';
+import { SISWA_PRINT_BATCH_LIMIT } from './dto/print-data.dto';
 import { UpdateSiswaDto } from './dto/update.dto';
 import { SiswaEntity } from './entities/siswa.entity';
 
@@ -75,12 +76,30 @@ export class SiswaService {
     search?: string,
     page: number = 1,
     limit: number = 10,
+    kelas_id?: number | null,
   ): Promise<{ data: { list: any[]; total: number } }> {
     try {
       const skip = (page - 1) * limit;
 
+      if (kelas_id !== undefined && kelas_id !== null) {
+        const kelas = await this.prisma.kelas.findFirst({
+          where: { id: kelas_id, sekolah_id },
+          select: { id: true },
+        });
+        if (!kelas) {
+          throw new BadRequestException(
+            'Kelas tidak ditemukan pada sekolah ini',
+          );
+        }
+      }
+
       const where: Prisma.SiswaWhereInput = {
         sekolah_id,
+        ...(kelas_id === null
+          ? { kelas_id: null }
+          : kelas_id !== undefined
+            ? { kelas_id }
+            : {}),
         ...(search
           ? {
               OR: [
@@ -98,9 +117,7 @@ export class SiswaService {
             kelas: true,
             parent: true,
           },
-          orderBy: {
-            created_at: 'desc',
-          },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           skip,
           take: Number(limit),
         }),
@@ -117,6 +134,7 @@ export class SiswaService {
             gender: siswa.gender,
             level: siswa.level,
             status: siswa.status,
+            kelas_id: siswa.kelas_id,
             kelas: siswa.kelas?.name,
             parent: siswa.parent?.name,
             updated_at: siswa.updated_at
@@ -127,6 +145,7 @@ export class SiswaService {
         },
       };
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal mengambil data siswa');
     }
   }
@@ -193,6 +212,103 @@ export class SiswaService {
       format: 'selanga:student:v1',
       qr_payload: `selanga:student:v1:${siswa.qr_token}`,
     };
+  }
+
+  async preparePrintData(sekolah_id: number, requestedIds: number[]) {
+    if (
+      requestedIds.length > SISWA_PRINT_BATCH_LIMIT ||
+      requestedIds.some((id) => !Number.isSafeInteger(id) || id < 1)
+    ) {
+      throw new BadRequestException(
+        `ID siswa tidak valid atau melebihi batas ${SISWA_PRINT_BATCH_LIMIT} siswa per permintaan`,
+      );
+    }
+    const ids = Array.from(new Set(requestedIds));
+    if (ids.length === 0) {
+      throw new BadRequestException('Pilih minimal satu siswa');
+    }
+
+    try {
+      const initial = await this.prisma.siswa.findMany({
+        where: { sekolah_id, id: { in: ids } },
+        select: { id: true, qr_token: true },
+      });
+      if (initial.length !== ids.length) {
+        throw new NotFoundException(
+          'Sebagian siswa tidak lagi tersedia. Muat ulang daftar sebelum mencetak.',
+        );
+      }
+
+      const needQr = initial.filter((siswa) => !siswa.qr_token);
+      let cursor = 0;
+      const workers = Array.from(
+        { length: Math.min(10, needQr.length) },
+        async () => {
+          while (cursor < needQr.length) {
+            const siswa = needQr[cursor++];
+            if (!siswa) break;
+            await this.prisma.siswa.updateMany({
+              where: {
+                id: siswa.id,
+                sekolah_id,
+                qr_token: null,
+              },
+              data: { qr_token: randomUUID() },
+            });
+          }
+        },
+      );
+      await Promise.all(workers);
+
+      const prepared = await this.prisma.siswa.findMany({
+        where: { sekolah_id, id: { in: ids } },
+        select: {
+          id: true,
+          name: true,
+          nis: true,
+          photo: true,
+          birth_place: true,
+          birth_date: true,
+          address: true,
+          qr_token: true,
+          kelas: { select: { name: true } },
+        },
+      });
+      if (
+        prepared.length !== ids.length ||
+        prepared.some((siswa) => !siswa.qr_token)
+      ) {
+        throw new NotFoundException(
+          'Sebagian siswa tidak lagi tersedia. Muat ulang daftar sebelum mencetak.',
+        );
+      }
+
+      const byId = new Map(prepared.map((siswa) => [siswa.id, siswa]));
+      return ids.map((id) => {
+        const siswa = byId.get(id)!;
+        return {
+          id: siswa.id,
+          name: siswa.name,
+          nis: siswa.nis,
+          photo: siswa.photo,
+          birth_place: siswa.birth_place,
+          birth_date: siswa.birth_date?.toISOString() ?? null,
+          address: siswa.address,
+          kelas: siswa.kelas?.name ?? null,
+          qr_payload: `selanga:student:v1:${siswa.qr_token}`,
+        };
+      });
+    } catch (error) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        'Gagal menyiapkan data cetak siswa',
+      );
+    }
   }
 
   async create(

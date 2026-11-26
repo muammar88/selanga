@@ -7,6 +7,8 @@ import 'package:selanga_mobile/core/session/session_refresher.dart';
 import 'package:selanga_mobile/core/tenant/tenant_context.dart';
 import 'package:selanga_mobile/core/theme/app_colors.dart';
 import 'package:selanga_mobile/features/attendance/data/attendance_repository.dart';
+import 'package:selanga_mobile/features/attendance/data/device_location_provider.dart';
+import 'package:selanga_mobile/features/attendance/models/attendance_device_location.dart';
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/auth/models/auth_models.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
@@ -627,6 +629,8 @@ class FakeAttendanceRepository implements AttendanceRepository {
   ApiException? historyOptionsError;
   Completer<void>? employeeGate;
   int todayCalls = 0;
+  int checkInCalls = 0;
+  int checkOutCalls = 0;
   int employeeHistoryCalls = 0;
   int classesCalls = 0;
   int rosterCalls = 0;
@@ -646,6 +650,7 @@ class FakeAttendanceRepository implements AttendanceRepository {
   String? lastQrPayload;
   String? lastScanDate;
   int? lastAcademicYearId;
+  AttendanceDeviceLocation? lastEmployeeLocation;
 
   @override
   Future<EmployeeToday> getEmployeeToday() async {
@@ -668,7 +673,11 @@ class FakeAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Future<EmployeeToday> checkIn() async {
+  Future<EmployeeToday> checkIn({
+    required AttendanceDeviceLocation location,
+  }) async {
+    checkInCalls++;
+    lastEmployeeLocation = location;
     if (error != null) throw error!;
     employeeToday = testEmployeeToday(
       checkIn: EmployeeCheckIn(
@@ -682,7 +691,11 @@ class FakeAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Future<EmployeeToday> checkOut() async {
+  Future<EmployeeToday> checkOut({
+    required AttendanceDeviceLocation location,
+  }) async {
+    checkOutCalls++;
+    lastEmployeeLocation = location;
     if (error != null) throw error!;
     employeeToday = testEmployeeToday(
       checkIn: employeeToday.checkIn,
@@ -813,6 +826,40 @@ class FakeAttendanceRepository implements AttendanceRepository {
   }
 }
 
+class FakeDeviceLocationProvider implements DeviceLocationProvider {
+  FakeDeviceLocationProvider({AttendanceDeviceLocation? location, this.error})
+    : location =
+          location ??
+          AttendanceDeviceLocation(
+            latitude: 4.695135,
+            longitude: 96.759255,
+            accuracy: 12,
+            capturedAt: DateTime.utc(2026, 11, 21, 1),
+          );
+
+  AttendanceDeviceLocation location;
+  DeviceLocationException? error;
+  int calls = 0;
+  int settingsCalls = 0;
+  double? lastRadiusMeters;
+
+  @override
+  Future<AttendanceDeviceLocation> getCurrentLocation({
+    double? radiusMeters,
+  }) async {
+    calls++;
+    lastRadiusMeters = radiusMeters;
+    if (error != null) throw error!;
+    return location;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    settingsCalls++;
+    return true;
+  }
+}
+
 EmployeeToday testEmployeeToday({
   EmployeeCheckIn? checkIn,
   EmployeeCheckOut? checkOut,
@@ -839,6 +886,11 @@ EmployeeToday testEmployeeToday({
     timezone: 'Asia/Jakarta',
     date: date,
     weekday: weekday,
+    location: const EmployeeAttendanceLocationPolicy(
+      configured: true,
+      required: true,
+      radiusMeters: 100,
+    ),
     workSchedule: workSchedule,
     holiday: holiday,
     checkIn: checkIn,

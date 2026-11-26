@@ -1,11 +1,12 @@
 import '../models/attendance_models.dart';
+import '../models/attendance_device_location.dart';
 
 abstract class AttendanceRepository {
   Future<EmployeeToday> getEmployeeToday();
 
-  Future<EmployeeToday> checkIn();
+  Future<EmployeeToday> checkIn({required AttendanceDeviceLocation location});
 
-  Future<EmployeeToday> checkOut();
+  Future<EmployeeToday> checkOut({required AttendanceDeviceLocation location});
 
   Future<EmployeeHistory> getEmployeeHistory({
     String? month,

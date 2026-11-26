@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-11-26T03:18:46.374Z",
+  "frontend": "http://localhost:5173",
+  "api_mode": "CDP Fetch interception with deterministic local responses",
+  "initialFailure": {
+    "warning": true,
+    "failedAssetNamed": true,
+    "failedCardHasRetry": true,
+    "successfulStampVisible": true,
+    "editorAvailable": true,
+    "documentWidth": 1416
+  },
+  "retrySuccess": {
+    "warningCleared": true,
+    "previewVisible": true,
+    "textareaValue": "Ketentuan awal kartu siswa."
+  },
+  "saveFailure": {
+    "notification": true,
+    "persistentWarning": true,
+    "editorAvailable": true
+  },
+  "saveRetry": {
+    "putCountBeforeRetry": 1,
+    "putCountAfterRetry": 1,
+    "assetRequests": [
+      "background_depan",
+      "stempel",
+      "background_depan",
+      "background_depan",
+      "stempel",
+      "background_depan"
+    ]
+  },
+  "invalidDecode": {
+    "errorVisible": true,
+    "retryVisible": true
+  },
+  "mobile": {
+    "viewportWidth": 390,
+    "documentWidth": 390,
+    "warningVisible": true,
+    "darkModeActive": true
+  },
+  "internalPath": {
+    "editorAvailable": true,
+    "warningVisible": true,
+    "tabsVisible": true
+  },
+  "asset_requests": [
+    "background_depan",
+    "stempel",
+    "background_depan",
+    "background_depan",
+    "stempel",
+    "background_depan",
+    "background_depan",
+    "tanda_tangan",
+    "stempel",
+    "background_depan",
+    "tanda_tangan",
+    "stempel"
+  ],
+  "put_requests": 1,
+  "screenshots": [
+    "gagal-muat-1440.png",
+    "setelah-retry-1440.png",
+    "gagal-mobile-390-dark.png"
+  ],
+  "limitations": [
+    "Persistensi backend/database nyata tidak diuji; seluruh respons API berasal dari intersepsi lokal.",
+    "Unggahan aset lintas reload terhadap database nyata belum terbukti."
+  ]
+}

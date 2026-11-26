@@ -83,6 +83,7 @@ const SCHOOL_TAB_PATHS = [
   'daftar_pegawai',
   'daftar_siswa',
   'pengaturan_kartu_siswa',
+  'cetak_kartu_siswa',
   'jadwal_mata_pelajaran',
   'daftar_kelas',
   'orang_tua_wali',
@@ -151,7 +152,12 @@ const EXPECTED_SCHOOL_SUBMENU_TABS: Record<string, string[]> = {
     'jadwal_absensi_umum',
   ],
   'Daftar Pegawai': ['daftar_pegawai'],
-  'Daftar Siswa': ['daftar_siswa', 'pengaturan_kartu_siswa', 'orang_tua_wali'],
+  'Daftar Siswa': [
+    'daftar_siswa',
+    'pengaturan_kartu_siswa',
+    'cetak_kartu_siswa',
+    'orang_tua_wali',
+  ],
   'Ruangan & Jurusan': ['daftar_ruangan', 'daftar_jurusan'],
   Akademik: [
     'daftar_mata_pelajaran',
@@ -191,8 +197,6 @@ const EXPECTED_SCHOOL_SUBMENU_TABS: Record<string, string[]> = {
   'Daftar Grup': ['daftar_grup'],
   'Daftar Pengguna': ['daftar_pengguna'],
   'Sistem Log': ['sistem_log'],
-  Telegram: ['pesan_telegram', 'settings_telegram'],
-  'API & Langganan': ['api', 'riwayat_berlangganan'],
 };
 
 const EXPECTED_ADMIN_MENU_TABS: Record<string, string[]> = {
@@ -280,7 +284,7 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
 
     expect(prisma.menu.items).toHaveLength(7);
     expect(prisma.menuAdmin.items).toHaveLength(4);
-    expect(prisma.submenu.items).toHaveLength(18);
+    expect(prisma.submenu.items).toHaveLength(16);
     expect(prisma.subMenuAdmin.items).toHaveLength(4);
 
     for (const [name, paths] of Object.entries(EXPECTED_SCHOOL_MENU_TABS)) {
@@ -314,7 +318,7 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
       schoolMenus.Absensi.id,
     );
     expect(schoolSubmenus.PPDB.menu_id).toBe(schoolMenus.Publik.id);
-    expect(schoolSubmenus['API & Langganan'].menu_id).toBe(
+    expect(schoolSubmenus['Sistem Log'].menu_id).toBe(
       schoolMenus.Pengaturan.id,
     );
 
@@ -485,10 +489,10 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
     },
     {
       seedName: 'subMenu.seed.ts',
-      path: 'riwayat_berlangganan',
+      path: 'sistem_log',
       prepare: (prisma: MemoryPrisma) => {
         prisma.tab.items = prisma.tab.items.filter(
-          (tab) => tab.path !== 'riwayat_berlangganan',
+          (tab) => tab.path !== 'sistem_log',
         );
         prisma.menu.items = [
           { id: 901, name: 'Absensi' },

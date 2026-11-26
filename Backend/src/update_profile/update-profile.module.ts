@@ -4,9 +4,10 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { AuthModule as SekolahAuthModule } from 'src/sekolah/auth/auth.module';
 import { UpdateProfileController } from './update-profile.controller';
 import { UpdateProfileService } from './update-profile.service';
+import { AuthPegawaiModule } from 'src/sekolah/auth_pegawai/auth_pegawai.module';
 
 @Module({
-  imports: [PrismaModule, AdminAuthModule, SekolahAuthModule],
+  imports: [PrismaModule, AdminAuthModule, SekolahAuthModule, AuthPegawaiModule],
   controllers: [UpdateProfileController],
   providers: [UpdateProfileService],
 })

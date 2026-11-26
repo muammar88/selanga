@@ -22,6 +22,17 @@ import { ValidatePaymentSppPipe } from './pipes/validate-payment-spp.pipe';
 export class PembayaranSppController {
   constructor(private readonly pembayaranSppService: PembayaranSppService) {}
 
+  @Get('siswa')
+  async findSiswaByNis(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Query('nis') nis?: string,
+  ) {
+    return await this.pembayaranSppService.findSiswaByNis(
+      sekolah_id,
+      nis ?? '',
+    );
+  }
+
   @Get('tagihan-siswa/:siswa_id')
   async getTagihanSiswa(
     @CurrentSekolah('sekolah_id') sekolah_id: number,

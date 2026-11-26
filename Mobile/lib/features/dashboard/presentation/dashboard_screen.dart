@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../attendance/data/attendance_repository.dart';
+import '../../attendance/data/device_location_provider.dart';
 import '../../attendance/presentation/employee_attendance_controller.dart';
 import '../../attendance/presentation/employee_attendance_pages.dart';
 import '../../attendance/presentation/student_attendance_pages.dart';
@@ -34,6 +35,7 @@ class DashboardScreen extends StatefulWidget {
     required this.attendance,
     required this.profile,
     this.reports,
+    this.locationProvider,
   });
 
   final SessionController controller;
@@ -41,6 +43,7 @@ class DashboardScreen extends StatefulWidget {
   final AttendanceRepository attendance;
   final ProfileRepository profile;
   final ReportsRepository? reports;
+  final DeviceLocationProvider? locationProvider;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -355,6 +358,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _employeeAttendanceContextKey = contextKey;
     _employeeAttendanceController = EmployeeAttendanceController(
       widget.attendance,
+      locationProvider: widget.locationProvider,
     );
     return true;
   }

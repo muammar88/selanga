@@ -40,6 +40,11 @@ describe('sekolahStore dashboard theme', () => {
     const store = useSekolahStore();
     store.setUuid('school-a');
     store.setThemeColors('#7C3AED', '#0F766E');
+    store.setPageMeta({
+      meta: {
+        sidebar_building_image: '/public/sekolah/17/sidebar_building_image/building-a.webp',
+      },
+    });
 
     store.setUuid('school-b');
 
@@ -47,6 +52,7 @@ describe('sekolahStore dashboard theme', () => {
       primary: DEFAULT_SCHOOL_PRIMARY_COLOR,
       secondary: DEFAULT_SCHOOL_SECONDARY_COLOR,
     });
+    expect(store.pageMeta.meta).toEqual({});
   });
 
   it('restores the platform palette for the administrator area', () => {

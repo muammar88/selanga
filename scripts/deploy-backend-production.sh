@@ -5,25 +5,21 @@ set -Eeuo pipefail
 umask 077
 revision=${1:?Expected a full git revision}
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
-base=/home/outletpulsa/selanga
+base=${SELANGA_DEPLOY_BASE:-/home/outletpulsa/selanga}
 cd "$base"
 exec 9>"$base/.selanga-backend-deploy.lock"
 flock -n 9
 image="muammar88/selanga-backend:$revision"
-frontend="muammar88/selanga-frontend:$revision"
 [[ $(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image") == "$revision" ]]
-[[ $(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_frontend) == "$revision" ]]
 release="$base/.selanga-releases/backend-$revision"
-resume=${2:-}
-if [ "$resume" = --resume ]; then
-  test -s "$release/database.before.dump"
-  test -s "$release/database.backup.manifest"
-  test -s "$release/compose.prepared.yml"
-  test -s "$release/env.prepared"
-  old_backend=$(cat "$release/backend.before")
-  old_database=$(docker inspect -f '{{.Id}}' selanga_postgres)
-  test "$(docker inspect -f '{{.Image}}' selanga_backend)" = "$old_backend"
-else
+if [ -f "$release/verified-revision" ] &&
+   [ "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend)" = "$revision" ]; then
+  echo "Backend release already verified: $revision"
+  exit 0
+fi
+# Never reuse an old backup for a retry; retain every attempt for recovery.
+mkdir -p "$release"
+release=$(mktemp -d "$release/attempt.XXXXXX")
 test ! -e "$release/database.before.dump"
 mkdir -p "$release"
 old_backend=$(docker inspect -f '{{.Image}}' selanga_backend)
@@ -34,17 +30,10 @@ docker image inspect "$old_backend" >/dev/null
 printf '%s\n' "$old_backend" > "$release/backend.before"
 docker tag "$old_backend" "muammar88/selanga-backend:rollback-${revision:0:12}"
 
-# Preserve private files from the old container as well as the public bind mount.
-mkdir -p private-uploads/ppdb
-if docker exec selanga_backend test -d /app/private-uploads; then
-  docker cp selanga_backend:/app/private-uploads/. private-uploads/
-fi
-tar -czf "$release/uploads.before.tgz" uploads private-uploads
-
 # Prepare a new Compose file without printing or replacing existing secrets.
-python3 - "$image" "$frontend" "$release" <<'PY'
+python3 - "$image" "$release" <<'PY'
 import base64, os, pathlib, secrets, sys, yaml
-image, frontend, release = sys.argv[1:]
+image, release = sys.argv[1:]
 root = pathlib.Path.cwd()
 config = yaml.safe_load((root / 'docker-compose.yml').read_text())
 backend = config['services']['backEnd']
@@ -67,17 +56,56 @@ environment['SETTINGS_ENCRYPTION_KEY'] = '${SETTINGS_ENCRYPTION_KEY}'
 environment['SETTINGS_ENCRYPTION_KEY_VERSION'] = '${SETTINGS_ENCRYPTION_KEY_VERSION:-1}'
 environment['PPDB_PRIVATE_UPLOAD_DIR'] = '/app/private-uploads/ppdb'
 volumes = backend.setdefault('volumes', [])
-if any((isinstance(v, str) and v.split(':')[1] == '/app/private-uploads') or
-       (isinstance(v, dict) and v.get('target') == '/app/private-uploads') for v in volumes):
-    raise SystemExit('Private uploads already mounted; review preservation before deploying')
-volumes.append(str(root / 'private-uploads') + ':/app/private-uploads')
+import json, subprocess
+mounts = json.loads(subprocess.check_output(['docker', 'inspect', 'selanga_backend']))[0]['Mounts']
+for target in ['/app/uploads', '/app/private-uploads']:
+    mounted = [m for m in mounts if m['Destination'] == target and m.get('RW')]
+    if len(mounted) != 1:
+        raise SystemExit('Required persistent writable mount missing: ' + target)
+    live = mounted[0]
+    matching = []
+    for volume in volumes:
+        if isinstance(volume, str):
+            parts = volume.split(':')
+            if len(parts) >= 2 and parts[1] == target:
+                matching.append(volume)
+        elif volume.get('target') == target:
+            matching.append(volume)
+    if len(matching) != 1:
+        raise SystemExit('Compose mount does not preserve ' + target)
+    volume = matching[0]
+    source = volume.split(':')[0] if isinstance(volume, str) else volume.get('source', '')
+    if live['Type'] == 'bind':
+        if str((root / source).resolve()) != live['Source']:
+            raise SystemExit('Compose bind source differs from live mount: ' + target)
+    elif live['Type'] == 'volume':
+        definition = config.get('volumes', {}).get(source) or {}
+        expected = definition.get('name') or (source if definition.get('external') else 'selanga_' + source)
+        if expected != live['Name']:
+            raise SystemExit('Compose volume differs from live mount: ' + target)
+    else:
+        raise SystemExit('Unsupported persistent mount: ' + target)
 backend['image'] = image
-config['services']['frontEnd']['image'] = frontend
 prepared = pathlib.Path(release) / 'compose.prepared.yml'
 prepared.write_text(yaml.safe_dump(config, sort_keys=False))
 os.chmod(prepared, 0o600)
 PY
-fi
+
+# Reject secret/connection drift rather than silently rotating production values.
+python3 - "$release" <<'PY'
+import json, pathlib, subprocess, sys
+release = pathlib.Path(sys.argv[1])
+live = json.loads(subprocess.check_output(['docker', 'inspect', 'selanga_backend']))[0]
+current = dict(item.split('=', 1) for item in live['Config']['Env'] if '=' in item)
+prepared = json.loads(subprocess.check_output([
+    'docker', 'compose', '-p', 'selanga', '--env-file', str(release / 'env.prepared'),
+    '-f', str(release / 'compose.prepared.yml'), 'config', '--format', 'json',
+], stderr=subprocess.PIPE))['services']['backEnd'].get('environment', {})
+for key in ['DATABASE_URL', 'SETTINGS_ENCRYPTION_KEY', 'SETTINGS_ENCRYPTION_KEY_VERSION',
+            'SUMBER_URL', 'PPDB_PRIVATE_UPLOAD_DIR'] + [k for k in current if k.startswith('JWT_')]:
+    if current.get(key) and str(prepared.get(key, '')) != current[key]:
+        raise SystemExit('Production environment differs; deployment stopped before changes: ' + key)
+PY
 
 # A consistent final database backup is taken while the sole application writer
 # is stopped. Additive migrations are retained on application rollback.
@@ -85,7 +113,7 @@ stopped=false
 activated=false
 rollback() {
   status=$?
-  trap - ERR
+  trap - EXIT INT TERM
   if [ "$status" -ne 0 ]; then
     if [ "$activated" = true ]; then
       cp -p "$release/compose.before.yml" docker-compose.yml
@@ -98,14 +126,21 @@ rollback() {
   fi
   exit "$status"
 }
-trap rollback ERR
+trap rollback EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 docker stop -t 30 selanga_backend >/dev/null
 stopped=true
-if [ "$resume" != --resume ]; then
-  docker exec selanga_postgres pg_dump -U postgres -d selanga_db -Fc > "$release/database.before.dump"
-  test -s "$release/database.before.dump"
-  docker exec -i selanga_postgres pg_restore -l < "$release/database.before.dump" > "$release/database.backup.manifest"
-fi
+docker exec selanga_postgres pg_dump -U postgres -d selanga_db -Fc > "$release/database.before.dump"
+test -s "$release/database.before.dump"
+docker exec -i selanga_postgres pg_restore -l < "$release/database.before.dump" > "$release/database.backup.manifest"
+test -s "$release/database.backup.manifest"
+# Copy from the stopped container so bind mounts and named volumes are both backed up.
+mkdir "$release/uploads" "$release/private-uploads"
+docker cp selanga_backend:/app/uploads/. "$release/uploads/"
+docker cp selanga_backend:/app/private-uploads/. "$release/private-uploads/"
+tar -czf "$release/uploads.before.tgz" -C "$release" uploads private-uploads
+tar -tzf "$release/uploads.before.tgz" > "$release/uploads.backup.manifest"
 cp "$release/env.prepared" .env
 cp "$release/compose.prepared.yml" docker-compose.yml
 activated=true
@@ -137,3 +172,4 @@ done
 docker exec selanga_backend npx prisma migrate status
 printf 'BACKEND_DEPLOY_VERIFIED revision=%s backup=%s\n' "$revision" "$release"
 printf '%s\n' "$revision" > "$release/verified-revision"
+printf '%s\n' "$revision" > "$base/.selanga-releases/backend-$revision/verified-revision"

@@ -200,6 +200,24 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
                         message: capability.reason,
                       ),
                     ],
+                    if (widget.controller.actionError != null) ...[
+                      const SizedBox(height: 12),
+                      AttendanceInlineNotice(
+                        key: const Key('employee-location-error'),
+                        icon: Icons.location_off_outlined,
+                        message: widget.controller.actionError!.safeMessage,
+                      ),
+                    ],
+                    if (widget.controller.canOpenLocationSettings) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const Key('employee-open-location-settings'),
+                        onPressed: () =>
+                            unawaited(widget.controller.openLocationSettings()),
+                        icon: const Icon(Icons.settings_outlined),
+                        label: const Text('Buka pengaturan lokasi'),
+                      ),
+                    ],
                     if (today?.checkIn != null) ...[
                       const SizedBox(height: 12),
                       AttendanceInlineNotice(

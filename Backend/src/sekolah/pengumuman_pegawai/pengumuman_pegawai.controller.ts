@@ -1,11 +1,12 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { StatusPengumuman } from '@prisma/client';
 import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
+import { SekolahTenantGuard } from '../common/guards/jwt-auth.guard';
 import { JWTPegawaiAuthGuard } from '../common/guards/jwt-pegawai-auth.guard';
 import { PengumumanPegawaiService } from './pengumuman_pegawai.service';
 
-@Controller('sekolah/:uuid/pegawai/pengumuman')
-@UseGuards(JWTPegawaiAuthGuard)
+@Controller('pegawai/:uuid/pengumuman')
+@UseGuards(JWTPegawaiAuthGuard, SekolahTenantGuard)
 export class PengumumanPegawaiController {
   constructor(private readonly service: PengumumanPegawaiService) {}
 

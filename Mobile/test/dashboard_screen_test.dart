@@ -9,6 +9,7 @@ import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/theme/app_theme.dart';
 import 'package:selanga_mobile/core/tenant/tenant_context.dart';
 import 'package:selanga_mobile/features/attendance/data/attendance_repository.dart';
+import 'package:selanga_mobile/features/attendance/data/device_location_provider.dart';
 import 'package:selanga_mobile/features/attendance/models/attendance_models.dart';
 import 'package:selanga_mobile/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:selanga_mobile/features/profile/data/profile_repository.dart';
@@ -266,6 +267,7 @@ Widget dashboardHarness(
   AttendanceRepository? attendance,
   ProfileRepository? profile,
   ReportsRepository? reports,
+  DeviceLocationProvider? locationProvider,
 }) {
   return MaterialApp(
     navigatorKey: navigatorKey,
@@ -287,6 +289,7 @@ Widget dashboardHarness(
       attendance: attendance ?? FakeAttendanceRepository(),
       profile: profile ?? FakeProfileRepository(),
       reports: reports ?? FakeReportsRepository(),
+      locationProvider: locationProvider ?? FakeDeviceLocationProvider(),
     ),
   );
 }

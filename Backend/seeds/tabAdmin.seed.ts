@@ -1,7 +1,9 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { indexUniqueReferences } from './seedReference';
 
-export async function seedTabAdminNavigation(prisma: Prisma.TransactionClient) {
+export async function seedTabAdminNavigation(
+  prisma: Prisma.TransactionClient,
+): Promise<string[]> {
   const tabs = [
     {
       name: 'Ringkasan',
@@ -81,10 +83,11 @@ export async function seedTabAdminNavigation(prisma: Prisma.TransactionClient) {
   );
   const missing = tabs.filter((tab) => !byPath.has(tab.path));
   if (missing.length > 0) await prisma.tabAdmin.createMany({ data: missing });
+  return missing.map((tab) => tab.path);
 }
 
 export default async function tabAdminSeed(prisma: PrismaClient) {
-  await prisma.$transaction(seedTabAdminNavigation, {
+  return prisma.$transaction(seedTabAdminNavigation, {
     isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 }

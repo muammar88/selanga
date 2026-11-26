@@ -88,7 +88,7 @@ const handlePresensi = async () => {
   try {
     const attendanceTime = await getPegawaiAttendanceTime();
 
-    await api.post(`/pegawai/presensi`, {
+    await api.post(`/presensi`, {
       ...attendanceTime,
     });
 
@@ -107,7 +107,7 @@ const handlePresensi = async () => {
 onMounted(async () => {
   try {
     // 1. Fetch Dashboard Stats
-    const dashboardRes = await api.get(`/pegawai/dashboard`);
+    const dashboardRes = await api.get(`/dashboard`);
     const dbData = dashboardRes.data?.data || {};
 
     totalHadir.value = dbData.stats?.presensiBulanIni || 0;
@@ -115,7 +115,7 @@ onMounted(async () => {
     statusAkun.value = props.pegawai.status_aktif === 'aktif' ? 'Aktif' : 'Nonaktif';
 
     // 2. Fetch Schedules for Timeline
-    const jadwalRes = await api.get(`/pegawai/jadwal-mengajar?limit=100&page=1`);
+    const jadwalRes = await api.get(`/jadwal-mengajar?limit=100&page=1`);
     const myJadwal = jadwalRes.data?.data?.list || [];
 
     // Filter today's schedule (with weekday fallback if weekend/empty)

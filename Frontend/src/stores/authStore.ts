@@ -7,18 +7,19 @@ interface User {
   name: string;
   fullname?: string;
   username: string;
-  role: string;
+  role?: string;
 }
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as User | null,
     isLoading: false,
+    requestGeneration: 0,
   }),
   actions: {
     async fetchUser(isAdministrator: boolean) {
-      if (this.user) return; // Mencegah fetch berulang kali jika user sudah ada
-
+      const generation = ++this.requestGeneration;
+      this.user = null;
       this.isLoading = true;
       try {
         let response;
@@ -28,26 +29,24 @@ export const useAuthStore = defineStore('auth', {
           response = await apiSekolah.get('/update-profile/sekolah/me');
         }
 
-        let userData = response.data.data || response.data;
-
-        // Ambil role dari localStorage (set saat login) karena token di cookie tidak bisa dibaca JS
-        const role = localStorage.getItem('user-role');
-        if (role) {
-          userData = { ...userData, role };
-        }
-
-
-        this.user = userData;
+        if (generation !== this.requestGeneration) return;
+        this.user = response.data.data || response.data;
       } catch (error) {
         console.error('Gagal mengambil data user profil:', error);
+        if (generation === this.requestGeneration) {
+          this.user = null;
+        }
       } finally {
-        this.isLoading = false;
+        if (generation === this.requestGeneration) {
+          this.isLoading = false;
+        }
       }
     },
 
-    // Fungsi khusus kalo ingin reset (saat logout)
     clearUser() {
+      this.requestGeneration += 1;
       this.user = null;
+      this.isLoading = false;
     },
   },
 });

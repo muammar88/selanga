@@ -145,3 +145,6 @@ vite.config.ts.timestamp-*
 # Local verification output, browser profiles, and deployment archives
 /output/
 /deploy-*.tar
+
+# User-uploaded student photos are runtime data, never release source.
+/Backend/uploads/sekolah/*/siswa/

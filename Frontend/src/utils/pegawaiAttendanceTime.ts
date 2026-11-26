@@ -16,7 +16,7 @@ const formatTimeInTimezone = (instant: Date, timezone: string) =>
   }).format(instant);
 
 export const getPegawaiAttendanceTime = async () => {
-  const response = await api.get('/pegawai/waktu-sekolah');
+  const response = await api.get('/waktu-sekolah');
   const clock = response.data?.data as SchoolClock | undefined;
 
   if (!clock?.date || !clock.time || !clock.timezone || !clock.instant) {

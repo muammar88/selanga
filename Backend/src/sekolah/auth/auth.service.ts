@@ -58,7 +58,7 @@ export class AuthService {
 
   async findOnePegawai(uuid: string, username: string) {
     return await this.prisma.pegawai.findFirst({
-      where: { username, sekolah: { uuid } },
+      where: { username, sekolah: { uuid }, status_aktif: 'aktif' },
       include: {
         sekolah: {
           include: {

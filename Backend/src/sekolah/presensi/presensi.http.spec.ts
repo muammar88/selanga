@@ -12,6 +12,8 @@ import {
 } from '../common/guards/jwt-auth.guard';
 import { PresensiPegawaiController } from '../presensi_pegawai/presensi_pegawai.controller';
 import { PresensiPegawaiService } from '../presensi_pegawai/presensi_pegawai.service';
+import { EmployeeAttendanceService } from '../presensi_pegawai/employee-attendance.service';
+import { EmployeeWebOriginGuard } from '../common/guards/employee-web-origin.guard';
 import { PresensiController } from './presensi.controller';
 import { PresensiService } from './presensi.service';
 
@@ -39,6 +41,19 @@ describe('Presensi HTTP authorization and validation', () => {
   };
   const employeeService = {
     create: jest.fn(),
+  };
+  const employeeAttendanceService = {
+    getToday: jest.fn(),
+    checkIn: jest.fn(),
+    checkOut: jest.fn(),
+    getHistory: jest.fn(),
+  };
+  const prisma = {
+    sekolah: {
+      findUnique: jest.fn().mockResolvedValue({
+        site: { url: 'https://school-a.example', ssl: null },
+      }),
+    },
   };
   const adminToken = jwtService.sign(
     {
@@ -71,9 +86,14 @@ describe('Presensi HTTP authorization and validation', () => {
         TestJwtSekolahStrategy,
         SekolahTenantGuard,
         SekolahAdminGuard,
+        EmployeeWebOriginGuard,
         { provide: PresensiService, useValue: adminService },
         { provide: PresensiPegawaiService, useValue: employeeService },
-        { provide: PrismaService, useValue: {} },
+        {
+          provide: EmployeeAttendanceService,
+          useValue: employeeAttendanceService,
+        },
+        { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
 
@@ -98,6 +118,21 @@ describe('Presensi HTTP authorization and validation', () => {
       error: null,
       message: 'Success',
     });
+    employeeAttendanceService.getToday.mockResolvedValue({
+      date: '2026-11-23',
+    });
+    employeeAttendanceService.checkIn.mockResolvedValue({
+      action: { type: 'check_in', success: true },
+      status: { date: '2026-11-23' },
+    });
+    employeeAttendanceService.checkOut.mockResolvedValue({
+      action: { type: 'check_out', success: true },
+      status: { date: '2026-11-23' },
+    });
+    employeeAttendanceService.getHistory.mockResolvedValue({
+      items: [],
+      total: 0,
+    });
   });
 
   afterAll(async () => {
@@ -111,43 +146,91 @@ describe('Presensi HTTP authorization and validation', () => {
     check_out_time: '16:00',
   };
 
-  it('derives employee identity from the session instead of the request body', async () => {
+  const locationBody = {
+    sekolah_id: 999,
+    pegawai_id: 99,
+    latitude: 4.695135,
+    longitude: 96.759255,
+    accuracy: 12,
+    captured_at: '2026-11-23T01:00:00.000Z',
+  };
+
+  it('derives employee identity from the session for web attendance', async () => {
     const response = await request(app.getHttpServer())
-      .post('/sekolah/school-a/pegawai/presensi')
+      .post('/pegawai/school-a/absensi/masuk')
+      .set('Authorization', `Bearer ${employeeToken}`)
+      .set('Origin', 'https://school-a.example')
+      .send(locationBody)
+      .expect(200);
+
+    expect(response.body.data.action.success).toBe(true);
+    expect(employeeAttendanceService.checkIn).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: 'school-a',
+      },
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: '2026-11-23T01:00:00.000Z',
+      },
+    );
+  });
+
+  it('closes the old self-service attendance write endpoint', async () => {
+    await request(app.getHttpServer())
+      .post('/pegawai/school-a/presensi')
       .set('Authorization', `Bearer ${employeeToken}`)
       .send(body)
-      .expect(201);
+      .expect(404);
 
-    expect(response.body).toEqual({
-      data: { error: null, message: 'Success' },
+    expect(employeeAttendanceService.checkIn).not.toHaveBeenCalled();
+    expect(employeeService.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects cookie attendance writes without a valid origin', async () => {
+    await request(app.getHttpServer())
+      .post('/pegawai/school-a/absensi/masuk')
+      .set('Authorization', `Bearer ${employeeToken}`)
+      .set('Origin', 'https://attacker.example')
+      .send(locationBody)
+      .expect(403);
+
+    expect(employeeAttendanceService.checkIn).not.toHaveBeenCalled();
+  });
+
+  it('reads today status using only the verified employee identity', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/pegawai/school-a/absensi/hari-ini')
+      .set('Authorization', `Bearer ${employeeToken}`)
+      .expect(200);
+
+    expect(response.body.data.date).toBe('2026-11-23');
+    expect(employeeAttendanceService.getToday).toHaveBeenCalledWith({
+      pegawai_id: 7,
+      sekolah_id: 10,
+      sekolah_uuid: 'school-a',
     });
-    expect(employeeService.create).toHaveBeenCalledWith(
-      10,
-      7,
-      expect.objectContaining({
-        date_presensi: '2026-11-23',
-        check_in_time: '08:20',
-      }),
-    );
-    expect(employeeService.create.mock.calls[0][2]).not.toHaveProperty(
-      'pegawai_id',
-    );
   });
 
   it.each([
     ['admin', adminToken, '/sekolah/school-b/presensi'],
-    ['pegawai', employeeToken, '/sekolah/school-b/pegawai/presensi'],
+    ['pegawai', employeeToken, '/pegawai/school-b/absensi/masuk'],
   ])(
     'rejects a %s session from school A against school B before the service',
     async (_role, token, path) => {
       const response = await request(app.getHttpServer())
         .post(path)
         .set('Authorization', `Bearer ${token}`)
-        .send(body);
+        .set('Origin', 'https://school-a.example')
+        .send(_role === 'pegawai' ? locationBody : body);
 
       expect(response.status).toBe(403);
       expect(adminService.create).not.toHaveBeenCalled();
       expect(employeeService.create).not.toHaveBeenCalled();
+      expect(employeeAttendanceService.checkIn).not.toHaveBeenCalled();
     },
   );
 

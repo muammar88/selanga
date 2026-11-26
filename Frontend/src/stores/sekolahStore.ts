@@ -93,6 +93,7 @@ export interface SekolahMetaEkskul {
 }
 
 export interface SekolahMeta {
+  sidebar_building_image?: string | null;
   hero?: SekolahMetaHero;
   stats?: SekolahMetaStat[];
   about?: SekolahMetaAbout;
@@ -133,6 +134,7 @@ export const useSekolahStore = defineStore('sekolah', {
     setUuid(uuid: string) {
       if (this.uuid && this.uuid !== uuid) {
         this.resetThemeColors();
+        this.pageMeta.meta = {};
       }
       this.uuid = uuid;
     },

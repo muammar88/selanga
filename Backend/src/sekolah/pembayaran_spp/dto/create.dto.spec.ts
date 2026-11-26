@@ -34,4 +34,34 @@ describe('CreatePaymentSppDto', () => {
 
     await expect(validate(dto)).resolves.toHaveLength(0);
   });
+
+  it('should reject duplicate bill ids', async () => {
+    const dto = plainToInstance(CreatePaymentSppDto, {
+      ...validPayload,
+      spp_siswa_ids: [1, 1],
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'spp_siswa_ids' }),
+      ]),
+    );
+  });
+
+  it('should reject a fractional payment amount', async () => {
+    const dto = plainToInstance(CreatePaymentSppDto, {
+      ...validPayload,
+      amount_paid: 500_000.5,
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'amount_paid' }),
+      ]),
+    );
+  });
 });

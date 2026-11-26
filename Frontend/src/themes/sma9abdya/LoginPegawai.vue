@@ -47,7 +47,7 @@ const handleLogin = async () => {
   isSubmitting.value = true;
   try {
     const response = await axios.post(
-      `${API_URL}/sekolah/${sekolahStore.uuid}/login_pegawai`,
+      `${API_URL}/pegawai/${sekolahStore.uuid}/auth/login`,
       {
         username: username.value,
         password: password.value,

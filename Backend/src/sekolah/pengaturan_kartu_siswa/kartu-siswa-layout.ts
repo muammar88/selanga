@@ -76,7 +76,7 @@ export function createDefaultKartuSiswaLayout(): KartuSiswaLayoutConfig {
   return {
     version: 1,
     depan: {
-      textColor: '#FFFFFF',
+      textColor: '#0F2155',
       blocks: {
         identitas_sekolah: block(24, 20, 390),
         foto: block(24, 100, 124),

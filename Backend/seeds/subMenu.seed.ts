@@ -49,7 +49,12 @@ export default async function subMenuSeed(prisma: Prisma.TransactionClient) {
       name: 'Daftar Siswa',
       icon: 'school',
       path: 'daftar_siswa',
-      tab_paths: ['daftar_siswa', 'pengaturan_kartu_siswa', 'orang_tua_wali'],
+      tab_paths: [
+        'daftar_siswa',
+        'pengaturan_kartu_siswa',
+        'cetak_kartu_siswa',
+        'orang_tua_wali',
+      ],
     },
     {
       menu_name: 'Siswa',
@@ -158,20 +163,20 @@ export default async function subMenuSeed(prisma: Prisma.TransactionClient) {
       path: 'sistem_log',
       tab_paths: ['sistem_log'],
     },
-    {
-      menu_name: 'Pengaturan',
-      name: 'Telegram',
-      icon: 'brand-telegram',
-      path: 'telegram',
-      tab_paths: ['pesan_telegram', 'settings_telegram'],
-    },
-    {
-      menu_name: 'Pengaturan',
-      name: 'API & Langganan',
-      icon: 'api',
-      path: 'api_langganan',
-      tab_paths: ['api', 'riwayat_berlangganan'],
-    },
+    // {
+    //   menu_name: 'Pengaturan',
+    //   name: 'Telegram',
+    //   icon: 'brand-telegram',
+    //   path: 'telegram',
+    //   tab_paths: ['pesan_telegram', 'settings_telegram'],
+    // },
+    // {
+    //   menu_name: 'Pengaturan',
+    //   name: 'API & Langganan',
+    //   icon: 'api',
+    //   path: 'api_langganan',
+    //   tab_paths: ['api', 'riwayat_berlangganan'],
+    // },
   ];
 
   const requiredTabPaths = new Set(

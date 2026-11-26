@@ -9,12 +9,19 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { PembayaranSppService } from './pembayaran-spp.service';
 
 const mockPrismaService = {
+  siswa: {
+    findMany: jest.fn(),
+  },
+  sekolah: {
+    findUnique: jest.fn(),
+  },
   sppSiswa: {
     findMany: jest.fn(),
     updateMany: jest.fn(),
   },
   sppIntallmentInfo: {
     create: jest.fn(),
+    findFirst: jest.fn(),
     findMany: jest.fn(),
     findUnique: jest.fn(),
   },
@@ -82,6 +89,66 @@ describe('PembayaranSppService', () => {
     expect(service).toBeDefined();
   });
 
+  describe('findSiswaByNis', () => {
+    it('should find one exact NIS in the active school and return chronological bills', async () => {
+      const siswa = {
+        id: 7,
+        name: 'Siswa Uji',
+        nis: '00123',
+        photo: '/public/sekolah/3/siswa/siswa.webp',
+        kelas: { name: 'X IPA' },
+      };
+      prisma.siswa.findMany.mockResolvedValue([siswa]);
+      prisma.sppSiswa.findMany.mockResolvedValue([
+        {
+          id: 2,
+          siswa_id: 7,
+          billing_month: 'Maret',
+          billing_year: '2026',
+          amount_billed: 200,
+        },
+        {
+          id: 1,
+          siswa_id: 7,
+          billing_month: 'Januari',
+          billing_year: '2026',
+          amount_billed: 100,
+        },
+      ]);
+
+      const result = await service.findSiswaByNis(3, '  00123  ');
+
+      expect(prisma.siswa.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { sekolah_id: 3, nis: '00123' },
+          select: expect.objectContaining({ photo: true }),
+          take: 2,
+        }),
+      );
+      expect(result.data.siswa).toEqual(siswa);
+      expect(result.data.list.map((bill) => bill.id)).toEqual([1, 2]);
+    });
+
+    it('should reject an empty NIS', async () => {
+      await expect(service.findSiswaByNis(3, '   ')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.siswa.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should reject a duplicate NIS instead of selecting the first student', async () => {
+      prisma.siswa.findMany.mockResolvedValue([
+        { id: 1, name: 'Siswa A', nis: '00123', kelas: null },
+        { id: 2, name: 'Siswa B', nis: '00123', kelas: null },
+      ]);
+
+      await expect(service.findSiswaByNis(3, '00123')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(prisma.sppSiswa.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findTodayTransactions', () => {
     it('should query transactions for today', async () => {
       const sekolah_id = 1;
@@ -129,6 +196,90 @@ describe('PembayaranSppService', () => {
     });
   });
 
+  describe('findOneTransaction', () => {
+    it('should scope the invoice to the school and include receipt identities', async () => {
+      prisma.sppIntallmentInfo.findFirst.mockResolvedValue({
+        id: 8,
+        installment_number: 'INV-8',
+        description: 'SPP',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+        sppPayment: [
+          {
+            payer_name: 'Siswa Uji',
+            payment_method: 'cash',
+            note: null,
+            amount_paid: 300,
+            change_amount: 0,
+            paid_at: new Date('2026-01-01T00:00:00.000Z'),
+            receiver: { name: 'Petugas' },
+            spp_siswa: {
+              billing_month: 'Maret',
+              billing_year: '2026',
+              amount_billed: 200,
+              siswa: {
+                name: 'Siswa Uji',
+                nis: '00123',
+                kelas: { name: 'X IPA' },
+              },
+            },
+          },
+          {
+            payer_name: 'Siswa Uji',
+            payment_method: 'cash',
+            note: null,
+            amount_paid: 0,
+            change_amount: 0,
+            paid_at: new Date('2026-01-01T00:00:00.000Z'),
+            receiver: { name: 'Petugas' },
+            spp_siswa: {
+              billing_month: 'Januari',
+              billing_year: '2026',
+              amount_billed: 100,
+              siswa: {
+                name: 'Siswa Uji',
+                nis: '00123',
+                kelas: { name: 'X IPA' },
+              },
+            },
+          },
+        ],
+      });
+      prisma.sekolah.findUnique.mockResolvedValue({
+        name: 'Sekolah Uji',
+        alamat: 'Jalan Uji',
+        kabupaten_kota: 'Kota Uji',
+      });
+
+      const result = await service.findOneTransaction(3, 8);
+
+      expect(prisma.sppIntallmentInfo.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 8, sekolah_id: 3 },
+        }),
+      );
+      expect(result.data.sekolah?.name).toBe('Sekolah Uji');
+      expect(result.data.siswa?.kelas?.name).toBe('X IPA');
+      expect(result.data.months.map((month) => month.billing_month)).toEqual([
+        'Januari',
+        'Maret',
+      ]);
+    });
+
+    it('should not read a receipt from another school', async () => {
+      prisma.sppIntallmentInfo.findFirst.mockResolvedValue(null);
+
+      await expect(service.findOneTransaction(3, 8)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.sppIntallmentInfo.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 8, sekolah_id: 3 },
+        }),
+      );
+      expect(prisma.sekolah.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
   describe('payment', () => {
     const sekolah_id = 1;
     const pegawai_id = 2;
@@ -160,13 +311,20 @@ describe('PembayaranSppService', () => {
       const result = await service.payment(sekolah_id, pegawai_id, baseDto);
 
       expect(result.data).toEqual({
+        invoice_id: 99,
         invoice_number: 'INV-123',
         total_billed: 500_000,
         amount_paid: 500_000,
         change_amount: 0,
       });
       expect(prisma.sppSiswa.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { id: 'asc' } }),
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: { in: [1] },
+            sekolah_id,
+            siswa_id: 1,
+          }),
+        }),
       );
       const [updateArgs] = prisma.sppSiswa.updateMany.mock
         .calls[0] as unknown as UpdateManyCall;
@@ -237,6 +395,24 @@ describe('PembayaranSppService', () => {
       expect(prisma.sppPayment.create).not.toHaveBeenCalled();
     });
 
+    it('should reject a lower current bill total when exact cash is required', async () => {
+      prisma.sppSiswa.findMany.mockResolvedValue([
+        { id: 1, amount_billed: 250_000, amount_paid: 0, paid_at: null },
+      ]);
+
+      await expect(
+        service.payment(sekolah_id, pegawai_id, {
+          ...baseDto,
+          amount_paid: 300_000,
+          exact_cash_payment: true,
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(prisma.sppIntallmentInfo.create).not.toHaveBeenCalled();
+      expect(prisma.sppSiswa.updateMany).not.toHaveBeenCalled();
+      expect(prisma.sppPayment.create).not.toHaveBeenCalled();
+    });
+
     it('should reject bills that are not owned by the school and student', async () => {
       prisma.sppSiswa.findMany.mockResolvedValue([]);
 
@@ -266,6 +442,18 @@ describe('PembayaranSppService', () => {
       expect(prisma.sppIntallmentInfo.create).not.toHaveBeenCalled();
       expect(prisma.sppSiswa.updateMany).not.toHaveBeenCalled();
       expect(prisma.sppPayment.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject duplicate bill ids defensively', async () => {
+      await expect(
+        service.payment(sekolah_id, pegawai_id, {
+          ...baseDto,
+          spp_siswa_ids: [1, 1],
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.sppSiswa.findMany).not.toHaveBeenCalled();
+      expect(prisma.sppIntallmentInfo.create).not.toHaveBeenCalled();
     });
 
     it('should throw a conflict when the conditional update wins no row', async () => {

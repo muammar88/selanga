@@ -15,6 +15,9 @@ const sekolah = ref<Sekolah>();
 const authStore = useAuthStore();
 const sekolahStore = useSekolahStore();
 
+// Jangan tampilkan identitas dari dashboard sebelumnya selama profil sesi ini dimuat.
+authStore.clearUser();
+
 async function fetchData() {
   try {
     const response = await get_main_data();
@@ -33,6 +36,7 @@ async function fetchData() {
       icon: response.data?.sekolah.icon || 'favicon.ico',
       loginLink: `${route.params.uuid}/login`,
       logo: response.data?.sekolah.logo,
+      meta: response.data?.sekolah.meta,
       subscription_end_at: response.data?.sekolah.subscription_end_at,
       subscription_start_at: response.data?.sekolah.subscription_start_at,
     });

@@ -40,7 +40,7 @@ const loadInitialData = async () => {
     isLoading.value = true;
     
     // Fetch profile
-    const resp = await api.get('/pegawai/profil');
+    const resp = await api.get('/profil');
     const respData = resp.data?.data || {};
     
     form.value.username = respData.username || '';
@@ -107,7 +107,7 @@ const handleSave = async () => {
 
   try {
     isLoading.value = true;
-    await api.put('/update-profile/pegawai', payload);
+    await api.put('/profil', payload);
 
     displayNotification('Profil berhasil diperbarui', 'success');
     

@@ -1,9 +1,7 @@
-import { pengaturanKartuSiswaService } from '@/service/sekolah/pengaturan_kartu_siswa';
 import { siswaService } from '@/service/sekolah/siswa';
-import { createDefaultKartuSiswaLayout } from '../pengaturanKartuSiswa';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, type App } from 'vue';
+import { createApp, type App } from 'vue';
 import DaftarSiswa from '../DaftarSiswa.vue';
 
 vi.mock('@/components/Table/BaseTable.vue', () => ({
@@ -31,40 +29,7 @@ vi.mock('@/service/sekolah/siswa', () => ({
   },
 }));
 
-vi.mock('@/service/sekolah/pengaturan_kartu_siswa', () => ({
-  pengaturanKartuSiswaService: {
-    get: vi.fn(),
-    update: vi.fn(),
-    reset: vi.fn(),
-    getAsset: vi.fn(),
-  },
-}));
-
-const cardSettings = {
-  has_template: false,
-  updated_at: null,
-  layout_config: createDefaultKartuSiswaLayout(),
-  konten_belakang: '',
-  teks_penerbitan: '',
-  nama_kepala_sekolah: '',
-  jabatan_kepala_sekolah: 'Kepala Sekolah',
-  assets: {
-    background_depan: false,
-    background_belakang: false,
-    tanda_tangan: false,
-    stempel: false,
-  },
-  sekolah: {
-    name: 'Sekolah Uji',
-    logo: null,
-    alamat: 'Jl. Pendidikan',
-    kabupaten_kota: 'Banda Aceh',
-    primary_color: '#FFFFFF',
-    secondary_color: '#0F2155',
-  },
-};
-
-describe('DaftarSiswa card settings tab', () => {
+describe('DaftarSiswa', () => {
   let app: App | null = null;
   let host: HTMLDivElement | null = null;
 
@@ -72,9 +37,6 @@ describe('DaftarSiswa card settings tab', () => {
     vi.mocked(siswaService.getAll).mockResolvedValue({
       data: { list: [], total: 0 },
     } as unknown as Awaited<ReturnType<typeof siswaService.getAll>>);
-    vi.mocked(pengaturanKartuSiswaService.get).mockResolvedValue({
-      data: cardSettings,
-    });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
@@ -93,47 +55,35 @@ describe('DaftarSiswa card settings tab', () => {
     app = createApp(DaftarSiswa);
     app.use(createPinia());
     app.mount(host);
-    await waitFor(() => host?.querySelectorAll('[role="tab"]').length === 2);
-  }
-
-  function tab(label: string) {
-    return Array.from(host?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []).find(
-      (button) => button.textContent?.includes(label),
-    );
+    await waitFor(() => Boolean(host?.querySelector('[data-base-table]')));
   }
 
   async function waitFor(condition: () => boolean) {
     for (let attempt = 0; attempt < 50; attempt += 1) {
-      await nextTick();
       await new Promise((resolve) => setTimeout(resolve, 5));
       if (condition()) return;
     }
   }
 
-  it('shows both tabs with no students and renders the real card editor when clicked', async () => {
+  it('renders the student table as the only page content', async () => {
     await mountPage();
 
-    expect(tab('Data Siswa')).toBeDefined();
-    expect(tab('Pengaturan Kartu Siswa')).toBeDefined();
-    expect(tab('Data Siswa')?.getAttribute('aria-selected')).toBe('true');
-
-    tab('Pengaturan Kartu Siswa')?.click();
-    await waitFor(() => Boolean(host?.textContent?.includes('Simpan Pengaturan')));
-
-    expect(pengaturanKartuSiswaService.get).toHaveBeenCalledTimes(1);
-    expect(host?.textContent).toContain('Data contoh');
-    expect(host?.textContent).toContain('Konten belakang kartu');
+    expect(host?.querySelector('[data-base-table]')?.textContent).toContain('Data siswa table');
+    expect(host?.querySelectorAll('[role="tab"], [role="tabpanel"]')).toHaveLength(0);
+    expect(host?.querySelector('[aria-labelledby]')).toBeNull();
+    expect(host?.textContent).not.toContain('Simpan Pengaturan');
+    expect(host?.textContent).not.toContain('Siapkan Pratinjau');
+    expect(siswaService.getAll).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the settings tab visible and offers retry when the API fails', async () => {
-    vi.mocked(pengaturanKartuSiswaService.get).mockRejectedValueOnce(new Error('offline'));
+  it('keeps the table available when loading students fails', async () => {
+    vi.mocked(siswaService.getAll).mockRejectedValueOnce(new Error('offline'));
     await mountPage();
 
-    tab('Pengaturan Kartu Siswa')?.click();
-    await waitFor(() => Boolean(host?.textContent?.includes('Coba Lagi')));
-
-    expect(tab('Pengaturan Kartu Siswa')).toBeDefined();
-    expect(host?.textContent).toContain('Data siswa tetap dapat digunakan');
-    expect(tab('Data Siswa')).toBeDefined();
+    expect(host?.querySelector('[data-base-table]')).not.toBeNull();
+    expect(console.error).toHaveBeenCalledWith(
+      'Gagal mengambil data siswa:',
+      expect.any(Error),
+    );
   });
 });

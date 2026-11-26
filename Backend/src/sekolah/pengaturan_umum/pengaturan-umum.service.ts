@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import fs from 'fs';
 import path from 'path';
@@ -30,6 +32,26 @@ export class PengaturanUmumService {
     private prisma: PrismaService,
     private configService: ConfigService,
   ) {}
+
+  private async withSettingsMutationLock<T>(
+    sekolah_id: number,
+    operation: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`
+        WITH settings_lock AS MATERIALIZED (
+          SELECT pg_advisory_xact_lock(
+            hashtext('pengaturan_umum_meta_mutation'),
+            hashtext(${sekolah_id.toString()})
+          )
+        )
+        SELECT 1 AS locked
+        FROM settings_lock
+      `);
+
+      return operation(tx);
+    });
+  }
 
   private getEncryption(): SettingsSecretEncryption {
     return new SettingsSecretEncryption(
@@ -178,91 +200,216 @@ export class PengaturanUmumService {
     dto: UpdatePengaturanUmumDto,
     logoFile?: Express.Multer.File,
     iconFile?: Express.Multer.File,
+    sidebarBuildingImage?: Express.Multer.File,
+    removeSidebarBuildingImage = false,
   ): Promise<any> {
+    let newlySavedSidebarBuildingPath: string | null = null;
     try {
-      const sekolah = await this.prisma.sekolah.findUnique({
-        where: { id: sekolah_id },
-      });
+      let transactionResult: {
+        updated: any;
+        sidebarBuildingPathToDelete: string | null;
+      };
 
-      if (!sekolah) {
-        throw new NotFoundException(
-          `Sekolah dengan ID ${sekolah_id} tidak ditemukan`,
-        );
-      }
-
-      const data: any = {};
-
-      if (dto.name !== undefined) data.name = dto.name;
-      if (dto.alamat !== undefined) data.alamat = dto.alamat;
-      else if (dto.address !== undefined) data.alamat = dto.address;
-      if (dto.latitude !== undefined) data.latitude = dto.latitude;
-      if (dto.longitude !== undefined) data.longitude = dto.longitude;
-      if (dto.attendance_radius !== undefined)
-        data.attendance_radius = dto.attendance_radius;
-      if (dto.kabupaten_kota !== undefined)
-        data.kabupaten_kota = dto.kabupaten_kota;
-      if (dto.tagline !== undefined) data.tagline = dto.tagline;
-      if (dto.description !== undefined) data.description = dto.description;
-      if (dto.timezone !== undefined) data.timezone = dto.timezone;
-      const accessToken = this.getReplacementSecret(dto.access_token);
-      const refreshToken = this.getReplacementSecret(dto.refresh_token);
-      if (accessToken) {
-        data.access_token = this.getEncryption().encrypt(accessToken);
-      }
-      if (refreshToken) {
-        data.refresh_token = this.getEncryption().encrypt(refreshToken);
-      }
-
-      if (dto.primary_color !== undefined)
-        data.primary_color = dto.primary_color;
-      if (dto.secondary_color !== undefined)
-        data.secondary_color = dto.secondary_color;
-
-      if (dto.facebook_url !== undefined) data.facebook_url = dto.facebook_url;
-      if (dto.instagram_url !== undefined)
-        data.instagram_url = dto.instagram_url;
-      if (dto.youtube_url !== undefined) data.youtube_url = dto.youtube_url;
-      if (dto.twitter_url !== undefined) data.twitter_url = dto.twitter_url;
-      if (dto.tiktok_url !== undefined) data.tiktok_url = dto.tiktok_url;
-      if (dto.whatsapp_number !== undefined)
-        data.whatsapp_number = dto.whatsapp_number;
-      if (dto.operational_hours !== undefined)
-        data.operational_hours = dto.operational_hours;
-
-      if (logoFile) {
-        if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
-          await this.deleteFile('logo', sekolah.logo, sekolah_id);
-        }
-        const { filename } = await this.processAndSaveImage(
-          'logo',
-          logoFile,
+      try {
+        transactionResult = await this.withSettingsMutationLock(
           sekolah_id,
-        );
-        data.logo = `/public/sekolah/${sekolah_id}/logo/${filename}`;
-      }
+          async (tx) => {
+            const sekolah = await tx.sekolah.findUnique({
+              where: { id: sekolah_id },
+            });
 
-      if (iconFile) {
-        if (sekolah.icon && !sekolah.icon.includes('default.webp')) {
-          await this.deleteFile('icon', sekolah.icon, sekolah_id);
+            if (!sekolah) {
+              throw new NotFoundException(
+                `Sekolah dengan ID ${sekolah_id} tidak ditemukan`,
+              );
+            }
+
+            const data: any = {};
+
+            if (dto.name !== undefined) data.name = dto.name;
+            if (dto.alamat !== undefined) data.alamat = dto.alamat;
+            else if (dto.address !== undefined) data.alamat = dto.address;
+            if (dto.latitude !== undefined) data.latitude = dto.latitude;
+            if (dto.longitude !== undefined) data.longitude = dto.longitude;
+            if (dto.attendance_radius !== undefined)
+              data.attendance_radius = dto.attendance_radius;
+            if (dto.kabupaten_kota !== undefined)
+              data.kabupaten_kota = dto.kabupaten_kota;
+            if (dto.tagline !== undefined) data.tagline = dto.tagline;
+            if (dto.description !== undefined)
+              data.description = dto.description;
+            if (dto.timezone !== undefined) data.timezone = dto.timezone;
+            const accessToken = this.getReplacementSecret(dto.access_token);
+            const refreshToken = this.getReplacementSecret(dto.refresh_token);
+            if (accessToken) {
+              data.access_token = this.getEncryption().encrypt(accessToken);
+            }
+            if (refreshToken) {
+              data.refresh_token = this.getEncryption().encrypt(refreshToken);
+            }
+
+            if (dto.primary_color !== undefined)
+              data.primary_color = dto.primary_color;
+            if (dto.secondary_color !== undefined)
+              data.secondary_color = dto.secondary_color;
+
+            if (dto.facebook_url !== undefined)
+              data.facebook_url = dto.facebook_url;
+            if (dto.instagram_url !== undefined)
+              data.instagram_url = dto.instagram_url;
+            if (dto.youtube_url !== undefined)
+              data.youtube_url = dto.youtube_url;
+            if (dto.twitter_url !== undefined)
+              data.twitter_url = dto.twitter_url;
+            if (dto.tiktok_url !== undefined) data.tiktok_url = dto.tiktok_url;
+            if (dto.whatsapp_number !== undefined)
+              data.whatsapp_number = dto.whatsapp_number;
+            if (dto.operational_hours !== undefined)
+              data.operational_hours = dto.operational_hours;
+
+            let sidebarBuildingPathToDelete: string | null = null;
+            const currentMeta = this.asMetaRecord(sekolah.meta);
+            if (sidebarBuildingImage && removeSidebarBuildingImage) {
+              throw new BadRequestException(
+                'Pilih salah satu: unggah foto bangunan baru atau hapus foto lama.',
+              );
+            }
+
+            if (sidebarBuildingImage) {
+              const oldSidebarBuildingPath = this.getSidebarBuildingPath(
+                currentMeta.sidebar_building_image,
+              );
+              const { filename } = await this.processAndSaveImage(
+                'sidebar_building_image',
+                sidebarBuildingImage,
+                sekolah_id,
+              );
+              newlySavedSidebarBuildingPath = `/public/sekolah/${sekolah_id}/sidebar_building_image/${filename}`;
+              data.meta = {
+                ...currentMeta,
+                sidebar_building_image: newlySavedSidebarBuildingPath,
+              };
+              sidebarBuildingPathToDelete = oldSidebarBuildingPath;
+            } else if (removeSidebarBuildingImage) {
+              sidebarBuildingPathToDelete = this.getSidebarBuildingPath(
+                currentMeta.sidebar_building_image,
+              );
+              data.meta = {
+                ...currentMeta,
+                sidebar_building_image: null,
+              };
+            }
+
+            if (logoFile) {
+              if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
+                await this.deleteFile('logo', sekolah.logo, sekolah_id);
+              }
+              const { filename } = await this.processAndSaveImage(
+                'logo',
+                logoFile,
+                sekolah_id,
+              );
+              data.logo = `/public/sekolah/${sekolah_id}/logo/${filename}`;
+            }
+
+            if (iconFile) {
+              if (sekolah.icon && !sekolah.icon.includes('default.webp')) {
+                await this.deleteFile('icon', sekolah.icon, sekolah_id);
+              }
+              const { filename } = await this.processAndSaveImage(
+                'icon',
+                iconFile,
+                sekolah_id,
+              );
+              data.icon = `/public/sekolah/${sekolah_id}/icon/${filename}`;
+            }
+
+            const updated = await tx.sekolah.update({
+              where: { id: sekolah_id },
+              data,
+            });
+
+            return {
+              updated,
+              sidebarBuildingPathToDelete,
+            };
+          },
+        );
+      } catch (error) {
+        if (newlySavedSidebarBuildingPath) {
+          await this.deleteOwnedSidebarBuildingFile(
+            sekolah_id,
+            newlySavedSidebarBuildingPath,
+          );
         }
-        const { filename } = await this.processAndSaveImage(
-          'icon',
-          iconFile,
-          sekolah_id,
-        );
-        data.icon = `/public/sekolah/${sekolah_id}/icon/${filename}`;
+        throw error;
       }
 
-      const updated = await this.prisma.sekolah.update({
-        where: { id: sekolah_id },
-        data,
-      });
+      if (transactionResult.sidebarBuildingPathToDelete) {
+        await this.deleteOwnedSidebarBuildingFile(
+          sekolah_id,
+          transactionResult.sidebarBuildingPathToDelete,
+        );
+      }
 
-      return this.toResponse(updated);
+      return this.toResponse(transactionResult.updated);
     } catch (error) {
       this.logger.error('Gagal memperbarui data sekolah');
-      if (error instanceof NotFoundException) throw error;
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
+    }
+  }
+
+  private asMetaRecord(meta: unknown): Record<string, any> {
+    if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return {};
+    return { ...(meta as Record<string, any>) };
+  }
+
+  private getSidebarBuildingPath(value: unknown): string | null {
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  }
+
+  private resolveOwnedSidebarBuildingFile(
+    sekolah_id: number,
+    fileUrl: string | null,
+  ): string | null {
+    if (!fileUrl) return null;
+    const normalized = fileUrl.replace(/\\/g, '/');
+    const prefix = `/public/sekolah/${sekolah_id}/sidebar_building_image/`;
+    if (!normalized.startsWith(prefix)) return null;
+
+    const filename = normalized.slice(prefix.length);
+    if (!filename || filename.includes('/') || filename === '..') return null;
+
+    const directory = path.resolve(
+      this.uploadBasePath,
+      sekolah_id.toString(),
+      'sidebar_building_image',
+    );
+    const filePath = path.resolve(directory, filename);
+    return path.dirname(filePath) === directory ? filePath : null;
+  }
+
+  private async deleteOwnedSidebarBuildingFile(
+    sekolah_id: number,
+    fileUrl: string | null,
+  ): Promise<void> {
+    const filePath = this.resolveOwnedSidebarBuildingFile(sekolah_id, fileUrl);
+    if (!filePath) return;
+
+    try {
+      await fs.promises.unlink(filePath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        this.logger.warn(
+          `Gagal menghapus file foto bangunan sekolah ${sekolah_id}`,
+        );
+      }
     }
   }
 
@@ -271,53 +418,73 @@ export class PengaturanUmumService {
     metaPayload: Record<string, any>,
   ): Promise<any> {
     try {
-      const sekolah = await this.prisma.sekolah.findUnique({
-        where: { id: sekolah_id },
-      });
-
-      if (!sekolah) {
-        throw new NotFoundException(
-          `Sekolah dengan ID ${sekolah_id} tidak ditemukan`,
+      if (
+        Object.prototype.hasOwnProperty.call(
+          metaPayload,
+          'sidebar_building_image',
+        )
+      ) {
+        throw new BadRequestException(
+          'Foto bangunan sekolah harus diubah melalui unggahan Pengaturan Umum.',
         );
       }
+      const updated = await this.withSettingsMutationLock(
+        sekolah_id,
+        async (tx) => {
+          const sekolah = await tx.sekolah.findUnique({
+            where: { id: sekolah_id },
+          });
 
-      const currentMeta = (sekolah.meta as Record<string, any>) || {};
+          if (!sekolah) {
+            throw new NotFoundException(
+              `Sekolah dengan ID ${sekolah_id} tidak ditemukan`,
+            );
+          }
 
-      // Deep merge logic for top-level keys like 'hero', 'colors', 'prestasi'
-      const updatedMeta = { ...currentMeta };
-      for (const key in metaPayload) {
-        if (
-          typeof metaPayload[key] === 'object' &&
-          metaPayload[key] !== null &&
-          !Array.isArray(metaPayload[key])
-        ) {
-          updatedMeta[key] = {
-            ...(updatedMeta[key] || {}),
-            ...metaPayload[key],
-          };
-        } else {
-          updatedMeta[key] = metaPayload[key];
-        }
-      }
-      // Sync description if hero.subheadline is present
-      const description = updatedMeta.hero?.subheadline;
+          const currentMeta = this.asMetaRecord(sekolah.meta);
 
-      // REMOVE subheadline from JSON meta to keep it clean (unified with description column)
-      if (updatedMeta.hero) {
-        delete updatedMeta.hero.subheadline;
-      }
+          // Deep merge logic for top-level keys like 'hero', 'colors', 'prestasi'
+          const updatedMeta = { ...currentMeta };
+          for (const key in metaPayload) {
+            if (
+              typeof metaPayload[key] === 'object' &&
+              metaPayload[key] !== null &&
+              !Array.isArray(metaPayload[key])
+            ) {
+              updatedMeta[key] = {
+                ...(updatedMeta[key] || {}),
+                ...metaPayload[key],
+              };
+            } else {
+              updatedMeta[key] = metaPayload[key];
+            }
+          }
+          // Sync description if hero.subheadline is present
+          const description = updatedMeta.hero?.subheadline;
 
-      const updated = await this.prisma.sekolah.update({
-        where: { id: sekolah_id },
-        data: {
-          meta: updatedMeta,
-          ...(description !== undefined && { description }),
+          // REMOVE subheadline from JSON meta to keep it clean (unified with description column)
+          if (updatedMeta.hero) {
+            delete updatedMeta.hero.subheadline;
+          }
+
+          return tx.sekolah.update({
+            where: { id: sekolah_id },
+            data: {
+              meta: updatedMeta,
+              ...(description !== undefined && { description }),
+            },
+          });
         },
-      });
+      );
 
       return this.toResponse(updated);
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal memperbarui meta sekolah');
     }
   }
@@ -327,37 +494,40 @@ export class PengaturanUmumService {
     file: Express.Multer.File,
   ): Promise<{ url: string }> {
     try {
-      const sekolah = await this.prisma.sekolah.findUnique({
-        where: { id: sekolah_id },
-      });
+      return await this.withSettingsMutationLock(sekolah_id, async (tx) => {
+        const sekolah = await tx.sekolah.findUnique({
+          where: { id: sekolah_id },
+        });
 
-      if (!sekolah) throw new NotFoundException('Sekolah tidak ditemukan');
+        if (!sekolah) {
+          throw new NotFoundException('Sekolah tidak ditemukan');
+        }
 
-      const currentMeta = (sekolah.meta as Record<string, any>) || {};
-      const currentHero = currentMeta.hero || {};
+        const currentMeta = this.asMetaRecord(sekolah.meta);
+        const currentHero = currentMeta.hero || {};
 
-      const { filename } = await this.processAndSaveImage(
-        'hero_image',
-        file,
-        sekolah_id,
-      );
-      const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
+        const { filename } = await this.processAndSaveImage(
+          'hero_image',
+          file,
+          sekolah_id,
+        );
+        const fileUrl = `/public/sekolah/${sekolah_id}/hero_image/${filename}`;
 
-      // Update meta in DB
-      await this.prisma.sekolah.update({
-        where: { id: sekolah_id },
-        data: {
-          meta: {
-            ...currentMeta,
-            hero: {
-              ...currentHero,
-              hero_image: fileUrl,
+        await tx.sekolah.update({
+          where: { id: sekolah_id },
+          data: {
+            meta: {
+              ...currentMeta,
+              hero: {
+                ...currentHero,
+                hero_image: fileUrl,
+              },
             },
           },
-        },
-      });
+        });
 
-      return { url: fileUrl };
+        return { url: fileUrl };
+      });
     } catch (error) {
       console.error(error);
       throw new InternalServerErrorException('Gagal upload gambar hero');

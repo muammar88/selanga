@@ -1,0 +1,648 @@
+{
+  "generated_at": "2026-11-26T06:47:43.304Z",
+  "proof": "Edge headless rendered the live Vite source with synthetic API responses. Geometry was measured from getBoundingClientRect after two animation frames.",
+  "clock": {
+    "actual": "Kamis, 26 November 2026 · 13:47:34",
+    "expected": "Kamis, 26 November 2026 · 13:47:34",
+    "localTimezone": "Asia/Bangkok"
+  },
+  "sidebarWidthChange": {
+    "open": 1180,
+    "closed": 1440,
+    "openCenterDelta": 0,
+    "closedCenterDelta": 0
+  },
+  "tabSwitch": {
+    "sameClockNode": true,
+    "samePanelNode": true,
+    "tabCount": 2,
+    "selectedTab": "Aktivitas"
+  },
+  "clockTick": {
+    "sameClockNode": true,
+    "changed": true,
+    "apiCount": 3,
+    "initialApiCount": 3
+  },
+  "breadcrumbVariants": [
+    {
+      "variant": "short",
+      "viewportWidth": 1440,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 260,
+        "right": 1440,
+        "top": 68.796875,
+        "width": 1180,
+        "height": 61.1875
+      },
+      "time": {
+        "left": 744.625,
+        "right": 955.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "440.625px 210.75px 440.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:35",
+      "timeDateTime": "2026-11-26T06:47:35.709Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "A"
+      ]
+    },
+    {
+      "variant": "long",
+      "viewportWidth": 1440,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 260,
+        "right": 1440,
+        "top": 68.796875,
+        "width": 1180,
+        "height": 105.375
+      },
+      "time": {
+        "left": 744.625,
+        "right": 955.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "440.625px 210.75px 440.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:36",
+      "timeDateTime": "2026-11-26T06:47:36.713Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan"
+      ]
+    },
+    {
+      "variant": "small-font",
+      "viewportWidth": 1440,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 260,
+        "right": 1440,
+        "top": 68.796875,
+        "width": 1180,
+        "height": 61.1875
+      },
+      "time": {
+        "left": 744.625,
+        "right": 955.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "440.625px 210.75px 440.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:36",
+      "timeDateTime": "2026-11-26T06:47:36.713Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan Ringkasan"
+      ]
+    },
+    {
+      "variant": "empty",
+      "viewportWidth": 1440,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 260,
+        "right": 1440,
+        "top": 68.796875,
+        "width": 1180,
+        "height": 61.1875
+      },
+      "time": {
+        "left": 744.625,
+        "right": 955.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "440.625px 210.75px 440.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:36",
+      "timeDateTime": "2026-11-26T06:47:36.713Z",
+      "ariaLive": false,
+      "breadcrumbLabels": []
+    }
+  ],
+  "darkTheme": {
+    "timeColor": "rgb(156, 163, 175)",
+    "messageColor": "rgb(117, 128, 157)",
+    "schoolSecondary": "#0F2155"
+  },
+  "responsive": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "viewportWidth": 1440,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 260,
+        "right": 1440,
+        "top": 68.796875,
+        "width": 1180,
+        "height": 61.1875
+      },
+      "time": {
+        "left": 744.625,
+        "right": 955.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "440.625px 210.75px 440.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:37",
+      "timeDateTime": "2026-11-26T06:47:37.755Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "viewportWidth": 1024,
+      "viewportHeight": 900,
+      "bar": {
+        "left": 260,
+        "right": 1024,
+        "top": 68.796875,
+        "width": 764,
+        "height": 79.78125
+      },
+      "time": {
+        "left": 536.625,
+        "right": 747.375,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "232.625px 210.75px 232.625px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:38",
+      "timeDateTime": "2026-11-26T06:47:38.763Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 901,
+      "height": 900,
+      "viewportWidth": 901,
+      "viewportHeight": 900,
+      "bar": {
+        "left": 0,
+        "right": 901,
+        "top": 68.796875,
+        "width": 901,
+        "height": 61.1875
+      },
+      "time": {
+        "left": 345.125,
+        "right": 555.875,
+        "top": 80.796875,
+        "width": 210.75,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "301.125px 210.75px 301.125px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:38",
+      "timeDateTime": "2026-11-26T06:47:38.763Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "viewportWidth": 900,
+      "viewportHeight": 900,
+      "bar": {
+        "left": 0,
+        "right": 900,
+        "top": 68.796875,
+        "width": 900,
+        "height": 90.1875
+      },
+      "time": {
+        "left": 16,
+        "right": 884,
+        "top": 104.796875,
+        "width": 868,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "868px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:38",
+      "timeDateTime": "2026-11-26T06:47:38.763Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1000,
+      "viewportWidth": 768,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 0,
+        "right": 768,
+        "top": 68.796875,
+        "width": 768,
+        "height": 90.1875
+      },
+      "time": {
+        "left": 16,
+        "right": 752,
+        "top": 104.796875,
+        "width": 736,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "736px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:39",
+      "timeDateTime": "2026-11-26T06:47:39.760Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1000,
+      "breadcrumbVariant": "long",
+      "viewportWidth": 768,
+      "viewportHeight": 1000,
+      "bar": {
+        "left": 0,
+        "right": 768,
+        "top": 68.796875,
+        "width": 768,
+        "height": 152.96875
+      },
+      "time": {
+        "left": 16,
+        "right": 752,
+        "top": 104.796875,
+        "width": 736,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "736px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:39",
+      "timeDateTime": "2026-11-26T06:47:39.760Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "BreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasi"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "viewportWidth": 390,
+      "viewportHeight": 844,
+      "bar": {
+        "left": 0,
+        "right": 390,
+        "top": 68.796875,
+        "width": 390,
+        "height": 108.375
+      },
+      "time": {
+        "left": 16,
+        "right": 374,
+        "top": 122.984375,
+        "width": 358,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "358px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:39",
+      "timeDateTime": "2026-11-26T06:47:39.760Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "breadcrumbVariant": "long",
+      "viewportWidth": 390,
+      "viewportHeight": 844,
+      "bar": {
+        "left": 0,
+        "right": 390,
+        "top": 68.796875,
+        "width": 390,
+        "height": 226.9375
+      },
+      "time": {
+        "left": 16,
+        "right": 374,
+        "top": 122.984375,
+        "width": 358,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "358px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:39",
+      "timeDateTime": "2026-11-26T06:47:39.760Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "BreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasi"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 740,
+      "viewportWidth": 320,
+      "viewportHeight": 740,
+      "bar": {
+        "left": 0,
+        "right": 320,
+        "top": 68.796875,
+        "width": 320,
+        "height": 108.375
+      },
+      "time": {
+        "left": 16,
+        "right": 304,
+        "top": 122.984375,
+        "width": 288,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "288px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:40",
+      "timeDateTime": "2026-11-26T06:47:40.755Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "Ringkasan"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 740,
+      "breadcrumbVariant": "long",
+      "viewportWidth": 320,
+      "viewportHeight": 740,
+      "bar": {
+        "left": 0,
+        "right": 320,
+        "top": 68.796875,
+        "width": 320,
+        "height": 245.53125
+      },
+      "time": {
+        "left": 16,
+        "right": 304,
+        "top": 122.984375,
+        "width": 288,
+        "height": 18.59375
+      },
+      "centerDelta": 0,
+      "display": "grid",
+      "columns": "288px",
+      "pageOverflow": false,
+      "barOverflow": false,
+      "messageTimeOverlap": false,
+      "timeBreadcrumbOverlap": false,
+      "order": {
+        "messageBeforeTime": true,
+        "timeBeforeBreadcrumb": true
+      },
+      "timeText": "Kamis, 26 November 2026 · 13:47:40",
+      "timeDateTime": "2026-11-26T06:47:40.755Z",
+      "ariaLive": false,
+      "breadcrumbLabels": [
+        "Dashboard",
+        "BreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasiBreadcrumbPanjangTanpaSpasi"
+      ]
+    }
+  ],
+  "zoom200Equivalent": {
+    "viewportWidth": 720,
+    "viewportHeight": 900,
+    "bar": {
+      "left": 0,
+      "right": 720,
+      "top": 68.796875,
+      "width": 720,
+      "height": 90.1875
+    },
+    "time": {
+      "left": 16,
+      "right": 704,
+      "top": 104.796875,
+      "width": 688,
+      "height": 18.59375
+    },
+    "centerDelta": 0,
+    "display": "grid",
+    "columns": "688px",
+    "pageOverflow": false,
+    "barOverflow": false,
+    "messageTimeOverlap": false,
+    "timeBreadcrumbOverlap": false,
+    "order": {
+      "messageBeforeTime": true,
+      "timeBeforeBreadcrumb": true
+    },
+    "timeText": "Kamis, 26 November 2026 · 13:47:40",
+    "timeDateTime": "2026-11-26T06:47:40.755Z",
+    "ariaLive": false,
+    "breadcrumbLabels": [
+      "Dashboard",
+      "Ringkasan"
+    ]
+  },
+  "employee": {
+    "viewportWidth": 768,
+    "viewportHeight": 1000,
+    "bar": {
+      "left": 16,
+      "right": 737,
+      "top": 121,
+      "width": 721,
+      "height": 90.1875
+    },
+    "time": {
+      "left": 32,
+      "right": 721,
+      "top": 157,
+      "width": 689,
+      "height": 18.59375
+    },
+    "centerDelta": 0,
+    "display": "grid",
+    "columns": "689px",
+    "pageOverflow": false,
+    "barOverflow": false,
+    "messageTimeOverlap": false,
+    "timeBreadcrumbOverlap": false,
+    "order": {
+      "messageBeforeTime": true,
+      "timeBeforeBreadcrumb": true
+    },
+    "timeText": "Kamis, 26 November 2026 · 13:47:42",
+    "timeDateTime": "2026-11-26T06:47:42.914Z",
+    "ariaLive": false,
+    "breadcrumbLabels": [
+      "Area Pegawai Sekolah",
+      "Absensi Pegawai"
+    ]
+  },
+  "screenshots": [
+    "dashboard-light-sidebar-open-1440.png",
+    "dashboard-dark-1440.png",
+    "dashboard-responsive-390.png",
+    "dashboard-responsive-320.png",
+    "dashboard-zoom-200-equivalent.png",
+    "employee-session-bar-768.png"
+  ],
+  "limitations": [
+    "200% browser zoom was represented by a 720 CSS-pixel viewport with deviceScaleFactor 2 from a 1440-pixel device viewport.",
+    "Visual verification uses Edge headless and synthetic school/employee API data, not physical devices."
+  ]
+}

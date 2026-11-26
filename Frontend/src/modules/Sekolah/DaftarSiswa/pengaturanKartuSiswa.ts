@@ -1,5 +1,7 @@
 export const KARTU_SISWA_WIDTH = 648;
 export const KARTU_SISWA_HEIGHT = 408;
+export const DEFAULT_KARTU_SISWA_DARK_TEXT = '#0F2155';
+export const MINIMUM_TEXT_CONTRAST = 4.5;
 
 export type KartuSiswaSide = 'depan' | 'belakang';
 export type KartuSiswaAsset =
@@ -7,6 +9,7 @@ export type KartuSiswaAsset =
   | 'background_belakang'
   | 'tanda_tangan'
   | 'stempel';
+export type KartuSiswaAssetStatus = 'empty' | 'loading' | 'ready' | 'error';
 
 export interface KartuSiswaBlock {
   x: number;
@@ -33,6 +36,16 @@ export interface KartuSiswaSchool {
   kabupaten_kota: string | null;
   primary_color: string | null;
   secondary_color: string | null;
+}
+
+export interface KartuSiswaStudent {
+  id?: number;
+  name: string;
+  nis: string;
+  kelas: string;
+  birth: string;
+  address: string;
+  photoUrl: string | null;
 }
 
 export interface PengaturanKartuSiswaData {
@@ -90,7 +103,7 @@ export function createDefaultKartuSiswaLayout(): KartuSiswaLayout {
   return {
     version: 1,
     depan: {
-      textColor: '#FFFFFF',
+      textColor: DEFAULT_KARTU_SISWA_DARK_TEXT,
       blocks: {
         identitas_sekolah: block(24, 20, 390),
         foto: block(24, 100, 124),
@@ -103,7 +116,7 @@ export function createDefaultKartuSiswaLayout(): KartuSiswaLayout {
       },
     },
     belakang: {
-      textColor: '#0F2155',
+      textColor: DEFAULT_KARTU_SISWA_DARK_TEXT,
       blocks: {
         ketentuan: block(24, 68, 600),
         penerbitan: block(390, 300, 226),
@@ -112,6 +125,27 @@ export function createDefaultKartuSiswaLayout(): KartuSiswaLayout {
       },
     },
   };
+}
+
+function relativeLuminance(hexColor: string): number | null {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hexColor)) return null;
+  const channels = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(hexColor.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
+}
+
+export function contrastRatioWithWhite(hexColor: string): number {
+  const luminance = relativeLuminance(hexColor);
+  if (luminance === null) return 0;
+  return 1.05 / (luminance + 0.05);
+}
+
+export function readableTextColorOnWhite(hexColor: string): string {
+  return contrastRatioWithWhite(hexColor) >= MINIMUM_TEXT_CONTRAST
+    ? hexColor
+    : DEFAULT_KARTU_SISWA_DARK_TEXT;
 }
 
 export function getKartuSiswaBlockHeight(key: string, width: number): number {

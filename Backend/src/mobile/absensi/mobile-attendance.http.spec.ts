@@ -92,6 +92,8 @@ describe('Mobile attendance HTTP contract', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     employeeService.getToday.mockResolvedValue({ date: '2026-11-21' });
+    employeeService.checkIn.mockResolvedValue({ status: {} });
+    employeeService.checkOut.mockResolvedValue({ status: {} });
     employeeService.getHistory.mockResolvedValue({ items: [], total: 0 });
     studentService.saveRoster.mockResolvedValue({
       message: 'Absensi siswa berhasil disimpan',
@@ -148,6 +150,86 @@ describe('Mobile attendance HTTP contract', () => {
       .expect(401);
 
     expect(employeeService.getToday).not.toHaveBeenCalled();
+  });
+
+  it('requires and forwards the shared location contract for employee check-in', async () => {
+    const body = {
+      sekolah_id: 999,
+      pegawai_id: 999,
+      latitude: 4.695135,
+      longitude: 96.759255,
+      accuracy: 12,
+      captured_at: '2026-11-21T01:00:00.000Z',
+    };
+
+    await request(app.getHttpServer())
+      .post(`/mobile/${SCHOOL_UUID}/absensi-pegawai/masuk`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(body)
+      .expect(200);
+
+    expect(employeeService.checkIn).toHaveBeenCalledWith(
+      {
+        pegawai_id: 7,
+        sekolah_id: 10,
+        sekolah_uuid: SCHOOL_UUID,
+      },
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: '2026-11-21T01:00:00.000Z',
+      },
+    );
+  });
+
+  it.each([
+    ['missing latitude', { longitude: 96.7, accuracy: 10 }],
+    ['null longitude', { latitude: 4.6, longitude: null, accuracy: 10 }],
+    [
+      'non-finite accuracy',
+      {
+        latitude: 4.6,
+        longitude: 96.7,
+        accuracy: 'Infinity',
+        captured_at: '2026-11-21T01:00:00.000Z',
+      },
+    ],
+    [
+      'latitude outside range',
+      {
+        latitude: 91,
+        longitude: 96.7,
+        accuracy: 10,
+        captured_at: '2026-11-21T01:00:00.000Z',
+      },
+    ],
+    [
+      'boolean coordinates',
+      {
+        latitude: true,
+        longitude: 96.7,
+        accuracy: 10,
+        captured_at: '2026-11-21T01:00:00.000Z',
+      },
+    ],
+    [
+      'invalid timestamp',
+      {
+        latitude: 4.6,
+        longitude: 96.7,
+        accuracy: 10,
+        captured_at: 'kemarin',
+      },
+    ],
+  ])('rejects %s before recording employee attendance', async (_label, body) => {
+    await request(app.getHttpServer())
+      .post(`/mobile/${SCHOOL_UUID}/absensi-pegawai/masuk`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(body)
+      .expect(400);
+
+    expect(employeeService.checkIn).not.toHaveBeenCalled();
   });
 
   it.each([

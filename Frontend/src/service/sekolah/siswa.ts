@@ -1,14 +1,32 @@
 import api from '@/service/api_sekolah';
 
+export interface SiswaPrintData {
+  id: number;
+  name: string;
+  nis: string | null;
+  photo: string | null;
+  birth_place: string | null;
+  birth_date: string | null;
+  address: string | null;
+  kelas: string | null;
+  qr_payload: string;
+}
+
 export const siswaService = {
   // GET ALL
-  getAll: async (searchQuery?: string, limit?: number, page?: number) => {
+  getAll: async (
+    searchQuery?: string,
+    limit?: number,
+    page?: number,
+    kelasId?: number | null,
+  ) => {
     try {
       const response = await api.get('/siswa', {
         params: {
           search: searchQuery,
           limit,
           page,
+          kelas_id: kelasId === null ? 'unassigned' : kelasId,
         },
       });
       return response.data;
@@ -33,6 +51,16 @@ export const siswaService = {
     try {
       const response = await api.get(`/siswa/${id}/qr`);
       return response.data;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+
+  preparePrintData: async (ids: number[]) => {
+    try {
+      const response = await api.post('/siswa/print-data', { ids });
+      return response.data as { data: SiswaPrintData[] };
     } catch (error) {
       console.error(error);
       throw error;

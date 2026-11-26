@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconChevronRight, IconCircle, IconX } from '@tabler/icons-vue';
+import { IconChevronRight, IconX } from '@tabler/icons-vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import type {
@@ -219,7 +219,12 @@ onBeforeUnmount(() => {
               "
               :aria-current="activeSubmenuId === sub.id ? 'page' : undefined"
             >
-              <IconCircle size="8" stroke-width="3" class="shrink-0" aria-hidden="true" />
+              <component
+                :is="resolveNavigationIcon(sub.icon)"
+                class="shrink-0"
+                size="16"
+                aria-hidden="true"
+              />
               <span class="min-w-0 truncate">{{ sub.name }}</span>
             </button>
           </div>

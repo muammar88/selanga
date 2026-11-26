@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { $Enums } from '@prisma/client';
 import * as fs from 'fs';
@@ -32,6 +32,9 @@ describe('SiswaService', () => {
       updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
+    },
+    kelas: {
+      findFirst: jest.fn(),
     },
     sppSiswa: {
       findFirst: jest.fn(),
@@ -90,6 +93,47 @@ describe('SiswaService', () => {
       expect(result.data.list.length).toEqual(1);
       expect(result.data.total).toEqual(1);
       expect(prisma.siswa.findMany).toHaveBeenCalled();
+    });
+
+    it('applies the same class filter to the list and total', async () => {
+      mockPrismaService.kelas.findFirst.mockResolvedValue({ id: 4 });
+      mockPrismaService.siswa.findMany.mockResolvedValue([]);
+      mockPrismaService.siswa.count.mockResolvedValue(0);
+
+      await service.findAll(1, '', 2, 25, 4);
+
+      const expectedWhere = {
+        sekolah_id: 1,
+        kelas_id: 4,
+      };
+      expect(mockPrismaService.siswa.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expectedWhere, take: 25, skip: 25 }),
+      );
+      expect(mockPrismaService.siswa.count).toHaveBeenCalledWith({
+        where: expectedWhere,
+      });
+    });
+
+    it('supports students without a class', async () => {
+      mockPrismaService.siswa.findMany.mockResolvedValue([]);
+      mockPrismaService.siswa.count.mockResolvedValue(0);
+
+      await service.findAll(1, undefined, 1, 10, null);
+
+      expect(mockPrismaService.siswa.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { sekolah_id: 1, kelas_id: null },
+        }),
+      );
+    });
+
+    it('rejects a class from another tenant', async () => {
+      mockPrismaService.kelas.findFirst.mockResolvedValue(null);
+
+      await expect(service.findAll(1, '', 1, 10, 9)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.siswa.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -158,6 +202,122 @@ describe('SiswaService', () => {
         NotFoundException,
       );
       expect(mockPrismaService.siswa.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('preparePrintData', () => {
+    const tokenA = '11111111-1111-4111-8111-111111111111';
+    const tokenB = '22222222-2222-4222-8222-222222222222';
+
+    it('deduplicates IDs, preserves order, and returns official QR payloads', async () => {
+      mockPrismaService.siswa.findMany
+        .mockResolvedValueOnce([
+          { id: 8, qr_token: null },
+          { id: 3, qr_token: tokenB },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 3,
+            name: 'Beta',
+            nis: '03',
+            photo: null,
+            gender: 'perempuan',
+            birth_place: 'Banda Aceh',
+            birth_date: new Date('2010-05-14T00:00:00.000Z'),
+            address: 'Jl. B',
+            level: 10,
+            status: 'aktif',
+            qr_token: tokenB,
+            kelas: { id: 2, name: 'X B' },
+          },
+          {
+            id: 8,
+            name: 'Alpha',
+            nis: '08',
+            photo: '/public/sekolah/1/siswa/8.webp',
+            gender: 'laki_laki',
+            birth_place: null,
+            birth_date: null,
+            address: null,
+            level: 10,
+            status: 'aktif',
+            qr_token: tokenA,
+            kelas: null,
+          },
+        ]);
+      mockPrismaService.siswa.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.preparePrintData(1, [8, 3, 8]);
+
+      expect(result.map((item) => item.id)).toEqual([8, 3]);
+      expect(result.map((item) => item.photo)).toEqual([
+        '/public/sekolah/1/siswa/8.webp',
+        null,
+      ]);
+      expect(result.map((item) => item.name)).toEqual(['Alpha', 'Beta']);
+      expect(result[0]?.qr_payload).toBe(`selanga:student:v1:${tokenA}`);
+      expect(result[1]?.qr_payload).toBe(`selanga:student:v1:${tokenB}`);
+      expect(mockPrismaService.siswa.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: { sekolah_id: 1, id: { in: [8, 3] } },
+        }),
+      );
+      expect(mockPrismaService.siswa.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.siswa.updateMany).toHaveBeenCalledWith({
+        where: { id: 8, sekolah_id: 1, qr_token: null },
+        data: { qr_token: expect.any(String) },
+      });
+    });
+
+    it('fails the whole snapshot when any requested ID is unavailable', async () => {
+      mockPrismaService.siswa.findMany.mockResolvedValueOnce([
+        { id: 8, qr_token: tokenA },
+      ]);
+
+      await expect(service.preparePrintData(1, [8, 9])).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(mockPrismaService.siswa.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid or excessive ID batch before querying', async () => {
+      await expect(
+        service.preparePrintData(
+          1,
+          Array.from({ length: 501 }, (_, index) => index + 1),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        service.preparePrintData(1, [8, -1]),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrismaService.siswa.findMany).not.toHaveBeenCalled();
+    });
+
+    it('does not return a partial snapshot when QR issuance cannot finish', async () => {
+      mockPrismaService.siswa.findMany
+        .mockResolvedValueOnce([{ id: 8, qr_token: null }])
+        .mockResolvedValueOnce([
+          {
+            id: 8,
+            name: 'Alpha',
+            nis: null,
+            photo: null,
+            gender: 'laki_laki',
+            birth_place: null,
+            birth_date: null,
+            address: null,
+            level: 10,
+            status: 'aktif',
+            qr_token: null,
+            kelas: null,
+          },
+        ]);
+      mockPrismaService.siswa.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.preparePrintData(1, [8])).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

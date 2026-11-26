@@ -1,4 +1,4 @@
-name: CI/CD Deploy Selanga Frontend
+name: CI/CD Deploy Selanga
 
 on:
   push:
@@ -29,6 +29,13 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USER }}
           password: ${{ secrets.DOCKER_HUB_PASS }}
 
+      - name: Build and push backend image
+        run: |
+          set -euo pipefail
+          docker build --build-arg BUILD_REVISION="$GITHUB_SHA" \
+            -t "muammar88/selanga-backend:$GITHUB_SHA" ./Backend
+          docker push "muammar88/selanga-backend:$GITHUB_SHA"
+
       - name: Build and push frontend image
         run: |
           docker build \
@@ -47,6 +54,7 @@ jobs:
 
           mkdir -p "$package_root/scripts" "$package_root/seeds"
           cp Backend/scripts/sync-production-navigation.ts "$package_root/scripts/"
+          cp scripts/deploy-backend-production.sh "$package_root/scripts/"
           cp \
             Backend/seeds/menu.seed.ts \
             Backend/seeds/menuAdmin.seed.ts \
@@ -58,11 +66,12 @@ jobs:
             "$package_root/seeds/"
           printf '%s\n' "$GITHUB_SHA" > "$package_root/release.sha"
 
-          archive="$RUNNER_TEMP/selanga-navigation-$GITHUB_RUN_ID-$GITHUB_SHA.tar.gz"
+          archive="$GITHUB_WORKSPACE/selanga-navigation-$GITHUB_RUN_ID-$GITHUB_SHA.tar.gz"
           tar -C "$package_root" -czf "$archive" .
           checksum="$(sha256sum "$archive" | cut -d ' ' -f 1)"
 
-          echo "archive_path=$archive" >> "$GITHUB_OUTPUT"
+          # SCP preserves source directories; send a basename from the workspace.
+          echo "archive_path=$(basename "$archive")" >> "$GITHUB_OUTPUT"
           echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
           echo "Navigation package prepared for release $GITHUB_SHA ($checksum)"
 
@@ -82,6 +91,7 @@ jobs:
           host: ${{ secrets.IP_SERVER_DATABASE_MACHINE }}
           username: ${{ secrets.SSH_USER_DATABASE_MACHINE }}
           key: ${{ secrets.SSH_PRIVATE_KEY_DATABASE_MACHINE }}
+          command_timeout: 30m
           script: |
             # Production Compose and release metadata are owned by root.
             sudo -n sh -s <<'SELANGA_FRONTEND_DEPLOY'
@@ -169,6 +179,13 @@ jobs:
               exit 1
             fi
             echo "Navigation package verified: release=$target_tag sha256=$expected_navigation_sha256"
+
+            # Activate the matching API before exposing frontend features that use it.
+            # The backend script stops the writer, backs up DB/files, preserves mounts,
+            # applies pending migrations only, and restores the prior app on failure.
+            docker pull "muammar88/selanga-backend:$target_tag"
+            SELANGA_DEPLOY_BASE="$compose_working_dir" \
+              bash "$navigation_workspace/scripts/deploy-backend-production.sh" "$target_tag"
 
             previous_frontend_image_id="$(docker inspect --format '{{.Image}}' selanga_frontend)"
             if ! docker image inspect "$previous_frontend_image_id" >/dev/null 2>&1; then

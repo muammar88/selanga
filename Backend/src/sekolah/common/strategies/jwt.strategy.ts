@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
+import { Strategy } from 'passport-jwt';
 import { AuthService } from 'src/sekolah/auth/auth.service';
 import { JwtService } from '@nestjs/jwt';
 import { MemoryCacheService } from 'src/common/service/memory-cache.service';
@@ -31,10 +31,10 @@ export class JwtSekolahStrategy extends PassportStrategy(
       jwtFromRequest: (req: any) => {
         let token = null;
         if (req && req.cookies) {
-          if (req.originalUrl && req.originalUrl.includes('/pegawai')) {
-            token = req.cookies['token-pegawai'] || req.cookies['token-sekolah'];
+          if (req.authCookieName === 'token-pegawai') {
+            token = req.cookies['token-pegawai'];
           } else {
-            token = req.cookies['token-sekolah'] || req.cookies['token-pegawai'];
+            token = req.cookies['token-sekolah'];
           }
         }
         return token;
