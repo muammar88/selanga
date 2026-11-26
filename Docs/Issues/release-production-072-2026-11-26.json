@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-26",
+  "status": "production_verified",
+  "applicationCommit": "0269436b373d185e97cd3bb811be978fb77b6953",
+  "workflow": "https://github.com/muammar88/selanga/actions/runs/45837631500",
+  "workflowAttempt": 2,
+  "scope": "School sidebar photo layers, fixed 4:5 crop, menu contrast, content alignment and compact profile proportions",
+  "verification": {
+    "targetedFrontendTests": 13,
+    "localFrontendBuild": "passed once for final source",
+    "production": {
+      "backup": {
+        "archiveBytes": 974203,
+        "dumpBytes": 230673,
+        "manifestChecksPassed": true,
+        "path": "/home/outletpulsa/selanga/.selanga-releases/backend-0269436b373d185e97cd3bb811be978fb77b6953/attempt.x8wUdW",
+        "permissions": "0o700"
+      },
+      "databaseContainerUnchanged": true,
+      "disk": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        38G   35G  2.9G  93% /",
+      "failedOrUnfinishedMigrations": 0,
+      "http": {
+        "/mobile/TENANT/profil": 401,
+        "/public/landing/TENANT": 200,
+        "/sekolah/TENANT/pengaturan-umum": 401
+      },
+      "publicEntryAsset": "/assets/index-CxO6I49i.js",
+      "publicHtmlMatchesContainer": true,
+      "publicSidebarCssVerified": true,
+      "selanga_backend": {
+        "image": "sha256:ca8217967887edb513d060c0d6223d4ad0c85a7da650cf8bf5cfe06d06ffa792",
+        "revision": "0269436b373d185e97cd3bb811be978fb77b6953"
+      },
+      "selanga_frontend": {
+        "image": "sha256:b7cb34c9b3ab67de1c213e6e54446012903968cbb7c8e6c70542baf2add91a0e",
+        "revision": "0269436b373d185e97cd3bb811be978fb77b6953"
+      }
+    },
+    "data": {
+      "tableCountsBefore": {
+        "Pegawai": 17,
+        "PendaftarPpdb": 1,
+        "Presensi": 22,
+        "PresensiSiswa": 0,
+        "Sekolah": 6,
+        "Siswa": 10,
+        "SppPayment": 0,
+        "UserSekolah": 1
+      },
+      "tableCountsAfter": {
+        "Pegawai": 17,
+        "PendaftarPpdb": 1,
+        "Presensi": 22,
+        "PresensiSiswa": 0,
+        "Sekolah": 6,
+        "Siswa": 10,
+        "SppPayment": 0,
+        "UserSekolah": 1
+      },
+      "uploads": {
+        "allBaselineUploadsUnchanged": true,
+        "baselineFiles": 26,
+        "currentFiles": 27,
+        "additionalFile": "sekolah/2/sidebar_building_image/1795703639163-947543816.webp",
+        "additionalFileBytes": 14676,
+        "allBackupUploadsUnchanged": true,
+        "backupFileCount": 26
+      },
+      "privateUploadsUnchanged": true
+    },
+    "rollback": {
+      "backendPreviousImageAvailable": true,
+      "frontendPreviousImageAvailable": true,
+      "frontendRollbackScriptPresent": true
+    }
+  },
+  "operations": {
+    "firstAttempt": "Cancelled before activation after discovering 99% production disk usage",
+    "cleanup": "Removed 10 unused images; retained all container images and rollback-tagged images; no volumes or user files removed",
+    "freeDiskBeforeCleanup": "434 MB",
+    "freeDiskAfterCleanup": "4.1 GB",
+    "freeDiskAfterDeploy": "2.9 GB",
+    "newMigrations": 0,
+    "fullSeedRun": false,
+    "databaseReset": false,
+    "productionUploadsCopiedFromLocal": false
+  },
+  "limitations": [
+    "Backup manifests checked; full database restore drill not performed.",
+    "Authenticated production UI and CRUD actions were not exercised.",
+    "Existing dependency vulnerability reports remain outside this release scope.",
+    "One additional production upload appeared after baseline; all 26 baseline files are byte-identical and preserved."
+  ]
+}
