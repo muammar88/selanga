@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/authStore';
+import { useSidebarStore } from '@/stores/sidebarStore';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
@@ -80,5 +81,33 @@ describe('Administrator HeaderArea account menu', () => {
     await nextTick();
 
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps toggle aria state and icon state synchronized with the sidebar store', async () => {
+    const pinia = createPinia();
+    const sidebar = useSidebarStore(pinia);
+    sidebar.isSidebarOpen = false;
+    host = document.createElement('div');
+    document.body.append(host);
+    app = createApp({ render: () => h(HeaderArea) });
+    app.component('font-awesome-icon', IconStub);
+    app.use(pinia);
+    app.mount(host);
+    await nextTick();
+
+    const toggle = host.querySelector<HTMLButtonElement>(
+      'button[aria-controls="administrator-sidebar"]',
+    )!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-label')).toBe(
+      'Buka navigasi administrator',
+    );
+    toggle.click();
+    await nextTick();
+    expect(sidebar.isSidebarOpen).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe(
+      'Tutup navigasi administrator',
+    );
   });
 });

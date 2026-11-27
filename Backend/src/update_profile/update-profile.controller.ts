@@ -19,6 +19,7 @@ import { UpdateProfileSekolahDto } from './dto/update-profile-admin-sekolah.dto'
 import { UpdateProfileAdminDto } from './dto/update-profile-admin.dto';
 import { UpdateProfilePegawaiDto } from './dto/update-profile-pegawai.dto';
 import { UpdateProfileService } from './update-profile.service';
+import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
 
 @Controller()
 @UseInterceptors(ClassSerializerInterceptor)
@@ -26,6 +27,7 @@ export class UpdateProfileController {
   constructor(
     private readonly updateProfileService: UpdateProfileService,
     private readonly authPegawaiService: AuthPegawaiService,
+    private readonly adminSessions: AdminSessionService,
   ) {}
 
   // ─────────────────────────────────────────
@@ -46,22 +48,11 @@ export class UpdateProfileController {
     @Body() dto: UpdateProfileAdminDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { id } = (req as any).user;
-    const result = await this.updateProfileService.updateAdmin(id, dto);
-
-    res.cookie('token-admin', result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
+    const { id, mfaVerified } = (req as any).user;
+    const result = await this.updateProfileService.updateAdmin(id, dto, {
+      mfaVerified: Boolean(mfaVerified),
     });
-
-    res.cookie('token-admin-refresh', result.refresh_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-    });
+    this.adminSessions.setSessionCookies(res, result);
 
     return { message: result.message, data: result.data };
   }

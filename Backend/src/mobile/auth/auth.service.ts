@@ -51,6 +51,7 @@ export class AuthService {
           logo: true,
           primary_color: true,
           secondary_color: true,
+          deletion_requested_at: true,
         },
       });
 
@@ -59,6 +60,7 @@ export class AuthService {
             where: {
               username: dto.username,
               sekolah_id: school.id,
+              sekolah: { deletion_requested_at: null },
             },
             select: {
               id: true,
@@ -78,6 +80,7 @@ export class AuthService {
 
       if (
         !school ||
+        school.deletion_requested_at ||
         !pegawai ||
         pegawai.status_aktif !== 'aktif' ||
         !passwordMatches
@@ -146,7 +149,10 @@ export class AuthService {
         uuid: payload.user_uuid,
         sekolah_id: payload.school_id,
         username: payload.username,
-        sekolah: { uuid: payload.school_uuid },
+        sekolah: {
+          uuid: payload.school_uuid,
+          deletion_requested_at: null,
+        },
       },
       select: {
         id: true,

@@ -15,8 +15,21 @@ const api = axios.create({
 
 // Interceptor untuk response: refresh token jika expired
 let isRefreshing = false;
-let failedRequestsQueue = [];
+let failedRequestsQueue: Array<{
+  request: any;
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+}> = [];
 
+const authPathsWithoutRefresh = [
+  '/auth/login',
+  '/auth/2fa/verify',
+  '/auth/2fa/challenge/cancel',
+  '/auth/2fa/setup',
+  '/auth/2fa/enable',
+  '/auth/2fa/recovery/regenerate',
+  '/auth/2fa/disable',
+];
 
 api.interceptors.response.use(
   (response) => response,
@@ -24,17 +37,20 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     if (
-      (error.response?.status === 401 || error.response?.status === 403) &&
-      !originalRequest._retry
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.skipAuthRefresh &&
+      !authPathsWithoutRefresh.some((path) =>
+        String(originalRequest.url ?? '').includes(path),
+      )
     ) {
       if (isRefreshing) {
+        originalRequest._retry = true;
         return new Promise((resolve, reject) => {
-          failedRequestsQueue.push((token) => {
-            if (token) {
-              resolve(api(originalRequest));
-            } else {
-              reject(error);
-            }
+          failedRequestsQueue.push({
+            request: originalRequest,
+            resolve,
+            reject,
           });
         });
       }
@@ -49,16 +65,19 @@ api.interceptors.response.use(
         await axios.post(refreshUrl, {}, { withCredentials: true });
 
         // Jalankan semua request yang tertunda
-        failedRequestsQueue.forEach((cb) => cb(true));
+        const queue = failedRequestsQueue;
         failedRequestsQueue = [];
+        queue.forEach(({ request, resolve, reject }) => {
+          void api(request).then(resolve).catch(reject);
+        });
 
         return api(originalRequest);
       } catch (refreshError) {
-        console.error('Refresh token gagal, harap login ulang');
-        window.location.href = '/login-pegawai';
-        // return Promise.reject(refreshError);
-
-        
+        const queue = failedRequestsQueue;
+        failedRequestsQueue = [];
+        queue.forEach(({ reject }) => reject(refreshError));
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }

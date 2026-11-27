@@ -10,6 +10,9 @@ describe('AgendaSekolahService', () => {
 
   beforeEach(async () => {
     prismaMock = createPrismaMock();
+    prismaMock.$transaction.mockImplementation(async (operation: any) =>
+      operation(prismaMock),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -52,6 +55,10 @@ describe('AgendaSekolahService', () => {
     it('should create an agenda successfully', async () => {
       prismaMock.sekolah.findUnique.mockResolvedValue({ id: 1 } as any);
       prismaMock.agenda.create.mockResolvedValue({ id: 1, ...createDto } as any);
+      prismaMock.agenda.findUnique.mockResolvedValue({
+        id: 1,
+        ...createDto,
+      } as any);
 
       const result = await service.create('uuid-123', createDto as any);
       expect(result.id).toBe(1);
@@ -67,6 +74,9 @@ describe('AgendaSekolahService', () => {
     it('should update agenda successfully', async () => {
       prismaMock.agenda.findUnique.mockResolvedValue({ id: 1, start_date: new Date() } as any);
       prismaMock.agenda.update.mockResolvedValue({ id: 1, title: 'Updated' } as any);
+      prismaMock.agenda.findUnique
+        .mockResolvedValueOnce({ id: 1, start_date: new Date() } as any)
+        .mockResolvedValueOnce({ id: 1, title: 'Updated' } as any);
 
       const result = await service.update(1, { title: 'Updated' });
       expect(result.title).toBe('Updated');

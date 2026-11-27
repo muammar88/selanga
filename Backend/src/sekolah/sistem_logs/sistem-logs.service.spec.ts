@@ -10,6 +10,9 @@ describe('SistemLogsService', () => {
 
   beforeEach(async () => {
     prismaMock = createPrismaMock();
+    prismaMock.$transaction.mockImplementation(async (operations: any) =>
+      Promise.all(operations),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [

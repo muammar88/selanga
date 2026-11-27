@@ -28,6 +28,7 @@ onBeforeUnmount(() => {
 
 const emit = defineEmits<{
   (event: 'openProfile'): void;
+  (event: 'openTwoFactor'): void;
   (event: 'logout'): void;
 }>();
 
@@ -73,6 +74,12 @@ const openLogoutConfirm = () => {
   close();
   triggerRef.value?.focus();
   emit('logout');
+};
+
+const openTwoFactor = () => {
+  close();
+  triggerRef.value?.focus();
+  emit('openTwoFactor');
 };
 </script>
 
@@ -138,6 +145,15 @@ const openLogoutConfirm = () => {
         >
           <font-awesome-icon :icon="['fas', 'user-gear']" class="w-4 shrink-0" />
           Edit Profil
+        </button>
+        <button
+          v-if="!school"
+          type="button"
+          class="account-security flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-seulanga-navy transition-colors hover:bg-seulanga-bg-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-seulanga-blue dark:text-seulanga-blue-soft dark:hover:bg-gray-800"
+          @click="openTwoFactor"
+        >
+          <font-awesome-icon :icon="['fas', 'shield-halved']" class="w-4 shrink-0" />
+          Keamanan 2FA
         </button>
         <div class="my-1 border-t border-gray-100 dark:border-gray-800"></div>
         <button

@@ -14,6 +14,7 @@ describe('Administrator DropdownUser', () => {
   let host: HTMLDivElement | null = null;
   let pinia: Pinia;
   let onOpenProfile: ReturnType<typeof vi.fn>;
+  let onOpenTwoFactor: ReturnType<typeof vi.fn>;
   let onLogout: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -26,6 +27,7 @@ describe('Administrator DropdownUser', () => {
       role: 'Super Admin',
     };
     onOpenProfile = vi.fn();
+    onOpenTwoFactor = vi.fn();
     onLogout = vi.fn();
   });
 
@@ -44,6 +46,7 @@ describe('Administrator DropdownUser', () => {
       render: () =>
         h(component, {
           onOpenProfile,
+          onOpenTwoFactor,
           onLogout,
         }),
     });
@@ -61,7 +64,7 @@ describe('Administrator DropdownUser', () => {
       (button) => button.textContent?.trim() === label,
     );
 
-  it('shows identity and only the Edit Profil and Logout actions', async () => {
+  it('shows identity and the platform profile, 2FA, and logout actions', async () => {
     await mountDropdown();
 
     expect(trigger()?.type).toBe('button');
@@ -81,13 +84,13 @@ describe('Administrator DropdownUser', () => {
       Array.from(panel()?.querySelectorAll('button') ?? []).map((button) =>
         button.textContent?.trim(),
       ),
-    ).toEqual(['Edit Profil', 'Logout']);
+    ).toEqual(['Edit Profil', 'Keamanan 2FA', 'Logout']);
     for (const button of panel()?.querySelectorAll('button') ?? []) {
       expect(button.type).toBe('button');
     }
   });
 
-  it('closes before emitting profile and logout events', async () => {
+  it('closes before emitting profile, 2FA, and logout events', async () => {
     await mountDropdown();
 
     trigger()?.click();
@@ -97,6 +100,14 @@ describe('Administrator DropdownUser', () => {
 
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
     expect(onLogout).not.toHaveBeenCalled();
+    expect(panel()).toBeNull();
+
+    trigger()?.click();
+    await nextTick();
+    action('Keamanan 2FA')?.click();
+    await nextTick();
+
+    expect(onOpenTwoFactor).toHaveBeenCalledTimes(1);
     expect(panel()).toBeNull();
 
     trigger()?.click();

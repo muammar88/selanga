@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { IconPhoto } from '@tabler/icons-vue';
+import { IconTool } from '@tabler/icons-vue';
 
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
 import { sekolahService } from '@/service/administrator/sekolah';
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // Modal Page
 import SekolahFormModal from './components/SekolahFormModal.vue';
 import SekolahMetaModal from './components/SekolahMetaModal.vue';
+import SchoolAppBuildModal from './components/SchoolAppBuildModal.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -24,8 +26,13 @@ import DeleteIcon from '@/components/Icons/DeleteIcon.vue';
 import EditIcon from '@/components/Icons/EditIcon.vue';
 import MoneyIcon from '@/components/Icons/IconMoney.vue';
 import MetaIcon from '@/components/Icons/MetaIcon.vue';
+import { useTabStore } from '@/stores/useTabStore';
+import { findNavigationLocation } from '@/utils/tabNavigation';
+import type { Navigation } from '@/types/navigation';
+import { getSchoolLogoUrl } from '@/utils/schoolBranding';
 
-const BASE_URL = import.meta.env.VITE_API_URL;
+const tabStore = useTabStore();
+const props = defineProps<{ navigation?: Navigation }>();
 
 const {
   showNotification,
@@ -82,6 +89,12 @@ interface Sekolah {
   alamat?: string | null;
   subscription: Subscription;
   theme_path: string;
+  deletionPending?: boolean;
+  deletion?: {
+    jobId: string;
+    status: string;
+    phase: string;
+  } | null;
 }
 
 const dataSekolah = ref<Sekolah[]>([]);
@@ -93,10 +106,17 @@ const showFormModal = ref(false);
 const formMode = ref<'add' | 'edit'>('add');
 const selectedSekolah = ref<Sekolah | null>(null);
 const isSubmitting = ref(false);
+const deletionRequests = ref(new Set<number>());
+const deletionPollers = new Map<number, ReturnType<typeof setInterval>>();
+const deletionPollFailures = new Map<number, number>();
 
 // Meta Modal State
 const showMetaModal = ref(false);
 const selectedMetaSekolah = ref<Sekolah | null>(null);
+const showBuildModal = ref(false);
+const selectedBuildSekolah = ref<{ id: number; uuid: string; name: string } | null>(
+  null,
+);
 
 // Inisialisasi Composable Pagination
 const { currentPage, totalPages, pages, totalRow, pageNow, perPage } = usePagination(
@@ -119,6 +139,11 @@ const fetchData = async (keyword?: string | Event) => {
     );
     dataSekolah.value = response.data.list;
     totalRow.value = response.data.total;
+    for (const sekolah of dataSekolah.value) {
+      if (sekolah.deletion?.jobId) {
+        pollDeletion(sekolah.id, sekolah.deletion.jobId);
+      }
+    }
   } catch (error) {
     console.error('Gagal mengambil data:', error);
   } finally {
@@ -147,7 +172,31 @@ const handleEdit = (row: any) => {
   showFormModal.value = true;
 };
 
-const handleRenewSubscription = (row: number) => {};
+const handleRenewSubscription = (row: Sekolah) => {
+  const location = findNavigationLocation(
+    props.navigation,
+    'riwayat_pembayaran_langganan',
+  );
+  if (!location) {
+    displayNotification(
+      'Menu Riwayat Pembayaran Langganan belum tersedia pada navigasi.',
+      'error',
+    );
+    return;
+  }
+  sessionStorage.setItem('pendingPaymentSchoolId', String(row.id));
+  if (!tabStore.requestTabGroup(location.tabs)) return;
+  tabStore.setActiveTab('riwayat_pembayaran_langganan');
+};
+
+const handleBuildApk = (row: Sekolah) => {
+  selectedBuildSekolah.value = {
+    id: row.id,
+    uuid: row.uuid,
+    name: row.name,
+  };
+  showBuildModal.value = true;
+};
 
 const handleEditMeta = (row: Sekolah) => {
   selectedMetaSekolah.value = { ...row };
@@ -155,24 +204,124 @@ const handleEditMeta = (row: Sekolah) => {
 };
 
 const handleDelete = (row: any) => {
+  if (isDeleting(row) || deletionRequests.value.has(row.id)) return;
+  const safeName = escapeHtml(String(row.name ?? 'sekolah ini'));
   displayConfirmation(
-    'Konfirmasi Hapus',
-    `Apakah Anda yakin ingin menghapus sekolah <strong>${row.name}</strong>?`,
+    'Hapus sekolah secara permanen?',
+    `Penghapusan <strong>${safeName}</strong> akan menghapus seluruh data operasional, akun dan sesi, siswa dan pegawai, pembayaran serta langganan, dokumen, logo/icon, dan seluruh APK serta log build. Tindakan ini tidak dapat dibatalkan.`,
     async () => {
+      if (deletionRequests.value.has(row.id)) return;
+      deletionRequests.value.add(row.id);
       try {
-        await sekolahService.delete(row.id);
-        displayNotification('Sekolah berhasil dihapus', 'success');
-        fetchData();
+        const job = await sekolahService.delete(row.id);
+        row.deletionPending = true;
+        row.deletion = {
+          jobId: job.id,
+          status: job.status,
+          phase: job.phase,
+        };
+        displayNotification(
+          'Penghapusan dimulai. Data sekolah dinonaktifkan sementara proses build dan file dibersihkan.',
+          'success',
+        );
+        pollDeletion(row.id, job.id);
       } catch (error) {
-        displayNotification('Gagal menghapus sekolah', 'error');
+        displayNotification(
+          'Gagal memulai penghapusan sekolah. Muat ulang data lalu coba lagi.',
+          'error',
+        );
         console.error('Error saat menghapus sekolah:', error);
+        fetchData();
+      } finally {
+        deletionRequests.value.delete(row.id);
       }
     },
+    'Hapus permanen',
+    'danger',
   );
 };
 
+const isDeleting = (row: Sekolah) =>
+  Boolean(row.deletionPending || row.deletion);
+
+const pollDeletion = (schoolId: number, jobId: string) => {
+  const existing = deletionPollers.get(schoolId);
+  if (existing) clearInterval(existing);
+
+  const check = async () => {
+    try {
+      const job = await sekolahService.getDeletionStatus(jobId);
+      deletionPollFailures.set(schoolId, 0);
+      const row = dataSekolah.value.find((item) => item.id === schoolId);
+      if (row) {
+        row.deletionPending = job.status !== 'COMPLETED';
+        row.deletion = {
+          jobId: job.id,
+          status: job.status,
+          phase: job.phase,
+        };
+      }
+      if (job.status === 'COMPLETED') {
+        const timer = deletionPollers.get(schoolId);
+        if (timer) clearInterval(timer);
+        deletionPollers.delete(schoolId);
+        sessionStorage.removeItem('pendingPaymentSchoolId');
+        displayNotification(
+          'Seluruh data dan file sekolah berhasil dihapus.',
+          'success',
+        );
+        if (dataSekolah.value.length === 1 && currentPage.value > 1) {
+          currentPage.value -= 1;
+        }
+        await fetchData();
+      } else if (job.status === 'RETRY' && job.error) {
+        displayNotification(
+          `Penghapusan masih tertunda: ${escapeHtml(job.error)}`,
+          'error',
+        );
+      }
+    } catch (error) {
+      console.error('Gagal memeriksa status penghapusan:', error);
+      const failures = (deletionPollFailures.get(schoolId) ?? 0) + 1;
+      deletionPollFailures.set(schoolId, failures);
+      if (failures >= 3) {
+        const timer = deletionPollers.get(schoolId);
+        if (timer) clearInterval(timer);
+        deletionPollers.delete(schoolId);
+        displayNotification(
+          'Status penghapusan tidak dapat dipantau. Muat ulang daftar untuk mencoba lagi.',
+          'error',
+        );
+      }
+    }
+  };
+
+  void check();
+  const timer = setInterval(() => void check(), 1_500);
+  deletionPollers.set(schoolId, timer);
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character] ?? character,
+  );
+
 onMounted(() => {
   fetchData();
+});
+
+onBeforeUnmount(() => {
+  for (const timer of deletionPollers.values()) clearInterval(timer);
+  deletionPollers.clear();
+  deletionPollFailures.clear();
 });
 </script>
 
@@ -204,8 +353,8 @@ onMounted(() => {
       <template #cell-logo="{ value }">
         <div class="flex justify-center">
           <img
-            v-if="value"
-            :src="`${BASE_URL}/public/sekolah/${value}`"
+            v-if="getSchoolLogoUrl(value)"
+            :src="getSchoolLogoUrl(value)"
             alt="Logo"
             class="h-10 w-10 min-w-[2.5rem] object-cover"
           />
@@ -216,6 +365,18 @@ onMounted(() => {
           >
             <IconPhoto class="text-gray-400" />
           </div>
+        </div>
+      </template>
+
+      <template #cell-name="{ row }">
+        <div class="flex flex-col items-center gap-1">
+          <span>{{ row.name }}</span>
+          <span
+            v-if="isDeleting(row)"
+            class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+          >
+            Sedang dihapus
+          </span>
         </div>
       </template>
 
@@ -248,16 +409,34 @@ onMounted(() => {
       </template>
       <template #cell-action="{ row }">
         <div class="flex justify-center gap-2">
-          <LightButton @click="handleRenewSubscription(row.id)" title="Perpanjang langganan sekolah"
+          <LightButton
+            @click="handleRenewSubscription(row)"
+            title="Catat atau perpanjang langganan"
+            :disabled="isDeleting(row)"
             ><MoneyIcon></MoneyIcon
           ></LightButton>
-          <LightButton @click="handleEditMeta(row)" title="Edit Meta Konten"
+          <LightButton
+            @click="handleBuildApk(row)"
+            title="Build APK sekolah"
+            :disabled="isDeleting(row)"
+            ><IconTool size="18" aria-hidden="true"
+          /></LightButton>
+          <LightButton
+            @click="handleEditMeta(row)"
+            title="Edit Meta Konten"
+            :disabled="isDeleting(row)"
             ><MetaIcon
           /></LightButton>
-          <LightButton @click="handleEdit(row)" title="Edit Sekolah"
+          <LightButton
+            @click="handleEdit(row)"
+            title="Edit Sekolah"
+            :disabled="isDeleting(row)"
             ><EditIcon></EditIcon
           ></LightButton>
-          <DangerButton @click="handleDelete(row)" title="Hapus Sekolah"
+          <DangerButton
+            @click="handleDelete(row)"
+            :title="isDeleting(row) ? 'Sekolah sedang dihapus' : 'Hapus Sekolah'"
+            :disabled="isDeleting(row)"
             ><DeleteIcon
           /></DangerButton>
         </div>
@@ -314,6 +493,16 @@ onMounted(() => {
         selectedMetaSekolah = null;
       "
       @saved="fetchData"
+    />
+    <SchoolAppBuildModal
+      v-if="selectedBuildSekolah"
+      :open="showBuildModal"
+      :school="selectedBuildSekolah"
+      @close="
+        showBuildModal = false;
+        selectedBuildSekolah = null;
+        fetchData();
+      "
     />
   </div>
 </template>

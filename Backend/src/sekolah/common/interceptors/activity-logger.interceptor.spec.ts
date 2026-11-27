@@ -30,6 +30,7 @@ import { createPrismaMock, MockPrismaService } from 'src/prisma/prisma.mock';
 import { AuthService, MobileJwtPayload } from 'src/mobile/auth/auth.service';
 import { JwtMobileStrategy } from 'src/mobile/common/strategies/jwt.strategy';
 import { SistemLogsService } from '../../sistem_logs/sistem-logs.service';
+import { AuditLogService } from 'src/common/audit/audit-log.service';
 import { ActivityLoggerInterceptor } from './activity-logger.interceptor';
 
 @Injectable()
@@ -158,6 +159,9 @@ describe('ActivityLoggerInterceptor', () => {
 
   const createTestApp = async () => {
     prisma = createPrismaMock();
+    prisma.$transaction.mockImplementation(async (operations: any) =>
+      Promise.all(operations),
+    );
     prisma.logs.create.mockResolvedValue({ id: 1 } as any);
 
     const moduleRef = await Test.createTestingModule({
@@ -170,6 +174,7 @@ describe('ActivityLoggerInterceptor', () => {
       providers: [
         TestAuthGuard,
         SistemLogsService,
+        AuditLogService,
         { provide: PrismaService, useValue: prisma },
         {
           provide: APP_INTERCEPTOR,
@@ -284,7 +289,7 @@ describe('ActivityLoggerInterceptor', () => {
     ]);
     expect(prisma.logs.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { sekolah_id: 17 },
+        where: expect.objectContaining({ sekolah_id: 17 }),
       }),
     );
   });
@@ -463,7 +468,7 @@ describe('ActivityLoggerInterceptor', () => {
       authService as unknown as AuthService,
     ).validate(payload);
     const interceptor = new ActivityLoggerInterceptor(
-      prisma as unknown as PrismaService,
+      new AuditLogService(prisma as unknown as PrismaService),
       new Reflector(),
     );
     const context = {
@@ -554,7 +559,7 @@ describe('ActivityLoggerInterceptor', () => {
 
   it('waits for audit persistence before completing the observable', async () => {
     const interceptor = new ActivityLoggerInterceptor(
-      prisma as unknown as PrismaService,
+      new AuditLogService(prisma as unknown as PrismaService),
       new Reflector(),
     );
     let finishCreate: (() => void) | undefined;
@@ -615,6 +620,39 @@ describe('ActivityLoggerInterceptor', () => {
         nested_token: 'dummy-nested-token',
         values: [{ safe: 'ok' }],
       },
+    });
+  });
+
+  it('keeps administrator scope while recording the target school id', async () => {
+    const interceptor = new ActivityLoggerInterceptor(
+      new AuditLogService(prisma as unknown as PrismaService),
+      new Reflector(),
+    );
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          method: 'PUT',
+          url: '/sekolah/42',
+          body: { name: 'Sekolah Tujuan' },
+          params: { id: '42' },
+          user: { id: 7, username: 'platform', fullname: 'Admin Platform' },
+        }),
+      }),
+      getHandler: () => function testHandler() {},
+    } as unknown as ExecutionContext;
+
+    await firstValueFrom(
+      interceptor.intercept(context, {
+        handle: () => of({ data: { id: 42, name: 'Sekolah Tujuan' } }),
+      }),
+    );
+
+    expect(prisma.logs.create.mock.calls[0][0].data).toMatchObject({
+      scope: 'ADMINISTRATOR',
+      actor_type: 'ADMINISTRATOR',
+      actor_id: 7,
+      sekolah_id: 42,
+      module: 'Sekolah',
     });
   });
 });

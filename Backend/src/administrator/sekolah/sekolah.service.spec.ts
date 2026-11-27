@@ -8,6 +8,7 @@ describe('SekolahService', () => {
   let prisma: PrismaService;
 
   const mockPrismaService = {
+    $transaction: jest.fn(),
     sekolah: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -19,6 +20,10 @@ describe('SekolahService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      async (operation: (tx: typeof mockPrismaService) => unknown) =>
+        operation(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SekolahService,
@@ -85,6 +90,11 @@ describe('SekolahService', () => {
         id: 2,
         ...dto,
         logo: 'uuid.webp',
+      });
+      mockPrismaService.sekolah.update.mockResolvedValue({
+        id: 2,
+        ...dto,
+        logo: '/public/sekolah/2/logo/test.webp',
       });
 
       const result = await service.create(dto, mockFile);

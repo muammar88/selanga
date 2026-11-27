@@ -91,8 +91,15 @@ export class LoggingInterceptor implements NestInterceptor {
     const normalized = key.toLowerCase();
     return (
       normalized.includes('password') ||
+      normalized.includes('passcode') ||
       normalized.includes('secret') ||
       normalized.endsWith('token') ||
+      normalized.includes('otp') ||
+      normalized.includes('totp') ||
+      normalized.includes('recovery') ||
+      normalized.includes('otpauth') ||
+      normalized.includes('keystore') ||
+      normalized.includes('signing') ||
       normalized.includes('api_key') ||
       normalized.includes('apikey') ||
       normalized === 'authorization' ||

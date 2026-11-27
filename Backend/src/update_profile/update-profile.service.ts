@@ -18,6 +18,7 @@ import { PegawaiProfile } from './entities/update-profile-pegawai.entity';
 
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
 
 @Injectable()
 export class UpdateProfileService {
@@ -25,12 +26,17 @@ export class UpdateProfileService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private adminSessions: AdminSessionService,
   ) {}
 
   // ─────────────────────────────────────────
   // UPDATE ADMIN
   // ─────────────────────────────────────────
-  async updateAdmin(id: number, dto: UpdateProfileAdminDto) {
+  async updateAdmin(
+    id: number,
+    dto: UpdateProfileAdminDto,
+    auth: { mfaVerified: boolean } = { mfaVerified: false },
+  ) {
     if (!dto) {
       throw new BadRequestException('Data update tidak boleh kosong');
     }
@@ -54,42 +60,42 @@ export class UpdateProfileService {
     }
 
     if (dto.password) {
+      if (!dto.currentPassword) {
+        throw new BadRequestException('Password saat ini wajib diisi');
+      }
+      if (!(await bcrypt.compare(dto.currentPassword, admin.password))) {
+        throw new BadRequestException('Password saat ini tidak sesuai');
+      }
       if (dto.password !== dto.confirmPassword) {
         throw new BadRequestException('Password dan konfirmasi tidak cocok');
       }
       data.password = await bcrypt.hash(dto.password, 10);
+      data.security_version = { increment: 1 };
     }
 
     const updated = await this.prisma.admin.update({
       where: { id },
       data,
+      select: {
+        id: true,
+        username: true,
+        fullname: true,
+        security_version: true,
+      },
     });
 
-    // Generate new token
-    const payload = {
-      id: updated.id,
-      username: updated.username,
-      fullname: updated.fullname,
-    };
-
-    const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_SECRET'),
-      expiresIn: Number(this.configService.get('JWT_EXPIRES') ?? 3600),
+    const tokens = await this.adminSessions.issue(updated, {
+      mfaVerified: auth.mfaVerified,
+      authMethod: auth.mfaVerified ? 'password_totp' : 'password',
     });
-
-    const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get('JWT_SECRET'), // Anda bisa ganti secret khusus jika ada
-      expiresIn: Number(this.configService.get('JWT_EXPIRES') ?? 3600) * 24, // Contoh: 24 jam
-    });
-
-    const serializedData = instanceToPlain(plainToInstance(Admin, updated));
 
     return {
       message: 'Profil berhasil diperbarui',
-      access_token,
-      refresh_token,
+      ...tokens,
       data: {
-        ...serializedData,
+        id: updated.id,
+        username: updated.username,
+        fullname: updated.fullname,
       },
     };
   }
@@ -97,9 +103,14 @@ export class UpdateProfileService {
   async getMeAdmin(id: number) {
     const admin = await this.prisma.admin.findUnique({
       where: { id },
+      select: {
+        id: true,
+        username: true,
+        fullname: true,
+      },
     });
     if (!admin) throw new NotFoundException('Admin tidak ditemukan');
-    return { data: plainToInstance(Admin, admin) };
+    return { data: admin };
   }
 
   // ─────────────────────────────────────────

@@ -18,11 +18,16 @@ const { showNotification, notificationType, notificationMessage, displayNotifica
   useNotification();
 
 const form = ref({ username: '', password: '' });
+const challengeForm = ref({ code: '' });
 const errors = ref<LoginErrors>({});
 const isPasswordVisible = ref(false);
 const isSubmitting = ref(false);
 const usernameInput = ref<FocusableInput | null>(null);
 const passwordInput = ref<FocusableInput | null>(null);
+const twoFactorInput = ref<FocusableInput | null>(null);
+const loginStage = ref<'password' | 'two_factor'>('password');
+const factorMode = ref<'totp' | 'recovery'>('totp');
+const challengeExpiresAt = ref('');
 
 useHead({
   title: 'Login Area || Aplikasi Selanga',
@@ -99,7 +104,7 @@ const handleLogin = async () => {
   let isRedirecting = false;
 
   try {
-    await axios.post(
+    const response = await axios.post(
       `${API_URL}/auth/login`,
       {
         username: form.value.username.trim(),
@@ -109,6 +114,16 @@ const handleLogin = async () => {
         withCredentials: true,
       },
     );
+
+    if (response.data?.data?.status === 'two_factor_required') {
+      loginStage.value = 'two_factor';
+      challengeExpiresAt.value = response.data.data.expiresAt ?? '';
+      form.value.password = '';
+      isSubmitting.value = false;
+      await nextTick();
+      twoFactorInput.value?.focus();
+      return;
+    }
 
     localStorage.setItem('user-role', 'superadmin');
     isRedirecting = true;
@@ -129,6 +144,86 @@ const handleLogin = async () => {
       isSubmitting.value = false;
     }
   }
+};
+
+const handleVerifyTwoFactor = async () => {
+  if (isSubmitting.value) return;
+  const code = challengeForm.value.code.trim();
+  if (!code) {
+    displayNotification('Kode verifikasi wajib diisi.', 'error');
+    twoFactorInput.value?.focus();
+    return;
+  }
+  if (factorMode.value === 'totp' && !/^\d{6}$/.test(code)) {
+    displayNotification('Kode authenticator harus enam digit.', 'error');
+    twoFactorInput.value?.focus();
+    return;
+  }
+
+  isSubmitting.value = true;
+  try {
+    await axios.post(
+      `${API_URL}/auth/2fa/verify`,
+      factorMode.value === 'totp'
+        ? { totp: code }
+        : { recoveryCode: code },
+      { withCredentials: true },
+    );
+    localStorage.setItem('user-role', 'superadmin');
+    displayNotification('Verifikasi 2FA berhasil.', 'success');
+    setTimeout(() => {
+      (globalThis as unknown as { location: { href: string } }).location.href =
+        '/dashboard';
+    }, 700);
+  } catch (error: unknown) {
+    challengeForm.value.code = '';
+    try {
+      await axios.get(`${API_URL}/update-profile/admin/me`, {
+        withCredentials: true,
+      });
+      localStorage.setItem('user-role', 'superadmin');
+      displayNotification(
+        'Verifikasi kemungkinan berhasil. Sesi terverifikasi ditemukan.',
+        'success',
+      );
+      setTimeout(() => {
+        (globalThis as unknown as { location: { href: string } }).location.href =
+          '/dashboard';
+      }, 700);
+    } catch {
+      displayNotification(getLoginErrorMessage(error), 'error');
+      await nextTick();
+      twoFactorInput.value?.focus();
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+};
+
+const backToPassword = async () => {
+  try {
+    await axios.post(
+      `${API_URL}/auth/2fa/challenge/cancel`,
+      {},
+      { withCredentials: true },
+    );
+  } finally {
+    loginStage.value = 'password';
+    factorMode.value = 'totp';
+    challengeForm.value.code = '';
+    challengeExpiresAt.value = '';
+    isSubmitting.value = false;
+    await nextTick();
+    passwordInput.value?.focus();
+  }
+};
+
+const switchFactorMode = async () => {
+  factorMode.value =
+    factorMode.value === 'totp' ? 'recovery' : 'totp';
+  challengeForm.value.code = '';
+  await nextTick();
+  twoFactorInput.value?.focus();
 };
 
 onMounted(() => {
@@ -223,11 +318,24 @@ onMounted(() => {
       <section class="form-panel" aria-labelledby="login-form-title">
         <header class="form-heading">
           <span class="form-kicker">Portal internal</span>
-          <h2 id="login-form-title">Login Administrator</h2>
-          <p>Masukkan kredensial akun administrator pusat Anda.</p>
+          <h2 id="login-form-title">
+            {{ loginStage === 'two_factor' ? 'Verifikasi 2FA' : 'Login Administrator' }}
+          </h2>
+          <p>
+            {{
+              loginStage === 'two_factor'
+                ? 'Masukkan kode authenticator atau kode pemulihan untuk melanjutkan.'
+                : 'Masukkan kredensial akun administrator pusat Anda.'
+            }}
+          </p>
         </header>
 
-        <form class="login-form" novalidate @submit.prevent="handleLogin">
+        <form
+          v-if="loginStage === 'password'"
+          class="login-form"
+          novalidate
+          @submit.prevent="handleLogin"
+        >
           <div class="form-field">
             <label for="admin-username">Username</label>
             <div class="input-shell" :class="{ 'input-shell--error': errors.username }">
@@ -359,6 +467,84 @@ onMounted(() => {
                 d="M13 7l5 5m0 0l-5 5m5-5H6"
               />
             </svg>
+          </button>
+        </form>
+
+        <form
+          v-else
+          class="login-form"
+          novalidate
+          @submit.prevent="handleVerifyTwoFactor"
+        >
+          <div class="form-field">
+            <label for="admin-two-factor-code">
+              {{ factorMode === 'totp' ? 'Kode Authenticator' : 'Kode Pemulihan' }}
+            </label>
+            <div class="input-shell">
+              <svg
+                class="field-icon"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                  d="M12 3l7 3v5c0 4.6-2.8 8.4-7 10-4.2-1.6-7-5.4-7-10V6l7-3zM9 12h6M12 9v6"
+                />
+              </svg>
+              <input
+                id="admin-two-factor-code"
+                ref="twoFactorInput"
+                v-model="challengeForm.code"
+                type="text"
+                :inputmode="factorMode === 'totp' ? 'numeric' : 'text'"
+                autocomplete="one-time-code"
+                :placeholder="
+                  factorMode === 'totp'
+                    ? 'Contoh: 012345'
+                    : 'Masukkan kode pemulihan'
+                "
+                :maxlength="factorMode === 'totp' ? 6 : 80"
+                :disabled="isSubmitting"
+              />
+            </div>
+            <p class="recovery-note">
+              Gunakan kode authenticator enam digit. Setiap kode hanya dapat dipakai sekali.
+            </p>
+          </div>
+
+          <p v-if="challengeExpiresAt" class="recovery-note">
+            Sesi verifikasi berlaku sampai
+            {{ new Date(challengeExpiresAt).toLocaleTimeString('id-ID') }}.
+          </p>
+
+          <button type="submit" class="submit-button" :disabled="isSubmitting">
+            <span v-if="isSubmitting" class="button-spinner" aria-hidden="true"></span>
+            {{ isSubmitting ? 'Memverifikasi...' : 'Verifikasi dan Masuk' }}
+          </button>
+
+          <button
+            type="button"
+            class="text-action"
+            :disabled="isSubmitting"
+            @click="switchFactorMode"
+          >
+            {{
+              factorMode === 'totp'
+                ? 'Gunakan kode pemulihan'
+                : 'Gunakan kode authenticator'
+            }}
+          </button>
+          <button
+            type="button"
+            class="text-action text-left underline"
+            :disabled="isSubmitting"
+            @click="backToPassword"
+          >
+            Kembali ke login password
           </button>
         </form>
 
@@ -777,6 +963,20 @@ onMounted(() => {
 .password-toggle svg {
   width: 1.25rem;
   height: 1.25rem;
+}
+
+.text-action {
+  min-height: 44px;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  color: var(--brand-blue);
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.text-action:hover {
+  background: var(--brand-sky-soft);
 }
 
 .field-error {

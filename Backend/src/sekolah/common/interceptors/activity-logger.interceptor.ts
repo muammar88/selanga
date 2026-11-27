@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { concatMap, from, map, Observable } from 'rxjs';
-import { PrismaService } from 'src/prisma/prisma.service';
+import {
+  AuditActorType,
+  AuditOutcome,
+  AuditScope,
+} from '@prisma/client';
+import { AuditLogService } from 'src/common/audit/audit-log.service';
 import {
   LOG_ACTIVITY_KEY,
   LogActivityOptions,
@@ -15,6 +20,10 @@ import {
 
 // Mapping URL ke Nama Modul yang Ramah Dibaca
 const MODULE_NAME_MAP: Record<string, string> = {
+  sekolah: 'Sekolah',
+  media: 'Media Sekolah',
+  'subscription-payments': 'Pembayaran Langganan',
+  'app-builds': 'Build Aplikasi Sekolah',
   absensi_siswa: 'Absensi Siswa',
   absensi_pegawai: 'Absensi Pegawai',
   pegawai: 'Pegawai',
@@ -82,6 +91,7 @@ interface ActivityUser {
   sekolah_id?: unknown;
   role?: string;
   name?: string;
+  fullname?: string;
   username?: string;
 }
 
@@ -96,6 +106,15 @@ interface ActivityRequest {
 
 function resolveModuleSlug(url: string): string {
   const pathParts = url.split('?')[0].split('/').filter(Boolean);
+  if (pathParts[0] === 'media') {
+    return 'media';
+  }
+  if (
+    pathParts[0] === 'sekolah' &&
+    (pathParts.length === 1 || /^\d+$/.test(pathParts[1] ?? ''))
+  ) {
+    return 'sekolah';
+  }
   const scopeIndex = pathParts.findIndex(
     (part) => part === 'sekolah' || part === 'mobile',
   );
@@ -132,7 +151,7 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
   private readonly logger = new Logger(ActivityLoggerInterceptor.name);
 
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly auditLogService: AuditLogService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -147,12 +166,21 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
       return next.handle();
     }
 
-    if (url.includes('/auth/login') || url.includes('/auth/refresh')) {
+    if (
+      url.includes('/auth/login') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/2fa/') ||
+      url.includes('/administrator/subscription-payments') ||
+      /\/sekolah\/\d+\/app-builds(?:\/|$)/.test(url)
+    ) {
       return next.handle();
     }
 
     const sekolahId = this.resolveSekolahId(request.user?.sekolah_id);
-    if (!sekolahId) {
+    const adminId = this.resolveSekolahId(request.user?.id);
+    const isAdministratorCandidate =
+      !sekolahId && adminId !== null && !request.user?.role;
+    if (!sekolahId && !isAdministratorCandidate) {
       return next.handle();
     }
 
@@ -160,13 +188,23 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
       LOG_ACTIVITY_KEY,
       context.getHandler(),
     );
+    if (logOptions?.skip) {
+      return next.handle();
+    }
 
     return next
       .handle()
       .pipe(
         concatMap((response) =>
           from(
-            this.saveLog(request, sekolahId, 'SUCCESS', response, logOptions),
+            this.saveLog(
+              request,
+              sekolahId,
+              adminId,
+              AuditOutcome.SUCCESS,
+              response,
+              logOptions,
+            ),
           ).pipe(map(() => response)),
         ),
       );
@@ -177,10 +215,24 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
     return Number.isSafeInteger(sekolahId) && sekolahId > 0 ? sekolahId : null;
   }
 
+  private resolveAdministratorTargetSchool(
+    url: string,
+    action: string,
+    targetId: unknown,
+  ): number | null {
+    const matched = url.match(/^\/(?:sekolah|media)\/(\d+)(?:\/|$)/);
+    if (matched) return this.resolveSekolahId(matched[1]);
+    if (action === 'CREATE' && /^\/sekolah(?:\?|$)/.test(url)) {
+      return this.resolveSekolahId(targetId);
+    }
+    return null;
+  }
+
   private async saveLog(
     request: ActivityRequest,
-    sekolahId: number,
-    status: string,
+    sekolahId: number | null,
+    adminId: number | null,
+    outcome: AuditOutcome,
     response: unknown,
     logOptions?: LogActivityOptions,
   ): Promise<void> {
@@ -190,12 +242,31 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
     let moduleForError = moduleNameFallback;
 
     try {
+      const isAdministratorScope =
+        !sekolahId && adminId !== null && !user?.role;
       const userId =
         user?.role === 'admin' ? null : this.resolveSekolahId(user?.id);
       const role = user?.role ?? '';
+      const effectiveRole =
+        !isAdministratorScope && !role && url.includes('/mobile/')
+          ? 'pegawai'
+          : role;
       const actorName: string =
-        user?.name || user?.username || ROLE_MAP[role] || 'Sistem';
-      const actorRole: string = ROLE_MAP[role] || 'Sistem';
+        user?.name ||
+        user?.fullname ||
+        user?.username ||
+        ROLE_MAP[effectiveRole] ||
+        (isAdministratorScope ? 'Administrator Platform' : 'Sistem');
+      const actorRole: string = isAdministratorScope
+        ? 'Administrator Platform'
+        : ROLE_MAP[effectiveRole] || 'Sistem';
+      const actorType = isAdministratorScope
+        ? AuditActorType.ADMINISTRATOR
+        : effectiveRole === 'pegawai'
+          ? AuditActorType.PEGAWAI
+          : effectiveRole === 'admin'
+            ? AuditActorType.SCHOOL_ADMIN
+            : AuditActorType.SYSTEM;
 
       const action = logOptions?.action
         ? logOptions.action.toUpperCase()
@@ -220,6 +291,9 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
         bodyRecord?.id ??
         null;
       const targetIdDescription = this.toDisplayString(targetId);
+      const targetSchoolId = isAdministratorScope
+        ? this.resolveAdministratorTargetSchool(url, action, targetId)
+        : sekolahId;
 
       let description: string;
 
@@ -253,20 +327,29 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
           id: this.toAuditJson(targetId),
           name: this.toAuditJson(entityName),
         },
-        status,
+        status: outcome,
         body: this.maskSensitiveData(body),
       };
 
-      await this.prisma.logs.create({
-        data: {
-          sekolah_id: sekolahId,
-          user_id: userId,
-          action,
-          module: moduleName,
-          description,
-          ip_address: typeof ip === 'string' ? ip : null,
-          meta,
-        },
+      await this.auditLogService.write({
+        scope:
+          isAdministratorScope
+            ? AuditScope.ADMINISTRATOR
+            : AuditScope.SCHOOL,
+        actorType,
+        actorId: isAdministratorScope
+          ? adminId
+          : this.resolveSekolahId(user?.id),
+        actorName,
+        outcome,
+        action,
+        module: moduleName,
+        description,
+        sekolahId: targetSchoolId,
+        targetType: entityName ? moduleName : null,
+        targetId: targetIdDescription,
+        ipAddress: typeof ip === 'string' ? ip : null,
+        metadata: meta,
       });
     } catch (error: unknown) {
       const safeError = error as { code?: string; name?: string };
@@ -385,6 +468,13 @@ export class ActivityLoggerInterceptor implements NestInterceptor<
       'cookie',
       'credential',
       'private_key',
+      'passcode',
+      'otp',
+      'totp',
+      'recovery',
+      'otpauth',
+      'keystore',
+      'signing',
     ].some((sensitiveKey) => normalized.includes(sensitiveKey));
   }
 }

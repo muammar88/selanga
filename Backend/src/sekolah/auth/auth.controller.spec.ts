@@ -4,57 +4,67 @@ import { AuthService } from './auth.service';
 
 describe('AuthController', () => {
   let controller: AuthController;
-  let service: AuthService;
+  const service = {
+    login: jest.fn(),
+    refreshToken: jest.fn(),
+  };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [
-        {
-          provide: AuthService,
-          useValue: {
-            login: jest.fn(),
-            refreshToken: jest.fn(),
-          },
-        },
-      ],
+      providers: [{ provide: AuthService, useValue: service }],
     }).compile();
-
-    controller = module.get<AuthController>(AuthController);
-    service = module.get<AuthService>(AuthService);
+    controller = module.get(AuthController);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
+  it('delegates school login and installs scoped cookies', async () => {
+    service.login.mockResolvedValue({
+      access_token: 'token',
+      refresh_token: 'refresh',
+      data: { role: 'admin' },
+      url: 'school.example',
+    });
+    const request = { params: { uuid: 'school-uuid' } } as any;
+    const response = { cookie: jest.fn(), clearCookie: jest.fn() } as any;
 
-  it('should call login on service', async () => {
-    const uuid = '23232';
-    const mockRequest = { params: { uuid } } as any;
-    const dto: any = {
+    const result = await controller.login(
+      request,
+      { username: 'admin', password: 'password' },
+      response,
+    );
+
+    expect(service.login).toHaveBeenCalledWith('school-uuid', {
       username: 'admin',
       password: 'password',
-      role: 'admin',
-    };
-    const mockResult = {
-      data: { access_token: 'token', refresh_token: 'ref' },
-    };
-    (service.login as jest.Mock).mockResolvedValue(mockResult);
-
-    const result = await controller.login(mockRequest, dto);
-    expect(service.login).toHaveBeenCalledWith(uuid, dto);
-    expect(result).toBe(mockResult);
+    });
+    expect(response.cookie).toHaveBeenCalledWith(
+      'token-sekolah',
+      'token',
+      expect.objectContaining({ domain: '.school.example' }),
+    );
+    expect(result).toEqual({ url: 'school.example', data: { role: 'admin' } });
   });
 
-  it('should call refreshToken on service', async () => {
-    const refreshToken = 'lama_ref';
-    const mockResult = {
-      data: { access_token: 'baru_token', refresh_token: 'baru_ref' },
-    };
-    (service.refreshToken as jest.Mock).mockResolvedValue(mockResult);
+  it('refreshes from the school refresh cookie only', async () => {
+    service.refreshToken.mockResolvedValue({
+      access_token: 'new-token',
+      refresh_token: 'new-refresh',
+      data: {},
+      url: 'school.example',
+    });
+    const request = {
+      cookies: { 'token-sekolah-refresh': 'old-refresh' },
+    } as any;
+    const response = { cookie: jest.fn(), clearCookie: jest.fn() } as any;
 
-    const result = await controller.refresh(refreshToken);
-    expect(service.refreshToken).toHaveBeenCalledWith(refreshToken);
-    expect(result).toBe(mockResult);
+    await controller.refresh(request, response);
+
+    expect(service.refreshToken).toHaveBeenCalledWith('old-refresh');
+    expect(response.cookie).toHaveBeenCalledWith(
+      'token-sekolah-refresh',
+      'new-refresh',
+      expect.anything(),
+    );
   });
 });

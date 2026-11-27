@@ -22,6 +22,12 @@ export class UserService {
     });
   }
 
+  async findOneById(id: number): Promise<Admin | null> {
+    return this.prisma.admin.findUnique({
+      where: { id },
+    });
+  }
+
   findOne(id: number) {
     return `This action returns a #${id} user`;
   }

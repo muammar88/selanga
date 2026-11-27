@@ -1,5 +1,8 @@
 interface SistemLogActor {
   user_id?: number | null;
+  actor_id?: number | null;
+  actor_name?: string | null;
+  actor_type?: string | null;
   meta?: unknown;
 }
 
@@ -28,13 +31,16 @@ function readActor(meta: unknown): { name?: string; role?: string } {
 
 export function getSistemLogActorLabel(log: SistemLogActor): string {
   const { name, role } = readActor(log.meta);
+  const actorName = log.actor_name?.trim() || name;
+  const actorRole = log.actor_type?.trim() || role;
 
-  if (name) {
-    return role ? `${name} (${role})` : name;
+  if (actorName) {
+    return actorRole ? `${actorName} (${actorRole})` : actorName;
   }
 
-  if (typeof log.user_id === 'number' && Number.isSafeInteger(log.user_id) && log.user_id > 0) {
-    return `User ID: ${log.user_id}`;
+  const actorId = log.actor_id ?? log.user_id;
+  if (typeof actorId === 'number' && Number.isSafeInteger(actorId) && actorId > 0) {
+    return `User ID: ${actorId}`;
   }
 
   return 'Sistem';

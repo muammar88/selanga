@@ -8,6 +8,9 @@ export class SekolahProfile implements PrismaSekolah {
   @Exclude()
   site_id!: number;
 
+  @Exclude()
+  deletion_requested_at!: Date | null;
+
   @Expose()
   name!: string;
 

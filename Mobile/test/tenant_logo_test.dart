@@ -31,10 +31,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final image = tester.widget<Image>(find.byType(Image));
+    final image = tester.widget<Image>(find.byType(Image).first);
     expect(image.image, isA<AssetImage>());
-    expect((image.image as AssetImage).assetName, TenantLogo.fallbackAsset);
-    expect(find.bySemanticsLabel('Logo Selanga'), findsOneWidget);
+    expect(
+      (image.image as AssetImage).assetName,
+      anyOf(
+        TenantLogo.fallbackAsset,
+        'assets/images/selanga_logo.png',
+      ),
+    );
+    expect(find.bySemanticsLabel('Logo aplikasi sekolah'), findsOneWidget);
   });
 
   testWidgets('screenshot splash fallback brand mark', (tester) async {

@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaModule } from 'src/prisma/prisma.module';
+import { AuditModule } from 'src/common/audit/audit.module';
 import { AbsensiSiswaModule } from './absensi_siswa/absensi_siswa.module';
 import { AgendaSekolahModule } from './agenda_sekolah/agenda_sekolah.module';
 import { AuthModule } from './auth/auth.module';
@@ -77,6 +78,7 @@ import { JenisAbsensiUmumModule } from './jenis_absensi_umum/jenis-absensi-umum.
     HariLiburModule,
     HariLiburTahunanModule,
     PrismaModule,
+    AuditModule,
     JadwalMataPelajaranModule,
     RingkasanModule,
     GrupModule,

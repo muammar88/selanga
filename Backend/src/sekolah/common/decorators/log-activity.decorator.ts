@@ -11,6 +11,9 @@ export interface LogActivityOptions {
 
   /** Override aksi. Default: POST->CREATE, PUT/PATCH->UPDATE, DELETE->DELETE */
   action?: string;
+
+  /** Domain event sudah menulis audit atomik di service yang sama. */
+  skip?: boolean;
 }
 
 /**

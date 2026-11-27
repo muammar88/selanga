@@ -9,13 +9,19 @@ let host: HTMLDivElement | undefined;
 function mountSessionInfoBar(
   role = 'admin',
   initialBreadcrumb: BreadcrumbItem[] = [{ label: 'Dashboard' }, { label: 'Ringkasan' }],
+  sessionMessage?: { opening: string; detail: string },
 ) {
   const breadcrumb = ref(initialBreadcrumb);
   host = document.createElement('div');
   document.body.append(host);
   app = createApp({
     setup() {
-      return () => h(SessionInfoBar, { role, breadcrumb: breadcrumb.value });
+      return () =>
+        h(SessionInfoBar, {
+          role,
+          breadcrumb: breadcrumb.value,
+          sessionMessage,
+        });
     },
   });
   app.mount(host);
@@ -27,8 +33,8 @@ afterEach(() => {
   host?.remove();
   app = undefined;
   host = undefined;
-  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('SessionInfoBar', () => {
@@ -104,5 +110,19 @@ describe('SessionInfoBar', () => {
     expect(setIntervalSpy).toHaveBeenCalledTimes(2);
     expect(host?.querySelectorAll('time.session-datetime')).toHaveLength(1);
     expect(host?.querySelector('.session-message')?.textContent).toContain('Sesi pegawai aktif.');
+  });
+
+  it('uses a platform message override without changing the shared timer or breadcrumb', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 27, 10, 0, 0, 0));
+    mountSessionInfoBar('admin', [{ label: 'Dashboard' }, { label: 'Ringkasan' }], {
+      opening: 'Masuk sebagai Administrator Platform.',
+      detail: '',
+    });
+    expect(host?.querySelector('.session-message')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Masuk sebagai Administrator Platform.',
+    );
+    expect(host?.querySelectorAll('time.session-datetime')).toHaveLength(1);
+    expect(host?.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(2);
   });
 });

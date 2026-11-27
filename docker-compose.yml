@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:15
@@ -20,7 +18,12 @@ services:
       retries: 5
 
   backEnd:
-    image: muammar88/selanga-backend:1.0.0 # 🔥 ganti ke image baru kamu
+    image: ${BACKEND_IMAGE:-selanga-backend:074}
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+      args:
+        BUILD_REVISION: ${BUILD_REVISION:-unknown}
     container_name: selanga_backend
     restart: always
     ports:
@@ -29,36 +32,116 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/selanga_db
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/selanga_db}
+      PRIVATE_STORAGE_ROOT: /app/private-storage
+      MOBILE_SOURCE_ROOT: /app/Mobile
+      MOBILE_APP_API_URL: ${MOBILE_APP_API_URL:?MOBILE_APP_API_URL wajib diisi}
+      PLATFORM_TIMEZONE: ${PLATFORM_TIMEZONE:-Asia/Jakarta}
+      ADMIN_COOKIE_DOMAIN: ${ADMIN_COOKIE_DOMAIN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
 
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi}
       JWT_EXPIRES: ${JWT_EXPIRES}
-
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET wajib diisi}
       JWT_REFRESH_EXPIRES: ${JWT_REFRESH_EXPIRES}
 
       JWT_SECRET_SEKOLAH: ${JWT_SECRET_SEKOLAH}
       JWT_EXPIRES_SEKOLAH: ${JWT_EXPIRES_SEKOLAH}
-
       JWT_REFRESH_SECRET_SEKOLAH: ${JWT_REFRESH_SECRET_SEKOLAH}
       JWT_REFRESH_EXPIRES_SEKOLAH: ${JWT_REFRESH_EXPIRES_SEKOLAH}
 
       JWT_SECRET_MOBILE: ${JWT_SECRET_MOBILE}
       JWT_EXPIRES_MOBILE: ${JWT_EXPIRES_MOBILE}
-
       JWT_REFRESH_SECRET_MOBILE: ${JWT_REFRESH_SECRET_MOBILE}
       JWT_REFRESH_EXPIRES_MOBILE: ${JWT_REFRESH_EXPIRES_MOBILE}
 
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY}
       SETTINGS_ENCRYPTION_KEY_VERSION: ${SETTINGS_ENCRYPTION_KEY_VERSION:-1}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY}
+      MFA_ENCRYPTION_KEY_VERSION: ${MFA_ENCRYPTION_KEY_VERSION:-1}
       PPDB_PRIVATE_UPLOAD_DIR: /app/private-uploads/ppdb
 
-      SUMBER_URL: http://localhost:8088
+      SELANGA_SIGNING_IDENTITY: ${SELANGA_SIGNING_IDENTITY:?SELANGA_SIGNING_IDENTITY wajib diisi}
+      SELANGA_SIGNING_FINGERPRINT: ${SELANGA_SIGNING_FINGERPRINT:?SELANGA_SIGNING_FINGERPRINT wajib diisi}
 
+      SUMBER_URL: ${SUMBER_URL:-http://localhost:8088}
       SWAGGER_USER: ${SWAGGER_USER}
       SWAGGER_PASSWORD: ${SWAGGER_PASSWORD}
     volumes:
       - ppdb_private_data:/app/private-uploads
+      - private_build_data:/app/private-storage
+      - backend_uploads:/app/uploads
+
+  flutter_builder:
+    image: ${FLUTTER_BUILDER_IMAGE:-selanga-flutter-builder:074}
+    build:
+      context: .
+      dockerfile: Flutter_builder/Dockerfile
+      args:
+        BUILD_REVISION: ${BUILD_REVISION:-unknown}
+        FLUTTER_VERSION: ${FLUTTER_VERSION:-3.47.1}
+        FLUTTER_REVISION: ${FLUTTER_REVISION:-6655482ec06e547f90abf8ae7590466f4415978d}
+        ANDROID_CMDLINE_TOOLS_BUILD: ${ANDROID_CMDLINE_TOOLS_BUILD:-11076708}
+        ANDROID_PLATFORM: ${ANDROID_PLATFORM:-android-36}
+        ANDROID_BUILD_TOOLS: ${ANDROID_BUILD_TOOLS:-36.0.0}
+        ANDROID_NDK_VERSION: ${ANDROID_NDK_VERSION:-28.2.13676358}
+    container_name: selanga_flutter_builder
+    restart: "on-failure:5"
+    stop_grace_period: 2m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    cpus: "${FLUTTER_BUILDER_CPUS:-2.0}"
+    # Keep aligned with Mobile/android/gradle.properties and leave runtime headroom.
+    mem_limit: ${FLUTTER_BUILDER_MEMORY:-4g}
+    pids_limit: ${FLUTTER_BUILDER_PIDS:-512}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/selanga_db}
+      PRIVATE_STORAGE_ROOT: /app/private-storage
+      FLUTTER_ROOT: /opt/flutter
+      FLUTTER_BIN: /opt/flutter/bin/flutter
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      GRADLE_USER_HOME: /app/cache/gradle
+      PUB_CACHE: /app/cache/pub
+      HOME: /home/selanga
+      TMPDIR: /tmp
+      MOBILE_BUILD_TOTAL_TIMEOUT_MINUTES: ${MOBILE_BUILD_TOTAL_TIMEOUT_MINUTES:-90}
+      MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES: ${MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES:-15}
+      MOBILE_BUILD_VERIFY_TIMEOUT_MINUTES: ${MOBILE_BUILD_VERIFY_TIMEOUT_MINUTES:-10}
+      MOBILE_BUILD_VERIFY_INACTIVITY_TIMEOUT_MINUTES: ${MOBILE_BUILD_VERIFY_INACTIVITY_TIMEOUT_MINUTES:-5}
+      MOBILE_BUILD_LOCK_CHECK_INTERVAL_MS: ${MOBILE_BUILD_LOCK_CHECK_INTERVAL_MS:-5000}
+
+      SELANGA_SIGNING_IDENTITY: ${SELANGA_SIGNING_IDENTITY:?SELANGA_SIGNING_IDENTITY wajib diisi}
+      SELANGA_SIGNING_FINGERPRINT: ${SELANGA_SIGNING_FINGERPRINT:?SELANGA_SIGNING_FINGERPRINT wajib diisi}
+      SELANGA_ANDROID_KEYSTORE_PATH: /run/secrets/selanga_release_keystore
+      SELANGA_ANDROID_KEYSTORE_PASSWORD: ${SELANGA_ANDROID_KEYSTORE_PASSWORD:?SELANGA_ANDROID_KEYSTORE_PASSWORD wajib diisi}
+      SELANGA_ANDROID_KEY_ALIAS: ${SELANGA_ANDROID_KEY_ALIAS:?SELANGA_ANDROID_KEY_ALIAS wajib diisi}
+      SELANGA_ANDROID_KEY_PASSWORD: ${SELANGA_ANDROID_KEY_PASSWORD:?SELANGA_ANDROID_KEY_PASSWORD wajib diisi}
+    secrets:
+      - selanga_release_keystore
+    volumes:
+      - private_build_data:/app/private-storage
+      - gradle_cache:/app/cache/gradle
+      - pub_cache:/app/cache/pub
+      - builder_home:/home/selanga
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pgrep -f "node dist/mobile-build/worker" >/dev/null
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   frontEnd:
     image: ${FRONTEND_IMAGE:-muammar88/selanga-frontend:1.0.0}
@@ -67,11 +150,20 @@ services:
     ports:
       - "8088:80"
     environment:
-      VITE_APP_API_BASE_URL: "http://app:3000"
-      NODE_ENV: "production"
+      VITE_APP_API_BASE_URL: ${VITE_APP_API_BASE_URL:-http://backEnd:3000}
+      NODE_ENV: production
     depends_on:
       - backEnd
+
+secrets:
+  selanga_release_keystore:
+    file: ${SELANGA_ANDROID_KEYSTORE_FILE:?SELANGA_ANDROID_KEYSTORE_FILE wajib diisi}
 
 volumes:
   postgres_data:
   ppdb_private_data:
+  private_build_data:
+  backend_uploads:
+  gradle_cache:
+  pub_cache:
+  builder_home:

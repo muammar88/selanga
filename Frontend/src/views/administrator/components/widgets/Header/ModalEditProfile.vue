@@ -27,6 +27,7 @@ const errors = ref<Record<string, string>>({});
 const form = ref({
   fullname: '',
   username: '',
+  currentPassword: '',
   password: '',
   confirmPassword: '',
 });
@@ -60,6 +61,10 @@ const validateForm = () => {
   }
 
   if (form.value.password || form.value.confirmPassword) {
+    if (!form.value.currentPassword) {
+      errors.value.currentPassword = 'Password saat ini wajib diisi';
+      isValid = false;
+    }
     if (form.value.password.length < 6) {
       errors.value.password = 'Password minimal 6 karakter';
       isValid = false;
@@ -85,6 +90,7 @@ const handleSave = async () => {
   if (form.value.password) {
     payload.password = form.value.password;
     payload.confirmPassword = form.value.confirmPassword;
+    payload.currentPassword = form.value.currentPassword;
   }
 
   try {
@@ -100,6 +106,7 @@ const handleSave = async () => {
       emit('close');
       form.value.password = '';
       form.value.confirmPassword = '';
+      form.value.currentPassword = '';
     }, 1500);
   } catch (error: any) {
     console.error('Update gagal:', error);
@@ -118,6 +125,7 @@ watch(
       errors.value = {};
       form.value.password = '';
       form.value.confirmPassword = '';
+      form.value.currentPassword = '';
     }
   },
 );
@@ -176,6 +184,13 @@ onMounted(() => {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <InputPassword
+          v-model="form.currentPassword"
+          id="admin-currentPassword"
+          label="Password Saat Ini"
+          placeholder="Diperlukan untuk mengganti password"
+          :error="errors.currentPassword"
+        />
         <InputPassword
           v-model="form.password"
           id="admin-password"

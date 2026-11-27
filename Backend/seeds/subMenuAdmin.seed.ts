@@ -42,6 +42,13 @@ export default async function subMenuAdminSeed(
       icon: 'screwdriver-wrench',
       tab_paths: ['role_permission'],
     },
+    {
+      menu_name: 'Pengaturan',
+      name: 'System Log',
+      path: 'system_log',
+      icon: 'logs',
+      tab_paths: ['system_log_sekolah', 'system_log_administrator'],
+    },
   ];
 
   const requiredTabPaths = new Set(

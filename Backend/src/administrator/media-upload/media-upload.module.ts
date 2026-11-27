@@ -3,6 +3,7 @@ import { MulterModule } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { MediaUploadController } from './media-upload.controller';
 import { MediaUploadService } from './media-upload.service';
+import { PrismaModule } from 'src/prisma/prisma.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { MediaUploadService } from './media-upload.service';
         fileSize: 5 * 1024 * 1024, // 5MB
       },
     }),
+    PrismaModule,
   ],
   controllers: [MediaUploadController],
   providers: [MediaUploadService],

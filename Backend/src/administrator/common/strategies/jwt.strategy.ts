@@ -5,9 +5,15 @@ import { ConfigService } from '@nestjs/config';
 import { UserService } from 'src/administrator/user/user.service';
 
 interface JwtPayload {
-  id: number;
+  sub: number;
   username: string;
   fullname: string;
+  type: 'access';
+  aud: string;
+  iss: string;
+  ver: number;
+  mfa: boolean;
+  auth_method: 'password' | 'password_totp' | 'password_recovery';
 }
 
 @Injectable()
@@ -17,7 +23,8 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
     private userService: UserService,
   ) {
     super({
-      jwtFromRequest: (req: any) => {        let token = null;
+      jwtFromRequest: (req: any) => {
+        let token = null;
         if (req && req.cookies) {
           token = req.cookies['token-admin'];
         }
@@ -25,13 +32,27 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
       },
       ignoreExpiration: false,
       secretOrKey: configService.get<string>('JWT_SECRET'),
+      issuer: 'selanga-api',
+      audience: 'selanga-administrator',
     });
   }
 
   async validate(payload: JwtPayload) {
-    const user = await this.userService.findOneByUsername(payload.username);
+    if (
+      payload.type !== 'access' ||
+      !Number.isSafeInteger(payload.sub) ||
+      typeof payload.ver !== 'number'
+    ) {
+      throw new UnauthorizedException();
+    }
 
-    if (!user) {
+    const user = await this.userService.findOneById(payload.sub);
+
+    if (
+      !user ||
+      user.security_version !== payload.ver ||
+      (user.two_factor_enabled_at !== null && !payload.mfa)
+    ) {
       throw new UnauthorizedException();
     }
 
@@ -39,6 +60,9 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
       id: user.id,
       username: user.username,
       fullname: user.fullname,
+      security_version: user.security_version,
+      mfaVerified: payload.mfa,
+      authMethod: payload.auth_method,
     };
   }
 }

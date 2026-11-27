@@ -29,6 +29,7 @@ import { ProfilPegawaiService } from '../../profil_pegawai/profil_pegawai.servic
 import { UpdateProfileController } from '../../../update_profile/update-profile.controller';
 import { UpdateProfileService } from '../../../update_profile/update-profile.service';
 import { AuthPegawaiService } from '../../auth_pegawai/auth_pegawai.service';
+import { AdminSessionService } from '../../../administrator/auth/admin-session.service';
 
 const SCHOOL_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const SECRET = 'school-session-regression-test';
@@ -91,6 +92,10 @@ describe('School and employee session selection', () => {
           useValue: { getProfile: jest.fn().mockResolvedValue({ id: 2 }) },
         },
         { provide: UpdateProfileService, useValue: { updatePegawai } },
+        {
+          provide: AdminSessionService,
+          useValue: { setSessionCookies: jest.fn() },
+        },
         {
           provide: AuthPegawaiService,
           useValue: {

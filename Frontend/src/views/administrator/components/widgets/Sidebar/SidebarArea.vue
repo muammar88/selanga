@@ -146,18 +146,15 @@ onBeforeUnmount(() => {
     :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
   >
     <!-- Sidebar Header -->
-    <div class="p-6 overflow-hidden border-b bg-white border-white/5">
-      <div
-        class="absolute -top-24 right-0 h-[220px] w-[220px] rounded-full bg-blue-400/20 blur-[100px] pointer-events-none"
-      ></div>
+    <div class="relative p-6 overflow-hidden border-b bg-seulanga-navy border-white/5">
       <div class="relative flex items-center gap-3 min-w-0">
-        <img :src="selangaLogo" alt="Logo Selanga" class="w-11 h-11 object-contain" />
-        <span class="text-seulanga-navy font-black text-base tracking-tight truncate"
+        <img :src="selangaLogo" alt="Logo Selanga" class="w-11 h-11 shrink-0 object-contain" />
+        <span class="text-white font-black text-base tracking-tight truncate"
           >Selanga-Panel</span
         >
         <button
           type="button"
-          class="sidebar-close ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-seulanga-navy text-white transition-colors hover:bg-seulanga-blue lg:hidden"
+          class="sidebar-close ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 lg:hidden"
           aria-label="Tutup navigasi administrator"
           @click="sidebarStore.closeSidebar"
         >

@@ -12,14 +12,11 @@ import { get_main_data } from '@/service/administrator';
 const navigation = ref<Navigation>([]);
 const authStore = useAuthStore();
 const sekolahStore = useSekolahStore();
+authStore.clearUser();
 sekolahStore.adminPageMeta();
 
 useHead({
-  meta: {
-    title: 'Dashboard',
-    requiresAuth: true,
-    authType: 'dashboard',
-  },
+  title: 'Dashboard',
 });
 
 async function fetchData() {

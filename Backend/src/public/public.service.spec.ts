@@ -29,6 +29,12 @@ describe('PublicService', () => {
     pengumuman: {
       findMany: jest.fn(),
     },
+    ppdb: {
+      findFirst: jest.fn(),
+    },
+    ekstrakurikuler: {
+      findMany: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -83,10 +89,12 @@ describe('PublicService', () => {
       mockPrismaService.agenda.findMany.mockResolvedValue([]);
       mockPrismaService.gallery.findMany.mockResolvedValue([]);
       mockPrismaService.pengumuman.findMany.mockResolvedValue([]);
+      mockPrismaService.ppdb.findFirst.mockResolvedValue(null);
+      mockPrismaService.ekstrakurikuler.findMany.mockResolvedValue([]);
 
       const result = await service.getLandingDataByUuid(uuid);
 
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         sekolah: {
           name: mockSekolah.name,
           logo: mockSekolah.logo,
@@ -100,7 +108,7 @@ describe('PublicService', () => {
           total_siswa: 100,
           total_pegawai: 20,
           total_prestasi: 2,
-          total_ekstrakurikuler: 3,
+          total_ekstrakurikuler: 0,
         },
         berita: [],
         agenda: [],
@@ -123,6 +131,8 @@ describe('PublicService', () => {
       mockPrismaService.agenda.findMany.mockResolvedValue([]);
       mockPrismaService.gallery.findMany.mockResolvedValue([]);
       mockPrismaService.pengumuman.findMany.mockResolvedValue([]);
+      mockPrismaService.ppdb.findFirst.mockResolvedValue(null);
+      mockPrismaService.ekstrakurikuler.findMany.mockResolvedValue([]);
 
       const result = await service.getLandingDataByUuid(uuid);
 

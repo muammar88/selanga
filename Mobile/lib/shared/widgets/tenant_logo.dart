@@ -13,7 +13,7 @@ class TenantLogo extends StatelessWidget {
   final TenantContext tenant;
   final double size;
   final bool showFallback;
-  static const fallbackAsset = 'assets/images/selanga_logo.png';
+  static const fallbackAsset = 'assets/images/tenant_logo.png';
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +37,7 @@ class TenantLogo extends StatelessWidget {
 
   Widget _fallback(BuildContext context) {
     return Semantics(
-      label: 'Logo Selanga',
+      label: 'Logo aplikasi sekolah',
       image: true,
       child: Container(
         width: size,
@@ -51,6 +51,11 @@ class TenantLogo extends StatelessWidget {
           fallbackAsset,
           fit: BoxFit.contain,
           excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => Image.asset(
+            'assets/images/selanga_logo.png',
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
         ),
       ),
     );

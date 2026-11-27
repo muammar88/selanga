@@ -3,7 +3,7 @@ import SessionInfoBar from '@/components/Session/SessionInfoBar.vue';
 import { useAuthStore } from '@/stores/authStore';
 import type { Navigation } from '@/types/navigation';
 import { resolveTablerIcon } from '@/utils/tablerIcon';
-import { buildSchoolBreadcrumb } from '@/utils/sessionInfo';
+import { buildNavigationBreadcrumb } from '@/utils/sessionInfo';
 import { computed, nextTick } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
@@ -49,7 +49,7 @@ function handleTabKeydown(event: KeyboardEvent, index: number) {
 }
 
 const breadcrumb = computed(() =>
-  buildSchoolBreadcrumb(
+  buildNavigationBreadcrumb(
     props.navigation,
     tabStore.activeTabPath,
     activeTab.value?.name,

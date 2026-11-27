@@ -60,6 +60,28 @@ describe('LoggingInterceptor', () => {
     expect(next.handle).toHaveBeenCalledTimes(1);
   });
 
+  it('masks TOTP, recovery, otpauth URI, and keystore fields', () => {
+    const request = {
+      method: 'POST',
+      url: '/auth/2fa/enable',
+      headers: { 'content-type': 'application/json' },
+      body: {
+        setupId: 'safe-id',
+        totp: '012345',
+        recoveryCode: 'AAAA-BBBB-CCCC-DDDD',
+        otpauthUri: 'otpauth://totp/Selanga:admin?secret=SHOULD_NOT_LOG',
+        signingPassword: 'dummy-signing-password',
+      },
+    };
+    interceptor.intercept(createContext(request), createNext()).subscribe();
+
+    expect(requestLog()).not.toContain('012345');
+    expect(requestLog()).not.toContain('AAAA-BBBB-CCCC-DDDD');
+    expect(requestLog()).not.toContain('SHOULD_NOT_LOG');
+    expect(requestLog()).not.toContain('dummy-signing-password');
+    expect(requestLog()).toContain('safe-id');
+  });
+
   it.each([undefined, null, {}])(
     'logs multipart requests without failing when body is %s',
     (body) => {

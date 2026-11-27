@@ -32,6 +32,9 @@ const JPEG = Buffer.from(
 );
 
 type PrismaMock = {
+  $queryRaw: jest.Mock;
+  $executeRaw: jest.Mock;
+  $transaction: jest.Mock;
   sekolah: { findUnique: jest.Mock };
   ppdb: { findFirst: jest.Mock };
   ppdbJalur: { findFirst: jest.Mock };
@@ -85,7 +88,11 @@ describe('PPDB public registration HTTP', () => {
     tempDirectory = await fs.mkdtemp(join(tmpdir(), 'selanga-ppdb-http-'));
     process.env.PPDB_PRIVATE_UPLOAD_DIR = tempDirectory;
 
-    prisma = {
+    const prismaValue = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([
+        { id: 1, name: 'Sekolah Uji', deletion_requested_at: null },
+      ]),
       sekolah: {
         findUnique: jest.fn().mockResolvedValue({ id: 1 }),
       },
@@ -108,7 +115,11 @@ describe('PPDB public registration HTTP', () => {
           ...data,
         })),
       },
-    };
+    } as unknown as PrismaMock;
+    prismaValue.$transaction = jest.fn(async (operation: any) =>
+      operation(prismaValue),
+    );
+    prisma = prismaValue;
 
     const moduleRef = await Test.createTestingModule({
       imports: [

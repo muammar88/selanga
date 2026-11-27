@@ -1,82 +1,255 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { AuthDto } from './dto/auth.dto';
-import { UserService } from 'src/administrator/user/user.service';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-
-interface JwtPayload {
-  id: number;
-  username: string;
-  fullname: string;
-}
+import { AdminSessionService } from './admin-session.service';
+import { AuthDto } from './dto/auth.dto';
+import { VerifyTwoFactorDto } from './dto/verify-2fa.dto';
+import { AdminMfaService } from './mfa.service';
+import { UserService } from '../user/user.service';
+import {
+  AuditActorType,
+  AuditOutcome,
+  AuditScope,
+} from '@prisma/client';
+import { AuditLogService } from 'src/common/audit/audit-log.service';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   constructor(
-    private userService: UserService,
-    private jwtService: JwtService,
-    private configService: ConfigService,
+    private readonly userService: UserService,
+    private readonly prisma: PrismaService,
+    private readonly sessions: AdminSessionService,
+    private readonly mfa: AdminMfaService,
+    private readonly audit: AuditLogService,
   ) {}
+
   async login(dto: AuthDto) {
-    const user = await this.userService.findOneByUsername(dto.username);
-    if (user && (await bcrypt.compare(dto.password, user.password))) {
-      const { password, created_at, updated_at, id, ...result } = user;
-      const payload = {
-        id: user.id,
-        username: user.username,
-        fullname: user.fullname,
-      };
-
-      const access_token = await this.jwtService.signAsync(payload);
-      const refresh_token = await this.jwtService.signAsync(payload, {
-        secret: this.configService.get('JWT_REFRESH_SECRET'),
-        expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
+    const user = await this.userService.findOneByUsername(dto.username.trim());
+    if (user?.login_locked_until && user.login_locked_until > new Date()) {
+      await this.safeAudit({
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.ADMINISTRATOR,
+        actorId: user.id,
+        actorName: user.fullname,
+        outcome: AuditOutcome.FAILED,
+        action: 'LOGIN_BLOCKED',
+        module: 'Autentikasi Administrator',
+        description: 'Login dibatasi sementara setelah percobaan gagal.',
       });
+      throw new UnauthorizedException(
+        'Login dibatasi sementara. Coba lagi nanti.',
+      );
+    }
+    if (!user || !(await bcrypt.compare(dto.password, user.password))) {
+      if (user) {
+        const failures = user.failed_login_attempts + 1;
+        await this.prisma.admin.update({
+          where: { id: user.id },
+          data: {
+            failed_login_attempts: failures,
+            ...(failures >= 10
+              ? { login_locked_until: new Date(Date.now() + 15 * 60 * 1000) }
+              : {}),
+          },
+        });
+      }
+      await this.safeAudit({
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.UNKNOWN,
+        outcome: AuditOutcome.FAILED,
+        action: 'LOGIN_FAILED',
+        module: 'Autentikasi Administrator',
+        description: 'Percobaan login administrator gagal.',
+      });
+      throw new UnauthorizedException(
+        'Proses authentikasi gagal dilakukan',
+      );
+    }
+    if (user.failed_login_attempts > 0 || user.login_locked_until) {
+      await this.prisma.admin.update({
+        where: { id: user.id },
+        data: { failed_login_attempts: 0, login_locked_until: null },
+      });
+    }
 
+    if (user.two_factor_enabled_at) {
+      const challenge = await this.mfa.createLoginChallenge(
+        user.id,
+        user.security_version,
+      );
+      await this.audit.write({
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.ADMINISTRATOR,
+        actorId: user.id,
+        actorName: user.fullname,
+        outcome: AuditOutcome.SUCCESS,
+        action: 'LOGIN_2FA_REQUIRED',
+        module: 'Autentikasi Administrator',
+        description: 'Password valid; verifikasi 2FA diperlukan.',
+      });
       return {
-        access_token,
-        refresh_token,
-        data: {
-          ...result,
-        },
+        kind: 'two_factor_required' as const,
+        challenge: challenge.challenge,
+        expiresAt: challenge.expiresAt.toISOString(),
       };
     }
 
-    throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
+    const tokens = await this.sessions.issue(user, {
+      mfaVerified: false,
+      authMethod: 'password',
+    });
+    await this.safeAudit({
+      scope: AuditScope.ADMINISTRATOR,
+      actorType: AuditActorType.ADMINISTRATOR,
+      actorId: user.id,
+      actorName: user.fullname,
+      outcome: AuditOutcome.SUCCESS,
+      action: 'LOGIN_SUCCESS',
+      module: 'Autentikasi Administrator',
+      description: 'Login administrator berhasil.',
+    });
+    return {
+      kind: 'authenticated' as const,
+      tokens,
+      data: this.publicIdentity(user),
+    };
+  }
+
+  async verifyTwoFactor(
+    challenge: string,
+    dto: VerifyTwoFactorDto,
+  ) {
+    const factor = this.resolveFactor(dto);
+    const identity = await this.mfa.consumeLoginChallenge(
+      challenge,
+      factor.kind,
+      factor.code,
+    );
+    const tokens = await this.sessions.issue(identity, {
+      mfaVerified: true,
+      authMethod: identity.authMethod as
+        | 'password_totp'
+        | 'password_recovery',
+    });
+    await this.safeAudit({
+      scope: AuditScope.ADMINISTRATOR,
+      actorType: AuditActorType.ADMINISTRATOR,
+      actorId: identity.id,
+      actorName: identity.fullname,
+      outcome: AuditOutcome.SUCCESS,
+      action: 'LOGIN_2FA_SUCCESS',
+      module: 'Autentikasi Administrator',
+      description: 'Verifikasi faktor kedua berhasil.',
+    });
+    return {
+      kind: 'authenticated' as const,
+      tokens,
+      data: this.publicIdentity(identity),
+    };
   }
 
   async refreshToken(token: string) {
+    const payload = await this.sessions.verifyRefresh(token);
+    const admin = await this.prisma.admin.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        username: true,
+        fullname: true,
+        security_version: true,
+        two_factor_enabled_at: true,
+      },
+    });
+    if (
+      !admin ||
+      admin.security_version !== payload.ver ||
+      (admin.two_factor_enabled_at && !payload.mfa)
+    ) {
+      throw new UnauthorizedException('Refresh sesi tidak valid');
+    }
+
+    const tokens = await this.sessions.issue(admin, {
+      mfaVerified: Boolean(admin.two_factor_enabled_at && payload.mfa),
+      authMethod: payload.auth_method,
+    });
+    return {
+      kind: 'authenticated' as const,
+      tokens,
+      data: this.publicIdentity(admin),
+    };
+  }
+
+  async cancelTwoFactor(challenge: string) {
+    await this.mfa.cancelChallenge(challenge);
+    return { message: 'Verifikasi 2FA dibatalkan' };
+  }
+
+  async auditLogout(refreshToken: string | undefined) {
+    if (!refreshToken) return;
     try {
-      const payloadVerify = await this.jwtService.verifyAsync<JwtPayload>(
-        token,
-        {
-          secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-        },
+      const payload = await this.sessions.verifyRefresh(refreshToken);
+      const admin = await this.prisma.admin.findUnique({
+        where: { id: payload.sub },
+        select: { id: true, fullname: true, security_version: true },
+      });
+      if (!admin || admin.security_version !== payload.ver) return;
+      await this.safeAudit({
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.ADMINISTRATOR,
+        actorId: admin.id,
+        actorName: admin.fullname,
+        outcome: AuditOutcome.SUCCESS,
+        action: 'LOGOUT_SUCCESS',
+        module: 'Autentikasi Administrator',
+        description: 'Administrator logout dari sesi terverifikasi.',
+      });
+    } catch {
+      // Logout tetap membersihkan cookie ketika sesi sudah kedaluwarsa.
+    }
+  }
+
+  private resolveFactor(dto: VerifyTwoFactorDto) {
+    const hasTotp = typeof dto.totp === 'string' && dto.totp.trim() !== '';
+    const hasRecovery =
+      typeof dto.recoveryCode === 'string' &&
+      dto.recoveryCode.trim() !== '';
+    if (hasTotp === hasRecovery) {
+      throw new BadRequestException(
+        'Kirim tepat satu kode authenticator atau kode pemulihan',
       );
+    }
+    return hasTotp
+      ? { kind: 'totp' as const, code: dto.totp!.trim() }
+      : { kind: 'recovery' as const, code: dto.recoveryCode!.trim() };
+  }
 
-      const payload = {
-        id: payloadVerify.id,
-        username: payloadVerify.username,
-        fullname: payloadVerify.fullname,
-      };
+  private publicIdentity(admin: {
+    id: number;
+    username: string;
+    fullname: string;
+  }) {
+    return {
+      id: admin.id,
+      username: admin.username,
+      fullname: admin.fullname,
+      role: 'administrator',
+    };
+  }
 
-      const access_token = await this.jwtService.signAsync(payload, {
-        expiresIn: Number(this.configService.get<string>('JWT_EXPIRES') ?? 60),
-      });
-      const refresh_token = await this.jwtService.signAsync(payload, {
-        secret: this.configService.get('JWT_REFRESH_SECRET'),
-        expiresIn: this.configService.get('JWT_REFRESH_EXPIRES'),
-      });
-
-      return {
-        access_token,
-        refresh_token,
-        data: {},
-      };
-
-    } catch (error: any) {
-      throw new UnauthorizedException('Invalid refresh token');
+  private async safeAudit(input: Parameters<AuditLogService['write']>[0]) {
+    try {
+      await this.audit.write(input);
+    } catch (error) {
+      const safe = error as { code?: string; name?: string };
+      this.logger.error(
+        `Gagal menulis audit autentikasi: ${safe?.code || safe?.name || 'Error'}`,
+      );
     }
   }
 }

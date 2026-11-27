@@ -17,6 +17,7 @@ export class Sekolah implements PrismaSekolah {
   timezone!: string;
   primary_color!: string | null;
   secondary_color!: string | null;
+  deletion_requested_at!: Date | null;
   @Exclude()
   telegram_bot_token!: string | null;
   @Exclude()

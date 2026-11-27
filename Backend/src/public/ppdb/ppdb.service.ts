@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { lockWritableSchool } from 'src/common/service/school-tenant-policy';
 import { CheckStatusDto } from './dto/check-status.dto';
 import { RegisterPpdbDto } from './dto/register-ppdb.dto';
 import { PPDB_FILE_FIELD } from './ppdb-file.security';
@@ -45,10 +46,10 @@ export class PpdbPublicService {
 
     const sekolah = await this.prisma.sekolah.findUnique({
       where: { uuid },
-      select: { id: true },
+      select: { id: true, deletion_requested_at: true },
     });
 
-    if (!sekolah) {
+    if (!sekolah || sekolah.deletion_requested_at) {
       throw new NotFoundException('Sekolah tidak ditemukan.');
     }
 
@@ -115,38 +116,47 @@ export class PpdbPublicService {
       parsedData = parsed as Prisma.InputJsonValue;
     }
 
-    // Signature checks complete for every file before the first filesystem write.
-    const storedFilenames = await this.storage.saveValidatedFiles(files || []);
-    const uploadedFiles =
-      storedFilenames.length > 0
-        ? ({
-            [PPDB_FILE_FIELD]: storedFilenames,
-          } satisfies Prisma.InputJsonObject)
-        : undefined;
-
     try {
-      const pendaftar = await this.prisma.pendaftarPpdb.create({
-        data: {
-          sekolah_id: sekolah.id,
-          ppdb_id: ppdb.id,
-          ppdb_jalur_id:
-            ppdb_jalur_id !== undefined && ppdb_jalur_id !== null
-              ? Number(ppdb_jalur_id)
-              : null,
-          name,
-          nem,
-          status_lulus: 'pending',
-          data: parsedData,
-          files: uploadedFiles,
-        },
+      const pendaftar = await this.prisma.$transaction(async (tx) => {
+        await lockWritableSchool(tx, sekolah.id);
+        // Signature checks complete for every file before the first write.
+        const storedFilenames = await this.storage.saveValidatedFiles(
+          files || [],
+        );
+        const uploadedFiles =
+          storedFilenames.length > 0
+            ? ({
+                [PPDB_FILE_FIELD]: storedFilenames,
+              } satisfies Prisma.InputJsonObject)
+            : undefined;
+        try {
+          return await tx.pendaftarPpdb.create({
+            data: {
+              sekolah_id: sekolah.id,
+              ppdb_id: ppdb.id,
+              ppdb_jalur_id:
+                ppdb_jalur_id !== undefined && ppdb_jalur_id !== null
+                  ? Number(ppdb_jalur_id)
+                  : null,
+              name,
+              nem,
+              status_lulus: 'pending',
+              data: parsedData,
+              files: uploadedFiles,
+            },
+          });
+        } catch (error) {
+          await this.storage.removeFiles(storedFilenames);
+          throw error;
+        }
       });
 
       return {
         message: 'Pendaftaran berhasil',
         data: pendaftar,
       };
-    } catch {
-      await this.storage.removeFiles(storedFilenames);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException(
         'Pendaftaran gagal disimpan. Silakan coba lagi.',
       );

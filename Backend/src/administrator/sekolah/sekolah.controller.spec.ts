@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SekolahController } from './sekolah.controller';
+import { SchoolDeletionService } from './school-deletion.service';
 import { SekolahService } from './sekolah.service';
 
 describe('SekolahController', () => {
@@ -14,6 +15,10 @@ describe('SekolahController', () => {
     update: jest.fn(),
     remove: jest.fn(),
   };
+  const mockDeletionService = {
+    getStatus: jest.fn(),
+    request: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -22,6 +27,10 @@ describe('SekolahController', () => {
         {
           provide: SekolahService,
           useValue: mockSekolahService,
+        },
+        {
+          provide: SchoolDeletionService,
+          useValue: mockDeletionService,
         },
         {
           provide: PrismaService,
@@ -61,9 +70,44 @@ describe('SekolahController', () => {
       };
       const file = { originalname: 'test.png' } as Express.Multer.File;
 
-      await controller.create(dto, file);
+      await controller.create(dto, file, {
+        user: { id: 9, fullname: 'Admin Platform' },
+      } as any);
 
-      expect(service.create).toHaveBeenCalledWith(dto, file);
+      expect(service.create).toHaveBeenCalledWith(dto, file, {
+        id: 9,
+        fullname: 'Admin Platform',
+      });
+    });
+  });
+
+  describe('remove', () => {
+    it('starts a resumable deletion with the administrator snapshot', async () => {
+      const school = { id: 1, uuid: 'school-uuid' } as any;
+      const job = { id: 'job-1', status: 'REQUESTED' };
+      mockDeletionService.request.mockResolvedValue(job);
+
+      await expect(
+        controller.remove(school, {
+          user: { id: 9, fullname: 'Admin Platform' },
+        } as any),
+      ).resolves.toEqual({ status: 'PENDING', data: job });
+      expect(mockDeletionService.request).toHaveBeenCalledWith(school, {
+        id: 9,
+        fullname: 'Admin Platform',
+      });
+    });
+  });
+
+  describe('getDeletionStatus', () => {
+    it('wraps the job in data for the global success transformer', async () => {
+      const job = { id: 'job-1', status: 'COMPLETED' };
+      mockDeletionService.getStatus.mockResolvedValue(job);
+
+      await expect(controller.getDeletionStatus('job-1')).resolves.toEqual({
+        data: job,
+      });
+      expect(mockDeletionService.getStatus).toHaveBeenCalledWith('job-1');
     });
   });
 });

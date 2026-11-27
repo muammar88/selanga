@@ -69,6 +69,22 @@ export async function seedTabAdminNavigation(
       created_at: new Date(),
       updated_at: new Date(),
     },
+    {
+      name: 'System Log Sekolah',
+      icon: 'list-search',
+      path: 'system_log_sekolah',
+      desc: 'Riwayat aktivitas sekolah lintas tenant untuk administrator platform.',
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
+    {
+      name: 'System Log Administrator',
+      icon: 'logs',
+      path: 'system_log_administrator',
+      desc: 'Riwayat aktivitas administrator platform.',
+      created_at: new Date(),
+      updated_at: new Date(),
+    },
   ];
   const paths = new Set(tabs.map((tab) => tab.path));
   const existing = await prisma.tabAdmin.findMany({

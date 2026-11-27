@@ -10,6 +10,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
 import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
+import { lockWritableSchool } from 'src/common/service/school-tenant-policy';
 
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
@@ -98,6 +99,31 @@ export class SekolahService {
         }),
         this.prisma.sekolah.count({ where }),
       ]);
+      const deletionJobs = sekolahs.length
+        ? await this.prisma.schoolDeletionJob.findMany({
+            where: {
+              school_id: { in: sekolahs.map((school) => school.id) },
+              status: {
+                in: [
+                  'REQUESTED',
+                  'CANCELLING_BUILDS',
+                  'DELETING_DATABASE',
+                  'CLEANING_FILES',
+                  'RETRY',
+                ],
+              },
+            },
+            select: {
+              id: true,
+              school_id: true,
+              status: true,
+              phase: true,
+            },
+          })
+        : [];
+      const deletionBySchool = new Map(
+        deletionJobs.map((job) => [job.school_id, job]),
+      );
 
       return {
         data: {
@@ -109,6 +135,17 @@ export class SekolahService {
             theme_path: sekolah.theme_path,
             alamat: sekolah.alamat,
             username: sekolah.username,
+            deletionPending: Boolean(
+              sekolah.deletion_requested_at ??
+                deletionBySchool.has(sekolah.id),
+            ),
+            deletion: deletionBySchool.get(sekolah.id)
+              ? {
+                  jobId: deletionBySchool.get(sekolah.id)!.id,
+                  status: deletionBySchool.get(sekolah.id)!.status,
+                  phase: deletionBySchool.get(sekolah.id)!.phase,
+                }
+              : null,
             subscription: {
               subscription_start_at:
                 sekolah.subscription_start_at instanceof Date
@@ -152,6 +189,7 @@ export class SekolahService {
   async create(
     createSekolahDto: CreateSekolahDto,
     file?: Express.Multer.File,
+    actor?: { id: number; fullname: string },
   ): Promise<Sekolah> {
     try {
       const generateToken = () => crypto.randomBytes(32).toString('hex');
@@ -173,31 +211,48 @@ export class SekolahService {
         .clone()
         .add(createSekolahDto.waktu_berlangganan, 'months');
 
-      let sekolah = await this.prisma.sekolah.create({
-        data: {
-          site_id: createSekolahDto.site_id,
-          name: createSekolahDto.name,
-          alamat: createSekolahDto.alamat,
-          logo: filename, // will be updated if file exists
-          username: createSekolahDto.username,
-          theme_path: 'default',
-          jwt_secret_sekolah: generateToken(),
-          jwt_secret_expires_sekolah: '1d',
-          jwt_refresh_secret_sekolah: generateToken(),
-          jwt_refresh_secret_expires_sekolah: '7d',
-          subscription_start_at: startDate.toDate(),
-          subscription_end_at: endDate.toDate(),
-          password: hashedPassword,
-        },
-      });
-
-      if (file) {
-        filename = await this.saveFile(sekolah.id, file);
-        sekolah = await this.prisma.sekolah.update({
-          where: { id: sekolah.id },
+      const sekolah = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.sekolah.create({
+          data: {
+            site_id: createSekolahDto.site_id,
+            name: createSekolahDto.name,
+            alamat: createSekolahDto.alamat,
+            logo: filename,
+            username: createSekolahDto.username,
+            theme_path: 'default',
+            jwt_secret_sekolah: generateToken(),
+            jwt_secret_expires_sekolah: '1d',
+            jwt_refresh_secret_sekolah: generateToken(),
+            jwt_refresh_secret_expires_sekolah: '7d',
+            subscription_start_at: startDate.toDate(),
+            subscription_end_at: endDate.toDate(),
+            password: hashedPassword,
+          },
+        });
+        if (actor) {
+          await tx.schoolSubscriptionChange.create({
+            data: {
+              sekolah_id: created.id,
+              type: 'ADJUSTMENT',
+              actor_admin_id: actor.id,
+              actor_name_snapshot: actor.fullname,
+              reason: 'Masa awal sekolah saat pendaftaran',
+              effective_from: startDate.toDate(),
+              previous_start_at: null,
+              previous_end_at: null,
+              resulting_start_at: startDate.toDate(),
+              resulting_end_at: endDate.toDate(),
+              duration_months: createSekolahDto.waktu_berlangganan,
+            },
+          });
+        }
+        if (!file) return created;
+        filename = await this.saveFile(created.id, file);
+        return tx.sekolah.update({
+          where: { id: created.id },
           data: { logo: filename },
         });
-      }
+      });
 
       return plainToInstance(Sekolah, sekolah);
     } catch (error) {
@@ -213,7 +268,10 @@ export class SekolahService {
     file?: Express.Multer.File,
   ): Promise<Sekolah> {
     try {
-      const { waktu_berlangganan, ...rest } = updateSekolahDto;
+      const {
+        waktu_berlangganan,
+        ...rest
+      } = updateSekolahDto;
 
       const data: Prisma.SekolahUpdateInput = { ...rest };
 
@@ -242,30 +300,33 @@ export class SekolahService {
       }
 
       // upload logo baru
-      if (file) {
-        if (sekolah.logo && !sekolah.logo.includes('default.webp')) {
-          await this.deleteFile(sekolah.logo);
-        }
+      const oldLogo =
+        file && sekolah.logo && !sekolah.logo.includes('default.webp')
+          ? sekolah.logo
+          : null;
+      let newLogo: string | null = null;
 
-        data.logo = await this.saveFile(sekolah.id, file);
+      // Perubahan periode berbayar wajib melalui endpoint adjustment/payment.
+      void waktu_berlangganan;
+
+      let updated: Awaited<ReturnType<PrismaService['sekolah']['update']>>;
+      try {
+        updated = await this.prisma.$transaction(async (tx) => {
+          await lockWritableSchool(tx, sekolah.id);
+          if (file) {
+            newLogo = await this.saveFile(sekolah.id, file);
+            data.logo = newLogo;
+          }
+          return tx.sekolah.update({
+            where: { id: sekolah.id },
+            data,
+          });
+        });
+      } catch (error) {
+        if (newLogo) await this.deleteFile(newLogo);
+        throw error;
       }
-
-      // perhitungan subscription
-      if (waktu_berlangganan && waktu_berlangganan > 0) {
-        const startDate = sekolah.subscription_end_at
-          ? moment(sekolah.subscription_end_at)
-          : moment();
-
-        const endDate = startDate.clone().add(waktu_berlangganan, 'months');
-
-        data.subscription_start_at = startDate.toDate();
-        data.subscription_end_at = endDate.toDate();
-      }
-
-      const updated = await this.prisma.sekolah.update({
-        where: { id: sekolah.id },
-        data,
-      });
+      if (oldLogo) await this.deleteFile(oldLogo);
 
       return plainToInstance(Sekolah, updated);
     } catch (error) {
@@ -287,12 +348,15 @@ export class SekolahService {
         delete meta.hero.subheadline;
       }
 
-      const updated = await this.prisma.sekolah.update({
-        where: { id: sekolah.id },
-        data: {
-          meta,
-          ...(description !== undefined && { description }),
-        },
+      const updated = await this.prisma.$transaction(async (tx) => {
+        await lockWritableSchool(tx, sekolah.id);
+        return tx.sekolah.update({
+          where: { id: sekolah.id },
+          data: {
+            meta,
+            ...(description !== undefined && { description }),
+          },
+        });
       });
       return plainToInstance(Sekolah, updated);
     } catch (error) {
@@ -300,16 +364,4 @@ export class SekolahService {
     }
   }
 
-  async remove(sekolah: Sekolah): Promise<void> {
-    try {
-      if (sekolah.logo && sekolah.logo != 'default.webp') {
-        await this.deleteFile(sekolah.logo);
-      }
-      await this.prisma.sekolah.delete({
-        where: { id: sekolah.id },
-      });
-    } catch (error) {
-      throw new InternalServerErrorException('Gagal menghapus data sekolah');
-    }
-  }
 }

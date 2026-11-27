@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { IconShieldCheck } from '@tabler/icons-vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getSessionMessage, type BreadcrumbItem } from '@/utils/sessionInfo';
+import {
+  getSessionMessage,
+  type BreadcrumbItem,
+  type SessionMessage,
+} from '@/utils/sessionInfo';
 
 const props = withDefaults(
   defineProps<{
     role?: string | null;
     breadcrumb?: BreadcrumbItem[];
+    sessionMessage?: SessionMessage;
   }>(),
   {
     role: null,
@@ -14,7 +19,9 @@ const props = withDefaults(
   },
 );
 
-const message = computed(() => getSessionMessage(props.role));
+const message = computed(
+  () => props.sessionMessage ?? getSessionMessage(props.role),
+);
 const now = ref(new Date());
 let clockTimer: number | null = null;
 

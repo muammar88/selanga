@@ -1,6 +1,6 @@
 import type { Navigation } from '@/types/navigation';
 import {
-  buildSchoolBreadcrumb,
+  buildNavigationBreadcrumb,
   getSessionMessage,
   normalizeSessionRole,
 } from '@/utils/sessionInfo';
@@ -66,27 +66,27 @@ describe('sessionInfo', () => {
   });
 
   it('builds menu, submenu, and active tab hierarchy', () => {
-    expect(buildSchoolBreadcrumb(navigation, 'riwayat', 'Riwayat')).toEqual([
+    expect(buildNavigationBreadcrumb(navigation, 'riwayat', 'Riwayat')).toEqual([
       { label: 'Absensi' },
       { label: 'Absensi Pegawai' },
       { label: 'Riwayat' },
     ]);
-    expect(buildSchoolBreadcrumb(navigation, 'ringkasan', 'Ringkasan')).toEqual([
+    expect(buildNavigationBreadcrumb(navigation, 'ringkasan', 'Ringkasan')).toEqual([
       { label: 'Dashboard' },
       { label: 'Ringkasan' },
     ]);
   });
 
   it('removes adjacent duplicate labels', () => {
-    expect(buildSchoolBreadcrumb(navigation, 'dashboard', 'Dashboard')).toEqual([
+    expect(buildNavigationBreadcrumb(navigation, 'dashboard', 'Dashboard')).toEqual([
       { label: 'Dashboard' },
     ]);
   });
 
   it('falls back to an active tab and hides an empty breadcrumb', () => {
-    expect(buildSchoolBreadcrumb(navigation, 'tab-luar-navigasi', 'Laporan Baru')).toEqual([
+    expect(buildNavigationBreadcrumb(navigation, 'tab-luar-navigasi', 'Laporan Baru')).toEqual([
       { label: 'Laporan Baru' },
     ]);
-    expect(buildSchoolBreadcrumb([], '', '')).toEqual([]);
+    expect(buildNavigationBreadcrumb([], '', '')).toEqual([]);
   });
 });

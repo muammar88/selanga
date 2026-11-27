@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 
 import { useTabStore } from '@/stores/useTabStore';
+import { useAuthStore } from '@/stores/authStore';
 import type { Navigation } from '@/types/navigation';
 import type { Tab } from '@/types/tab';
 import { createPinia } from 'pinia';
@@ -73,6 +74,12 @@ describe('ContentViews Administrator', () => {
     const pinia = createPinia();
     const store = useTabStore(pinia);
     store.addTab(tabs);
+    useAuthStore(pinia).user = {
+      id: 1,
+      name: 'Admin Platform',
+      fullname: 'Admin Platform',
+      username: 'admin-platform',
+    };
 
     host = document.createElement('div');
     document.body.append(host);
@@ -86,6 +93,12 @@ describe('ContentViews Administrator', () => {
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]');
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
 
+    expect(host.querySelector('.session-message')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Masuk sebagai Administrator Platform.',
+    );
+    expect(host.querySelector('nav[aria-label="Breadcrumb"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Manajemen / Sekolah',
+    );
     expect(buttons).toHaveLength(2);
     expect(mockMountCounts.sekolah).toBe(1);
 

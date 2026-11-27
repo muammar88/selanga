@@ -11,6 +11,10 @@ export class UpdateProfileAdminDto {
 
   @IsString()
   @IsOptional()
+  currentPassword?: string;
+
+  @IsString()
+  @IsOptional()
   password?: string;
 
   @IsString()

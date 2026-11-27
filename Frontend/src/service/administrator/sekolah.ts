@@ -1,5 +1,24 @@
 import api from '@/service/api_administrator';
 
+export interface SchoolDeletionJob {
+  id: string;
+  schoolId: number;
+  schoolUuid: string;
+  schoolName: string | null;
+  status:
+    | 'REQUESTED'
+    | 'CANCELLING_BUILDS'
+    | 'DELETING_DATABASE'
+    | 'CLEANING_FILES'
+    | 'RETRY'
+    | 'COMPLETED';
+  phase: string;
+  attempt: number;
+  error: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+
 export const sekolahService = {
   getAll: async (searchQuery?: string, limit?: number, page?: number) => {
     try {
@@ -60,10 +79,19 @@ export const sekolahService = {
       throw error;
     }
   },
-  delete: async (id: string) => {
+  delete: async (id: string | number): Promise<SchoolDeletionJob> => {
     try {
       const response = await api.delete(`/sekolah/${id}`);
-      return response.data;
+      return response.data?.data as SchoolDeletionJob;
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  },
+  getDeletionStatus: async (jobId: string): Promise<SchoolDeletionJob> => {
+    try {
+      const response = await api.get(`/sekolah/deletion-jobs/${jobId}`);
+      return response.data?.data as SchoolDeletionJob;
     } catch (error) {
       console.error(error);
       throw error;

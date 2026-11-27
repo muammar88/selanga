@@ -5,6 +5,7 @@ import { JwtSekolahAuthGuard } from 'src/sekolah/common/guards/jwt-auth.guard';
 import { UpdateProfileController } from './update-profile.controller';
 import { UpdateProfileService } from './update-profile.service';
 import { AuthPegawaiService } from 'src/sekolah/auth_pegawai/auth_pegawai.service';
+import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
 
 describe('UpdateProfileController', () => {
   let controller: UpdateProfileController;
@@ -23,6 +24,12 @@ describe('UpdateProfileController', () => {
       controllers: [UpdateProfileController],
       providers: [
         { provide: AuthPegawaiService, useValue: { getCookieDomain: jest.fn() } },
+        {
+          provide: AdminSessionService,
+          useValue: {
+            setSessionCookies: jest.fn(),
+          },
+        },
         {
           provide: UpdateProfileService,
           useValue: mockUpdateProfileService,

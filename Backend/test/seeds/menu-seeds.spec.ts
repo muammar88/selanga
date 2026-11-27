@@ -131,6 +131,8 @@ const ADMIN_TAB_PATHS = [
   'role_permission',
   'backup_restore',
   'daftar_broker',
+  'system_log_sekolah',
+  'system_log_administrator',
 ];
 
 const EXPECTED_SCHOOL_MENU_TABS: Record<string, string[]> = {
@@ -208,6 +210,7 @@ const EXPECTED_ADMIN_SUBMENU_TABS: Record<string, string[]> = {
   Pembayaran: ['riwayat_pembayaran_langganan', 'daftar_broker'],
   Sistem: ['pengguna'],
   Konfigurasi: ['role_permission'],
+  'System Log': ['system_log_sekolah', 'system_log_administrator'],
 };
 
 function makeTabs(paths: string[], startId: number) {
@@ -285,7 +288,7 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
     expect(prisma.menu.items).toHaveLength(7);
     expect(prisma.menuAdmin.items).toHaveLength(4);
     expect(prisma.submenu.items).toHaveLength(16);
-    expect(prisma.subMenuAdmin.items).toHaveLength(4);
+    expect(prisma.subMenuAdmin.items).toHaveLength(5);
 
     for (const [name, paths] of Object.entries(EXPECTED_SCHOOL_MENU_TABS)) {
       expect(tabIds(byName(prisma.menu.items, name).tab)).toEqual(

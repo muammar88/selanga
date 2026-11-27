@@ -8,6 +8,7 @@ import { AdministratorModule } from './administrator/administrator.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { SchoolTenantWriteInterceptor } from './common/interceptors/school-tenant-write.interceptor';
 import { CorsService } from './common/service/cors.service';
 import { MemoryCacheModule } from './common/memory-cache.module';
 import { MobileModule } from './mobile/mobile.module';
@@ -47,6 +48,10 @@ import { PpdbPublicFilesSecurityModule } from './common/security/ppdb-public-fil
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: SchoolTenantWriteInterceptor,
     },
     AppService,
   ],

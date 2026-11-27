@@ -18,6 +18,14 @@ async function bootstrap() {
 
   app.use(cookieParser());
 
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  if (trustProxy) {
+    app.set(
+      'trust proxy',
+      /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true',
+    );
+  }
+
 
   // ✅ TAMBAH INI (WAJIB)
   useContainer(app.select(AppModule), { fallbackOnErrors: true });

@@ -8,6 +8,7 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { sekolahService } from '@/service/administrator/sekolah';
+import { getSchoolLogoUrl } from '@/utils/schoolBranding';
 import { ref, watch } from 'vue';
 
 const {
@@ -77,7 +78,7 @@ const loadFormData = async () => {
       // Setup initial preview for logo
       if (data.logo && data.logo != 'default.webp') {
         initialFileName.value = data.logo;
-        initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${data.logo}`;
+        initialPreviewUrl.value = getSchoolLogoUrl(data.logo);
       } else {
         initialFileName.value = '';
         initialPreviewUrl.value = '';
@@ -96,7 +97,7 @@ const loadFormData = async () => {
 
       if (props.initialData.logo) {
         initialFileName.value = props.initialData.logo;
-        initialPreviewUrl.value = `${import.meta.env.VITE_API_URL}/public/sekolah/${props.initialData.logo}`;
+        initialPreviewUrl.value = getSchoolLogoUrl(props.initialData.logo);
       } else {
         initialFileName.value = '';
         initialPreviewUrl.value = '';

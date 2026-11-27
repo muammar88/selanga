@@ -48,17 +48,22 @@ export class AuthService {
   }
 
   async findOneSekolah(uuid: string, username: string) {
-    return await this.prisma.sekolah.findUnique({
+    const school = await this.prisma.sekolah.findUnique({
       where: { username, uuid },
       include: {
         site: true,
       },
     });
+    return school && !school.deletion_requested_at ? school : null;
   }
 
   async findOnePegawai(uuid: string, username: string) {
     return await this.prisma.pegawai.findFirst({
-      where: { username, sekolah: { uuid }, status_aktif: 'aktif' },
+      where: {
+        username,
+        sekolah: { uuid, deletion_requested_at: null },
+        status_aktif: 'aktif',
+      },
       include: {
         sekolah: {
           include: {
@@ -243,7 +248,7 @@ export class AuthService {
         include: { site: true },
       });
 
-      if (!sekolah) {
+      if (!sekolah || sekolah.deletion_requested_at) {
         throw new UnauthorizedException('Sekolah not found');
       }
 

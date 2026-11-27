@@ -44,7 +44,7 @@ function normalizeLabel(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function buildSchoolBreadcrumb(
+export function buildNavigationBreadcrumb(
   navigation: Navigation | undefined,
   activePath: string,
   activeTabName?: string | null,

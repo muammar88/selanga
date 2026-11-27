@@ -4,6 +4,7 @@ import HeaderArea from './widgets/Header/HeaderArea.vue';
 import ContentViews from './widgets/Content/ContentViews.vue';
 import ModalEditProfile from './widgets/Header/ModalEditProfile.vue';
 import ModalLogout from './widgets/Header/ModalLogout.vue';
+import ModalTwoFactor from './widgets/Header/ModalTwoFactor.vue';
 import { ref } from 'vue';
 import { useSidebarStore } from '@/stores/sidebarStore';
 const sidebarStore = useSidebarStore();
@@ -14,6 +15,7 @@ defineProps<{
 
 const showEditProfile = ref(false);
 const showLogoutModal = ref(false);
+const showTwoFactorModal = ref(false);
 </script>
 
 <template>
@@ -33,12 +35,20 @@ const showLogoutModal = ref(false);
       class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out"
       :class="[sidebarStore.isSidebarOpen ? 'lg:ml-[260px]' : 'ml-0']"
     >
-      <HeaderArea @open-profile="showEditProfile = true" @open-logout="showLogoutModal = true" />
+      <HeaderArea
+        @open-profile="showEditProfile = true"
+        @open-two-factor="showTwoFactorModal = true"
+        @open-logout="showLogoutModal = true"
+      />
       <ContentViews :navigation="navigation" />
     </div>
 
     <!-- Global Modals -->
     <ModalEditProfile :is-open="showEditProfile" @close="showEditProfile = false" />
     <ModalLogout :is-open="showLogoutModal" @close="showLogoutModal = false" />
+    <ModalTwoFactor
+      :is-open="showTwoFactorModal"
+      @close="showTwoFactorModal = false"
+    />
   </div>
 </template>

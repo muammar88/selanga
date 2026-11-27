@@ -1,7 +1,6 @@
-import { Admin as PrismaAdmin } from '@prisma/client';
 import { Exclude, Expose } from 'class-transformer';
 
-export class Admin implements PrismaAdmin {
+export class Admin {
   @Expose()
   id: number;
 

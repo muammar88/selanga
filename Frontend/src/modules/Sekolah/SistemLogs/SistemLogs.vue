@@ -36,7 +36,19 @@ const tableColumns = [
   {
     key: 'created_at_formatted',
     label: 'Waktu Kejadian',
-    headerClass: 'text-center w-[20%]',
+    headerClass: 'text-center w-[16%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'outcome',
+    label: 'Hasil',
+    headerClass: 'text-center w-[9%]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'detail',
+    label: 'Detail',
+    headerClass: 'text-center w-[7%]',
     cellClass: 'text-center',
   },
 ];
@@ -50,12 +62,23 @@ interface SistemLog {
   ip_address: string;
   meta: unknown;
   created_at_formatted: string;
+  outcome?: string;
 }
 
 const dataLogs = ref<SistemLog[]>([]);
 const isLoading = ref(false);
 const searchQuery = ref('');
+const filters = ref({
+  action: '',
+  module: '',
+  actor: '',
+  outcome: '',
+  from: '',
+  until: '',
+});
 const loadError = ref('');
+const selectedLog = ref<SistemLog | null>(null);
+const showDetail = ref(false);
 let requestSequence = 0;
 
 // Inisialisasi Composable Pagination
@@ -79,6 +102,9 @@ const fetchData = async (keyword?: string | Event) => {
       searchQuery.value,
       perPage.value,
       currentPage.value,
+      Object.fromEntries(
+        Object.entries(filters.value).filter(([, value]) => value !== ''),
+      ),
     );
 
     if (sequence === requestSequence) {
@@ -116,6 +142,32 @@ const getActionClass = (action: string) => {
   return 'bg-gray-100 text-gray-700 border-gray-200';
 };
 
+const openDetail = async (row: SistemLog) => {
+  try {
+    selectedLog.value = await sistemLogsService.getById(row.id);
+    showDetail.value = true;
+  } catch {
+    loadError.value = 'Detail log gagal dimuat.';
+  }
+};
+
+const applyFilters = () => {
+  currentPage.value = 1;
+  void fetchData();
+};
+
+const resetFilters = () => {
+  filters.value = {
+    action: '',
+    module: '',
+    actor: '',
+    outcome: '',
+    from: '',
+    until: '',
+  };
+  void fetchData();
+};
+
 onMounted(() => {
   fetchData();
 });
@@ -151,8 +203,34 @@ onMounted(() => {
       </button>
     </div>
 
+    <form
+      v-if="!loadError"
+      class="mb-4 grid gap-2 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-2 lg:grid-cols-4"
+      @submit.prevent="applyFilters"
+    >
+      <label class="log-filter"><span>Aksi</span><input v-model="filters.action" placeholder="LOGIN_SUCCESS" /></label>
+      <label class="log-filter"><span>Modul</span><input v-model="filters.module" placeholder="Pembayaran" /></label>
+      <label class="log-filter"><span>Pelaku</span><input v-model="filters.actor" placeholder="Nama pelaku" /></label>
+      <label class="log-filter">
+        <span>Hasil</span>
+        <select v-model="filters.outcome">
+          <option value="">Semua</option>
+          <option value="SUCCESS">Berhasil</option>
+          <option value="FAILED">Gagal</option>
+          <option value="UNKNOWN">Tidak diketahui</option>
+        </select>
+      </label>
+      <label class="log-filter"><span>Dari</span><input v-model="filters.from" type="datetime-local" /></label>
+      <label class="log-filter"><span>Sampai sebelum</span><input v-model="filters.until" type="datetime-local" /></label>
+      <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-2">
+        <button type="submit" class="rounded-lg bg-seulanga-navy px-3 py-2 text-xs font-bold text-white">Terapkan</button>
+        <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 text-xs font-bold text-gray-700 dark:border-gray-700 dark:text-gray-200" @click="resetFilters">Reset</button>
+        <span class="self-center text-[10px] font-normal text-gray-500">Zona platform</span>
+      </div>
+    </form>
+
     <BaseTable
-      v-else
+      v-if="!loadError"
       :columns="tableColumns"
       :data="dataLogs"
       :loading="isLoading"
@@ -202,7 +280,32 @@ onMounted(() => {
       <template #cell-created_at_formatted="{ row }">
         <span class="text-sm text-gray-500">{{ row.created_at_formatted }}</span>
       </template>
+      <template #cell-outcome="{ row }">
+        <span class="text-[10px] font-bold uppercase">{{ row.outcome || 'TIDAK DIKETAHUI' }}</span>
+      </template>
+      <template #cell-detail="{ row }">
+        <button type="button" class="font-bold underline" @click="openDetail(row)">Lihat</button>
+      </template>
     </BaseTable>
+
+    <Teleport to="body">
+      <div v-if="showDetail && selectedLog" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3" @mousedown.self="showDetail = false">
+        <section role="dialog" aria-modal="true" aria-labelledby="school-log-detail-title" class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 dark:bg-gray-900">
+          <header class="mb-4 flex items-start justify-between">
+            <div><h2 id="school-log-detail-title" class="text-xl font-black dark:text-white">Detail Log Sekolah</h2><p class="text-xs text-gray-500">{{ selectedLog.created_at_formatted }}</p></div>
+            <button type="button" class="h-10 w-10 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Tutup detail log" @click="showDetail = false"><font-awesome-icon :icon="['fas', 'xmark']" /></button>
+          </header>
+          <dl class="space-y-3 text-sm">
+            <div><dt class="font-bold text-gray-500">Pelaku</dt><dd>{{ getSistemLogActorLabel(selectedLog) }}</dd></div>
+            <div><dt class="font-bold text-gray-500">Aksi / modul</dt><dd>{{ selectedLog.action }} · {{ selectedLog.module || '—' }}</dd></div>
+            <div><dt class="font-bold text-gray-500">Deskripsi</dt><dd>{{ selectedLog.description || '—' }}</dd></div>
+            <div><dt class="font-bold text-gray-500">Hasil</dt><dd>{{ selectedLog.outcome || 'TIDAK DIKETAHUI' }}</dd></div>
+            <div><dt class="font-bold text-gray-500">IP</dt><dd>{{ (selectedLog as any).ip_address || '—' }}</dd></div>
+            <div><dt class="font-bold text-gray-500">Metadata aman</dt><dd><pre class="max-h-56 overflow-auto whitespace-pre-wrap rounded-xl bg-gray-100 p-3 text-xs dark:bg-gray-800">{{ JSON.stringify(selectedLog.meta, null, 2) }}</pre></dd></div>
+          </dl>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -212,5 +315,12 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.log-filter {
+  @apply grid gap-1 text-[11px] font-bold text-gray-600 dark:text-gray-300;
+}
+.log-filter input,
+.log-filter select {
+  @apply min-h-10 rounded-lg border border-gray-300 bg-white px-2 text-sm font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white;
 }
 </style>

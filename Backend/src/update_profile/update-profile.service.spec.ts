@@ -1,9 +1,13 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdateProfileService } from './update-profile.service';
+import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
+
+jest.mock('bcrypt');
 
 describe('UpdateProfileService', () => {
   let service: UpdateProfileService;
@@ -37,6 +41,12 @@ describe('UpdateProfileService', () => {
       return '60s';
     }),
   };
+  const mockAdminSessions = {
+    issue: jest.fn().mockResolvedValue({
+      access_token: 'access',
+      refresh_token: 'refresh',
+    }),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -45,6 +55,7 @@ describe('UpdateProfileService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: JwtService, useValue: mockJwtService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: AdminSessionService, useValue: mockAdminSessions },
       ],
     }).compile();
 
@@ -103,12 +114,45 @@ describe('UpdateProfileService', () => {
   describe('updateAdmin', () => {
     it('should throw ConflictException if username already taken', async () => {
       mockPrisma.admin.findUnique
-        .mockResolvedValueOnce({ id: 1 }) // current user
+        .mockResolvedValueOnce({
+          id: 1,
+          fullname: 'Admin',
+          username: 'admin',
+          password: 'hash',
+          security_version: 0,
+        })
         .mockResolvedValueOnce({ id: 2, username: 'taken' }); // existing other user
 
       await expect(
         service.updateAdmin(1, { username: 'taken' }),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('requires and verifies the current password before changing it', async () => {
+      mockPrisma.admin.findUnique.mockResolvedValue({
+        id: 1,
+        fullname: 'Admin',
+        username: 'admin',
+        password: 'hashed-current',
+        security_version: 0,
+      });
+
+      await expect(
+        service.updateAdmin(1, {
+          password: 'new-password',
+          confirmPassword: 'new-password',
+        }),
+      ).rejects.toThrow('Password saat ini wajib diisi');
+
+      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+      await expect(
+        service.updateAdmin(1, {
+          currentPassword: 'wrong',
+          password: 'new-password',
+          confirmPassword: 'new-password',
+        }),
+      ).rejects.toThrow('Password saat ini tidak sesuai');
+      expect(bcrypt.compare).toHaveBeenCalled();
     });
   });
 
@@ -149,9 +193,19 @@ describe('UpdateProfileService', () => {
     });
 
     it('should NOT include password in the returned data', async () => {
-      const mockAdmin = { id: 1, fullname: 'Admin', password: 'hashed-secret' };
-      mockPrisma.admin.findUnique.mockResolvedValue(mockAdmin);
-      mockPrisma.admin.update.mockResolvedValue(mockAdmin);
+      mockPrisma.admin.findUnique.mockResolvedValue({
+        id: 1,
+        fullname: 'Admin',
+        username: 'admin',
+        password: 'hashed-secret',
+        security_version: 0,
+      });
+      mockPrisma.admin.update.mockResolvedValue({
+        id: 1,
+        fullname: 'New Name',
+        username: 'admin',
+        security_version: 0,
+      });
 
       const result = await service.updateAdmin(1, { fullname: 'New Name' });
 

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import SessionInfoBar from '@/components/Session/SessionInfoBar.vue';
+import { useAuthStore } from '@/stores/authStore';
+import { buildNavigationBreadcrumb } from '@/utils/sessionInfo';
+import { resolveTablerIcon } from '@/utils/tablerIcon';
+import { computed } from 'vue';
 import { useTabStore } from '../../../../../stores/useTabStore';
 import { tabComponents } from '../../registry/tabComponents';
 import type { Navigation } from '@/types/navigation';
@@ -9,6 +13,7 @@ const props = defineProps<{
 }>();
 
 const tabStore = useTabStore();
+const authStore = useAuthStore();
 
 const setActiveTab = (tabPath: string) => {
   tabStore.setActiveTab(tabPath);
@@ -32,75 +37,29 @@ const fallbackProps = computed(() => {
   };
 });
 
-const breadcrumb = computed(() => {
-  const path = tabStore.activeTabPath;
-
-  for (const menu of props.navigation) {
-    const menuTab = menu.tabs?.find((tab) => tab.path === path);
-
-    if (menuTab) {
-      return [menu.name];
-    }
-
-    for (const sub of menu.submenus ?? []) {
-      const tab = sub.tabs?.find((item) => item.path === path);
-
-      if (tab) {
-        return [menu.name, sub.name];
+const breadcrumb = computed(() =>
+  buildNavigationBreadcrumb(
+    props.navigation,
+    tabStore.activeTabPath,
+    activeTab.value?.name,
+  ),
+);
+const sessionMessage = computed(() =>
+  authStore.user
+    ? {
+        opening: 'Masuk sebagai Administrator Platform.',
+        detail: '',
       }
-    }
-  }
-
-  return [];
-});
-
-const prevBreadcrumb = ref<string[]>([]);
-const changedIndex = ref(-1);
-
-watch(
-  breadcrumb,
-  (newVal) => {
-    changedIndex.value = -1;
-
-    const max = Math.max(prevBreadcrumb.value.length, newVal.length);
-
-    for (let i = 0; i < max; i++) {
-      if (prevBreadcrumb.value[i] !== newVal[i]) {
-        changedIndex.value = i;
-        break;
-      }
-    }
-
-    prevBreadcrumb.value = [...newVal];
-  },
-  { immediate: true },
+    : undefined,
 );
 </script>
 
 <template>
   <div class="flex-1 flex flex-col min-h-0 bg-[#F9FAFB] dark:bg-gray-950">
-    <div
-      class="flex bg-gray-200 justify-start gap-2 px-6 py-2 text-xs text-gray-500 dark:bg-gray-900 dark:border-gray-800"
-    >
-      <template v-for="(item, index) in breadcrumb" :key="`${item}-${index}`">
-        <span
-          :class="[
-            index === breadcrumb.length - 1 ? 'text-gray-900 dark:text-white font-semibold' : '',
-            index >= changedIndex && changedIndex !== -1 ? 'animate-fade-in' : '',
-          ]"
-        >
-          {{ item }}
-        </span>
-
-        <span
-          v-if="index < breadcrumb.length - 1"
-          class="text-gray-400"
-          :class="index >= changedIndex ? 'animate-fade-in' : ''"
-        >
-          /
-        </span>
-      </template>
-    </div>
+    <SessionInfoBar
+      :breadcrumb="breadcrumb"
+      :session-message="sessionMessage"
+    />
     <!-- Main Tab Bar -->
     <div
       class="flex items-center bg-gray gap-1 dark:bg-gray-900 dark:border-gray-800 px-4 pt-2 overflow-x-auto no-scrollbar scroll-smooth shadow-sm z-10"
@@ -124,7 +83,13 @@ watch(
             : 'bg-white dark:bg-gray-800 border-transparent text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
         "
       >
-        <font-awesome-icon v-if="tab.icon" :icon="['fas', tab.icon]" class="text-[10px]" />
+        <component
+          :is="resolveTablerIcon(tab.icon)"
+          v-if="tab.icon"
+          size="14"
+          class="shrink-0"
+          aria-hidden="true"
+        />
         <span class="whitespace-nowrap">{{ tab.name }}</span>
         <!-- Active Indicator -->
         <div
@@ -144,6 +109,7 @@ watch(
         <component
           :is="activeComponent ?? tabComponents['notFound']"
           :key="tabStore.activeTabPath || 'administrator-fallback'"
+          :navigation="navigation"
           v-bind="fallbackProps"
         />
       </transition>
@@ -172,21 +138,6 @@ watch(
   transform: translateY(-4px);
 }
 
-@keyframes fadeInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.animate-fade-in-left {
-  animation: fadeInLeft 0.5s ease-out;
-}
-
 @keyframes fadeUpIn {
   from {
     opacity: 0;
@@ -202,16 +153,4 @@ watch(
   animation: fadeUpIn 0.4s ease-out;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease;
-}
 </style>

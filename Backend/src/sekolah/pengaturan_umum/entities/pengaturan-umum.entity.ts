@@ -15,6 +15,8 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   icon: string | null;
   @Exclude()
   theme_path: string | null;
+  @Exclude()
+  deletion_requested_at: Date | null;
   alamat: string | null;
   kabupaten_kota: string | null;
   description: string | null;

@@ -151,3 +151,10 @@ vite.config.ts.timestamp-*
 
 # School building photos are tenant runtime data, not deployment source.
 /Backend/uploads/sekolah/*/sidebar_building_image/
+
+# Administrator platform private runtime data and mobile-build signing inputs.
+/Backend/private-storage/
+/Backend/uploads-private/
+/Flutter_builder/secrets/
+*.jks
+*.keystore

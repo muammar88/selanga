@@ -4,6 +4,33 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val selangaAppId = providers.environmentVariable("SELANGA_APPLICATION_ID")
+    .orElse("id.selanga.selanga_mobile")
+val selangaAppName = providers.environmentVariable("SELANGA_APP_NAME")
+    .orElse("Selanga Mobile")
+val selangaVersionName = providers.environmentVariable("SELANGA_VERSION_NAME")
+val selangaVersionCode = providers.environmentVariable("SELANGA_VERSION_CODE")
+val releaseStoreFile = providers.environmentVariable("SELANGA_ANDROID_KEYSTORE_PATH")
+val releaseStorePassword = providers.environmentVariable("SELANGA_ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = providers.environmentVariable("SELANGA_ANDROID_KEY_ALIAS")
+val releaseKeyPassword = providers.environmentVariable("SELANGA_ANDROID_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it.isPresent }
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.contains("assembleRelease", ignoreCase = true) ||
+        it.contains("bundleRelease", ignoreCase = true)
+}
+
+if (releaseBuildRequested && !hasReleaseSigning) {
+    throw GradleException(
+        "Signing release belum dikonfigurasi. Build release menolak fallback debug.",
+    )
+}
+
 android {
     namespace = "id.selanga.selanga_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -16,7 +43,7 @@ android {
 
     defaultConfig {
         // Keep this package identifier stable for the white-label application.
-        applicationId = "id.selanga.selanga_mobile"
+        applicationId = selangaAppId.get()
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -25,15 +52,25 @@ android {
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
         // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
         // flag during build.
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionCode = selangaVersionCode.orNull?.toIntOrNull() ?: flutter.versionCode
+        versionName = selangaVersionName.orNull ?: flutter.versionName
+        resValue("string", "app_name", selangaAppName.get())
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile.get())
+                storePassword = releaseStorePassword.get()
+                keyAlias = releaseKeyAlias.get()
+                keyPassword = releaseKeyPassword.get()
+            }
+        }
     }
 
     buildTypes {
         release {
-            // Release signing is intentionally supplied outside this repository.
-            // Debug builds use the local debug signing configuration.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }

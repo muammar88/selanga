@@ -8,12 +8,30 @@ datasource db {
 }
 
 model Admin {
-  id         Int      @id @default(autoincrement())
-  fullname   String
-  username   String   @unique
-  password   String
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id                            Int                         @id @default(autoincrement())
+  fullname                      String
+  username                      String                      @unique
+  password                      String
+  two_factor_enabled_at         DateTime?
+  encrypted_totp_secret         String?
+  pending_totp_secret           String?
+  pending_totp_setup_id         String?                     @unique @db.Uuid
+  pending_totp_expires_at       DateTime?
+  last_accepted_totp_step       BigInt?
+  security_version              Int                         @default(0)
+  failed_totp_attempts          Int                         @default(0)
+  totp_locked_until             DateTime?
+  failed_login_attempts         Int                         @default(0)
+  login_locked_until            DateTime?
+  created_at                    DateTime                    @default(now())
+  updated_at                    DateTime                    @updatedAt
+  loginChallenges               AdminLoginChallenge[]
+  recoveryCodes                 AdminRecoveryCode[]
+  recordedSubscriptionPayments  SchoolSubscriptionPayment[] @relation("SubscriptionPaymentRecordedBy")
+  confirmedSubscriptionPayments SchoolSubscriptionPayment[] @relation("SubscriptionPaymentConfirmedBy")
+  cancelledSubscriptionPayments SchoolSubscriptionPayment[] @relation("SubscriptionPaymentCancelledBy")
+  subscriptionChanges           SchoolSubscriptionChange[]
+  appBuilds                     SchoolAppBuild[]
 }
 
 model MenuAdmin {
@@ -109,18 +127,18 @@ model Site {
 }
 
 model Sekolah {
-  id                                 Int                      @id @default(autoincrement())
+  id                                 Int                         @id @default(autoincrement())
   site_id                            Int
-  uuid                               String                   @unique @default(uuid()) @db.Uuid
+  uuid                               String                      @unique @default(uuid()) @db.Uuid
   name                               String?
   tagline                            String?
   logo                               String?
   icon                               String?
-  theme_path                         String?                  @default("default")
+  theme_path                         String?                     @default("default")
   alamat                             String?
   kabupaten_kota                     String?
   description                        String?
-  timezone                           String                   @default("Asia/Jakarta")
+  timezone                           String                      @default("Asia/Jakarta")
   telegram_bot_token                 String?
   telegram_chat_id                   String?
   subscription_start_at              DateTime?
@@ -130,7 +148,7 @@ model Sekolah {
   latitude                           Float?
   longitude                          Float?
   attendance_radius                  Float?
-  username                           String                   @unique
+  username                           String                      @unique
   password                           String
   jwt_secret_sekolah                 String?
   jwt_secret_expires_sekolah         String?
@@ -145,10 +163,11 @@ model Sekolah {
   operational_hours                  String?
   access_token                       String?
   refresh_token                      String?
-  created_at                         DateTime                 @default(now())
-  updated_at                         DateTime                 @default(now()) @updatedAt
-  primary_color                      String?                  @default("#ffffff")
-  secondary_color                    String?                  @default("#0f2155")
+  created_at                         DateTime                    @default(now())
+  updated_at                         DateTime                    @default(now()) @updatedAt
+  primary_color                      String?                     @default("#ffffff")
+  secondary_color                    String?                     @default("#0f2155")
+  deletion_requested_at              DateTime?
   agenda                             Agenda[]
   annualHolliday                     AnnualHolliday[]
   berita                             Berita[]
@@ -174,7 +193,7 @@ model Sekolah {
   presensiSiswa                      PresensiSiswa[]
   presensiSiswaUmum                  PresensiSiswaUmum[]
   room                               Room[]
-  site                               Site                     @relation(fields: [site_id], references: [id])
+  site                               Site                        @relation(fields: [site_id], references: [id])
   siswa                              Siswa[]
   spp                                Spp[]
   sppSiswa                           SppSiswa[]
@@ -186,8 +205,13 @@ model Sekolah {
   tahunAjaran                        TahunAjaran[]
   userSekolah                        UserSekolah[]
   workTime                           WorkTime[]
+  subscriptionPayments               SchoolSubscriptionPayment[]
+  subscriptionChanges                SchoolSubscriptionChange[]
+  appConfig                          SchoolAppConfig?
+  appBuilds                          SchoolAppBuild[]
 
   @@unique([site_id, username])
+  @@index([subscription_end_at])
 }
 
 model JenisAbsensiUmum {
@@ -865,20 +889,210 @@ model PresensiSiswaUmum {
 }
 
 model Logs {
-  id          Int      @id @default(autoincrement())
+  id          Int             @id @default(autoincrement())
   sekolah_id  Int?
   user_id     Int?
+  scope       AuditScope?
+  actor_type  AuditActorType?
+  actor_id    Int?
+  actor_name  String?
+  outcome     AuditOutcome?
+  target_type String?
+  target_id   String?
+  request_id  String?
   action      String
   module      String?
   description String?
   ip_address  String?
   meta        Json?
-  created_at  DateTime @default(now())
-  sekolah     Sekolah? @relation(fields: [sekolah_id], references: [id])
+  created_at  DateTime        @default(now())
+  sekolah     Sekolah?        @relation(fields: [sekolah_id], references: [id])
 
   @@index([sekolah_id])
   @@index([user_id])
   @@index([action])
+  @@index([scope, created_at, id])
+  @@index([sekolah_id, created_at, id])
+}
+
+model AdminLoginChallenge {
+  id               String    @id @default(uuid()) @db.Uuid
+  admin_id         Int
+  secret_hash      String    @unique @db.VarChar(64)
+  expires_at       DateTime
+  attempts         Int       @default(0)
+  consumed_at      DateTime?
+  security_version Int
+  created_at       DateTime  @default(now())
+  admin            Admin     @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+
+  @@index([admin_id, expires_at])
+}
+
+model AdminRecoveryCode {
+  id          String    @id @default(uuid()) @db.Uuid
+  admin_id    Int
+  code_hash   String    @db.VarChar(64)
+  generation  String    @db.Uuid
+  consumed_at DateTime?
+  created_at  DateTime  @default(now())
+  admin       Admin     @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+
+  @@unique([admin_id, code_hash])
+  @@index([admin_id, generation])
+}
+
+model SchoolSubscriptionPayment {
+  id                         String                    @id @default(uuid()) @db.Uuid
+  transaction_number         String                    @unique
+  sekolah_id                 Int
+  school_name_snapshot       String?
+  amount                     Decimal                   @db.Decimal(18, 0)
+  currency                   String                    @default("IDR") @db.VarChar(3)
+  duration_months            Int
+  paid_at                    DateTime
+  method                     SubscriptionPaymentMethod
+  reference                  String?
+  note                       String?
+  recorded_by_admin_id       Int
+  recorded_by_name_snapshot  String
+  status                     SubscriptionPaymentStatus @default(PENDING_CONFIRMATION)
+  request_key                String
+  request_payload_hash       String                    @db.VarChar(64)
+  proof_original_name        String?
+  proof_storage_name         String?
+  proof_mime_type            String?
+  proof_size                 Int?
+  proof_revision             Int                       @default(0)
+  confirmed_by_admin_id      Int?
+  confirmed_by_name_snapshot String?
+  confirmed_at               DateTime?
+  cancelled_by_admin_id      Int?
+  cancelled_at               DateTime?
+  cancel_reason              String?
+  created_at                 DateTime                  @default(now())
+  updated_at                 DateTime                  @updatedAt
+  sekolah                    Sekolah                   @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  recordedBy                 Admin                     @relation("SubscriptionPaymentRecordedBy", fields: [recorded_by_admin_id], references: [id], onDelete: Restrict)
+  confirmedBy                Admin?                    @relation("SubscriptionPaymentConfirmedBy", fields: [confirmed_by_admin_id], references: [id], onDelete: Restrict)
+  cancelledBy                Admin?                    @relation("SubscriptionPaymentCancelledBy", fields: [cancelled_by_admin_id], references: [id], onDelete: Restrict)
+  subscriptionChange         SchoolSubscriptionChange?
+
+  @@unique([recorded_by_admin_id, request_key])
+  @@index([sekolah_id, paid_at])
+  @@index([status, paid_at])
+}
+
+model SchoolSubscriptionChange {
+  id                  String                       @id @default(uuid()) @db.Uuid
+  sekolah_id          Int
+  type                SchoolSubscriptionChangeType
+  payment_id          String?                      @unique @db.Uuid
+  actor_admin_id      Int
+  actor_name_snapshot String
+  reason              String?
+  effective_from      DateTime
+  previous_start_at   DateTime?
+  previous_end_at     DateTime?
+  resulting_start_at  DateTime
+  resulting_end_at    DateTime
+  duration_months     Int?
+  created_at          DateTime                     @default(now())
+  sekolah             Sekolah                      @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  payment             SchoolSubscriptionPayment?   @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  actor               Admin                        @relation(fields: [actor_admin_id], references: [id], onDelete: Restrict)
+
+  @@index([sekolah_id, created_at])
+}
+
+model SchoolAppConfig {
+  id                  String    @id @default(uuid()) @db.Uuid
+  sekolah_id          Int       @unique
+  app_name            String
+  app_id              String    @unique
+  version_name        String
+  primary_color       String    @default("#075BCB") @db.VarChar(7)
+  secondary_color     String    @default("#0F2155") @db.VarChar(7)
+  logo_storage_name   String?
+  icon_storage_name   String?
+  logo_content_hash   String?   @db.VarChar(64)
+  icon_content_hash   String?   @db.VarChar(64)
+  signing_identity    String?
+  signing_fingerprint String?
+  identity_locked_at  DateTime?
+  next_version_code   Int       @default(1)
+  revision            Int       @default(1)
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+  sekolah             Sekolah   @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+}
+
+model SchoolAppBuild {
+  id                    String               @id @default(uuid()) @db.Uuid
+  sekolah_id            Int
+  requested_by_admin_id Int
+  request_key           String
+  request_payload_hash  String               @db.VarChar(64)
+  status                SchoolAppBuildStatus @default(QUEUED)
+  snapshot              Json
+  base_revision         String?
+  source_manifest       Json?
+  version_name          String
+  version_code          Int
+  phase                 String               @default("QUEUED")
+  owner                 String?
+  heartbeat_at          DateTime?
+  error_safe            String?
+  log_storage_name      String?
+  log_size              Int?
+  artifact_storage_name String?
+  artifact_size         Int?
+  artifact_sha256       String?              @db.VarChar(64)
+  signer_fingerprint    String?
+  package_name          String?
+  queued_at             DateTime             @default(now())
+  started_at            DateTime?
+  finished_at           DateTime?
+  created_at            DateTime             @default(now())
+  updated_at            DateTime             @updatedAt
+  sekolah               Sekolah              @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  requestedBy           Admin                @relation(fields: [requested_by_admin_id], references: [id], onDelete: Restrict)
+
+  @@unique([sekolah_id, request_key])
+  @@index([status, queued_at])
+  @@index([sekolah_id, created_at])
+}
+
+enum SchoolDeletionStatus {
+  REQUESTED
+  CANCELLING_BUILDS
+  DELETING_DATABASE
+  CLEANING_FILES
+  RETRY
+  COMPLETED
+}
+
+model SchoolDeletionJob {
+  id                   String               @id @default(uuid()) @db.Uuid
+  school_id            Int
+  school_uuid          String               @unique @db.Uuid
+  school_name_snapshot String?
+  actor_admin_id       Int
+  actor_name_snapshot  String
+  status               SchoolDeletionStatus @default(REQUESTED)
+  phase                String               @default("REQUESTED")
+  attempt              Int                  @default(0)
+  file_manifest        Json?
+  data_counts          Json?
+  error_safe           String?
+  next_attempt_at      DateTime             @default(now())
+  started_at           DateTime?
+  completed_at         DateTime?
+  created_at           DateTime             @default(now())
+  updated_at           DateTime             @updatedAt
+
+  @@index([status, next_attempt_at])
+  @@index([school_id, created_at])
 }
 
 model PpdbJalur {
@@ -1080,4 +1294,47 @@ enum AttendanceEvaluation {
   ON_TIME
   LATE
   NOT_EVALUATED
+}
+
+enum AuditScope {
+  SCHOOL
+  ADMINISTRATOR
+}
+
+enum AuditActorType {
+  ADMINISTRATOR
+  SCHOOL_ADMIN
+  PEGAWAI
+  SYSTEM
+  UNKNOWN
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILED
+  UNKNOWN
+}
+
+enum SubscriptionPaymentStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  CANCELLED
+}
+
+enum SubscriptionPaymentMethod {
+  BANK_TRANSFER
+  CASH
+}
+
+enum SchoolSubscriptionChangeType {
+  PAYMENT
+  ADJUSTMENT
+}
+
+enum SchoolAppBuildStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  INTERRUPTED
 }

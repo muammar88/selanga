@@ -48,7 +48,6 @@ export class PengaturanUmumService {
         SELECT 1 AS locked
         FROM settings_lock
       `);
-
       return operation(tx);
     });
   }

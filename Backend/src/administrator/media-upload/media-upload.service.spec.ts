@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as fs from 'fs';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { MediaUploadService } from './media-upload.service';
 
 jest.mock('fs');
@@ -12,8 +13,21 @@ describe('MediaUploadService', () => {
   let service: MediaUploadService;
 
   beforeEach(async () => {
+    const prisma = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([
+        { id: 1, name: 'Sekolah Uji', deletion_requested_at: null },
+      ]),
+      $transaction: jest.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (operation: any) =>
+      operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
-      providers: [MediaUploadService],
+      providers: [
+        MediaUploadService,
+        { provide: PrismaService, useValue: prisma },
+      ],
     }).compile();
 
     service = module.get<MediaUploadService>(MediaUploadService);

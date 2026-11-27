@@ -55,6 +55,13 @@ function Invoke-ResetScenario {
 
 try {
     . $resetScript
+    # Stub process inspection so this harness never depends on a running backend.
+    $script:resetHarnessLocks = @()
+    function Get-PrismaEngineLockingProcess {
+        param([string]$EnginePath)
+        $script:resetHarnessLocks
+    }
+    function Test-ExistingPrismaClient { return $script:clientCurrent }
     New-Item -ItemType Directory -Path $shimDir -Force | Out-Null
     $shim = @'
 @echo off
@@ -70,6 +77,19 @@ exit /b 99
     Push-Location -LiteralPath $tempRoot
     $harnessLocation = (Get-Location).Path
     try {
+        $script:resetHarnessLocks = @([pscustomobject]@{ Id = 4242 })
+        $script:clientCurrent = $false
+        $engineLocked = Invoke-ResetScenario -Name "engine-locked" -GenerateExit 0 -ResetExit 0
+        Assert-True ($engineLocked.ExitCode -eq 1) "Engine terkunci harus menghentikan reset."
+        Assert-True ($engineLocked.Calls.Count -eq 0) "Prisma dipanggil walaupun engine sudah diketahui terkunci."
+        Assert-True ($engineLocked.Output.Contains("4242")) "Pesan engine terkunci tidak menyebut PID."
+        Assert-True ($engineLocked.Output.Contains("Database belum di-reset")) "Status database pada engine terkunci tidak jelas."
+        $script:clientCurrent = $true
+        $reuse = Invoke-ResetScenario -Name "locked-current-client" -GenerateExit 17 -ResetExit 0
+        Assert-True ($reuse.ExitCode -eq 0) "Client yang sesuai harus dapat dipakai saat engine terkunci."
+        Assert-True ($reuse.Calls.Count -eq 1 -and $reuse.Calls[0].EndsWith("prisma migrate reset --force --skip-generate")) "Reset harus dipanggil sekali tanpa regenerate."
+        $script:resetHarnessLocks = @()
+
         $generateFailure = Invoke-ResetScenario -Name "generate-failure" -GenerateExit 17 -ResetExit 0
         Assert-True ($generateFailure.ExitCode -eq 17) "Kegagalan generate tidak mempertahankan exit code 17; diterima $($generateFailure.ExitCode)."
         Assert-True ($generateFailure.Calls.Count -eq 1) "Reset dipanggil setelah generate gagal."
@@ -105,7 +125,7 @@ exit /b 99
         Assert-True ((Get-Location).Path -eq $harnessLocation) "Lokasi pemanggil harness berubah."
         Assert-True ($env:NODE_OPTIONS -eq "--stack-size=4096") "NODE_OPTIONS pemanggil harness berubah."
 
-        Write-Output "resetdb harness: 3 skenario lulus (generate gagal, reset gagal, sukses)."
+        Write-Output "resetdb harness: 5 skenario lulus (engine terkunci dengan client sesuai/usang, generate gagal, reset gagal, sukses)."
     }
     finally {
         Pop-Location
@@ -116,5 +136,10 @@ finally {
     $env:NODE_OPTIONS = $originalNodeOptions
     Remove-Item Env:RESETDB_SHIM_LOG, Env:RESETDB_GENERATE_EXIT, Env:RESETDB_RESET_EXIT -ErrorAction SilentlyContinue
     Set-Location -LiteralPath $originalLocation
-    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    $resolvedTempRoot = [IO.Path]::GetFullPath($tempRoot)
+    $allowedTempParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+    if ($resolvedTempRoot.StartsWith($allowedTempParent, [StringComparison]::OrdinalIgnoreCase) -and
+        [IO.Path]::GetFileName($resolvedTempRoot).StartsWith('selanga-resetdb-')) {
+        Remove-Item -LiteralPath $resolvedTempRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }

@@ -62,12 +62,17 @@ export class JwtSekolahStrategy extends PassportStrategy(
 
           const sekolah = await this.prisma.sekolah.findUnique({
             where: { uuid: payload.uuid },
-            select: { jwt_secret_sekolah: true },
+            select: {
+              jwt_secret_sekolah: true,
+              deletion_requested_at: true,
+            },
           });
 
-          if (!sekolah?.jwt_secret_sekolah) {
+          if (!sekolah?.jwt_secret_sekolah || sekolah.deletion_requested_at) {
             return done(
-              new UnauthorizedException('Sekolah tidak ditemukan atau secret belum dikonfigurasi'),
+              new UnauthorizedException(
+                'Sekolah tidak ditemukan, sedang dihapus, atau secret belum dikonfigurasi',
+              ),
               null,
             );
           }

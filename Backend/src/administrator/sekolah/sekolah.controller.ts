@@ -13,12 +13,14 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { Request } from 'express';
 import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
@@ -26,12 +28,16 @@ import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
 import { SekolahService } from './sekolah.service';
+import { SchoolDeletionService } from './school-deletion.service';
 
 @Controller('sekolah')
 @UseGuards(JwtAdminAuthGuard)
 @UseInterceptors(ClassSerializerInterceptor)
 export class SekolahController {
-  constructor(private readonly sekolahService: SekolahService) {}
+  constructor(
+    private readonly sekolahService: SekolahService,
+    private readonly deletions: SchoolDeletionService,
+  ) {}
 
   @Get()
   async findAll(
@@ -46,6 +52,11 @@ export class SekolahController {
     );
 
     return feed;
+  }
+
+  @Get('deletion-jobs/:jobId')
+  async getDeletionStatus(@Param('jobId') jobId: string) {
+    return { data: await this.deletions.getStatus(jobId) };
   }
 
   @Get(':id')
@@ -70,8 +81,17 @@ export class SekolahController {
       }),
     )
     file: Express.Multer.File,
+    @Req() req: Request,
   ): Promise<Sekolah> {
-    return this.sekolahService.create(createSekolahDto, file);
+    const actor = (req as any).user as {
+      id: number;
+      fullname?: string;
+      username?: string;
+    };
+    return this.sekolahService.create(createSekolahDto, file, {
+      id: actor.id,
+      fullname: actor.fullname || actor.username || 'Administrator',
+    });
   }
 
   @Put(':id')
@@ -105,8 +125,22 @@ export class SekolahController {
   }
 
   @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id', FindSekolahPipe) sekolah: Sekolah): Promise<void> {
-    return this.sekolahService.remove(sekolah);
+  @HttpCode(HttpStatus.ACCEPTED)
+  async remove(
+    @Param('id', FindSekolahPipe) sekolah: Sekolah,
+    @Req() req: Request,
+  ) {
+    const actor = (req as any).user as {
+      id: number;
+      fullname?: string;
+      username?: string;
+    };
+    return {
+      status: 'PENDING',
+      data: await this.deletions.request(sekolah, {
+        id: actor.id,
+        fullname: actor.fullname || actor.username || 'Administrator',
+      }),
+    };
   }
 }

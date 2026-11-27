@@ -33,13 +33,21 @@ describe('UserController HTTP authentication', () => {
     fullname: 'Administrator Uji',
     username: 'admin-uji',
     password: 'dummy-password-hash',
+    security_version: 2,
+    two_factor_enabled_at: null,
     created_at: new Date('2026-01-01T00:00:00.000Z'),
     updated_at: new Date('2026-01-01T00:00:00.000Z'),
   };
   const adminPayload = {
-    id: adminAccount.id,
+    sub: adminAccount.id,
     username: adminAccount.username,
     fullname: adminAccount.fullname,
+    type: 'access',
+    aud: 'selanga-administrator',
+    iss: 'selanga-api',
+    ver: adminAccount.security_version,
+    mfa: false,
+    auth_method: 'password',
   };
 
   const validAdminToken = jwtService.sign(adminPayload, {
@@ -91,6 +99,7 @@ describe('UserController HTTP authentication', () => {
     update: jest.fn(),
     remove: jest.fn(),
     findOneByUsername: jest.fn(),
+    findOneById: jest.fn(),
   };
   const crudMethods: CrudMethod[] = [
     'create',
@@ -151,6 +160,7 @@ describe('UserController HTTP authentication', () => {
     service.update.mockReturnValue(endpoints[3].successBody);
     service.remove.mockReturnValue(endpoints[4].successBody);
     service.findOneByUsername.mockResolvedValue(adminAccount);
+    service.findOneById.mockResolvedValue(adminAccount);
   };
 
   const cookieHeader = (cookies: Record<string, string>) =>
@@ -269,7 +279,7 @@ describe('UserController HTTP authentication', () => {
     'rejects every endpoint $name before calling CRUD',
     async ({ cookies, adminMissing }) => {
       if (adminMissing) {
-        service.findOneByUsername.mockResolvedValue(null);
+        service.findOneById.mockResolvedValue(null);
       }
 
       for (const endpoint of endpoints) {
@@ -279,7 +289,7 @@ describe('UserController HTTP authentication', () => {
       expectCrudNotCalled();
 
       if (adminMissing) {
-        expect(service.findOneByUsername).toHaveBeenCalledTimes(
+        expect(service.findOneById).toHaveBeenCalledTimes(
           endpoints.length,
         );
       }
@@ -298,10 +308,8 @@ describe('UserController HTTP authentication', () => {
       expect(service[endpoint.serviceMethod]).toHaveBeenCalledWith(
         ...endpoint.serviceArgs,
       );
-      expect(service.findOneByUsername).toHaveBeenCalledTimes(1);
-      expect(service.findOneByUsername).toHaveBeenCalledWith(
-        adminAccount.username,
-      );
+      expect(service.findOneById).toHaveBeenCalledTimes(1);
+      expect(service.findOneById).toHaveBeenCalledWith(adminAccount.id);
 
       for (const method of crudMethods) {
         if (method !== endpoint.serviceMethod) {
