@@ -34,10 +34,18 @@ docker exec selanga_backend sh -c 'du -sh /app/private-storage 2>/dev/null || tr
 echo 'BUILDER_STATE_PRESENCE'
 test -r .selanga-releases/builder-current.env && echo builder-release-recorded || echo builder-release-not-recorded
 if docker inspect selanga_flutter_builder >/dev/null 2>&1; then
+  if [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder)" != true ]; then
+    echo "PREFLIGHT_FAILED: container builder tidak berjalan. Periksa status/log dan restart policy sebelum deployment." >&2
+    exit 5
+  fi
   docker inspect --format 'builder_image={{.Image}} revision={{ index .Config.Labels "org.opencontainers.image.revision"}} privileged={{.HostConfig.Privileged}} network={{.HostConfig.NetworkMode}}' selanga_flutter_builder
   docker port selanga_flutter_builder
   docker inspect selanga_flutter_builder | python3 -c 'import json,sys; e=dict(v.split("=",1) for v in json.load(sys.stdin)[0]["Config"]["Env"]); required=["DATABASE_URL","PRIVATE_STORAGE_ROOT","SELANGA_SIGNING_IDENTITY","SELANGA_SIGNING_FINGERPRINT","SELANGA_ANDROID_KEYSTORE_PATH","SELANGA_ANDROID_KEYSTORE_PASSWORD","SELANGA_ANDROID_KEY_ALIAS","SELANGA_ANDROID_KEY_PASSWORD"]; missing=[k for k in required if not e.get(k)]; print("builder_environment_presence="+json.dumps({k:bool(e.get(k)) for k in required})); raise SystemExit(1 if missing else 0)'
-  if [ "$(docker exec selanga_flutter_builder id -u)" != "10001" ]; then
+  if ! builder_uid=$(docker exec selanga_flutter_builder id -u); then
+    echo "PREFLIGHT_FAILED: tidak dapat membaca UID runtime builder; periksa kondisi container." >&2
+    exit 5
+  fi
+  if [ "$builder_uid" != "10001" ]; then
     echo "PREFLIGHT_FAILED: builder tidak berjalan sebagai UID 10001." >&2
     exit 5
   fi

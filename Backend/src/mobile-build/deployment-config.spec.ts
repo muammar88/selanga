@@ -48,6 +48,7 @@ describe('Issue 074 deployment configuration', () => {
     expect(builder.mem_limit).toBeDefined();
     expect(builder.pids_limit).toBeDefined();
     expect(builder.stop_grace_period).toBe('2m');
+    expect(builder.restart).toBe('unless-stopped');
     expect(builder.volumes).toContain(
       'private_build_data:/app/private-storage',
     );

@@ -15,6 +15,21 @@ BASH = 'C:/Program Files/Git/bin/bash.exe' if pathlib.Path('C:/Program Files/Git
 
 
 class DeploymentRegressionTests(unittest.TestCase):
+    def test_stopped_worker_reports_state_instead_of_wrong_uid(self):
+        section = PREFLIGHT.split('if docker inspect selanga_flutter_builder', 1)[1].split("\necho 'NAVIGATION'", 1)[0]
+        setup = '''docker() {
+          case "$*" in
+            'inspect selanga_flutter_builder') return 0 ;;
+            *State.Running*) echo false ;;
+            *) echo unexpected-docker-call >&2; return 9 ;;
+          esac
+        }'''
+        result = self.run_shell('if docker inspect selanga_flutter_builder' + section, setup)
+        self.assertEqual(result.returncode, 5)
+        self.assertIn('container builder tidak berjalan', result.stderr)
+        self.assertNotIn('UID 10001', result.stderr)
+        self.assertNotIn('unexpected-docker-call', result.stderr)
+
     def check_target(self, services):
         code = PREFLIGHT.split("<<'CHECK_BUILDER_TARGET'\n", 1)[1].split('\nCHECK_BUILDER_TARGET', 1)[0]
         output = io.StringIO()
