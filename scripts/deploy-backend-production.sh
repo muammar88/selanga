@@ -319,10 +319,26 @@ rollback() {
 trap rollback EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+private_storage_exists=$(docker exec selanga_backend sh -ec \
+  'if [ -d /app/private-storage ]; then echo true; elif [ -e /app/private-storage ]; then exit 1; else echo false; fi')
+case "$private_storage_exists" in
+  true|false) ;;
+  *) echo "Unable to determine private storage presence." >&2; exit 1 ;;
+esac
 docker stop -t 30 selanga_backend >/dev/null
 stopped=true
-active_builds=$(docker exec selanga_postgres psql -U postgres -d selanga_db -Atc \
-  "SELECT count(*) FROM \"SchoolAppBuild\" WHERE status IN ('QUEUED','RUNNING');")
+# A first upgrade can legitimately precede the SchoolAppBuild migration.
+# Only skip this query when PostgreSQL confirms the table does not exist.
+build_table_exists=$(docker exec selanga_postgres psql -v ON_ERROR_STOP=1 -U postgres -d selanga_db -Atc \
+  "SELECT to_regclass('public.\"SchoolAppBuild\"') IS NOT NULL;")
+active_builds=0
+if [ "$build_table_exists" = t ]; then
+  active_builds=$(docker exec selanga_postgres psql -v ON_ERROR_STOP=1 -U postgres -d selanga_db -Atc \
+    "SELECT count(*) FROM \"SchoolAppBuild\" WHERE status IN ('QUEUED','RUNNING');")
+elif [ "$build_table_exists" != f ]; then
+  echo "Unable to determine SchoolAppBuild table presence." >&2
+  exit 1
+fi
 if [ "${active_builds:-0}" -gt 0 ]; then
   echo "BUILDER_ACTIVE_DEFERRED: ${active_builds} APK job masih QUEUED/RUNNING; deployment belum mengubah worker." >&2
   docker start selanga_backend >/dev/null
@@ -340,7 +356,11 @@ test -s "$release/database.backup.manifest"
 mkdir "$release/uploads" "$release/private-uploads" "$release/private-storage"
 docker cp selanga_backend:/app/uploads/. "$release/uploads/"
 docker cp selanga_backend:/app/private-uploads/. "$release/private-uploads/"
-docker cp selanga_backend:/app/private-storage/. "$release/private-storage/"
+# A legacy API can have no build storage yet. Existing storage must still copy
+# successfully: never suppress permission, I/O, or backup failures.
+if [ "$private_storage_exists" = true ]; then
+  docker cp selanga_backend:/app/private-storage/. "$release/private-storage/"
+fi
 tar -czf "$release/storage.before.tgz" -C "$release" uploads private-uploads private-storage
 tar -tzf "$release/storage.before.tgz" > "$release/storage.backup.manifest"
 test -s "$release/storage.backup.manifest"

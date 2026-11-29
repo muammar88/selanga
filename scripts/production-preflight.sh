@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-cd /home/outletpulsa/selanga
+cd "${SELANGA_DEPLOY_BASE:-/home/outletpulsa/selanga}"
 minimum_disk_gb=${SELANGA_MIN_FREE_DISK_GB:-8}
 minimum_available_ram_mb=${SELANGA_MIN_AVAILABLE_RAM_MB:-2048}
 available_disk_kb=$(df -Pk /var/lib/docker | awk 'NR==2 {print $4}')
@@ -46,6 +46,34 @@ echo 'NAVIGATION'
 docker exec selanga_postgres psql -U postgres -d selanga_db -Atc 'SELECT path, count(*) FROM "Tab" GROUP BY path HAVING count(*) > 1; SELECT name, path FROM "Submenu" ORDER BY id; SELECT path FROM "Tab" WHERE path IN ('"'"'jenis_absensi_umum'"'"', '"'"'jadwal_absensi_umum'"'"');'
 echo 'ENVIRONMENT_PRESENCE_ONLY'
 docker inspect selanga_backend | python3 -c 'import json,sys; e=dict(v.split("=",1) for v in json.load(sys.stdin)[0]["Config"]["Env"]); print(json.dumps({k:bool(e.get(k)) for k in ["JWT_SECRET_MOBILE","JWT_REFRESH_SECRET_MOBILE","SETTINGS_ENCRYPTION_KEY","PPDB_PRIVATE_UPLOAD_DIR"]}))'
-docker inspect selanga_backend | python3 -c 'import json,sys; e=dict(v.split("=",1) for v in json.load(sys.stdin)[0]["Config"]["Env"]); required=["SELANGA_SIGNING_IDENTITY","SELANGA_SIGNING_FINGERPRINT","PRIVATE_STORAGE_ROOT","MOBILE_SOURCE_ROOT"]; missing=[k for k in required if not e.get(k)]; print("api_runtime_metadata="+json.dumps({k:bool(e.get(k)) for k in required})); raise SystemExit(1 if missing else 0)'
+# The running API may predate the builder feature. Validate the destination
+# configuration instead; missing metadata in the old container is not a failure.
+python3 - <<'CHECK_BUILDER_TARGET'
+import json, subprocess
+
+config = json.loads(subprocess.check_output(
+    ['docker', 'compose', 'config', '--format', 'json']))
+services = config.get('services', {})
+backend = services.get('backEnd', {})
+builder = services.get('flutter_builder')
+if not builder:
+    raise SystemExit('BUILDER_PROVISIONING_REQUIRED: Compose production belum memiliki service flutter_builder. Pasang konfigurasi builder dengan keystore produksi yang sudah disetujui sebelum deployment. Jangan membuat atau mengganti signer otomatis.')
+
+required = {
+    'backEnd': ['SELANGA_SIGNING_IDENTITY', 'SELANGA_SIGNING_FINGERPRINT',
+                'PRIVATE_STORAGE_ROOT', 'MOBILE_SOURCE_ROOT', 'MOBILE_APP_API_URL'],
+    'flutter_builder': ['DATABASE_URL', 'PRIVATE_STORAGE_ROOT',
+                        'SELANGA_SIGNING_IDENTITY', 'SELANGA_SIGNING_FINGERPRINT',
+                        'SELANGA_ANDROID_KEYSTORE_PATH', 'SELANGA_ANDROID_KEYSTORE_PASSWORD',
+                        'SELANGA_ANDROID_KEY_ALIAS', 'SELANGA_ANDROID_KEY_PASSWORD'],
+}
+missing = []
+for service, keys in required.items():
+    env = services[service].get('environment') or {}
+    missing.extend(service + '.' + key for key in keys if not env.get(key))
+if missing:
+    raise SystemExit('BUILDER_PROVISIONING_REQUIRED: environment target belum lengkap: ' + ', '.join(missing))
+print('Builder target environment PASS (values redacted)')
+CHECK_BUILDER_TARGET
 echo 'UPLOAD_SIZE'
 du -sh uploads
