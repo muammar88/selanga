@@ -12,7 +12,7 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class="min-h-16 shrink-0 py-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-40"
+    class="h-[4.3rem] shrink-0 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 px-4 lg:px-8 flex items-center justify-between gap-3 sticky top-0 z-40"
   >
     <div class="flex min-w-0 items-center gap-3">
       <!-- Sidebar Toggle Button -->

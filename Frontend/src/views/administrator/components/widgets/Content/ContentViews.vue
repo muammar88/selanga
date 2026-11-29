@@ -24,6 +24,11 @@ const activeTab = computed(() => {
 });
 
 const activeComponent = computed(() => tabComponents[tabStore.activeTabPath]);
+const hasNoGroupAccess = computed(
+  () =>
+    authStore.user?.systemRole === 'GROUP_USER' &&
+    tabStore.getTab.length === 0,
+);
 const activeTabButtonId = computed(() =>
   activeTab.value ? `administrator-tab-${activeTab.value.id}` : undefined,
 );
@@ -55,7 +60,7 @@ const sessionMessage = computed(() =>
 </script>
 
 <template>
-  <div class="flex-1 flex flex-col min-h-0 bg-[#F9FAFB] dark:bg-gray-950">
+  <div class="flex-1 flex flex-col min-h-0 bg-gray dark:bg-gray-900">
     <SessionInfoBar
       :breadcrumb="breadcrumb"
       :session-message="sessionMessage"
@@ -106,7 +111,20 @@ const sessionMessage = computed(() =>
       class="flex-1 overflow-y-auto relative no-scrollbar bg-white"
     >
       <transition name="fade" mode="out-in">
+        <section
+          v-if="hasNoGroupAccess"
+          class="flex min-h-64 flex-col items-center justify-center p-8 text-center"
+        >
+          <h2 class="text-2xl font-black text-seulanga-navy dark:text-white">
+            Belum ada akses
+          </h2>
+          <p class="mt-2 max-w-md text-sm text-gray-500 dark:text-gray-400">
+            Akun Anda aktif, tetapi grup belum memiliki tab fitur yang diizinkan.
+            Hubungi ADMINISTRATOR Platform untuk mengatur akses grup.
+          </p>
+        </section>
         <component
+          v-else
           :is="activeComponent ?? tabComponents['notFound']"
           :key="tabStore.activeTabPath || 'administrator-fallback'"
           :navigation="navigation"

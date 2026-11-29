@@ -71,6 +71,19 @@ export class AuthService {
         'Proses authentikasi gagal dilakukan',
       );
     }
+    if (!user.is_active) {
+      await this.safeAudit({
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.ADMINISTRATOR,
+        actorId: user.id,
+        actorName: user.fullname,
+        outcome: AuditOutcome.FAILED,
+        action: 'LOGIN_INACTIVE',
+        module: 'Autentikasi Administrator',
+        description: 'Akun administrator nonaktif ditolak.',
+      });
+      throw new UnauthorizedException('Akun administrator tidak aktif');
+    }
     if (user.failed_login_attempts > 0 || user.login_locked_until) {
       await this.prisma.admin.update({
         where: { id: user.id },
@@ -117,7 +130,7 @@ export class AuthService {
     return {
       kind: 'authenticated' as const,
       tokens,
-      data: this.publicIdentity(user),
+      data: await this.publicIdentity(user),
     };
   }
 
@@ -150,7 +163,7 @@ export class AuthService {
     return {
       kind: 'authenticated' as const,
       tokens,
-      data: this.publicIdentity(identity),
+      data: await this.publicIdentity(identity),
     };
   }
 
@@ -164,10 +177,17 @@ export class AuthService {
         fullname: true,
         security_version: true,
         two_factor_enabled_at: true,
+        is_active: true,
+        system_role: true,
+        group_id: true,
+        adminGroup: {
+          select: { id: true, name: true, allowed_tab_paths: true },
+        },
       },
     });
     if (
       !admin ||
+      !admin.is_active ||
       admin.security_version !== payload.ver ||
       (admin.two_factor_enabled_at && !payload.mfa)
     ) {
@@ -181,7 +201,7 @@ export class AuthService {
     return {
       kind: 'authenticated' as const,
       tokens,
-      data: this.publicIdentity(admin),
+      data: await this.publicIdentity(admin),
     };
   }
 
@@ -229,16 +249,37 @@ export class AuthService {
       : { kind: 'recovery' as const, code: dto.recoveryCode!.trim() };
   }
 
-  private publicIdentity(admin: {
+  private async publicIdentity(admin: {
     id: number;
     username: string;
     fullname: string;
   }) {
+    const current = await this.prisma.admin.findUnique({
+      where: { id: admin.id },
+      select: {
+        id: true,
+        username: true,
+        fullname: true,
+        system_role: true,
+        is_active: true,
+        adminGroup: {
+          select: { id: true, name: true, allowed_tab_paths: true },
+        },
+      },
+    });
+    if (!current) throw new UnauthorizedException();
     return {
-      id: admin.id,
-      username: admin.username,
-      fullname: admin.fullname,
+      id: current.id,
+      username: current.username,
+      fullname: current.fullname,
       role: 'administrator',
+      systemRole: current.system_role,
+      group: current.adminGroup,
+      isActive: current.is_active,
+      effectiveTabPaths:
+        current.system_role === 'ADMINISTRATOR'
+          ? null
+          : (current.adminGroup?.allowed_tab_paths ?? []),
     };
   }
 

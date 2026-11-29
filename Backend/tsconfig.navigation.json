@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-navigation",
+    "rootDir": ".",
+    "module": "commonjs",
+    "target": "ES2022",
+    "declaration": false,
+    "sourceMap": false,
+    "esModuleInterop": true
+  },
+  "include": [
+    "scripts/sync-production-navigation.ts",
+    "seeds/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist", "test"]
+}

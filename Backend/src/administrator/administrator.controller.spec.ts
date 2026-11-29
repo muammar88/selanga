@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdministratorController } from './administrator.controller';
 import { AdministratorService } from './administrator.service';
+import { JwtAdminAuthGuard } from './common/guards/jwt-auth.guard';
 
 describe('AdministratorController', () => {
   let controller: AdministratorController;
@@ -17,7 +18,10 @@ describe('AdministratorController', () => {
           },
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(JwtAdminAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AdministratorController>(AdministratorController);
     service = module.get<AdministratorService>(AdministratorService);

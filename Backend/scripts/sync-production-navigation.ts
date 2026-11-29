@@ -5,6 +5,9 @@ import subMenuAdminSeed from '../seeds/subMenuAdmin.seed';
 import subMenuSeed from '../seeds/subMenu.seed';
 import { seedTabAdminNavigation } from '../seeds/tabAdmin.seed';
 import { seedTabNavigation } from '../seeds/tab.seed';
+import {
+  previewLegacyAdminNavigationRetirement,
+} from '../seeds/adminNavigationRetirement';
 
 type RuntimeModel = {
   name: string;
@@ -240,6 +243,20 @@ export async function synchronizeProductionNavigation(
   );
 }
 
+export async function previewProductionNavigation(
+  prisma: PrismaClient,
+  releaseSha: string,
+): Promise<void> {
+  assertNavigationReleaseSha(releaseSha);
+  assertNavigationRuntimeCompatibility(prisma);
+  const preview = await prisma.$transaction((tx) =>
+    previewLegacyAdminNavigationRetirement(tx),
+  );
+  console.log(
+    `Navigation preview release=${releaseSha} targetTab=${preview.targetTabId ?? 'none'} targetSubmenu=${preview.targetSubmenuId ?? 'none'} references=${preview.referencesToRemove} deletes=${preview.rowsToDelete} writes=none`,
+  );
+}
+
 export function sanitizeNavigationError(error: unknown): string {
   const message =
     error instanceof Error ? error.message : 'Unknown navigation error';
@@ -253,13 +270,18 @@ export async function runNavigationCli(
   prisma: PrismaClient,
   releaseSha: string,
   logger: Pick<Console, 'error'> = console,
+  options: { preview?: boolean } = {},
 ): Promise<number> {
   const safeReleaseSha = /^[0-9a-f]{40}$/.test(releaseSha)
     ? releaseSha
     : '[invalid]';
 
   try {
-    await synchronizeProductionNavigation(prisma, releaseSha);
+    if (options.preview) {
+      await previewProductionNavigation(prisma, releaseSha);
+    } else {
+      await synchronizeProductionNavigation(prisma, releaseSha);
+    }
     return 0;
   } catch (error: unknown) {
     logger.error(
@@ -274,7 +296,19 @@ export async function runNavigationCli(
 
 async function main(): Promise<void> {
   const releaseSha = process.env.NAVIGATION_RELEASE_SHA?.trim() ?? '';
-  process.exitCode = await runNavigationCli(new PrismaClient(), releaseSha);
+  const args = process.argv.slice(2);
+  const unknown = args.filter((argument) => argument !== '--preview');
+  if (unknown.length > 0) {
+    console.error(`Argumen navigasi tidak dikenal: ${unknown.join(', ')}`);
+    process.exitCode = 2;
+    return;
+  }
+  process.exitCode = await runNavigationCli(
+    new PrismaClient(),
+    releaseSha,
+    console,
+    { preview: args.includes('--preview') },
+  );
 }
 
 if (require.main === module) {

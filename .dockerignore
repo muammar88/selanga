@@ -19,6 +19,7 @@
 **/*.keystore
 **/*.pem
 Backend/private-storage
+Backend/uploads
 Backend/uploads-private
 Flutter_builder/secrets
 Docs

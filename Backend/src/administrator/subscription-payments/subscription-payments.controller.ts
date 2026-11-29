@@ -25,6 +25,7 @@ import {
   FindSubscriptionPaymentsDto,
 } from './dto/subscription-payment.dto';
 import { SubscriptionPaymentsService } from './subscription-payments.service';
+import { AdminTabAccess } from '../common/admin-access.decorator';
 
 type AdminRequest = Request & {
   user: { id: number; username: string; fullname: string };
@@ -32,6 +33,7 @@ type AdminRequest = Request & {
 
 @Controller('administrator/subscription-payments')
 @UseGuards(JwtAdminAuthGuard)
+@AdminTabAccess('riwayat_pembayaran_langganan')
 export class SubscriptionPaymentsController {
   constructor(private readonly payments: SubscriptionPaymentsService) {}
 

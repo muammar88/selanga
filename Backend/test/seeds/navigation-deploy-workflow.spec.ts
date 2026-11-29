@@ -45,6 +45,7 @@ describe('navigation deployment workflow', () => {
       'Backend/seeds/subMenuAdmin.seed.ts',
       'Backend/seeds/tab.seed.ts',
       'Backend/seeds/tabAdmin.seed.ts',
+      'Backend/seeds/adminNavigationRetirement.ts',
     ]) {
       expect(packageCommand).toContain(source);
     }
@@ -81,33 +82,25 @@ describe('navigation deployment workflow', () => {
     );
   });
 
-  it('synchronizes navigation after Compose validation and before frontend activation', () => {
+  it('delegates the single navigation apply to backend deployment before frontend activation', () => {
     const deployStep = steps[stepIndex('Deploy backend and frontend')];
     const script = String(deployStep.with?.script ?? '');
     const configIndex = script.indexOf('docker compose config --images');
-    const lockIndex = script.indexOf('.selanga-navigation.lock');
-    const syncIndex = script.indexOf(
-      'backEnd /app/node_modules/.bin/ts-node --transpile-only',
-    );
-    const failureIndex = script.indexOf(
-      'Navigation synchronization failed for release=$target_tag.',
+    const backendDeployIndex = script.indexOf(
+      'bash "$navigation_workspace/scripts/deploy-backend-production.sh"',
     );
     const activationIndex = script.indexOf(
       'echo "Deploy immutable frontend image',
     );
 
     expect(configIndex).toBeGreaterThanOrEqual(0);
-    expect(lockIndex).toBeGreaterThan(configIndex);
-    expect(syncIndex).toBeGreaterThan(lockIndex);
-    expect(failureIndex).toBeGreaterThan(syncIndex);
-    expect(activationIndex).toBeGreaterThan(failureIndex);
-
-    const failureBlock = script.slice(syncIndex, activationIndex);
-    expect(failureBlock).toContain('exit 1');
-    expect(failureBlock).toContain(
-      'Frontend activation was skipped; the navigation transaction was not committed.',
+    expect(backendDeployIndex).toBeGreaterThanOrEqual(0);
+    expect(configIndex).toBeGreaterThan(backendDeployIndex);
+    expect(activationIndex).toBeGreaterThan(configIndex);
+    expect(script).not.toContain(
+      'backEnd node /app/dist-navigation/scripts/sync-production-navigation.js',
     );
-    expect(failureBlock).not.toContain('abort_release');
+    expect(script).not.toContain('.selanga-navigation.lock');
   });
 
   it('keeps push/manual deployment enabled, serialized, and free of failure bypasses', () => {
@@ -132,7 +125,14 @@ describe('navigation deployment workflow', () => {
     expect(backendDeploy).toContain('$base/.selanga-navigation.lock');
     expect(backendDeploy).toContain('flock -n 8');
     expect(backendDeploy).toContain('NAVIGATION_RELEASE_SHA="$revision"');
-    expect(backendDeploy).toContain('scripts/sync-production-navigation.ts');
+    expect(backendDeploy).toContain(
+      'node /app/dist-navigation/scripts/sync-production-navigation.js',
+    );
+    expect(
+      backendDeploy.split(
+        'node /app/dist-navigation/scripts/sync-production-navigation.js',
+      ).length - 1,
+    ).toBe(1);
   });
 
   it('ships the matching backend before frontend activation and preserves production data', () => {
@@ -154,5 +154,16 @@ describe('navigation deployment workflow', () => {
     const packageCommand = steps[stepIndex('Prepare navigation sync package')].run ?? '';
     expect(packageCommand).toContain('archive_path=$(basename "$archive")');
     expect(packageCommand).toContain('cp scripts/deploy-backend-production.sh');
+  });
+
+  it('verifies backend and builder rollback, including bootstrap shutdown', () => {
+    expect(backendDeploy).not.toContain('|| true');
+    expect(backendDeploy).toContain('BACKEND_ROLLBACK_VERIFIED');
+    expect(backendDeploy).toContain('BUILDER_ROLLBACK_VERIFIED');
+    expect(backendDeploy).toContain('builder_healthcheck "$old_builder_image_id"');
+    expect(backendDeploy).toContain(
+      'Bootstrap rollback must not leave a newly introduced builder alive',
+    );
+    expect(backendDeploy).toContain('ROLLBACK_FAILED: builder/worker');
   });
 });

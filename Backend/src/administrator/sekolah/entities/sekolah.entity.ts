@@ -17,6 +17,7 @@ export class Sekolah implements PrismaSekolah {
   timezone!: string;
   primary_color!: string | null;
   secondary_color!: string | null;
+  subscription_initialized_at!: Date | null;
   deletion_requested_at!: Date | null;
   @Exclude()
   telegram_bot_token!: string | null;
@@ -55,6 +56,15 @@ export class Sekolah implements PrismaSekolah {
   subscription_start_at!: Date | null;
 
   subscription_end_at!: Date | null;
+
+  brokerAssignments?: Array<{
+    schoolBrokerId: number;
+    brokerId: number;
+    brokerName: string;
+    feeAmount: string;
+    isActive: boolean;
+    revision: number;
+  }>;
 
   @Exclude()
   created_at!: Date;

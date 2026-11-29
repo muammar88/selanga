@@ -12,6 +12,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import SekolahFormModal from './components/SekolahFormModal.vue';
 import SekolahMetaModal from './components/SekolahMetaModal.vue';
 import SchoolAppBuildModal from './components/SchoolAppBuildModal.vue';
+import SchoolSiteCell from './components/SchoolSiteCell.vue';
 
 // Table
 import BaseTable from '@/components/Table/BaseTable.vue';
@@ -30,6 +31,7 @@ import { useTabStore } from '@/stores/useTabStore';
 import { findNavigationLocation } from '@/utils/tabNavigation';
 import type { Navigation } from '@/types/navigation';
 import { getSchoolLogoUrl } from '@/utils/schoolBranding';
+import type { SchoolSite } from '@/utils/schoolSite';
 
 const tabStore = useTabStore();
 const props = defineProps<{ navigation?: Navigation }>();
@@ -47,30 +49,41 @@ const { showConfirmDialog, confirmTitle, confirmMessage, displayConfirmation, co
 
 // Definisi Kolom Tabel & Interface
 const tableColumns = [
-  { key: 'logo', label: 'Logo', headerClass: 'text-center w-[5%]', cellClass: 'text-center' },
+  { key: 'logo', label: 'Logo', headerClass: 'text-center w-[6%] min-w-[72px]', cellClass: 'text-center' },
   {
     key: 'name',
     label: 'Nama Sekolah',
-    headerClass: 'text-center w-[20%]',
+    headerClass: 'text-center w-[15%] min-w-[130px]',
     cellClass: 'text-center',
   },
-  { key: 'alamat', label: 'Alamat', headerClass: 'text-center w-[25%]', cellClass: 'text-center' },
+  {
+    key: 'site',
+    label: 'Site',
+    headerClass: 'text-center w-[18%] min-w-[150px]',
+    cellClass: 'text-center',
+  },
+  {
+    key: 'alamat',
+    label: 'Alamat',
+    headerClass: 'text-center w-[20%] min-w-[150px]',
+    cellClass: 'text-center break-words',
+  },
   {
     key: 'subscription',
     label: 'Berlangganan',
-    headerClass: 'text-center w-[35%]',
+    headerClass: 'text-center w-[26%] min-w-[250px]',
     cellClass: 'text-center',
   },
   {
     key: 'theme_path',
     label: 'Theme Path',
-    headerClass: 'text-center w-[10%]',
+    headerClass: 'text-center w-[8%] min-w-[90px]',
     cellClass: 'text-center',
   },
   {
     key: 'action',
     label: 'Aksi',
-    headerClass: 'text-center w-[5%]',
+    headerClass: 'text-center w-[7%] min-w-[210px]',
     cellClass: 'text-center',
   },
 ];
@@ -89,6 +102,7 @@ interface Sekolah {
   alamat?: string | null;
   subscription: Subscription;
   theme_path: string;
+  site?: SchoolSite | null;
   deletionPending?: boolean;
   deletion?: {
     jobId: string;
@@ -378,6 +392,10 @@ onBeforeUnmount(() => {
             Sedang dihapus
           </span>
         </div>
+      </template>
+
+      <template #cell-site="{ row }">
+        <SchoolSiteCell :site="row.site" :school-name="row.name" />
       </template>
 
       <!-- Custom Rendering untuk Cell Subscription Start -->

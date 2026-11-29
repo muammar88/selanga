@@ -12,6 +12,9 @@ model Admin {
   fullname                      String
   username                      String                      @unique
   password                      String
+  system_role                   AdminSystemRole             @default(ADMINISTRATOR)
+  group_id                      Int?
+  is_active                     Boolean                     @default(true)
   two_factor_enabled_at         DateTime?
   encrypted_totp_secret         String?
   pending_totp_secret           String?
@@ -32,6 +35,23 @@ model Admin {
   cancelledSubscriptionPayments SchoolSubscriptionPayment[] @relation("SubscriptionPaymentCancelledBy")
   subscriptionChanges           SchoolSubscriptionChange[]
   appBuilds                     SchoolAppBuild[]
+  adminGroup                    AdminGroup?                 @relation(fields: [group_id], references: [id], onDelete: Restrict)
+  schoolBroadcasts              SchoolBroadcast[]           @relation("SchoolBroadcastSender")
+  recordedBrokerFeePayments     BrokerFeePayment[]          @relation("BrokerFeePaymentRecordedBy")
+  voidedBrokerFeePayments       BrokerFeePayment[]          @relation("BrokerFeePaymentVoidedBy")
+
+  @@index([group_id])
+}
+
+model AdminGroup {
+  id                Int      @id @default(autoincrement())
+  name              String
+  normalized_name   String   @unique
+  description       String?
+  allowed_tab_paths String[] @default([])
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+  admins            Admin[]
 }
 
 model MenuAdmin {
@@ -167,6 +187,7 @@ model Sekolah {
   updated_at                         DateTime                    @default(now()) @updatedAt
   primary_color                      String?                     @default("#ffffff")
   secondary_color                    String?                     @default("#0f2155")
+  subscription_initialized_at        DateTime?
   deletion_requested_at              DateTime?
   agenda                             Agenda[]
   annualHolliday                     AnnualHolliday[]
@@ -209,6 +230,9 @@ model Sekolah {
   subscriptionChanges                SchoolSubscriptionChange[]
   appConfig                          SchoolAppConfig?
   appBuilds                          SchoolAppBuild[]
+  schoolBrokers                      SchoolBroker[]
+  brokerFeeAccruals                  BrokerFeeAccrual[]
+  broadcastRecipients                SchoolBroadcastRecipient[]
 
   @@unique([site_id, username])
   @@index([subscription_end_at])
@@ -950,6 +974,7 @@ model SchoolSubscriptionPayment {
   amount                     Decimal                   @db.Decimal(18, 0)
   currency                   String                    @default("IDR") @db.VarChar(3)
   duration_months            Int
+  purpose                    SchoolSubscriptionPurpose @default(UNCLASSIFIED)
   paid_at                    DateTime
   method                     SubscriptionPaymentMethod
   reference                  String?
@@ -977,6 +1002,7 @@ model SchoolSubscriptionPayment {
   confirmedBy                Admin?                    @relation("SubscriptionPaymentConfirmedBy", fields: [confirmed_by_admin_id], references: [id], onDelete: Restrict)
   cancelledBy                Admin?                    @relation("SubscriptionPaymentCancelledBy", fields: [cancelled_by_admin_id], references: [id], onDelete: Restrict)
   subscriptionChange         SchoolSubscriptionChange?
+  brokerFeeAccruals          BrokerFeeAccrual[]
 
   @@unique([recorded_by_admin_id, request_key])
   @@index([sekolah_id, paid_at])
@@ -1061,6 +1087,150 @@ model SchoolAppBuild {
   @@unique([sekolah_id, request_key])
   @@index([status, queued_at])
   @@index([sekolah_id, created_at])
+}
+
+model Broker {
+  id             Int                @id @default(autoincrement())
+  name           String
+  phone          String?
+  bank_name      String?
+  account_number String?
+  account_holder String?
+  note           String?
+  is_active      Boolean            @default(true)
+  archived_at    DateTime?
+  created_at     DateTime           @default(now())
+  updated_at     DateTime           @updatedAt
+  schoolBrokers  SchoolBroker[]
+  feeAccruals    BrokerFeeAccrual[]
+  feePayments    BrokerFeePayment[]
+
+  @@index([is_active, name])
+}
+
+model SchoolBroker {
+  id          Int                @id @default(autoincrement())
+  sekolah_id  Int
+  broker_id   Int
+  fee_amount  Decimal            @db.Decimal(18, 0)
+  is_active   Boolean            @default(true)
+  revision    Int                @default(1)
+  created_at  DateTime           @default(now())
+  updated_at  DateTime           @updatedAt
+  sekolah     Sekolah            @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  broker      Broker             @relation(fields: [broker_id], references: [id], onDelete: Restrict)
+  feeAccruals BrokerFeeAccrual[]
+
+  @@unique([sekolah_id, broker_id])
+  @@index([broker_id, is_active])
+}
+
+model BrokerFeeAccrual {
+  id                          String                       @id @default(uuid()) @db.Uuid
+  subscription_payment_id     String                       @db.Uuid
+  school_broker_id            Int
+  broker_id                   Int
+  sekolah_id                  Int
+  broker_name_snapshot        String
+  school_name_snapshot        String?
+  transaction_number_snapshot String
+  fee_amount                  Decimal                      @db.Decimal(18, 0)
+  source_revision             Int
+  accrued_at                  DateTime                     @default(now())
+  created_at                  DateTime                     @default(now())
+  subscriptionPayment         SchoolSubscriptionPayment    @relation(fields: [subscription_payment_id], references: [id], onDelete: Restrict)
+  schoolBroker                SchoolBroker                 @relation(fields: [school_broker_id], references: [id], onDelete: Restrict)
+  broker                      Broker                       @relation(fields: [broker_id], references: [id], onDelete: Restrict)
+  sekolah                     Sekolah                      @relation(fields: [sekolah_id], references: [id], onDelete: Restrict)
+  allocations                 BrokerFeePaymentAllocation[]
+
+  @@unique([subscription_payment_id, broker_id])
+  @@index([broker_id, accrued_at])
+  @@index([sekolah_id, accrued_at])
+}
+
+model BrokerFeePayment {
+  id                        String                       @id @default(uuid()) @db.Uuid
+  payment_number            String                       @unique
+  broker_id                 Int
+  broker_name_snapshot      String
+  bank_name_snapshot        String?
+  account_number_snapshot   String?
+  account_holder_snapshot   String?
+  amount                    Decimal                      @db.Decimal(18, 0)
+  paid_at                   DateTime
+  method                    SubscriptionPaymentMethod
+  reference                 String?
+  note                      String?
+  recorded_by_admin_id      Int
+  recorded_by_name_snapshot String
+  status                    BrokerFeePaymentStatus       @default(POSTED)
+  request_key               String
+  request_payload_hash      String                       @db.VarChar(64)
+  void_reason               String?
+  voided_by_admin_id        Int?
+  voided_at                 DateTime?
+  created_at                DateTime                     @default(now())
+  updated_at                DateTime                     @updatedAt
+  broker                    Broker                       @relation(fields: [broker_id], references: [id], onDelete: Restrict)
+  recordedBy                Admin                        @relation("BrokerFeePaymentRecordedBy", fields: [recorded_by_admin_id], references: [id], onDelete: Restrict)
+  voidedBy                  Admin?                       @relation("BrokerFeePaymentVoidedBy", fields: [voided_by_admin_id], references: [id], onDelete: Restrict)
+  allocations               BrokerFeePaymentAllocation[]
+
+  @@unique([recorded_by_admin_id, request_key])
+  @@index([broker_id, paid_at])
+  @@index([status, paid_at])
+}
+
+model BrokerFeePaymentAllocation {
+  id         String           @id @default(uuid()) @db.Uuid
+  payment_id String           @db.Uuid
+  accrual_id String           @db.Uuid
+  amount     Decimal          @db.Decimal(18, 0)
+  created_at DateTime         @default(now())
+  payment    BrokerFeePayment @relation(fields: [payment_id], references: [id], onDelete: Restrict)
+  accrual    BrokerFeeAccrual @relation(fields: [accrual_id], references: [id], onDelete: Restrict)
+
+  @@unique([payment_id, accrual_id])
+  @@index([accrual_id])
+}
+
+model SchoolBroadcast {
+  id                      String                      @id @default(uuid()) @db.Uuid
+  title                   String
+  body                    String
+  source                  SchoolBroadcastSource
+  sender_admin_id         Int?
+  sender_name_snapshot    String?
+  audience_mode           SchoolBroadcastAudienceMode
+  recipient_count_at_send Int
+  request_key             String?
+  request_payload_hash    String?                     @db.VarChar(64)
+  event_key               String?                     @unique
+  sent_at                 DateTime                    @default(now())
+  created_at              DateTime                    @default(now())
+  sender                  Admin?                      @relation("SchoolBroadcastSender", fields: [sender_admin_id], references: [id], onDelete: Restrict)
+  recipients              SchoolBroadcastRecipient[]
+
+  @@unique([sender_admin_id, request_key])
+  @@index([sent_at, id])
+  @@index([source, sent_at])
+}
+
+model SchoolBroadcastRecipient {
+  id                   String          @id @default(uuid()) @db.Uuid
+  broadcast_id         String          @db.Uuid
+  sekolah_id           Int?
+  school_uuid_snapshot String          @db.Uuid
+  school_name_snapshot String?
+  read_at              DateTime?
+  created_at           DateTime        @default(now())
+  broadcast            SchoolBroadcast @relation(fields: [broadcast_id], references: [id], onDelete: Cascade)
+  sekolah              Sekolah?        @relation(fields: [sekolah_id], references: [id], onDelete: SetNull)
+
+  @@unique([broadcast_id, school_uuid_snapshot])
+  @@index([sekolah_id, broadcast_id])
+  @@index([sekolah_id, read_at])
 }
 
 enum SchoolDeletionStatus {
@@ -1324,6 +1494,32 @@ enum SubscriptionPaymentStatus {
 enum SubscriptionPaymentMethod {
   BANK_TRANSFER
   CASH
+}
+
+enum AdminSystemRole {
+  ADMINISTRATOR
+  GROUP_USER
+}
+
+enum SchoolSubscriptionPurpose {
+  INITIAL
+  RENEWAL
+  UNCLASSIFIED
+}
+
+enum BrokerFeePaymentStatus {
+  POSTED
+  VOIDED
+}
+
+enum SchoolBroadcastSource {
+  MANUAL
+  SYSTEM
+}
+
+enum SchoolBroadcastAudienceMode {
+  SELECTED
+  ALL_AT_SEND
 }
 
 enum SchoolSubscriptionChangeType {

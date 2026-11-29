@@ -29,9 +29,11 @@ import { Sekolah } from './entities/sekolah.entity';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
 import { SekolahService } from './sekolah.service';
 import { SchoolDeletionService } from './school-deletion.service';
+import { AdminTabAccess } from '../common/admin-access.decorator';
 
 @Controller('sekolah')
 @UseGuards(JwtAdminAuthGuard)
+@AdminTabAccess('daftar_sekolah')
 @UseInterceptors(ClassSerializerInterceptor)
 export class SekolahController {
   constructor(
@@ -112,8 +114,17 @@ export class SekolahController {
       }),
     )
     file: Express.Multer.File,
+    @Req() req: Request,
   ): Promise<Sekolah> {
-    return this.sekolahService.update(sekolah, updateSekolahDto, file);
+    const actor = (req as any).user as {
+      id: number;
+      fullname?: string;
+      username?: string;
+    };
+    return this.sekolahService.update(sekolah, updateSekolahDto, file, {
+      id: actor.id,
+      fullname: actor.fullname || actor.username || 'Administrator',
+    });
   }
 
   @Put(':id/meta')

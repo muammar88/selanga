@@ -4,6 +4,13 @@ import type { Component } from 'vue';
 const iconComponents = TablerIcons as unknown as Record<string, Component | undefined>;
 const iconCache = new Map<string, Component>();
 const fallbackIcon = TablerIcons.IconQuestionMark;
+const iconAliases: Record<string, Component> = {
+  'money-bill': TablerIcons.IconCash,
+  'users-group': TablerIcons.IconUsersGroup,
+  receipt: TablerIcons.IconReceipt,
+  speakerphone: TablerIcons.IconSpeakerphone,
+  'info-circle': TablerIcons.IconInfoCircle,
+};
 
 function toPascalCase(iconName: string) {
   return (
@@ -28,8 +35,11 @@ export function resolveTablerIcon(iconName?: string | null): Component {
 
   if (cachedIcon) return cachedIcon;
 
+  const normalized = cacheKey.toLowerCase();
   const resolvedIcon =
-    cacheKey === '__fallback__' ? fallbackIcon : iconComponents[toPascalCase(cacheKey)];
+    cacheKey === '__fallback__'
+      ? fallbackIcon
+      : iconAliases[normalized] ?? iconComponents[toPascalCase(cacheKey)];
   const stableIcon = resolvedIcon ?? fallbackIcon;
   iconCache.set(cacheKey, stableIcon);
 

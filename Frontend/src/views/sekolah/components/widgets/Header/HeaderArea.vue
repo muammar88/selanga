@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import DropdownUser from './DropdownUser.vue';
+import DropdownNotification from './DropdownNotification.vue';
 import { useSekolahStore } from '@/stores/sekolahStore';
+import { useAuthStore } from '@/stores/authStore';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import { IconMenu2, IconX } from '@tabler/icons-vue';
 const sidebarStore = useSidebarStore();
 const sekolahStore = useSekolahStore();
+const authStore = useAuthStore();
 const emit = defineEmits<{
   (e: 'open-profile'): void;
   (e: 'open-logout'): void;
@@ -54,6 +57,7 @@ const emit = defineEmits<{
 
     <!-- Right: Widgets -->
     <div class="flex items-center gap-2 lg:gap-4">
+      <DropdownNotification v-if="authStore.user?.role === 'admin'" />
       <DropdownUser @open-profile="emit('open-profile')" @logout="emit('open-logout')" />
     </div>
   </header>

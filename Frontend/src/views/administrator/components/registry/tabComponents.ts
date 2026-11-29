@@ -13,6 +13,18 @@ export const tabComponents: Record<string, Component> = {
         '@modules/Administrator/RiwayatPembayaranLangganan/RiwayatPembayaranLangganan.vue'
       ),
   ),
+  daftar_broker: defineAsyncComponent(
+    () => import('@modules/Administrator/DaftarBroker/DaftarBroker.vue'),
+  ),
+  riwayat_pembayaran_fee_broker: defineAsyncComponent(
+    () =>
+      import(
+        '@modules/Administrator/RiwayatPembayaranFeeBroker/RiwayatPembayaranFeeBroker.vue'
+      ),
+  ),
+  broadcast: defineAsyncComponent(
+    () => import('@modules/Administrator/Broadcast/Broadcast.vue'),
+  ),
   system_log_sekolah: defineAsyncComponent(
     () =>
       import(
@@ -25,7 +37,12 @@ export const tabComponents: Record<string, Component> = {
         '@modules/Administrator/SistemLogPlatform/SystemLogAdministrator.vue'
       ),
   ),
-  pengguna: defineAsyncComponent(() => import('@modules/Administrator/pages/DaftarPengguna.vue')),
+  grup_pengguna: defineAsyncComponent(
+    () => import('@modules/Administrator/GrupPengguna/GrupPengguna.vue'),
+  ),
+  pengguna: defineAsyncComponent(
+    () => import('@modules/Administrator/Pengguna/Pengguna.vue'),
+  ),
   laporan_umum: defineAsyncComponent(() => import('@modules/Administrator/pages/LaporanUmum.vue')),
   notFound: defineAsyncComponent(() => import('@modules/Administrator/NotFound.vue')),
 };

@@ -30,6 +30,17 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    prisma.admin.findUnique.mockResolvedValue({
+      id: 1,
+      username: 'admin',
+      fullname: 'Admin',
+      security_version: 3,
+      two_factor_enabled_at: null,
+      is_active: true,
+      system_role: 'ADMINISTRATOR',
+      group_id: null,
+      adminGroup: null,
+    });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -51,6 +62,10 @@ describe('AuthService', () => {
       password: 'hash',
       two_factor_enabled_at: null,
       security_version: 3,
+      is_active: true,
+      system_role: 'ADMINISTRATOR',
+      group_id: null,
+      adminGroup: null,
     });
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
@@ -77,6 +92,10 @@ describe('AuthService', () => {
       password: 'hash',
       two_factor_enabled_at: new Date(),
       security_version: 3,
+      is_active: true,
+      system_role: 'ADMINISTRATOR',
+      group_id: null,
+      adminGroup: null,
     });
     (bcrypt.compare as jest.Mock).mockResolvedValue(true);
     mfa.createLoginChallenge.mockResolvedValue({
@@ -96,6 +115,24 @@ describe('AuthService', () => {
     );
   });
 
+  it('rejects an inactive administrator before issuing a session', async () => {
+    users.findOneByUsername.mockResolvedValue({
+      id: 1,
+      username: 'admin',
+      fullname: 'Admin',
+      password: 'hash',
+      two_factor_enabled_at: null,
+      security_version: 3,
+      is_active: false,
+    });
+    (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+
+    await expect(
+      service.login({ username: 'admin', password: 'secret' }),
+    ).rejects.toThrow('Akun administrator tidak aktif');
+    expect(sessions.issue).not.toHaveBeenCalled();
+  });
+
   it('refreshes only a current MFA-backed administrator session', async () => {
     sessions.verifyRefresh.mockResolvedValue({
       sub: 1,
@@ -109,6 +146,10 @@ describe('AuthService', () => {
       fullname: 'Admin',
       security_version: 3,
       two_factor_enabled_at: new Date(),
+      is_active: true,
+      system_role: 'ADMINISTRATOR',
+      group_id: null,
+      adminGroup: null,
     });
 
     const result = await service.refreshToken('refresh');

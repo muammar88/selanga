@@ -28,6 +28,7 @@ import {
   UpdateSchoolAppConfigDto,
 } from './dto/school-app-build.dto';
 import { SchoolAppBuildsService } from './school-app-builds.service';
+import { AdminTabAccess } from '../common/admin-access.decorator';
 
 type AdminRequest = Request & {
   user: { id: number; username: string; fullname: string };
@@ -35,6 +36,7 @@ type AdminRequest = Request & {
 
 @Controller('sekolah/:sekolahId/app-builds')
 @UseGuards(JwtAdminAuthGuard)
+@AdminTabAccess('daftar_sekolah')
 export class SchoolAppBuildsController {
   constructor(private readonly builds: SchoolAppBuildsService) {}
 

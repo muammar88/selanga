@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { indexUniqueReferences, requireReference } from './seedReference';
+import { retireLegacyAdminNavigation } from './adminNavigationRetirement';
 
 export default async function subMenuAdminSeed(
   prisma: Prisma.TransactionClient,
@@ -26,21 +27,25 @@ export default async function subMenuAdminSeed(
       name: 'Pembayaran',
       path: 'pembayaran',
       icon: 'money-bill',
-      tab_paths: ['riwayat_pembayaran_langganan', 'daftar_broker'],
+      tab_paths: [
+        'riwayat_pembayaran_langganan',
+        'daftar_broker',
+        'riwayat_pembayaran_fee_broker',
+      ],
     },
     {
       menu_name: 'Pengaturan',
       name: 'Sistem',
       path: 'sistem',
       icon: 'computer',
-      tab_paths: ['pengguna'],
+      tab_paths: ['grup_pengguna', 'pengguna'],
     },
     {
       menu_name: 'Pengaturan',
-      name: 'Konfigurasi',
-      path: 'konfigurasi',
-      icon: 'screwdriver-wrench',
-      tab_paths: ['role_permission'],
+      name: 'Informasi',
+      path: 'informasi',
+      icon: 'info-circle',
+      tab_paths: ['broadcast'],
     },
     {
       menu_name: 'Pengaturan',
@@ -140,4 +145,5 @@ export default async function subMenuAdminSeed(
       });
     }
   }
+  await retireLegacyAdminNavigation(prisma);
 }

@@ -34,6 +34,15 @@ export interface SubscriptionPayment {
     kabupaten_kota: string | null;
   } | null;
   subscriptionChange?: Record<string, unknown> | null;
+  purpose?: 'INITIAL' | 'RENEWAL' | 'UNCLASSIFIED';
+  brokerFees?: Array<{
+    id: string;
+    brokerId: number;
+    brokerName: string;
+    feeAmount: string;
+    paid: string;
+    outstanding: string;
+  }>;
 }
 
 export interface SchoolOption {
@@ -107,10 +116,10 @@ export const subscriptionPaymentsService = {
     );
     return response.data.data;
   },
-  async confirm(id: string, expectedRevision: string) {
+  async confirm(id: string, expectedRevision: string, expectedFeeRevision?: string) {
     const response = await api.post(
       `/administrator/subscription-payments/${id}/confirm`,
-      { expectedRevision },
+      { expectedRevision, expectedFeeRevision },
     );
     return response.data.data as SubscriptionPayment;
   },

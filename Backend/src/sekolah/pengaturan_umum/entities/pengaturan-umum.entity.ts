@@ -31,6 +31,8 @@ export class PengaturanUmumEntity implements PrismaSekolah {
   subscription_start_at: Date | null;
   @Exclude()
   subscription_end_at: Date | null;
+  @Exclude()
+  subscription_initialized_at: Date | null;
   meta: JsonValue;
   latitude: number | null;
   longitude: number | null;

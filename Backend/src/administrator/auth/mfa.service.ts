@@ -750,7 +750,9 @@ export class AdminMfaService {
     tx: Prisma.TransactionClient | PrismaService = this.prisma,
   ): Promise<Admin> {
     const admin = await tx.admin.findUnique({ where: { id } });
-    if (!admin) throw new NotFoundException('Administrator tidak ditemukan');
+    if (!admin || !admin.is_active) {
+      throw new UnauthorizedException('Akun administrator tidak aktif');
+    }
     return admin;
   }
 

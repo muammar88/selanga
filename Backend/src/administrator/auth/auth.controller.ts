@@ -23,6 +23,7 @@ import {
   VerifyTwoFactorDto,
 } from './dto/verify-2fa.dto';
 import { AdminMfaService } from './mfa.service';
+import { AdminSessionAccess } from '../common/admin-access.decorator';
 
 type AdminRequest = Request & {
   user: {
@@ -32,6 +33,7 @@ type AdminRequest = Request & {
 };
 
 @Controller('auth')
+@AdminSessionAccess()
 export class AuthController {
   constructor(
     private readonly authService: AuthService,

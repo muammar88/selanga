@@ -12,7 +12,7 @@ WORKDIR /app
 COPY Backend/package*.json ./
 RUN npm ci
 
-COPY Backend/nest-cli.json Backend/tsconfig.json Backend/tsconfig.build.json Backend/prisma.config.ts ./
+COPY Backend/nest-cli.json Backend/tsconfig.json Backend/tsconfig.build.json Backend/tsconfig.navigation.json Backend/prisma.config.ts ./
 COPY Backend/prisma ./prisma
 
 ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
@@ -20,14 +20,18 @@ ENV DATABASE_URL=$DATABASE_URL
 RUN npx prisma generate
 
 COPY Backend/src ./src
-RUN npm run build && npm prune --omit=dev
+COPY Backend/scripts/sync-production-navigation.ts ./scripts/
+COPY Backend/seeds ./seeds
+RUN npm run build \
+    && npx tsc -p tsconfig.navigation.json \
+    && npm prune --omit=dev \
+    && npm install --omit=dev --no-save prisma@6.19.2
 
-COPY Backend/uploads ./uploads
 COPY Mobile /app/Mobile
 
 RUN groupadd --gid 10001 selanga \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin selanga \
-    && mkdir -p /app/private-storage /app/private-uploads \
+    && mkdir -p /app/uploads /app/private-storage /app/private-uploads \
     && chown -R 10001:10001 /app /app/private-storage /app/private-uploads \
     && chmod -R a-w /app/Mobile
 

@@ -64,6 +64,7 @@ const confirmPayment = async () => {
     detail.value = await subscriptionPaymentsService.confirm(
       detail.value.id,
       preview.value.revision,
+      preview.value.feeRevision,
     );
     preview.value = null;
     emit('changed');
@@ -222,6 +223,14 @@ function messageOf(errorValue: unknown, fallback: string) {
             <p class="mt-2 text-xs text-gray-500">
               Zona waktu Asia/Jakarta. Konfirmasi akan memperpanjang tepat sekali dalam transaksi database.
             </p>
+            <p class="mt-2 text-xs font-bold">
+              Tujuan lifecycle: {{ preview.purpose || 'UNCLASSIFIED' }} · Fee broker: {{ money(preview.totalFee) }}
+            </p>
+            <ul class="mt-2 space-y-1 text-xs">
+              <li v-for="broker in preview.brokers ?? []" :key="broker.schoolBrokerId">
+                {{ broker.brokerName }} — {{ money(broker.feeAmount) }}
+              </li>
+            </ul>
           </section>
 
           <section v-if="detail.status === 'PENDING_CONFIRMATION'" class="rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
@@ -245,6 +254,13 @@ function messageOf(errorValue: unknown, fallback: string) {
           <section v-if="detail.status === 'CONFIRMED'" class="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
             Dikonfirmasi oleh {{ detail.confirmedByName }} pada {{ dateTime(detail.confirmedAt) }}.
             Pembayaran confirmed bersifat read-only.
+          </section>
+          <section v-if="detail.brokerFees?.length" class="rounded-2xl border border-gray-200 p-4">
+            <h3 class="mb-2 font-bold">Hak fee broker</h3>
+            <div v-for="fee in detail.brokerFees" :key="fee.id" class="border-t border-gray-100 py-2 text-sm first:border-0">
+              <strong>{{ fee.brokerName }}</strong>
+              <span class="block text-xs">Hak {{ money(fee.feeAmount) }} · Dibayar {{ money(fee.paid) }} · Sisa {{ money(fee.outstanding) }}</span>
+            </div>
           </section>
           <section v-if="detail.status === 'CANCELLED'" class="rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">
             Dibatalkan pada {{ dateTime(detail.cancelledAt) }}. Alasan: {{ detail.cancelReason || '—' }}

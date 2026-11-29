@@ -2,7 +2,7 @@
 import BaseButton from '@/components/Button/BaseButton.vue';
 import Pagination from '@/components/Pagination/Pagination.vue';
 import SkeletonTable from '@/components/SkeletonTable/SkeletonTable.vue';
-import { computed, ref } from 'vue';
+import { computed, ref, useSlots } from 'vue';
 
 export interface TableColumn {
   key: string;
@@ -81,6 +81,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['add', 'edit', 'delete', 'search', 'page-change']);
+const slots = useSlots();
 
 type PaginationValue = number | { value: number } | null | undefined;
 
@@ -103,6 +104,12 @@ const showPaginationFooter = computed(
     !props.loading &&
     props.data.length > 0 &&
     paginationMetadata.value.totalRow > 0,
+);
+const showToolbar = computed(
+  () =>
+    props.showSearch ||
+    props.showAdd ||
+    Boolean(slots.filters || slots['custom-actions'] || slots.actions),
 );
 
 const totalColumns = computed(() => {
@@ -151,7 +158,7 @@ defineExpose({ resetSearch });
 <template>
   <div class="base-table-wrapper">
     <!-- Toolbar -->
-    <div class="base-table-toolbar">
+    <div v-if="showToolbar" class="base-table-toolbar">
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
         <!-- Search -->
         <div v-if="showSearch" class="base-table-search group">

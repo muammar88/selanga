@@ -17,7 +17,7 @@ const emit = defineEmits<{
 }>();
 
 const amount = ref('');
-const durationMonths = ref(1);
+const durationMonths = ref(12);
 const sekolahId = ref<number | ''>('');
 const paidAt = ref(localDateTime(new Date()));
 const method = ref<'BANK_TRANSFER' | 'CASH'>('BANK_TRANSFER');
@@ -32,8 +32,7 @@ const canSubmit = computed(
   () =>
     /^\d{1,18}$/.test(amount.value) &&
     Number(amount.value) > 0 &&
-    Number(durationMonths.value) >= 1 &&
-    Number(durationMonths.value) <= 120 &&
+    Number(durationMonths.value) === 12 &&
     Number(sekolahId.value) > 0 &&
     Boolean(paidAt.value),
 );
@@ -45,7 +44,7 @@ watch(
     requestKey.value = newRequestKey();
     sekolahId.value = props.initialSchoolId ?? '';
     amount.value = '';
-    durationMonths.value = 1;
+    durationMonths.value = 12;
     paidAt.value = localDateTime(new Date());
     method.value = 'BANK_TRANSFER';
     reference.value = '';
@@ -169,8 +168,9 @@ function localDateTime(date: Date) {
             />
           </label>
           <label class="field">
-            <span>Durasi (bulan)</span>
-            <input v-model.number="durationMonths" type="number" min="1" max="120" required />
+            <span>Durasi</span>
+            <input v-model.number="durationMonths" type="number" readonly />
+            <small>Transaksi baru selalu 1 tahun (12 bulan).</small>
           </label>
           <label class="field">
             <span>Tanggal pembayaran</span>

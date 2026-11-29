@@ -11,8 +11,33 @@ type StoredRecord = {
 
 class MemoryModel {
   items: StoredRecord[];
-  findMany = jest.fn(async () =>
-    [...this.items].reverse().map((item) => ({ ...item })),
+  findMany = jest.fn(
+    async ({ where }: { where?: Record<string, any> } = {}) =>
+      [...this.items]
+        .reverse()
+        .filter((item) => {
+          if (!where) return true;
+          if (typeof where.path === 'string' && item.path !== where.path) {
+            return false;
+          }
+          if (
+            where.path?.in &&
+            !where.path.in.includes(item.path)
+          ) {
+            return false;
+          }
+          if (typeof where.name === 'string' && item.name !== where.name) {
+            return false;
+          }
+          if (
+            typeof where.menu_id === 'number' &&
+            item.menu_id !== where.menu_id
+          ) {
+            return false;
+          }
+          return true;
+        })
+        .map((item) => ({ ...item })),
   );
   create = jest.fn(async ({ data }: { data: Record<string, any> }) => {
     const record = {
@@ -38,6 +63,11 @@ class MemoryModel {
       return { ...updated };
     },
   );
+  delete = jest.fn(async ({ where }: { where: { id: number } }) => {
+    const index = this.items.findIndex((item) => item.id === where.id);
+    if (index < 0) throw new Error(`Record ${where.id} tidak ditemukan`);
+    return this.items.splice(index, 1)[0];
+  });
 
   constructor(
     items: StoredRecord[] = [],
@@ -127,10 +157,12 @@ const ADMIN_TAB_PATHS = [
   'statistik_sekolah',
   'daftar_sekolah',
   'riwayat_pembayaran_langganan',
+  'grup_pengguna',
   'pengguna',
-  'role_permission',
   'backup_restore',
   'daftar_broker',
+  'riwayat_pembayaran_fee_broker',
+  'broadcast',
   'system_log_sekolah',
   'system_log_administrator',
 ];
@@ -207,9 +239,13 @@ const EXPECTED_ADMIN_MENU_TABS: Record<string, string[]> = {
 
 const EXPECTED_ADMIN_SUBMENU_TABS: Record<string, string[]> = {
   Sekolah: ['daftar_sekolah'],
-  Pembayaran: ['riwayat_pembayaran_langganan', 'daftar_broker'],
-  Sistem: ['pengguna'],
-  Konfigurasi: ['role_permission'],
+  Pembayaran: [
+    'riwayat_pembayaran_langganan',
+    'daftar_broker',
+    'riwayat_pembayaran_fee_broker',
+  ],
+  Sistem: ['grup_pengguna', 'pengguna'],
+  Informasi: ['broadcast'],
   'System Log': ['system_log_sekolah', 'system_log_administrator'],
 };
 
@@ -338,7 +374,7 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
       adminMenus['Manajemen Keuangan'].id,
     );
     expect(adminSubmenus.Sistem.menu_id).toBe(adminMenus.Pengaturan.id);
-    expect(adminSubmenus.Konfigurasi.menu_id).toBe(adminMenus.Pengaturan.id);
+    expect(adminSubmenus.Informasi.menu_id).toBe(adminMenus.Pengaturan.id);
   });
 
   it('mempertahankan menu tanpa tab langsung dan dua submenu Pengaturan dengan path sama', async () => {
@@ -511,10 +547,10 @@ describe('seed menu dan submenu tanpa referensi positional', () => {
     },
     {
       seedName: 'subMenuAdmin.seed.ts',
-      path: 'role_permission',
+      path: 'riwayat_pembayaran_fee_broker',
       prepare: (prisma: MemoryPrisma) => {
         prisma.tabAdmin.items = prisma.tabAdmin.items.filter(
-          (tab) => tab.path !== 'role_permission',
+          (tab) => tab.path !== 'riwayat_pembayaran_fee_broker',
         );
         prisma.menuAdmin.items = [
           { id: 710, name: 'Manajemen Sekolah' },

@@ -17,6 +17,7 @@ import { PublicModule } from './public/public.module';
 import { SekolahModule } from './sekolah/sekolah.module';
 import { UpdateProfileModule } from './update_profile/update-profile.module';
 import { PpdbPublicFilesSecurityModule } from './common/security/ppdb-public-files.module';
+import { AdminAccessPolicyModule } from './administrator/common/admin-access-policy.module';
 
 // Refreshing module registration
 @Module({
@@ -28,6 +29,7 @@ import { PpdbPublicFilesSecurityModule } from './common/security/ppdb-public-fil
       },
     ]),
     AdministratorModule,
+    AdminAccessPolicyModule,
     PpdbPublicFilesSecurityModule,
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'uploads'),

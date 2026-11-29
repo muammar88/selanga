@@ -81,6 +81,12 @@ export class UpdateProfileService {
         username: true,
         fullname: true,
         security_version: true,
+        system_role: true,
+        group_id: true,
+        is_active: true,
+        adminGroup: {
+          select: { id: true, name: true, allowed_tab_paths: true },
+        },
       },
     });
 
@@ -96,6 +102,14 @@ export class UpdateProfileService {
         id: updated.id,
         username: updated.username,
         fullname: updated.fullname,
+        role: 'administrator',
+        systemRole: updated.system_role,
+        isActive: updated.is_active,
+        group: updated.adminGroup,
+        effectiveTabPaths:
+          updated.system_role === 'ADMINISTRATOR'
+            ? null
+            : updated.adminGroup?.allowed_tab_paths ?? [],
       },
     };
   }
@@ -107,10 +121,31 @@ export class UpdateProfileService {
         id: true,
         username: true,
         fullname: true,
+        system_role: true,
+        group_id: true,
+        is_active: true,
+        adminGroup: {
+          select: { id: true, name: true, allowed_tab_paths: true },
+        },
       },
     });
     if (!admin) throw new NotFoundException('Admin tidak ditemukan');
-    return { data: admin };
+    return {
+      data: {
+        id: admin.id,
+        username: admin.username,
+        fullname: admin.fullname,
+        role: 'administrator',
+        systemRole: admin.system_role,
+        isActive: admin.is_active,
+        groupId: admin.group_id,
+        group: admin.adminGroup,
+        effectiveTabPaths:
+          admin.system_role === 'ADMINISTRATOR'
+            ? null
+            : admin.adminGroup?.allowed_tab_paths ?? [],
+      },
+    };
   }
 
   // ─────────────────────────────────────────

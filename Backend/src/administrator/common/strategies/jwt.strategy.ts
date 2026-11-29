@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { UserService } from 'src/administrator/user/user.service';
+import { AdminSystemRole } from '@prisma/client';
 
 interface JwtPayload {
   sub: number;
@@ -50,6 +51,7 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
 
     if (
       !user ||
+      !user.is_active ||
       user.security_version !== payload.ver ||
       (user.two_factor_enabled_at !== null && !payload.mfa)
     ) {
@@ -61,6 +63,13 @@ export class JwtAdminStrategy extends PassportStrategy(Strategy, 'jwt-admin') {
       username: user.username,
       fullname: user.fullname,
       security_version: user.security_version,
+      systemRole: user.system_role,
+      groupId: user.group_id,
+      isActive: user.is_active,
+      allowedTabPaths:
+        user.system_role === AdminSystemRole.ADMINISTRATOR
+          ? null
+          : (user.adminGroup?.allowed_tab_paths ?? []),
       mfaVerified: payload.mfa,
       authMethod: payload.auth_method,
     };

@@ -146,8 +146,8 @@ onBeforeUnmount(() => {
     :class="[sidebarStore.isSidebarOpen ? 'translate-x-0' : '-translate-x-full']"
   >
     <!-- Sidebar Header -->
-    <div class="relative p-6 overflow-hidden border-b bg-seulanga-navy border-white/5">
-      <div class="relative flex items-center gap-3 min-w-0">
+    <div class="relative h-[4.3rem] shrink-0 flex items-center px-6 overflow-hidden border-b bg-seulanga-navy border-white/5">
+      <div class="relative flex w-full items-center gap-3 min-w-0">
         <img :src="selangaLogo" alt="Logo Selanga" class="w-11 h-11 shrink-0 object-contain" />
         <span class="text-white font-black text-base tracking-tight truncate"
           >Selanga-Panel</span

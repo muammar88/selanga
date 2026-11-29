@@ -1,16 +1,23 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import {
+  AuditActorType,
+  AuditOutcome,
+  AuditScope,
+  Prisma,
+} from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateSekolahDto } from './dto/create-sekolah.dto';
 import { UpdateSekolahDto } from './dto/update-sekolah.dto';
 import { Sekolah } from './entities/sekolah.entity';
 import { lockWritableSchool } from 'src/common/service/school-tenant-policy';
+import { AuditLogService } from 'src/common/audit/audit-log.service';
 
 import * as bcrypt from 'bcrypt';
 import crypto from 'crypto';
@@ -23,7 +30,10 @@ moment.locale('id');
 
 @Injectable()
 export class SekolahService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly audit: AuditLogService,
+  ) {}
 
   private getUploadPath(sekolahId: number, type: 'logo' | 'icon'): string {
     const uploadPath = path.join(
@@ -91,6 +101,16 @@ export class SekolahService {
       const [sekolahs, total] = await Promise.all([
         this.prisma.sekolah.findMany({
           where,
+          include: {
+            site: {
+              select: {
+                id: true,
+                name: true,
+                url: true,
+                ssl: true,
+              },
+            },
+          },
           orderBy: {
             created_at: 'desc',
           },
@@ -135,6 +155,14 @@ export class SekolahService {
             theme_path: sekolah.theme_path,
             alamat: sekolah.alamat,
             username: sekolah.username,
+            site: sekolah.site
+              ? {
+                  id: sekolah.site.id,
+                  name: sekolah.site.name,
+                  url: sekolah.site.url,
+                  ssl: sekolah.site.ssl,
+                }
+              : null,
             deletionPending: Boolean(
               sekolah.deletion_requested_at ??
                 deletionBySchool.has(sekolah.id),
@@ -179,7 +207,21 @@ export class SekolahService {
         throw new NotFoundException(`Sekolah dengan ID ${id} tidak ditemukan`);
       }
 
-      return plainToInstance(Sekolah, sekolah);
+      const brokerRelations = await this.prisma.schoolBroker.findMany({
+        where: { sekolah_id: id },
+        include: { broker: { select: { name: true } } },
+        orderBy: { broker_id: 'asc' },
+      });
+      return Object.assign(plainToInstance(Sekolah, sekolah), {
+        brokerAssignments: brokerRelations.map((relation) => ({
+          schoolBrokerId: relation.id,
+          brokerId: relation.broker_id,
+          brokerName: relation.broker.name,
+          feeAmount: relation.fee_amount.toFixed(0),
+          isActive: relation.is_active,
+          revision: relation.revision,
+        })),
+      });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       throw new InternalServerErrorException('Gagal mengambil detail sekolah');
@@ -226,6 +268,7 @@ export class SekolahService {
             jwt_refresh_secret_expires_sekolah: '7d',
             subscription_start_at: startDate.toDate(),
             subscription_end_at: endDate.toDate(),
+            subscription_initialized_at: startDate.toDate(),
             password: hashedPassword,
           },
         });
@@ -245,6 +288,14 @@ export class SekolahService {
               duration_months: createSekolahDto.waktu_berlangganan,
             },
           });
+          if (createSekolahDto.brokers !== undefined) {
+            await this.syncBrokerAssignments(
+              tx,
+              created.id,
+              createSekolahDto.brokers,
+              actor,
+            );
+          }
         }
         if (!file) return created;
         filename = await this.saveFile(created.id, file);
@@ -256,7 +307,13 @@ export class SekolahService {
 
       return plainToInstance(Sekolah, sekolah);
     } catch (error) {
-      if (error instanceof ConflictException) throw error;
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
 
       throw new InternalServerErrorException('Gagal membuat data sekolah');
     }
@@ -266,10 +323,12 @@ export class SekolahService {
     sekolah: Sekolah,
     updateSekolahDto: UpdateSekolahDto,
     file?: Express.Multer.File,
+    actor?: { id: number; fullname: string },
   ): Promise<Sekolah> {
     try {
       const {
         waktu_berlangganan,
+        brokers,
         ...rest
       } = updateSekolahDto;
 
@@ -317,10 +376,19 @@ export class SekolahService {
             newLogo = await this.saveFile(sekolah.id, file);
             data.logo = newLogo;
           }
-          return tx.sekolah.update({
+          const updated = await tx.sekolah.update({
             where: { id: sekolah.id },
             data,
           });
+          if (brokers !== undefined && actor) {
+            await this.syncBrokerAssignments(
+              tx,
+              sekolah.id,
+              brokers,
+              actor,
+            );
+          }
+          return updated;
         });
       } catch (error) {
         if (newLogo) await this.deleteFile(newLogo);
@@ -330,7 +398,13 @@ export class SekolahService {
 
       return plainToInstance(Sekolah, updated);
     } catch (error) {
-      if (error instanceof ConflictException) throw error;
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal memperbarui data sekolah');
     }
   }
@@ -362,6 +436,94 @@ export class SekolahService {
     } catch (error) {
       throw new InternalServerErrorException('Gagal memperbarui meta sekolah');
     }
+  }
+
+  private async syncBrokerAssignments(
+    tx: Prisma.TransactionClient,
+    sekolahId: number,
+    assignments: Array<{ brokerId: number; feeAmount: string }>,
+    actor: { id: number; fullname: string },
+  ) {
+    const seen = new Set<number>();
+    for (const assignment of assignments) {
+      if (seen.has(assignment.brokerId)) {
+        throw new ConflictException('Broker duplikat pada hubungan sekolah');
+      }
+      seen.add(assignment.brokerId);
+    }
+    for (const brokerId of [...seen].sort((left, right) => left - right)) {
+      await tx.$queryRaw`
+        SELECT "id" FROM "Broker" WHERE "id" = ${brokerId} FOR UPDATE
+      `;
+    }
+    const brokers = await tx.broker.findMany({
+      where: { id: { in: [...seen] }, is_active: true },
+      select: { id: true },
+    });
+    if (brokers.length !== seen.size) {
+      throw new BadRequestException(
+        'Salah satu broker tidak ditemukan atau sudah diarsipkan',
+      );
+    }
+    const existing = await tx.schoolBroker.findMany({
+      where: { sekolah_id: sekolahId },
+    });
+    const byBroker = new Map(existing.map((row) => [row.broker_id, row]));
+    for (const assignment of assignments) {
+      const current = byBroker.get(assignment.brokerId);
+      if (!current) {
+        await tx.schoolBroker.create({
+          data: {
+            sekolah_id: sekolahId,
+            broker_id: assignment.brokerId,
+            fee_amount: new Prisma.Decimal(assignment.feeAmount),
+            is_active: true,
+            revision: 1,
+          },
+        });
+        continue;
+      }
+      const oldFee = current.fee_amount.toFixed(0);
+      if (oldFee !== assignment.feeAmount || !current.is_active) {
+        await tx.schoolBroker.update({
+          where: { id: current.id },
+          data: {
+            fee_amount: new Prisma.Decimal(assignment.feeAmount),
+            is_active: true,
+            revision: { increment: 1 },
+          },
+        });
+      }
+    }
+    const inactiveIds = existing
+      .filter((row) => row.is_active && !seen.has(row.broker_id))
+      .map((row) => row.id);
+    if (inactiveIds.length > 0) {
+      await tx.schoolBroker.updateMany({
+        where: { id: { in: inactiveIds } },
+        data: { is_active: false, revision: { increment: 1 } },
+      });
+    }
+    await this.audit.write(
+      {
+        scope: AuditScope.ADMINISTRATOR,
+        actorType: AuditActorType.ADMINISTRATOR,
+        actorId: actor.id,
+        actorName: actor.fullname,
+        outcome: AuditOutcome.SUCCESS,
+        action: 'SCHOOL_BROKERS_UPDATED',
+        module: 'Daftar Broker',
+        description: 'Hubungan broker dan tarif sekolah diperbarui.',
+        sekolahId,
+        targetType: 'SCHOOL',
+        targetId: String(sekolahId),
+        metadata: {
+          activeBrokerIds: [...seen],
+          deactivatedRelationCount: inactiveIds.length,
+        },
+      },
+      tx,
+    );
   }
 
 }

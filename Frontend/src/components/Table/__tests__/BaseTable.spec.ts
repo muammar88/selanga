@@ -177,4 +177,14 @@ describe('BaseTable pagination integration', () => {
     expect(document.querySelector('tbody tr td')?.textContent?.trim()).toBe('11');
     vi.useRealTimers();
   });
+
+  it('does not leave an empty toolbar when all toolbar controls are disabled', async () => {
+    await mountTable({
+      showSearch: false,
+      showAdd: false,
+      showActions: false,
+    });
+
+    expect(document.querySelector('.base-table-toolbar')).toBeNull();
+  });
 });

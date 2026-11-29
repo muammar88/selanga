@@ -20,9 +20,8 @@ Versi ini mengikuti `Mobile/.metadata`, plugin Gradle Mobile, dan SDK yang terse
 
 Build menggunakan root repository sebagai context karena image API perlu menyalin source `Mobile`, sedangkan builder perlu dependency dan source worker dari `Backend`.
 
-```powershell
-docker compose build backEnd flutter_builder
-```
+Image production dibangun oleh `.github/workflows/main.yml` pada runner CI.
+Jangan menjalankan build image lokal sebagai pengganti pipeline rilis.
 
 Jangan menjalankan perintah tersebut di lingkungan lokal yang belum diotorisasi. File `Dockerfile.dockerignore` mengecualikan secret, cache, output, frontend, dan source Mobile yang tidak dibutuhkan builder.
 
@@ -87,11 +86,38 @@ FROM "SchoolAppBuild"
 WHERE status IN ('QUEUED', 'RUNNING')
 ORDER BY queued_at;
 
-SELECT pg_try_advisory_lock(hashtext('selanga-apk-builder-v1'));
-SELECT pg_advisory_unlock(hashtext('selanga-apk-builder-v1'));
+SELECT pid, granted
+FROM pg_locks
+WHERE locktype = 'advisory'
+  AND classid = hashtext('selanga-apk-builder-v1');
 ```
 
 Jangan mengambil alih job `RUNNING` hanya dari heartbeat stale. Hentikan worker lama dan pastikan process tree serta koneksi PostgreSQL-nya berhenti terlebih dahulu.
+Jangan mengambil advisory lock production hanya untuk observasi; query tersebut dapat
+mengganggu koordinasi worker.
+
+## Kontrak rilis Issue 078
+
+- Workflow selalu membangun image backend dan frontend dengan context root.
+- Image builder dibangun saat `Flutter_builder/**`, worker/backend, schema,
+  dependency, atau manifest `pubspec` berubah. `workflow_dispatch` dapat memaksa
+  rebuild builder tanpa memaksa interrupt job APK aktif.
+- Deploy memakai image ID immutable. Saat builder tidak berubah, deployment membaca
+  `.selanga-releases/builder-current.env` dan memakai image/digest yang tercatat.
+- Backend image menyertakan `dist-navigation/scripts/sync-production-navigation.js`
+  dan Prisma CLI runtime. Navigasi dieksekusi satu kali oleh script deployment,
+  bukan dari workflow dan script berbeda.
+- Deployment berhenti dengan kode `BUILDER_ACTIVE_DEFERRED` jika masih ada job
+  `QUEUED` atau `RUNNING`. Interupsi hanya dilakukan setelah backend berhenti
+  menerima enqueue dan operator mengizinkannya.
+- Preflight membaca kapasitas, mount private storage, identitas image, dan worker
+  tanpa mencetak nilai secret. Deployment diblokir bila kapasitas atau signer belum
+  disetujui.
+- Backup release memuat PostgreSQL, upload publik/privat, dan seluruh
+  `/app/private-storage`. Verifikasi dump/arsip wajib dilakukan sebelum migration.
+- Rollback mengembalikan image API dan builder yang kompatibel dengan schema saat
+  ini. Database, upload, private storage, antrean, APK sukses, signing key, dan
+  `versionCode` tidak dihapus atau diturunkan.
 
 ## Rollout dan rollback
 

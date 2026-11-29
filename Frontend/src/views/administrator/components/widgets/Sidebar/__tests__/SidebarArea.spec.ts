@@ -23,10 +23,10 @@ const navigation: Navigation = [
       },
       {
         id: 12,
-        name: 'Konfigurasi',
-        icon: 'screwdriver-wrench',
-        path: 'konfigurasi',
-        tabs: [{ id: 102, name: 'Konfigurasi', path: 'role_permission', icon: 'shield' }],
+        name: 'Informasi',
+        icon: 'info-circle',
+        path: 'informasi',
+        tabs: [{ id: 102, name: 'Broadcast', path: 'broadcast', icon: 'speakerphone' }],
       },
       {
         id: 13,
@@ -68,11 +68,11 @@ describe('SidebarArea administrator', () => {
     );
     const menuButton = host.querySelector<HTMLButtonElement>('.sidebar-link');
     const systemIcon = submenuButtons[0].querySelector('svg');
-    const configurationIcon = submenuButtons[1].querySelector('svg');
+    const informationIcon = submenuButtons[1].querySelector('svg');
     const fallbackIcon = submenuButtons[2].querySelector('svg');
 
     expect(systemIcon?.classList.contains('tabler-icon-device-desktop')).toBe(true);
-    expect(configurationIcon?.classList.contains('tabler-icon-tools')).toBe(true);
+    expect(informationIcon?.classList.contains('tabler-icon-info-circle')).toBe(true);
     expect(fallbackIcon?.classList.contains('tabler-icon-layout-grid')).toBe(true);
     expect(menuButton?.getAttribute('aria-expanded')).toBe('true');
     expect(menuButton?.getAttribute('aria-controls')).toBe('administrator-submenu-1');
@@ -82,14 +82,14 @@ describe('SidebarArea administrator', () => {
     expect(systemIcon?.classList.contains('shrink-0')).toBe(true);
     expect(submenuButtons.map((button) => button.textContent?.trim())).toEqual([
       'Sistem',
-      'Konfigurasi',
+      'Informasi',
       'Submenu dengan label yang sangat panjang',
     ]);
 
     submenuButtons[1].click();
     await nextTick();
 
-    expect(tabStore.activeTabPath).toBe('role_permission');
+    expect(tabStore.activeTabPath).toBe('broadcast');
     expect(submenuButtons[1].getAttribute('aria-current')).toBe('page');
     expect(submenuButtons[1].classList.contains('active')).toBe(true);
     expect(submenuButtons[2].querySelector('span')?.classList.contains('truncate')).toBe(true);

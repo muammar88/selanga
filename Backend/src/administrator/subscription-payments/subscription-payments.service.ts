@@ -5,6 +5,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
+  Optional,
 } from '@nestjs/common';
 import {
   AuditActorType,
@@ -12,6 +13,7 @@ import {
   AuditScope,
   Prisma,
   SubscriptionPaymentStatus,
+  SchoolSubscriptionPurpose,
 } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
@@ -33,6 +35,7 @@ import {
   SubscriptionPeriodService,
   subscriptionRevision,
 } from './subscription-period.service';
+import { BrokerFeesService } from '../brokers/broker-fees.service';
 
 const PROOF_MAX_SIZE = 5 * 1024 * 1024;
 const PRIVATE_ROOT = path.resolve(
@@ -49,6 +52,8 @@ export class SubscriptionPaymentsService {
     private readonly prisma: PrismaService,
     private readonly periods: SubscriptionPeriodService,
     private readonly audit: AuditLogService,
+    @Optional()
+    private readonly brokerFees?: BrokerFeesService,
   ) {}
 
   async findAll(query: FindSubscriptionPaymentsDto) {
@@ -159,6 +164,11 @@ export class SubscriptionPaymentsService {
   }
 
   async create(dto: CreateSubscriptionPaymentDto, actor: Actor) {
+    if (dto.durationMonths !== 12) {
+      throw new BadRequestException(
+        'Transaksi baru harus berdurasi 1 tahun (12 bulan)',
+      );
+    }
     const paidAt = new Date(dto.paidAt);
     if (Number.isNaN(paidAt.getTime()) || paidAt > new Date()) {
       throw new BadRequestException('Tanggal pembayaran tidak valid');
@@ -176,6 +186,13 @@ export class SubscriptionPaymentsService {
     try {
       return await this.prisma.$transaction(async (tx) => {
         const school = await lockWritableSchool(tx, dto.sekolahId);
+        const lifecycle = await tx.sekolah.findUniqueOrThrow({
+          where: { id: school.id },
+          select: {
+            subscription_initialized_at: true,
+            subscription_start_at: true,
+          },
+        });
         const payment = await tx.schoolSubscriptionPayment.create({
           data: {
             transaction_number: this.periods.transactionNumber(),
@@ -183,6 +200,9 @@ export class SubscriptionPaymentsService {
             school_name_snapshot: school.name,
             amount: new Prisma.Decimal(dto.amount),
             duration_months: dto.durationMonths,
+            purpose: lifecycle.subscription_initialized_at
+              ? SchoolSubscriptionPurpose.RENEWAL
+              : SchoolSubscriptionPurpose.UNCLASSIFIED,
             paid_at: paidAt,
             method: dto.method,
             reference: dto.reference ?? null,
@@ -255,25 +275,32 @@ export class SubscriptionPaymentsService {
       where: { id },
       select: {
         id: true,
+        sekolah_id: true,
         status: true,
         duration_months: true,
+        purpose: true,
         sekolah: {
           select: {
             id: true,
             name: true,
             subscription_start_at: true,
             subscription_end_at: true,
+            subscription_initialized_at: true,
           },
         },
       },
     });
     if (!payment) throw new NotFoundException('Pembayaran tidak ditemukan');
     this.assertPending(payment.status);
+    const feePreview = this.brokerFees
+      ? await this.brokerFees.previewForPayment(this.prisma, payment)
+      : null;
     return {
       data: {
         paymentId: payment.id,
         school: payment.sekolah,
         ...this.periods.preview(payment.sekolah, payment.duration_months),
+        ...(feePreview ?? {}),
       },
     };
   }
@@ -303,6 +330,7 @@ export class SubscriptionPaymentsService {
                 name: true,
                 subscription_start_at: true,
                 subscription_end_at: true,
+                subscription_initialized_at: true,
               },
             },
           },
@@ -324,6 +352,20 @@ export class SubscriptionPaymentsService {
             message:
               'Periode langganan berubah. Tinjau ulang preview sebelum mengonfirmasi.',
             reason_code: 'SUBSCRIPTION_PREVIEW_STALE',
+          });
+        }
+        const feePreview = this.brokerFees
+          ? await this.brokerFees.previewForPayment(tx, payment)
+          : null;
+        if (
+          feePreview &&
+          (!dto.expectedFeeRevision ||
+            feePreview.feeRevision !== dto.expectedFeeRevision)
+        ) {
+          throw new ConflictException({
+            message:
+              'Hubungan atau tarif broker berubah. Tinjau ulang preview sebelum mengonfirmasi.',
+            reason_code: 'BROKER_FEE_PREVIEW_STALE',
           });
         }
 
@@ -358,6 +400,13 @@ export class SubscriptionPaymentsService {
             confirmed_at: now,
           },
         });
+        if (this.brokerFees) {
+          await this.brokerFees.accrueForRenewal(tx, {
+            ...payment,
+            status: SubscriptionPaymentStatus.CONFIRMED,
+            confirmed_at: now,
+          });
+        }
         await this.audit.write(
           {
             scope: AuditScope.ADMINISTRATOR,
@@ -669,6 +718,7 @@ export class SubscriptionPaymentsService {
       amount: true,
       currency: true,
       duration_months: true,
+        purpose: true,
       paid_at: true,
       method: true,
       reference: true,
@@ -707,6 +757,20 @@ export class SubscriptionPaymentsService {
           created_at: true,
         },
       },
+      brokerFeeAccruals: {
+        select: {
+          id: true,
+          broker_id: true,
+          broker_name_snapshot: true,
+          fee_amount: true,
+          accrued_at: true,
+          allocations: {
+            where: { payment: { status: 'POSTED' } },
+            select: { amount: true },
+          },
+        },
+        orderBy: { broker_id: 'asc' },
+      },
     } satisfies Prisma.SchoolSubscriptionPaymentSelect;
   }
 
@@ -719,6 +783,7 @@ export class SubscriptionPaymentsService {
       amount: payment.amount.toFixed(0),
       currency: payment.currency,
       durationMonths: payment.duration_months,
+      purpose: payment.purpose,
       paidAt: payment.paid_at.toISOString(),
       method: payment.method,
       reference: payment.reference,
@@ -756,6 +821,23 @@ export class SubscriptionPaymentsService {
             createdAt: payment.subscriptionChange.created_at.toISOString(),
           }
         : null,
+      brokerFees:
+        payment.brokerFeeAccruals?.map((accrual: any) => {
+          const paid = accrual.allocations.reduce(
+            (sum: Prisma.Decimal, allocation: { amount: Prisma.Decimal }) =>
+              sum.add(allocation.amount),
+            new Prisma.Decimal(0),
+          );
+          return {
+            id: accrual.id,
+            brokerId: accrual.broker_id,
+            brokerName: accrual.broker_name_snapshot,
+            feeAmount: accrual.fee_amount.toFixed(0),
+            paid: paid.toFixed(0),
+            outstanding: accrual.fee_amount.sub(paid).toFixed(0),
+            accruedAt: accrual.accrued_at.toISOString(),
+          };
+        }) ?? [],
     };
   }
 

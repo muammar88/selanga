@@ -16,9 +16,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 import { MediaUploadService } from './media-upload.service';
+import { AdminTabAccess } from '../common/admin-access.decorator';
 
 @Controller('media/:sekolah_id')
 @UseGuards(JwtAdminAuthGuard)
+@AdminTabAccess('daftar_sekolah')
 export class MediaUploadController {
   constructor(private readonly mediaUploadService: MediaUploadService) {}
 

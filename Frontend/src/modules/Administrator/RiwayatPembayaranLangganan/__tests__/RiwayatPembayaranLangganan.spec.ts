@@ -90,6 +90,6 @@ describe('Riwayat Pembayaran Langganan', () => {
     expect(text).toContain('4');
     expect(text).toContain('SEL-20261127-ABCDEF');
     expect(text).toContain('Pending');
-    expect(text).toContain('41 transaksi');
+    expect(text).toContain('Total Data: 41');
   });
 });

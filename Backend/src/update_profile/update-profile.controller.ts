@@ -20,8 +20,10 @@ import { UpdateProfileAdminDto } from './dto/update-profile-admin.dto';
 import { UpdateProfilePegawaiDto } from './dto/update-profile-pegawai.dto';
 import { UpdateProfileService } from './update-profile.service';
 import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
+import { AdminSessionAccess } from 'src/administrator/common/admin-access.decorator';
 
 @Controller()
+@AdminSessionAccess()
 @UseInterceptors(ClassSerializerInterceptor)
 export class UpdateProfileController {
   constructor(

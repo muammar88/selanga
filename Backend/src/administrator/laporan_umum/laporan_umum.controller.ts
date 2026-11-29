@@ -2,11 +2,13 @@ import { Controller, Get, Query, UseGuards, Param, NotFoundException } from '@ne
 import { LaporanUmumService } from '../../sekolah/laporan_umum/laporan_umum.service';
 import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery, ApiParam } from '@nestjs/swagger';
+import { AdminTabAccess } from '../common/admin-access.decorator';
 
 @ApiTags('Administrator Laporan Umum')
 @ApiBearerAuth()
 @Controller('sekolah/:uuid/laporan-umum')
 @UseGuards(JwtAdminAuthGuard)
+@AdminTabAccess('laporan_umum')
 export class AdminLaporanUmumController {
   constructor(private readonly laporanUmumService: LaporanUmumService) {}
 

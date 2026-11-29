@@ -55,6 +55,9 @@ export class SekolahProfile implements PrismaSekolah {
   subscription_end_at!: Date | null;
 
   @Exclude()
+  subscription_initialized_at!: Date | null;
+
+  @Exclude()
   logo!: string;
 
   @Exclude()

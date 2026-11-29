@@ -51,6 +51,11 @@ describe('resolveTablerIcon', () => {
     expect(first).toBe(second);
   });
 
+  it('uses the same cash icon for the money-bill navigation alias', () => {
+    expect(resolveTablerIcon('money-bill')).toBe(IconCash);
+    expect(resolveTablerIcon('money-bill')).toBe(resolveTablerIcon('cash'));
+  });
+
   it('uses the stable question mark fallback for missing icons', () => {
     const missing = resolveTablerIcon('icon-yang-tidak-ada');
 

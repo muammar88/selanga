@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
+import { AdminAccessPolicyService } from '../common/admin-access-policy.service';
 import { JwtAdminStrategy } from '../common/strategies/jwt.strategy';
 import { UserController } from './user.controller';
 import { UserService } from './user.service';
@@ -20,6 +21,7 @@ interface Endpoint {
   serviceArgs: unknown[];
   successStatus: number;
   successBody: string;
+  body?: Record<string, unknown>;
 }
 
 describe('UserController HTTP authentication', () => {
@@ -34,6 +36,10 @@ describe('UserController HTTP authentication', () => {
     username: 'admin-uji',
     password: 'dummy-password-hash',
     security_version: 2,
+    is_active: true,
+    system_role: 'ADMINISTRATOR',
+    group_id: null,
+    adminGroup: null,
     two_factor_enabled_at: null,
     created_at: new Date('2026-01-01T00:00:00.000Z'),
     updated_at: new Date('2026-01-01T00:00:00.000Z'),
@@ -113,15 +119,36 @@ describe('UserController HTTP authentication', () => {
       method: 'post',
       path: '/user',
       serviceMethod: 'create',
-      serviceArgs: [{}],
+      serviceArgs: [
+        {
+          fullname: 'Pengguna Uji',
+          username: 'pengguna-uji',
+          groupId: 1,
+          password: 'password-uji-123',
+        },
+        expect.objectContaining({ id: 42, username: 'admin-uji' }),
+      ],
       successStatus: 201,
       successBody: 'created user',
+      body: {
+        fullname: 'Pengguna Uji',
+        username: 'pengguna-uji',
+        groupId: 1,
+        password: 'password-uji-123',
+      },
     },
     {
       method: 'get',
       path: '/user',
       serviceMethod: 'findAll',
-      serviceArgs: [],
+      serviceArgs: [
+        {
+          search: undefined,
+          page: undefined,
+          limit: undefined,
+          includeInactive: false,
+        },
+      ],
       successStatus: 200,
       successBody: 'all users',
     },
@@ -137,15 +164,23 @@ describe('UserController HTTP authentication', () => {
       method: 'patch',
       path: '/user/1',
       serviceMethod: 'update',
-      serviceArgs: [1, {}],
+      serviceArgs: [
+        1,
+        { fullname: 'Nama Baru' },
+        expect.objectContaining({ id: 42, username: 'admin-uji' }),
+      ],
       successStatus: 200,
       successBody: 'updated user #1',
+      body: { fullname: 'Nama Baru' },
     },
     {
       method: 'delete',
       path: '/user/1',
       serviceMethod: 'remove',
-      serviceArgs: [1],
+      serviceArgs: [
+        1,
+        expect.objectContaining({ id: 42, username: 'admin-uji' }),
+      ],
       successStatus: 200,
       successBody: 'removed user #1',
     },
@@ -177,13 +212,17 @@ describe('UserController HTTP authentication', () => {
 
     switch (endpoint.method) {
       case 'post':
-        pendingRequest = server.post(endpoint.path).send({});
+        pendingRequest = server
+          .post(endpoint.path)
+          .send(endpoint.body ?? {});
         break;
       case 'get':
         pendingRequest = server.get(endpoint.path);
         break;
       case 'patch':
-        pendingRequest = server.patch(endpoint.path).send({});
+        pendingRequest = server
+          .patch(endpoint.path)
+          .send(endpoint.body ?? {});
         break;
       case 'delete':
         pendingRequest = server.delete(endpoint.path);
@@ -209,6 +248,10 @@ describe('UserController HTTP authentication', () => {
         JwtAdminAuthGuard,
         JwtAdminStrategy,
         { provide: UserService, useValue: service },
+        {
+          provide: AdminAccessPolicyService,
+          useValue: { assertAllowed: jest.fn().mockResolvedValue({}) },
+        },
         {
           provide: ConfigService,
           useValue: {

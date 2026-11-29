@@ -126,6 +126,15 @@ export class SchoolDeletionService
           );
         }
 
+        const feeHistory = await tx.brokerFeeAccrual.count({
+          where: { sekolah_id: current.id },
+        });
+        if (feeHistory > 0) {
+          throw new ConflictException(
+            'Sekolah memiliki riwayat fee broker. Ledger keuangan harus dipertahankan sehingga sekolah tidak dapat dihapus.',
+          );
+        }
+
         const job = await tx.schoolDeletionJob.create({
           data: {
             school_id: current.id,
@@ -336,6 +345,14 @@ export class SchoolDeletionService
           SELECT "id" FROM "Sekolah" WHERE "id" = ${job.school_id} FOR UPDATE
         `;
         await this.assertBuildsStoppedInTransaction(tx, job.school_id);
+        const feeHistory = await tx.brokerFeeAccrual.count({
+          where: { sekolah_id: job.school_id },
+        });
+        if (feeHistory > 0) {
+          throw new Error(
+            'Riwayat fee broker muncul sebelum penghapusan database',
+          );
+        }
 
         const manifest = await this.collectFileManifest(
           tx,
@@ -590,6 +607,9 @@ export class SchoolDeletionService
       tx.schoolSubscriptionPayment.deleteMany({
         where: { sekolah_id: sekolahId },
       }),
+    );
+    await remove('schoolBroker', () =>
+      tx.schoolBroker.deleteMany({ where: { sekolah_id: sekolahId } }),
     );
     await remove('schoolAppBuild', () =>
       tx.schoolAppBuild.deleteMany({ where: { sekolah_id: sekolahId } }),

@@ -4,6 +4,12 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      force_builder:
+        description: Build ulang image Flutter builder
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -14,6 +20,7 @@ concurrency:
 
 env:
   FRONTEND_IMAGE_REPOSITORY: muammar88/selanga-frontend
+  BUILDER_IMAGE_REPOSITORY: muammar88/selanga-flutter-builder
 
 jobs:
   deploy:
@@ -29,12 +36,40 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USER }}
           password: ${{ secrets.DOCKER_HUB_PASS }}
 
+      - name: Detect builder changes
+        id: changes
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            builder:
+              - 'Flutter_builder/**'
+              - 'Backend/src/**'
+              - 'Backend/package.json'
+              - 'Backend/package-lock.json'
+              - 'Backend/prisma/**'
+              - 'Backend/tsconfig*.json'
+              - 'Backend/nest-cli.json'
+              - 'Mobile/pubspec.yaml'
+              - 'Mobile/pubspec.lock'
+              - '.dockerignore'
+              - '.github/workflows/main.yml'
+
       - name: Build and push backend image
         run: |
           set -euo pipefail
           docker build --build-arg BUILD_REVISION="$GITHUB_SHA" \
-            -t "muammar88/selanga-backend:$GITHUB_SHA" ./Backend
+            -f Backend/Dockerfile \
+            -t "muammar88/selanga-backend:$GITHUB_SHA" .
           docker push "muammar88/selanga-backend:$GITHUB_SHA"
+
+      - name: Build and push Flutter builder image
+        if: steps.changes.outputs.builder == 'true' || inputs.force_builder
+        run: |
+          set -euo pipefail
+          docker build --build-arg BUILD_REVISION="$GITHUB_SHA" \
+            -f Flutter_builder/Dockerfile \
+            -t "$BUILDER_IMAGE_REPOSITORY:$GITHUB_SHA" .
+          docker push "$BUILDER_IMAGE_REPOSITORY:$GITHUB_SHA"
 
       - name: Build and push frontend image
         run: |
@@ -58,6 +93,7 @@ jobs:
           cp \
             Backend/seeds/menu.seed.ts \
             Backend/seeds/menuAdmin.seed.ts \
+            Backend/seeds/adminNavigationRetirement.ts \
             Backend/seeds/seedReference.ts \
             Backend/seeds/subMenu.seed.ts \
             Backend/seeds/subMenuAdmin.seed.ts \
@@ -103,6 +139,9 @@ jobs:
             navigation_archive="/tmp/selanga-navigation-${navigation_run_id}-${target_tag}.tar.gz"
             navigation_workspace=''
             frontend_image="muammar88/selanga-frontend:$target_tag"
+            builder_image="$BUILDER_IMAGE_REPOSITORY:$target_tag"
+            builder_required='${{ steps.changes.outputs.builder }}'
+            builder_forced='${{ inputs.force_builder }}'
 
             cleanup_navigation_release() {
               if [ -n "$navigation_workspace" ]; then
@@ -113,18 +152,6 @@ jobs:
               rm -f -- "$navigation_archive"
             }
             trap cleanup_navigation_release EXIT
-
-            echo "Pull immutable frontend image"
-            docker pull "$frontend_image"
-            frontend_image_id="$(docker image inspect --format '{{.Id}}' "$frontend_image")"
-            frontend_revision="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$frontend_image")"
-
-            if [ "$frontend_revision" != "$target_tag" ]; then
-              echo "Frontend image revision does not match the release commit." >&2
-              echo "expected=$target_tag" >&2
-              echo "actual=$frontend_revision" >&2
-              exit 1
-            fi
 
             compose_working_dir="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' selanga_frontend)"
             compose_config_files="$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}' selanga_frontend)"
@@ -161,6 +188,21 @@ jobs:
             done
             IFS="$old_ifs"
 
+            echo "Run production capacity and storage preflight"
+            bash "$compose_working_dir/scripts/production-preflight.sh"
+
+            echo "Pull immutable frontend image"
+            docker pull "$frontend_image"
+            frontend_image_id="$(docker image inspect --format '{{.Id}}' "$frontend_image")"
+            frontend_revision="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$frontend_image")"
+
+            if [ "$frontend_revision" != "$target_tag" ]; then
+              echo "Frontend image revision does not match the release commit." >&2
+              echo "expected=$target_tag" >&2
+              echo "actual=$frontend_revision" >&2
+              exit 1
+            fi
+
             if [ ! -f "$navigation_archive" ]; then
               echo "Navigation release package was not uploaded: $navigation_archive" >&2
               exit 1
@@ -179,6 +221,20 @@ jobs:
               exit 1
             fi
             echo "Navigation package verified: release=$target_tag sha256=$expected_navigation_sha256"
+
+            if [ "$builder_required" = "true" ] || [ "$builder_forced" = "true" ]; then
+              docker pull "$builder_image"
+              builder_revision="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$builder_image")"
+              if [ "$builder_revision" != "$target_tag" ]; then
+                echo "Builder image revision does not match $target_tag." >&2
+                exit 1
+              fi
+              export SELANGA_BUILDER_IMAGE="$builder_image"
+              export SELANGA_BUILDER_REQUIRED=true
+            else
+              export SELANGA_BUILDER_IMAGE=''
+              export SELANGA_BUILDER_REQUIRED=false
+            fi
 
             # Activate the matching API before exposing frontend features that use it.
             # The backend script stops the writer, backs up DB/files, preserves mounts,
@@ -363,27 +419,6 @@ jobs:
               echo "Docker Compose did not return any configured images." >&2
               abort_release
             fi
-
-            navigation_lock="$compose_working_dir/.selanga-navigation.lock"
-            exec 8>"$navigation_lock"
-            if ! flock -n 8; then
-              echo "Another release is synchronizing navigation; frontend activation was skipped." >&2
-              exit 1
-            fi
-
-            echo "Synchronize navigation release=$target_tag source=$navigation_workspace"
-            if ! docker compose run --rm --no-deps -T \
-              -e NAVIGATION_RELEASE_SHA="$target_tag" \
-              -v "$navigation_workspace:/app/.selanga-navigation-release:ro" \
-              backEnd /app/node_modules/.bin/ts-node --transpile-only \
-              /app/.selanga-navigation-release/scripts/sync-production-navigation.ts \
-              < /dev/null; then
-              echo "Navigation synchronization failed for release=$target_tag." >&2
-              echo "Frontend activation was skipped; the navigation transaction was not committed." >&2
-              exit 1
-            fi
-            flock -u 8
-            echo "Navigation synchronization succeeded for release=$target_tag."
 
             wait_for_frontend() {
               health_attempt=1

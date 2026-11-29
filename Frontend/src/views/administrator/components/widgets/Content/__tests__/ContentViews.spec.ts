@@ -91,6 +91,7 @@ describe('ContentViews Administrator', () => {
 
     const tabList = host.querySelector<HTMLElement>('[role="tablist"]');
     const panel = host.querySelector<HTMLElement>('[role="tabpanel"]');
+    const contentRoot = host.firstElementChild as HTMLElement;
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
 
     expect(host.querySelector('.session-message')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
@@ -100,6 +101,10 @@ describe('ContentViews Administrator', () => {
       'Manajemen / Sekolah',
     );
     expect(buttons).toHaveLength(2);
+    expect(contentRoot.classList.contains('bg-gray')).toBe(true);
+    expect(contentRoot.classList.contains('dark:bg-gray-900')).toBe(true);
+    expect(tabList?.classList.contains('bg-gray')).toBe(true);
+    expect(tabList?.classList.contains('dark:bg-gray-900')).toBe(true);
     expect(mockMountCounts.sekolah).toBe(1);
 
     buttons[1].focus();

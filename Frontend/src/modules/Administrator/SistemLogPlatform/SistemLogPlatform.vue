@@ -6,6 +6,7 @@ import {
   type PlatformLogScope,
 } from '@/service/administrator/platformLogs';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import BaseTable, { type TableColumn } from '@/components/Table/BaseTable.vue';
 
 const props = withDefaults(
   defineProps<{ scope?: PlatformLogScope }>(),
@@ -43,6 +44,22 @@ const title = computed(() =>
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(total.value / filters.value.limit)),
 );
+const columns: TableColumn[] = [
+  { key: 'createdAt', label: 'Waktu' },
+  { key: 'school', label: 'Sekolah tujuan' },
+  { key: 'actor', label: 'Pelaku' },
+  { key: 'action', label: 'Aksi' },
+  { key: 'module', label: 'Modul' },
+  { key: 'description', label: 'Deskripsi' },
+  { key: 'outcome', label: 'Hasil' },
+  { key: 'detail', label: 'Detail' },
+];
+const tablePagination = computed(() => ({
+  currentPage: filters.value.page,
+  totalPages: totalPages.value,
+  totalRow: total.value,
+  perPage: filters.value.limit,
+}));
 
 const fetchData = async () => {
   const sequence = ++requestSequence;
@@ -94,7 +111,14 @@ const resetFilters = () => {
   void fetchData();
 };
 const goPage = (page: number) => {
-  if (page < 1 || page > totalPages.value) return;
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > totalPages.value ||
+    page === filters.value.page
+  ) {
+    return;
+  }
   filters.value.page = page;
   void fetchData();
 };
@@ -176,39 +200,51 @@ function messageOf(errorValue: unknown, fallback: string) {
       </div>
     </form>
 
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <div v-if="isLoading" class="p-10 text-center text-sm text-gray-500">Memuat log...</div>
-      <div v-else-if="logs.length === 0" class="p-10 text-center text-sm text-gray-500">
-        Tidak ada log yang cocok dengan filter.
-      </div>
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-[1080px] w-full text-left text-sm">
-          <thead class="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-            <tr><th class="p-3">Waktu</th><th class="p-3">Sekolah tujuan</th><th class="p-3">Pelaku</th><th class="p-3">Aksi</th><th class="p-3">Modul</th><th class="p-3">Deskripsi</th><th class="p-3">Hasil</th><th class="p-3">Detail</th></tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-            <tr v-for="log in logs" :key="log.id">
-              <td class="p-3 whitespace-nowrap">{{ dateTime(log.createdAt) }}</td>
-              <td class="p-3">{{ log.school?.name || '—' }}</td>
-              <td class="p-3"><p class="font-semibold">{{ log.actorName || 'Tidak diketahui' }}</p><p class="text-xs text-gray-500">{{ log.actorType }}</p></td>
-              <td class="p-3 font-mono text-xs">{{ log.action }}</td>
-              <td class="p-3">{{ log.module || '—' }}</td>
-              <td class="p-3 max-w-[280px]"><p class="line-clamp-2">{{ log.description || '—' }}</p></td>
-              <td class="p-3"><span class="log-status" :class="statusClass(log.outcome)">{{ log.outcome }}</span></td>
-              <td class="p-3"><button type="button" class="font-bold text-seulanga-blue underline" @click="openDetail(log)">Lihat</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 p-3 text-sm dark:border-gray-800">
-        <span>{{ total }} log</span>
-        <div class="flex gap-2">
-          <button type="button" class="secondary-action" :disabled="filters.page <= 1" @click="goPage(filters.page - 1)">Sebelumnya</button>
-          <span class="py-2">{{ filters.page }} / {{ totalPages }}</span>
-          <button type="button" class="secondary-action" :disabled="filters.page >= totalPages" @click="goPage(filters.page + 1)">Berikutnya</button>
-        </div>
-      </footer>
-    </div>
+    <BaseTable
+      :columns="columns"
+      :data="logs"
+      :loading="isLoading"
+      row-key="id"
+      :show-add="false"
+      :show-search="false"
+      :show-numbering="false"
+      :show-actions="false"
+      :with-pagination="true"
+      :pagination="tablePagination"
+      @page-change="goPage"
+    >
+      <template #cell-createdAt="{ row }">
+        <span class="whitespace-nowrap">{{ dateTime(row.createdAt) }}</span>
+      </template>
+      <template #cell-school="{ row }">{{ row.school?.name || '—' }}</template>
+      <template #cell-actor="{ row }">
+        <p class="font-semibold">{{ row.actorName || 'Tidak diketahui' }}</p>
+        <p class="text-xs text-gray-500">{{ row.actorType }}</p>
+      </template>
+      <template #cell-action="{ row }">
+        <span class="font-mono text-xs">{{ row.action }}</span>
+      </template>
+      <template #cell-module="{ row }">{{ row.module || '—' }}</template>
+      <template #cell-description="{ row }">
+        <p class="line-clamp-2 max-w-[280px]">{{ row.description || '—' }}</p>
+      </template>
+      <template #cell-outcome="{ row }">
+        <span class="log-status" :class="statusClass(row.outcome)">{{ row.outcome }}</span>
+      </template>
+      <template #cell-detail="{ row }">
+        <button
+          type="button"
+          class="font-bold text-seulanga-blue underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          @click="openDetail(row)"
+        >
+          Lihat
+        </button>
+      </template>
+      <template #empty>
+        <p class="empty-state-title">Tidak ada log yang cocok dengan filter.</p>
+        <p class="empty-state-desc">Ubah filter atau muat ulang data.</p>
+      </template>
+    </BaseTable>
 
     <Teleport to="body">
       <div v-if="showDetail && selected" class="fixed inset-0 z-[90] flex items-center justify-center bg-gray-950/60 p-3" @mousedown.self="showDetail = false">

@@ -11,6 +11,10 @@ import { PlatformLogsModule } from './logs/platform-logs.module';
 import { SubscriptionPaymentsModule } from './subscription-payments/subscription-payments.module';
 import { AdministratorRingkasanModule } from './ringkasan/administrator-ringkasan.module';
 import { SchoolAppBuildsModule } from './school-app-builds/school-app-builds.module';
+import { AdminAccessPolicyModule } from './common/admin-access-policy.module';
+import { UserGroupsModule } from './user-groups/user-groups.module';
+import { BrokersModule } from './brokers/brokers.module';
+import { BroadcastsModule } from './broadcasts/broadcasts.module';
 
 @Module({
   imports: [
@@ -24,6 +28,10 @@ import { SchoolAppBuildsModule } from './school-app-builds/school-app-builds.mod
     SubscriptionPaymentsModule,
     AdministratorRingkasanModule,
     SchoolAppBuildsModule,
+    AdminAccessPolicyModule,
+    UserGroupsModule,
+    BrokersModule,
+    BroadcastsModule,
   ],
   controllers: [AdministratorController],
   providers: [AdministratorService],

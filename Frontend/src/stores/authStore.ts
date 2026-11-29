@@ -4,10 +4,21 @@ import { defineStore } from 'pinia';
 
 interface User {
   id: number;
-  name: string;
+  name?: string;
   fullname?: string;
   username: string;
   role?: string;
+  systemRole?: 'ADMINISTRATOR' | 'GROUP_USER';
+  isActive?: boolean;
+  groupId?: number | null;
+  group?: {
+    id: number;
+    name: string;
+    allowed_tab_paths?: string[];
+    allowedTabPaths?: string[];
+  } | null;
+  effectiveTabPaths?: string[] | null;
+  uuid?: string;
 }
 
 export const useAuthStore = defineStore('auth', {

@@ -8,6 +8,7 @@ import BaseFormModal from '@/components/Modal/Form.vue';
 import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { sekolahService } from '@/service/administrator/sekolah';
+import { brokersService } from '@/service/administrator/brokers';
 import { getSchoolLogoUrl } from '@/utils/schoolBranding';
 import { ref, watch } from 'vue';
 
@@ -40,6 +41,7 @@ const defaultForm = () => ({
   konf_password: '',
   waktu_berlangganan: 0,
   theme_path: '',
+  brokers: [] as Array<{ brokerId: number; feeAmount: string }>,
 });
 
 const form = ref(defaultForm());
@@ -48,17 +50,25 @@ const fileInputRef = ref<InstanceType<typeof InputFile> | null>(null);
 const initialPreviewUrl = ref('');
 const initialFileName = ref('');
 const isLoading = ref(false);
+const brokerOptions = ref<Array<{ id: number; name: string }>>([]);
+const brokerError = ref('');
 
 const resetForm = () => {
   form.value = defaultForm();
   errors.value = {};
   initialFileName.value = '';
   initialPreviewUrl.value = '';
+  brokerError.value = '';
   fileInputRef.value?.clearFile();
 };
 
 // Fungsi khusus untuk me-load data sekolah saat mode Edit
 const loadFormData = async () => {
+  try {
+    brokerOptions.value = await brokersService.options();
+  } catch {
+    brokerError.value = 'Daftar broker gagal dimuat.';
+  }
   if (props.mode === 'edit' && props.initialData) {
     isLoading.value = true;
     try {
@@ -73,6 +83,12 @@ const loadFormData = async () => {
         konf_password: '',
         waktu_berlangganan: 0,
         theme_path: data.theme_path ?? '',
+        brokers: (data.brokerAssignments ?? [])
+          .filter((assignment: any) => assignment.isActive)
+          .map((assignment: any) => ({
+            brokerId: assignment.brokerId,
+            feeAmount: assignment.feeAmount,
+          })),
       };
 
       // Setup initial preview for logo
@@ -93,6 +109,7 @@ const loadFormData = async () => {
         konf_password: '',
         waktu_berlangganan: 0,
         theme_path: '',
+        brokers: [],
       };
 
       if (props.initialData.logo) {
@@ -146,6 +163,21 @@ const validateForm = () => {
     errors.value.konf_password = 'Konfirmasi password tidak sama dengan password.';
     isValid = false;
   }
+  const brokerIds = form.value.brokers.map((assignment) => assignment.brokerId);
+  if (new Set(brokerIds).size !== brokerIds.length) {
+    brokerError.value = 'Broker yang sama tidak boleh dipilih dua kali.';
+    isValid = false;
+  }
+  if (
+    form.value.brokers.some(
+      (assignment) =>
+        !Number.isSafeInteger(assignment.brokerId) ||
+        !/^(?!0+$)\d{1,18}$/.test(String(assignment.feeAmount)),
+    )
+  ) {
+    brokerError.value = 'Pilih broker dan isi fee rupiah yang valid.';
+    isValid = false;
+  }
 
   return isValid;
 };
@@ -164,7 +196,8 @@ const handleSubmit = async () => {
     formData.append('konf_password', form.value.konf_password);
   }
   formData.append('theme_path', form.value.theme_path);
-  formData.append('waktu_berlangganan', form.value.waktu_berlangganan);
+  formData.append('waktu_berlangganan', String(form.value.waktu_berlangganan));
+  formData.append('brokers', JSON.stringify(form.value.brokers));
 
   // Tambahkan file kalau ada
   if (fileInputRef.value) {
@@ -307,6 +340,32 @@ const handleSubmit = async () => {
         :rows="3"
         :errorMessage="errors?.alamat"
       />
+      <section class="rounded-xl border border-gray-200 p-4">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-gray-800">Broker dan Fee Perpanjangan</h3>
+            <p class="text-xs text-gray-500">Fee tetap per sekolah–broker dan hanya tercatat saat renewal tahunan berhasil.</p>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-bold"
+            @click="form.brokers.push({ brokerId: brokerOptions[0]?.id ?? 0, feeAmount: '' })"
+          >
+            Tambah Broker
+          </button>
+        </div>
+        <p v-if="brokerError" role="alert" class="mb-2 text-sm text-rose-700">{{ brokerError }}</p>
+        <div class="space-y-2">
+          <div v-for="(assignment, index) in form.brokers" :key="index" class="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
+            <select v-model.number="assignment.brokerId" class="min-h-10 rounded-lg border border-gray-300 px-2">
+              <option v-for="broker in brokerOptions" :key="broker.id" :value="broker.id">{{ broker.name }}</option>
+            </select>
+            <input v-model="assignment.feeAmount" inputmode="numeric" placeholder="Fee dalam rupiah" class="min-h-10 rounded-lg border border-gray-300 px-2" />
+            <button type="button" class="rounded-lg px-3 text-sm font-bold text-rose-700" @click="form.brokers.splice(index, 1)">Hapus</button>
+          </div>
+          <p v-if="form.brokers.length === 0" class="text-sm text-gray-500">Tidak ada broker. Sekolah tetap dapat melakukan renewal tanpa fee.</p>
+        </div>
+      </section>
     </div>
   </BaseFormModal>
   <!-- Notification Modal -->

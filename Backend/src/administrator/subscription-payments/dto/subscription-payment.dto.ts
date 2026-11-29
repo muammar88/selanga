@@ -107,6 +107,11 @@ export class ConfirmSubscriptionPaymentDto {
   @IsString()
   @MaxLength(128)
   expectedRevision: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  expectedFeeRevision?: string;
 }
 
 export class CancelSubscriptionPaymentDto {

@@ -9,12 +9,53 @@ base=${SELANGA_DEPLOY_BASE:-/home/outletpulsa/selanga}
 cd "$base"
 exec 9>"$base/.selanga-backend-deploy.lock"
 flock -n 9
+bash "$base/scripts/production-preflight.sh"
 image="muammar88/selanga-backend:$revision"
 [[ $(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image") == "$revision" ]]
+builder_required=${SELANGA_BUILDER_REQUIRED:-false}
+builder_image=${SELANGA_BUILDER_IMAGE:-}
+builder_state="$base/.selanga-releases/builder-current.env"
+builder_override="$base/.selanga-builder-release.yml"
+builder_was_running=false
+builder_container_existed=false
+builder_override_existed=false
+builder_override_changed=false
+builder_activated=false
+builder_image_id=''
+builder_image_ref=''
+old_builder_image_id=''
+old_builder_revision=''
+if [ "$builder_required" = true ]; then
+  [[ -n "$builder_image" ]]
+  builder_image_id=$(docker image inspect -f '{{.Id}}' "$builder_image")
+  builder_image_ref="$builder_image"
+elif [ -r "$builder_state" ]; then
+  . "$builder_state"
+  builder_image_id="$FLUTTER_BUILDER_IMAGE_ID"
+  builder_image_ref="$FLUTTER_BUILDER_IMAGE_REF"
+  docker image inspect "$builder_image_id" >/dev/null
+else
+  echo "BUILDER_REQUIRED: no compatible builder image is recorded; run workflow_dispatch with force_builder=true." >&2
+  exit 3
+fi
+if docker inspect selanga_flutter_builder >/dev/null 2>&1; then
+  builder_container_existed=true
+  old_builder_image_id=$(docker inspect -f '{{.Image}}' selanga_flutter_builder)
+  old_builder_revision=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_flutter_builder)
+  if [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder)" = true ]; then
+    builder_was_running=true
+  fi
+fi
+if [ -f "$builder_override" ]; then
+  builder_override_existed=true
+fi
 release="$base/.selanga-releases/backend-$revision"
 if [ -f "$release/verified-revision" ] &&
-   [ "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend)" = "$revision" ]; then
-  echo "Backend release already verified: $revision"
+   [ "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend)" = "$revision" ] &&
+   docker inspect selanga_flutter_builder >/dev/null 2>&1 &&
+   [ "$(docker inspect -f '{{.Image}}' selanga_flutter_builder)" = "$builder_image_id" ] &&
+   docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null; then
+  echo "Backend and builder release already verified: $revision"
   exit 0
 fi
 # Never reuse an old backup for a retry; retain every attempt for recovery.
@@ -23,12 +64,20 @@ release=$(mktemp -d "$release/attempt.XXXXXX")
 test ! -e "$release/database.before.dump"
 mkdir -p "$release"
 old_backend=$(docker inspect -f '{{.Image}}' selanga_backend)
+old_backend_revision=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend)
 old_database=$(docker inspect -f '{{.Id}}' selanga_postgres)
 cp -p docker-compose.yml "$release/compose.before.yml"
 if [ -f .env ]; then cp -p .env "$release/env.before"; fi
 docker image inspect "$old_backend" >/dev/null
 printf '%s\n' "$old_backend" > "$release/backend.before"
 docker tag "$old_backend" "muammar88/selanga-backend:rollback-${revision:0:12}"
+if [ "$builder_container_existed" = true ] && [ -n "$old_builder_image_id" ]; then
+  printf 'services:\n  flutter_builder:\n    image: %s\n' "$old_builder_image_id" \
+    > "$release/builder.rollback.yml"
+fi
+if [ "$builder_override_existed" = true ]; then
+  cp -p "$builder_override" "$release/builder.compose.before.yml"
+fi
 
 # Prepare a new Compose file without printing or replacing existing secrets.
 python3 - "$image" "$release" <<'PY'
@@ -58,10 +107,16 @@ environment['PPDB_PRIVATE_UPLOAD_DIR'] = '/app/private-uploads/ppdb'
 volumes = backend.setdefault('volumes', [])
 import json, subprocess
 mounts = json.loads(subprocess.check_output(['docker', 'inspect', 'selanga_backend']))[0]['Mounts']
-for target in ['/app/uploads', '/app/private-uploads']:
+for target in ['/app/uploads', '/app/private-uploads', '/app/private-storage']:
     mounted = [m for m in mounts if m['Destination'] == target and m.get('RW')]
-    if len(mounted) != 1:
+    if target != '/app/private-storage' and len(mounted) != 1:
         raise SystemExit('Required persistent writable mount missing: ' + target)
+    if len(mounted) > 1:
+        raise SystemExit('Duplicate persistent mount: ' + target)
+    if not mounted:
+        # Provisioning first private build storage is allowed after the stopped
+        # container's internal data is copied into the release backup.
+        continue
     live = mounted[0]
     matching = []
     for volume in volumes:
@@ -112,18 +167,151 @@ PY
 # is stopped. Additive migrations are retained on application rollback.
 stopped=false
 activated=false
+backend_healthcheck() {
+  expected_image=$1
+  expected_revision=$2
+  [ "$(docker inspect -f '{{.State.Running}}' selanga_backend 2>/dev/null)" = true ] || return 1
+  [ "$(docker inspect -f '{{.Image}}' selanga_backend 2>/dev/null)" = "$expected_image" ] || return 1
+  [ "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend 2>/dev/null)" = "$expected_revision" ] || return 1
+  health_attempt=1
+  while [ "$health_attempt" -le 15 ]; do
+    http_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:3000/mobile/550e8400-e29b-41d4-a716-446655440000/profil) || http_code=000
+    if [ "$http_code" = 401 ]; then
+      return 0
+    fi
+    health_attempt=$((health_attempt + 1))
+    sleep 2
+  done
+  return 1
+}
+builder_healthcheck() {
+  expected_image=$1
+  [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder 2>/dev/null)" = true ] || return 1
+  [ "$(docker inspect -f '{{.Image}}' selanga_flutter_builder 2>/dev/null)" = "$expected_image" ] || return 1
+  health_attempt=1
+  while [ "$health_attempt" -le 15 ]; do
+    if docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null 2>&1; then
+      return 0
+    fi
+    health_attempt=$((health_attempt + 1))
+    sleep 2
+  done
+  return 1
+}
 rollback() {
   status=$?
   trap - EXIT INT TERM
   if [ "$status" -ne 0 ]; then
+    backend_rollback_ok=false
+    builder_rollback_ok=false
     if [ "$activated" = true ]; then
-      cp -p "$release/compose.before.yml" docker-compose.yml
-      if [ -f "$release/env.before" ]; then cp -p "$release/env.before" .env; fi
-      docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
+      if cp -p "$release/compose.before.yml" docker-compose.yml &&
+         { [ ! -f "$release/env.before" ] || cp -p "$release/env.before" .env; } &&
+         docker compose -p selanga -f docker-compose.yml \
+           up -d --no-deps --pull never backEnd; then
+        backend_rollback_ok=true
+      fi
     elif [ "$stopped" = true ]; then
-      docker start selanga_backend >/dev/null
+      if [ "$(docker inspect -f '{{.State.Running}}' selanga_backend 2>/dev/null)" = true ]; then
+        backend_rollback_ok=true
+      elif docker start selanga_backend >/dev/null; then
+        backend_rollback_ok=true
+      fi
+    else
+      backend_rollback_ok=true
     fi
-    echo "Backend release failed; previous application restored. Review $release." >&2
+
+    if [ "$backend_rollback_ok" = true ] &&
+       ! backend_healthcheck "$old_backend" "$old_backend_revision"; then
+      backend_rollback_ok=false
+    fi
+
+    builder_config_ok=true
+    if [ "$builder_override_changed" = true ]; then
+      if [ "$builder_override_existed" = true ]; then
+        if [ -f "$release/builder.compose.before.yml" ]; then
+          if ! cp -p "$release/builder.compose.before.yml" "$builder_override"; then
+            builder_config_ok=false
+          fi
+        else
+          builder_config_ok=false
+        fi
+      else
+        if ! rm -f -- "$builder_override"; then
+          builder_config_ok=false
+        fi
+      fi
+    fi
+
+    if [ "$builder_container_existed" = true ] && [ -n "$old_builder_image_id" ]; then
+      if [ "$builder_was_running" = true ]; then
+        if [ "$builder_activated" = true ]; then
+          if [ -f "$release/builder.rollback.yml" ] &&
+             docker compose -p selanga -f docker-compose.yml \
+               -f "$release/builder.rollback.yml" \
+               up -d --no-deps --pull never flutter_builder; then
+            builder_rollback_ok=true
+          fi
+        elif [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder 2>/dev/null)" = true ]; then
+          builder_rollback_ok=true
+        elif docker start selanga_flutter_builder >/dev/null; then
+          builder_rollback_ok=true
+        fi
+      else
+        # Existing but intentionally stopped builder is restored to stopped.
+        if [ "$builder_activated" = true ] &&
+           [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder 2>/dev/null)" = true ]; then
+          if docker stop -t 120 selanga_flutter_builder >/dev/null; then
+            builder_rollback_ok=true
+          fi
+        elif [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder 2>/dev/null)" != true ]; then
+          builder_rollback_ok=true
+        fi
+      fi
+      if [ "$builder_rollback_ok" = true ] &&
+         [ "$builder_was_running" = true ] &&
+         ! builder_healthcheck "$old_builder_image_id"; then
+        builder_rollback_ok=false
+      fi
+      if [ "$builder_rollback_ok" = true ] &&
+         [ "$(docker inspect -f '{{.Image}}' selanga_flutter_builder 2>/dev/null)" != "$old_builder_image_id" ]; then
+        builder_rollback_ok=false
+      fi
+    else
+      # Bootstrap rollback must not leave a newly introduced builder alive.
+      bootstrap_stop_ok=true
+      if docker inspect selanga_flutter_builder >/dev/null 2>&1; then
+        if [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder)" = true ]; then
+          if ! docker stop -t 120 selanga_flutter_builder >/dev/null; then
+            bootstrap_stop_ok=false
+          fi
+        fi
+        if [ "$bootstrap_stop_ok" = true ] &&
+           [ "$(docker inspect -f '{{.State.Running}}' selanga_flutter_builder)" != true ]; then
+          builder_rollback_ok=true
+        fi
+      else
+        builder_rollback_ok=true
+      fi
+    fi
+    if [ "$builder_config_ok" != true ]; then
+      builder_rollback_ok=false
+    fi
+
+    if [ "$backend_rollback_ok" = true ]; then
+      echo "BACKEND_ROLLBACK_VERIFIED image=$old_backend revision=$old_backend_revision" >&2
+    else
+      echo "ROLLBACK_FAILED: backend sebelumnya tidak lolos image/revision/health check. Review $release." >&2
+    fi
+    if [ "$builder_rollback_ok" = true ]; then
+      echo "BUILDER_ROLLBACK_VERIFIED bootstrap=$([ "$builder_container_existed" = true ] && echo false || echo true) image=${old_builder_image_id:-none}" >&2
+    else
+      echo "ROLLBACK_FAILED: builder/worker sebelumnya tidak dapat dipulihkan dan diverifikasi. Review $release." >&2
+    fi
+    if [ "$backend_rollback_ok" != true ] || [ "$builder_rollback_ok" != true ]; then
+      exit 2
+    fi
+    echo "Previous backend and builder state verified. Review $release." >&2
   fi
   exit "$status"
 }
@@ -132,32 +320,57 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 docker stop -t 30 selanga_backend >/dev/null
 stopped=true
+active_builds=$(docker exec selanga_postgres psql -U postgres -d selanga_db -Atc \
+  "SELECT count(*) FROM \"SchoolAppBuild\" WHERE status IN ('QUEUED','RUNNING');")
+if [ "${active_builds:-0}" -gt 0 ]; then
+  echo "BUILDER_ACTIVE_DEFERRED: ${active_builds} APK job masih QUEUED/RUNNING; deployment belum mengubah worker." >&2
+  docker start selanga_backend >/dev/null
+  exit 3
+fi
+if [ "$builder_container_existed" = true ]; then
+  docker stop -t 120 selanga_flutter_builder >/dev/null
+fi
 docker exec selanga_postgres pg_dump -U postgres -d selanga_db -Fc > "$release/database.before.dump"
 test -s "$release/database.before.dump"
 docker exec -i selanga_postgres pg_restore -l < "$release/database.before.dump" > "$release/database.backup.manifest"
 test -s "$release/database.backup.manifest"
-# Copy from the stopped container so bind mounts and named volumes are both backed up.
-mkdir "$release/uploads" "$release/private-uploads"
+# Copy from stopped application containers so bind mounts and named volumes are
+# all quiescent and represented consistently in the release backup.
+mkdir "$release/uploads" "$release/private-uploads" "$release/private-storage"
 docker cp selanga_backend:/app/uploads/. "$release/uploads/"
 docker cp selanga_backend:/app/private-uploads/. "$release/private-uploads/"
-tar -czf "$release/uploads.before.tgz" -C "$release" uploads private-uploads
-tar -tzf "$release/uploads.before.tgz" > "$release/uploads.backup.manifest"
+docker cp selanga_backend:/app/private-storage/. "$release/private-storage/"
+tar -czf "$release/storage.before.tgz" -C "$release" uploads private-uploads private-storage
+tar -tzf "$release/storage.before.tgz" > "$release/storage.backup.manifest"
+test -s "$release/storage.backup.manifest"
+activated=true
 cp "$release/env.prepared" .env
 cp "$release/compose.prepared.yml" docker-compose.yml
-activated=true
+builder_override_changed=true
+printf 'services:\n  flutter_builder:\n    image: %s\n' "$builder_image_id" > "$builder_override.tmp"
+mv "$builder_override.tmp" "$builder_override"
 docker compose -p selanga -f docker-compose.yml config --quiet
 docker compose -p selanga -f docker-compose.yml run --rm --no-deps backEnd npx prisma migrate deploy < /dev/null
 exec 8>"$base/.selanga-navigation.lock"
 flock -n 8
 docker compose -p selanga -f docker-compose.yml run --rm --no-deps \
   -e NAVIGATION_RELEASE_SHA="$revision" \
-  backEnd /app/node_modules/.bin/ts-node --transpile-only \
-  scripts/sync-production-navigation.ts < /dev/null
+  backEnd node /app/dist-navigation/scripts/sync-production-navigation.js < /dev/null
 flock -u 8
 docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
+if [ -d "$release/private-storage" ]; then
+  docker cp "$release/private-storage/." selanga_backend:/app/private-storage/
+  backup_private_count=$(find "$release/private-storage" -type f | wc -l | tr -d ' ')
+  live_private_count=$(docker exec selanga_backend sh -c 'find /app/private-storage -type f | wc -l' | tr -d ' ')
+  if [ "$live_private_count" -lt "$backup_private_count" ]; then
+    echo "Private storage restore/count mismatch after mount preparation." >&2
+    exit 1
+  fi
+fi
 healthy=false
 for attempt in $(seq 1 15); do
-  if [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:3000/mobile/550e8400-e29b-41d4-a716-446655440000/profil || true)" = 401 ]; then
+  http_code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:3000/mobile/550e8400-e29b-41d4-a716-446655440000/profil) || http_code=000
+  if [ "$http_code" = 401 ]; then
     healthy=true
     break
   fi
@@ -166,7 +379,31 @@ done
 [[ "$healthy" = true ]]
 [[ $(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend) == "$revision" ]]
 [[ $(docker inspect -f '{{.Id}}' selanga_postgres) == "$old_database" ]]
+builder_activated=true
+docker compose -p selanga -f docker-compose.yml -f "$builder_override" \
+  up -d --no-deps --pull never flutter_builder
+builder_healthy=false
+for attempt in $(seq 1 15); do
+  if docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null; then
+    builder_healthy=true
+    break
+  fi
+  sleep 2
+done
+[[ "$builder_healthy" = true ]]
+[[ $(docker inspect -f '{{.Image}}' selanga_flutter_builder) == "$builder_image_id" ]]
+builder_revision=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_flutter_builder)
+builder_digest=$(docker image inspect -f '{{join .RepoDigests ","}}' "$builder_image_id")
+cat > "$builder_state.tmp" <<EOF
+FLUTTER_BUILDER_IMAGE_ID="$builder_image_id"
+FLUTTER_BUILDER_IMAGE_REF="$builder_image_ref"
+FLUTTER_BUILDER_REVISION="$builder_revision"
+FLUTTER_BUILDER_DIGEST="$builder_digest"
+DEPLOYED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+EOF
+mv "$builder_state.tmp" "$builder_state"
 docker exec selanga_backend npx prisma migrate status
 printf 'BACKEND_DEPLOY_VERIFIED revision=%s backup=%s\n' "$revision" "$release"
 printf '%s\n' "$revision" > "$release/verified-revision"
 printf '%s\n' "$revision" > "$base/.selanga-releases/backend-$revision/verified-revision"
+printf 'BUILDER_DEPLOY_VERIFIED image=%s revision=%s\n' "$builder_image_id" "$builder_revision"

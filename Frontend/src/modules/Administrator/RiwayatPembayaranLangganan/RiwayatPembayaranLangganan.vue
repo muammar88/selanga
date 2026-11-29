@@ -10,6 +10,7 @@ import {
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import SubscriptionPaymentDetailModal from './components/SubscriptionPaymentDetailModal.vue';
 import SubscriptionPaymentFormModal from './components/SubscriptionPaymentFormModal.vue';
+import BaseTable, { type TableColumn } from '@/components/Table/BaseTable.vue';
 
 const payments = ref<SubscriptionPayment[]>([]);
 const summary = ref<any>(null);
@@ -46,13 +47,22 @@ let pendingSchoolId: number | null = null;
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(total.value / filters.value.limit)),
 );
-const pageNumbers = computed(() => {
-  const start = Math.max(1, filters.value.page - 2);
-  return Array.from(
-    { length: Math.min(5, totalPages.value - start + 1) },
-    (_, index) => start + index,
-  );
-});
+const columns: TableColumn[] = [
+  { key: 'transactionNumber', label: 'No transaksi' },
+  { key: 'schoolName', label: 'Sekolah' },
+  { key: 'paidAt', label: 'Dibayar pada' },
+  { key: 'durationMonths', label: 'Durasi' },
+  { key: 'amount', label: 'Nominal' },
+  { key: 'method', label: 'Metode' },
+  { key: 'status', label: 'Status' },
+  { key: 'detail', label: 'Detail' },
+];
+const tablePagination = computed(() => ({
+  currentPage: filters.value.page,
+  totalPages: totalPages.value,
+  totalRow: total.value,
+  perPage: filters.value.limit,
+}));
 
 const fetchData = async (preserve = false) => {
   const sequence = ++requestSequence;
@@ -103,7 +113,14 @@ const resetFilters = () => {
 };
 
 const goPage = (page: number) => {
-  if (page < 1 || page > totalPages.value) return;
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > totalPages.value ||
+    page === filters.value.page
+  ) {
+    return;
+  }
   filters.value.page = page;
   void fetchData();
 };
@@ -322,49 +339,40 @@ function messageOf(error: unknown, fallback: string) {
       </div>
     </form>
 
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <div v-if="isLoading" class="p-10 text-center text-sm text-gray-500">Memuat pembayaran...</div>
-      <div v-else-if="payments.length === 0" class="p-10 text-center">
-        <p class="font-bold text-gray-700 dark:text-gray-200">Belum ada pembayaran yang cocok.</p>
-        <p class="mt-1 text-sm text-gray-500">Riwayat kosong tidak berarti sekolah pernah membayar.</p>
-      </div>
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-[980px] w-full text-left text-sm">
-          <thead class="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800">
-            <tr>
-              <th class="p-3">No transaksi</th>
-              <th class="p-3">Sekolah</th>
-              <th class="p-3">Dibayar pada</th>
-              <th class="p-3">Durasi</th>
-              <th class="p-3">Nominal</th>
-              <th class="p-3">Metode</th>
-              <th class="p-3">Status</th>
-              <th class="p-3">Detail</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-            <tr v-for="payment in payments" :key="payment.id" class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-              <td class="p-3 font-mono text-xs">{{ payment.transactionNumber }}</td>
-              <td class="p-3 font-semibold">{{ payment.schoolName || `#${payment.schoolId}` }}</td>
-              <td class="p-3">{{ dateTime(payment.paidAt) }}</td>
-              <td class="p-3">{{ payment.durationMonths }} bulan</td>
-              <td class="p-3 font-bold">{{ money(payment.amount) }}</td>
-              <td class="p-3">{{ payment.method === 'CASH' ? 'Tunai' : 'Transfer' }}</td>
-              <td class="p-3"><span class="status" :class="payment.status.toLowerCase()">{{ statusLabel(payment.status) }}</span></td>
-              <td class="p-3"><button type="button" class="font-bold text-seulanga-blue underline" @click="openDetail(payment)">Lihat</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 p-3 text-sm dark:border-gray-800">
-        <span>{{ total }} transaksi</span>
-        <div class="flex gap-1">
-          <button type="button" class="page-button" :disabled="filters.page <= 1" @click="goPage(filters.page - 1)">‹</button>
-          <button v-for="page in pageNumbers" :key="page" type="button" class="page-button" :class="{ active: page === filters.page }" @click="goPage(page)">{{ page }}</button>
-          <button type="button" class="page-button" :disabled="filters.page >= totalPages" @click="goPage(filters.page + 1)">›</button>
-        </div>
-      </footer>
-    </div>
+    <BaseTable
+      :columns="columns"
+      :data="payments"
+      :loading="isLoading"
+      row-key="id"
+      :show-add="false"
+      :show-search="false"
+      :show-numbering="false"
+      :show-actions="false"
+      :with-pagination="true"
+      :pagination="tablePagination"
+      @page-change="goPage"
+    >
+      <template #cell-transactionNumber="{ row }">
+        <span class="font-mono text-xs">{{ row.transactionNumber }}</span>
+      </template>
+      <template #cell-schoolName="{ row }">
+        <span class="font-semibold">{{ row.schoolName || `#${row.schoolId}` }}</span>
+      </template>
+      <template #cell-paidAt="{ row }">{{ dateTime(row.paidAt) }}</template>
+      <template #cell-durationMonths="{ row }">{{ row.durationMonths }} bulan</template>
+      <template #cell-amount="{ row }"><strong>{{ money(row.amount) }}</strong></template>
+      <template #cell-method="{ row }">{{ row.method === 'CASH' ? 'Tunai' : 'Transfer' }}</template>
+      <template #cell-status="{ row }">
+        <span class="status" :class="row.status.toLowerCase()">{{ statusLabel(row.status) }}</span>
+      </template>
+      <template #cell-detail="{ row }">
+        <button type="button" class="font-bold text-seulanga-blue underline" @click="openDetail(row)">Lihat</button>
+      </template>
+      <template #empty>
+        <p class="empty-state-title">Belum ada pembayaran yang cocok.</p>
+        <p class="empty-state-desc">Riwayat kosong tidak berarti sekolah pernah membayar.</p>
+      </template>
+    </BaseTable>
 
     <SubscriptionPaymentFormModal
       :open="showForm"
@@ -458,7 +466,4 @@ function messageOf(error: unknown, fallback: string) {
 .status.pending_confirmation { @apply bg-amber-100 text-amber-800; }
 .status.confirmed { @apply bg-emerald-100 text-emerald-800; }
 .status.cancelled { @apply bg-rose-100 text-rose-800; }
-.page-button { @apply min-h-9 min-w-9 rounded-lg border border-gray-200 px-2 text-sm font-bold dark:border-gray-700; }
-.page-button.active { @apply bg-seulanga-navy text-white; }
-.page-button:disabled { @apply opacity-40; }
 </style>
