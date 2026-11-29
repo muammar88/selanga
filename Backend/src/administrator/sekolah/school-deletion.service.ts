@@ -44,6 +44,9 @@ export interface DeletionFileEntry {
 }
 
 const EXECUTION_LOCK_NAMESPACE = 'selanga-school-deletion-v1';
+const CROSS_TENANT_REFERENCE_CODE = 'SCHOOL_DELETION_CROSS_TENANT_REFERENCE';
+const CROSS_TENANT_REFERENCE_MESSAGE =
+  'Penghapusan tertunda karena ada relasi pegawai–jabatan lintas sekolah. Administrator perlu memperbaiki data terkait terlebih dahulu.';
 const ACTIVE_STATUSES: SchoolDeletionStatus[] = [
   SchoolDeletionStatus.REQUESTED,
   SchoolDeletionStatus.CANCELLING_BUILDS,
@@ -52,6 +55,13 @@ const ACTIVE_STATUSES: SchoolDeletionStatus[] = [
   SchoolDeletionStatus.RETRY,
 ];
 const ACTIVE_BUILD_STATUSES = ['QUEUED', 'RUNNING'] as const;
+
+class SchoolDeletionCrossTenantReferenceError extends Error {
+  constructor() {
+    super(CROSS_TENANT_REFERENCE_MESSAGE);
+    this.name = 'SchoolDeletionCrossTenantReferenceError';
+  }
+}
 
 @Injectable()
 export class SchoolDeletionService
@@ -125,6 +135,12 @@ export class SchoolDeletionService
             'Sekolah sedang dihapus tetapi tugas pemulihan tidak ditemukan.',
           );
         }
+
+        await this.assertNoCrossTenantJabatanReferences(
+          tx,
+          current.id,
+          'request',
+        );
 
         const feeHistory = await tx.brokerFeeAccrual.count({
           where: { sekolah_id: current.id },
@@ -223,6 +239,9 @@ export class SchoolDeletionService
         where: { id: jobId },
       });
       if (!job || !ACTIVE_STATUSES.includes(job.status)) return null;
+      // A remediation keeps this durable marker until the replacement release
+      // and composite FK have been verified, even if its lock-holder restarts.
+      if (job.next_attempt_at?.getUTCFullYear() === 9999) return null;
 
       try {
         if (job.phase === 'REQUESTED') {
@@ -293,9 +312,7 @@ export class SchoolDeletionService
     );
   }
 
-  private async assertBuildsStopped(job: {
-    school_id: number;
-  }) {
+  private async assertBuildsStopped(job: { school_id: number }) {
     const active = await this.prisma.schoolAppBuild.count({
       where: {
         sekolah_id: job.school_id,
@@ -345,6 +362,11 @@ export class SchoolDeletionService
           SELECT "id" FROM "Sekolah" WHERE "id" = ${job.school_id} FOR UPDATE
         `;
         await this.assertBuildsStoppedInTransaction(tx, job.school_id);
+        await this.assertNoCrossTenantJabatanReferences(
+          tx,
+          job.school_id,
+          'execution',
+        );
         const feeHistory = await tx.brokerFeeAccrual.count({
           where: { sekolah_id: job.school_id },
         });
@@ -419,6 +441,33 @@ export class SchoolDeletionService
         `Build aktif muncul kembali sebelum transaksi database (${active})`,
       );
     }
+  }
+
+  private async assertNoCrossTenantJabatanReferences(
+    tx: Prisma.TransactionClient,
+    sekolahId: number,
+    mode: 'request' | 'execution',
+  ) {
+    const references = await tx.$queryRaw<Array<{ pegawai_id: number }>>(
+      Prisma.sql`
+        SELECT p."id" AS "pegawai_id"
+        FROM "Pegawai" p
+        JOIN "JabatanSekolah" j ON j."id" = p."jabatan_id"
+        WHERE j."sekolah_id" = ${sekolahId}
+          AND p."sekolah_id" <> j."sekolah_id"
+        ORDER BY p."id"
+        FOR UPDATE OF p, j
+      `,
+    );
+    if (references.length === 0) return;
+
+    if (mode === 'request') {
+      throw new ConflictException({
+        message: CROSS_TENANT_REFERENCE_MESSAGE,
+        reason_code: CROSS_TENANT_REFERENCE_CODE,
+      });
+    }
+    throw new SchoolDeletionCrossTenantReferenceError();
   }
 
   private async deleteTenantRows(
@@ -801,16 +850,17 @@ export class SchoolDeletionService
     const comparison = comparableAssetPath(relativePath);
     return schools.some(
       (school) =>
-        comparableAssetPath(
-          localUploadRelativePath(school.logo, 'logo'),
-        ) === comparison ||
-        comparableAssetPath(
-          localUploadRelativePath(school.icon, 'icon'),
-        ) === comparison,
+        comparableAssetPath(localUploadRelativePath(school.logo, 'logo')) ===
+          comparison ||
+        comparableAssetPath(localUploadRelativePath(school.icon, 'icon')) ===
+          comparison,
     );
   }
 
-  private async cleanupFiles(jobId: string, manifestValue: Prisma.JsonValue | null) {
+  private async cleanupFiles(
+    jobId: string,
+    manifestValue: Prisma.JsonValue | null,
+  ) {
     if (!Array.isArray(manifestValue)) {
       throw new Error('Manifest file penghapusan tidak tersedia');
     }
@@ -859,7 +909,9 @@ export class SchoolDeletionService
       throw error;
     }
     if (!isContained(realRoot, realTarget)) {
-      throw new Error('Manifest file keluar dari root penyimpanan yang diizinkan');
+      throw new Error(
+        'Manifest file keluar dari root penyimpanan yang diizinkan',
+      );
     }
     if (entry.recursive) {
       await fs.promises.rm(target, { recursive: true, force: false });
@@ -963,10 +1015,10 @@ export class SchoolDeletionService
         return await operation();
       } finally {
         await client
-          .query(
-            `SELECT pg_advisory_unlock(hashtext($1), hashtext($2))`,
-            [EXECUTION_LOCK_NAMESPACE, jobId],
-          )
+          .query(`SELECT pg_advisory_unlock(hashtext($1), hashtext($2))`, [
+            EXECUTION_LOCK_NAMESPACE,
+            jobId,
+          ])
           .catch(() => undefined);
       }
     } finally {
@@ -1005,12 +1057,22 @@ export class SchoolDeletionService
       attempt: job.attempt,
       counts: job.data_counts,
       error: job.error_safe,
+      errorCode:
+        job.error_safe === CROSS_TENANT_REFERENCE_MESSAGE
+          ? CROSS_TENANT_REFERENCE_CODE
+          : null,
       createdAt: job.created_at.toISOString(),
       completedAt: job.completed_at?.toISOString() ?? null,
     };
   }
 
   private safeError(error: unknown) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2003') {
+        return 'Penghapusan tertunda karena data masih direferensikan. Administrator perlu memeriksa relasi data terkait terlebih dahulu.';
+      }
+      return 'Penghapusan gagal karena permintaan database tidak dapat diproses.';
+    }
     if (!(error instanceof Error)) return 'Penghapusan gagal diproses';
     return error.message
       .replace(/[A-Za-z]:\\[^\s]+/g, '[path]')
@@ -1069,14 +1131,8 @@ function isContained(root: string, target: string) {
   );
 }
 
-function localUploadRelativePath(
-  value: string | null,
-  kind: 'logo' | 'icon',
-) {
-  if (
-    !value ||
-    /^(?:https?:|data:|blob:)/i.test(value)
-  ) {
+function localUploadRelativePath(value: string | null, kind: 'logo' | 'icon') {
+  if (!value || /^(?:https?:|data:|blob:)/i.test(value)) {
     return null;
   }
   const normalized = value.replace(/\\/g, '/');

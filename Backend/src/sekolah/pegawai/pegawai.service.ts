@@ -12,6 +12,7 @@ import * as bcrypt from 'bcrypt';
 import fs from 'fs';
 import moment from 'moment';
 import 'moment/locale/id';
+import { lockWritableSchool } from 'src/common/service/school-tenant-policy';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreatePegawaiDto } from './dto/create-pegawai.dto';
 import { UpdatePegawaiDto } from './dto/update-pegawai.dto';
@@ -98,10 +99,10 @@ export class PegawaiService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<PegawaiEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<PegawaiEntity> {
     try {
       const pegawai = await this.prisma.pegawai.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!pegawai) {
@@ -128,37 +129,48 @@ export class PegawaiService {
           'Hapus foto hanya tersedia saat mengedit pegawai.',
         );
       }
-      await this.assertJabatanInSchool(sekolah_id, createPegawaiDto.jabatan_id);
-
-      const existing = await this.prisma.pegawai.findFirst({
-        where: { username: createPegawaiDto.username },
-      });
-
-      if (existing) {
-        throw new ConflictException('Username sudah digunakan');
-      }
-
-      if (photoFile) {
-        newPhoto = await this.writePhoto(sekolah_id, photoFile);
-      }
 
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(createPegawaiDto.password, salt);
 
-      const pegawai = await this.prisma.pegawai.create({
-        data: {
-          sekolah_id,
-          name: createPegawaiDto.name,
-          nip: this.normalizeNullableText(createPegawaiDto.nip),
-          photo: newPhoto,
-          jabatan_id: createPegawaiDto.jabatan_id,
-          gender: createPegawaiDto.gender,
-          status_pegawai: createPegawaiDto.status_pegawai,
-          status_aktif: createPegawaiDto.status_aktif,
-          username: createPegawaiDto.username,
-          password: hashedPassword,
+      const pegawai = await this.prisma.$transaction(
+        async (tx) => {
+          await lockWritableSchool(tx, sekolah_id);
+          await this.assertJabatanInSchool(
+            tx,
+            sekolah_id,
+            createPegawaiDto.jabatan_id,
+          );
+
+          const existing = await tx.pegawai.findFirst({
+            where: { username: createPegawaiDto.username },
+            select: { id: true },
+          });
+          if (existing) {
+            throw new ConflictException('Username sudah digunakan');
+          }
+
+          if (photoFile) {
+            newPhoto = await this.writePhoto(sekolah_id, photoFile);
+          }
+
+          return tx.pegawai.create({
+            data: {
+              sekolah_id,
+              name: createPegawaiDto.name,
+              nip: this.normalizeNullableText(createPegawaiDto.nip),
+              photo: newPhoto,
+              jabatan_id: createPegawaiDto.jabatan_id,
+              gender: createPegawaiDto.gender,
+              status_pegawai: createPegawaiDto.status_pegawai,
+              status_aktif: createPegawaiDto.status_aktif,
+              username: createPegawaiDto.username,
+              password: hashedPassword,
+            },
+          });
         },
-      });
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
       committed = true;
 
       return plainToInstance(PegawaiEntity, pegawai);
@@ -169,6 +181,11 @@ export class PegawaiService {
       if (error instanceof HttpException) throw error;
       if (this.isUniqueConstraintError(error)) {
         throw new ConflictException('Username sudah digunakan');
+      }
+      if (this.isForeignKeyConstraintError(error)) {
+        throw new ConflictException(
+          'Jabatan pegawai tidak lagi sesuai dengan sekolah. Muat ulang data.',
+        );
       }
       throw new InternalServerErrorException('Gagal membuat data pegawai');
     }
@@ -203,66 +220,70 @@ export class PegawaiService {
       if (rest.nip !== undefined) {
         data.nip = this.normalizeNullableText(rest.nip);
       }
-      if (updatePegawaiDto.jabatan_id !== undefined) {
-        await this.assertJabatanInSchool(
-          sekolahId,
-          updatePegawaiDto.jabatan_id,
-        );
-      }
-
-      if (username && username !== pegawai.username) {
-        const existing = await this.prisma.pegawai.findFirst({
-          where: {
-            username,
-            id: { not: pegawai.id },
-          },
-        });
-
-        if (existing) {
-          throw new ConflictException(`Username '${username}' sudah digunakan`);
-        }
-        data.username = username;
-      }
-
       if (password) {
         const salt = await bcrypt.genSalt(10);
         data.password = await bcrypt.hash(password, salt);
       }
 
       const photoChanged = Boolean(photoFile) || removePhoto === true;
-      if (photoFile) {
-        newPhoto = await this.writePhoto(sekolahId, photoFile);
-        data.photo = newPhoto;
-      } else if (removePhoto) {
+      if (removePhoto) {
         data.photo = null;
       }
 
-      let updated: Awaited<ReturnType<typeof this.prisma.pegawai.findUnique>>;
-      if (photoChanged) {
-        const result = await this.prisma.pegawai.updateMany({
-          where: {
-            id: pegawai.id,
-            sekolah_id: sekolahId,
-            photo: previousPhoto,
-          },
-          data,
-        });
-        if (result.count !== 1) {
-          throw new ConflictException(
-            'Foto pegawai telah berubah. Muat ulang data sebelum mencoba lagi.',
-          );
-        }
-        committed = true;
-        updated = await this.prisma.pegawai.findUnique({
-          where: { id: pegawai.id },
-        });
-      } else {
-        updated = await this.prisma.pegawai.update({
-          where: { id: pegawai.id },
-          data,
-        });
-        committed = true;
-      }
+      const updated = await this.prisma.$transaction(
+        async (tx) => {
+          await lockWritableSchool(tx, sekolahId);
+          if (updatePegawaiDto.jabatan_id !== undefined) {
+            await this.assertJabatanInSchool(
+              tx,
+              sekolahId,
+              updatePegawaiDto.jabatan_id,
+            );
+          }
+
+          if (username && username !== pegawai.username) {
+            const existing = await tx.pegawai.findFirst({
+              where: {
+                username,
+                id: { not: pegawai.id },
+              },
+              select: { id: true },
+            });
+            if (existing) {
+              throw new ConflictException(
+                `Username '${username}' sudah digunakan`,
+              );
+            }
+            data.username = username;
+          }
+
+          if (photoFile) {
+            newPhoto = await this.writePhoto(sekolahId, photoFile);
+            data.photo = newPhoto;
+          }
+
+          const result = await tx.pegawai.updateMany({
+            where: {
+              id: pegawai.id,
+              sekolah_id: sekolahId,
+              ...(photoChanged ? { photo: previousPhoto } : {}),
+            },
+            data,
+          });
+          if (result.count !== 1) {
+            throw new ConflictException(
+              photoChanged
+                ? 'Foto pegawai telah berubah. Muat ulang data sebelum mencoba lagi.'
+                : 'Data pegawai telah berubah. Muat ulang data sebelum mencoba lagi.',
+            );
+          }
+          return tx.pegawai.findUnique({
+            where: { id: pegawai.id },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+      committed = true;
 
       if (!updated) {
         throw new InternalServerErrorException(
@@ -281,6 +302,11 @@ export class PegawaiService {
       if (error instanceof HttpException) throw error;
       if (this.isUniqueConstraintError(error)) {
         throw new ConflictException('Username sudah digunakan');
+      }
+      if (this.isForeignKeyConstraintError(error)) {
+        throw new ConflictException(
+          'Jabatan pegawai tidak lagi sesuai dengan sekolah. Muat ulang data.',
+        );
       }
       throw new InternalServerErrorException('Gagal memperbarui data pegawai');
     }
@@ -328,14 +354,15 @@ export class PegawaiService {
     });
   }
 
-  private async assertJabatanInSchool(
+  async assertJabatanInSchool(
+    prisma: Pick<Prisma.TransactionClient, 'jabatanSekolah'>,
     sekolahId: number,
     jabatanId: number,
   ): Promise<void> {
     if (!Number.isInteger(jabatanId) || jabatanId <= 0) {
       throw new BadRequestException('Jabatan pegawai tidak valid.');
     }
-    const jabatan = await this.prisma.jabatanSekolah.findFirst({
+    const jabatan = await prisma.jabatanSekolah.findFirst({
       where: { id: jabatanId, sekolah_id: sekolahId },
       select: { id: true },
     });
@@ -386,6 +413,13 @@ export class PegawaiService {
     return (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
+    );
+  }
+
+  private isForeignKeyConstraintError(error: unknown): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2003'
     );
   }
 }

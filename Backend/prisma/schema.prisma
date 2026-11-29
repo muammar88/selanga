@@ -300,6 +300,7 @@ model JabatanSekolah {
   sekolah    Sekolah   @relation(fields: [sekolah_id], references: [id])
   pegawai    Pegawai[]
 
+  @@unique([sekolah_id, id], map: "JabatanSekolah_sekolah_id_id_key")
   @@index([sekolah_id])
 }
 
@@ -319,7 +320,7 @@ model Pegawai {
   password                 String
   created_at               DateTime             @default(now())
   updated_at               DateTime             @default(now()) @updatedAt
-  jabatanSekolah           JabatanSekolah       @relation(fields: [jabatan_id], references: [id])
+  jabatanSekolah           JabatanSekolah       @relation(fields: [sekolah_id, jabatan_id], references: [sekolah_id, id], onDelete: Restrict, onUpdate: Restrict)
   mobileSessions           MobileSession[]
   sekolah                  Sekolah              @relation(fields: [sekolah_id], references: [id])
   permit                   Permit[]

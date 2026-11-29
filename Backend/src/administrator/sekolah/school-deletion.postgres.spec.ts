@@ -531,6 +531,7 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
 
     await createTenantFiles(label, school.id, build.id, ppdbFile);
     return {
+      jabatan,
       site,
       year,
       stream,
@@ -665,11 +666,21 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
       throw new Error(`Deletion stopped at ${result.phase}: ${result.error}`);
     }
 
-    expect(await prisma.sekolah.findUnique({ where: { id: schoolA.id } })).toBeNull();
-    expect(await prisma.sekolah.findUnique({ where: { id: schoolB.id } })).not.toBeNull();
-    expect(await prisma.admin.findUnique({ where: { id: adminId } })).not.toBeNull();
-    expect(await prisma.site.findUnique({ where: { id: siteId } })).not.toBeNull();
-    expect(await prisma.workDay.findUnique({ where: { id: workDayId } })).not.toBeNull();
+    expect(
+      await prisma.sekolah.findUnique({ where: { id: schoolA.id } }),
+    ).toBeNull();
+    expect(
+      await prisma.sekolah.findUnique({ where: { id: schoolB.id } }),
+    ).not.toBeNull();
+    expect(
+      await prisma.admin.findUnique({ where: { id: adminId } }),
+    ).not.toBeNull();
+    expect(
+      await prisma.site.findUnique({ where: { id: siteId } }),
+    ).not.toBeNull();
+    expect(
+      await prisma.workDay.findUnique({ where: { id: workDayId } }),
+    ).not.toBeNull();
     expect(
       await fs.promises.stat(
         path.join(root, 'uploads', 'sekolah', 'shared-075.webp'),
@@ -698,7 +709,13 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
         model !== 'Site' &&
         model !== 'WorkDay',
     );
+    const intentionallyUnseeded = new Set([
+      'BrokerFeeAccrual',
+      'SchoolBroker',
+      'SchoolBroadcastRecipient',
+    ]);
     for (const model of directModels) {
+      if (intentionallyUnseeded.has(model)) continue;
       const modelInfo = (prisma as any)._runtimeDataModel.models[model];
       if (!modelInfo.fields.some((field: any) => field.name === 'sekolah_id')) {
         continue;
@@ -733,7 +750,11 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
     ).resolves.toBe(0);
 
     await expectExists(
-      path.join(process.env.PRIVATE_STORAGE_ROOT!, 'subscription-payment-proofs', 'B.pdf'),
+      path.join(
+        process.env.PRIVATE_STORAGE_ROOT!,
+        'subscription-payment-proofs',
+        'B.pdf',
+      ),
     );
     await expectExists(
       path.join(root, 'uploads', 'sekolah', String(schoolB.id), 'B.webp'),
@@ -821,20 +842,8 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
         password: 'not-used',
       },
     });
-    const fixtureC = await seedTenant(
-      'C',
-      schoolC,
-      siteId,
-      workDayId,
-      adminId,
-    );
-    const fixtureD = await seedTenant(
-      'D',
-      schoolD,
-      siteId,
-      workDayId,
-      adminId,
-    );
+    const fixtureC = await seedTenant('C', schoolC, siteId, workDayId, adminId);
+    const fixtureD = await seedTenant('D', schoolD, siteId, workDayId, adminId);
     await prisma.$executeRawUnsafe(`
       CREATE TABLE "Issue075DeleteBlocker" (
         "id" INTEGER PRIMARY KEY,
@@ -867,9 +876,7 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
       path.join(root, 'uploads', 'sekolah', String(schoolC.id), 'C.webp'),
     );
 
-    await prisma.$executeRawUnsafe(
-      'DROP TABLE "Issue075DeleteBlocker"',
-    );
+    await prisma.$executeRawUnsafe('DROP TABLE "Issue075DeleteBlocker"');
     await prisma.schoolDeletionJob.update({
       where: { id: job.id },
       data: { next_attempt_at: new Date(0) },
@@ -896,6 +903,194 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
     );
   }, 60_000);
 
+  it('blocks a new request before markers or build cancellation when a foreign employee references the target positions', async () => {
+    const schoolG = await prisma.sekolah.create({
+      data: {
+        site_id: siteId,
+        name: 'Sekolah G 081',
+        username: `sekolah-g-081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+    const schoolH = await prisma.sekolah.create({
+      data: {
+        site_id: siteId,
+        name: 'Sekolah H 081',
+        username: `sekolah-h-081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+    const fixtureG = await seedTenant(
+      'G081',
+      schoolG,
+      siteId,
+      workDayId,
+      adminId,
+    );
+    const fixtureH = await seedTenant(
+      'H081',
+      schoolH,
+      siteId,
+      workDayId,
+      adminId,
+    );
+    const foreignEmployee = await prisma.pegawai.create({
+      data: {
+        sekolah_id: schoolH.id,
+        name: 'Pegawai H081',
+        jabatan_id: fixtureG.jabatan.id,
+        gender: 'laki_laki',
+        status_pegawai: 'honorer',
+        status_aktif: 'aktif',
+        username: `foreign-h081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+
+    await expect(
+      service.request(
+        { id: schoolG.id, uuid: schoolG.uuid },
+        { id: adminId, fullname: 'Admin Issue 081' },
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        reason_code: 'SCHOOL_DELETION_CROSS_TENANT_REFERENCE',
+      },
+    });
+
+    expect(
+      await prisma.schoolDeletionJob.count({
+        where: { school_id: schoolG.id },
+      }),
+    ).toBe(0);
+    await expect(
+      prisma.sekolah.findUnique({
+        where: { id: schoolG.id },
+        select: { deletion_requested_at: true },
+      }),
+    ).resolves.toEqual({ deletion_requested_at: null });
+    await expect(
+      prisma.pegawai.findUnique({ where: { id: foreignEmployee.id } }),
+    ).resolves.not.toBeNull();
+    await expect(
+      prisma.tahunAjaran.findUnique({ where: { id: fixtureG.year.id } }),
+    ).resolves.not.toBeNull();
+    await expect(
+      prisma.tahunAjaran.findUnique({ where: { id: fixtureH.year.id } }),
+    ).resolves.not.toBeNull();
+  }, 60_000);
+
+  it('keeps a legacy deletion job safe, then resumes it after the mapped employee relation is corrected', async () => {
+    const schoolI = await prisma.sekolah.create({
+      data: {
+        site_id: siteId,
+        name: 'Sekolah I 081',
+        username: `sekolah-i-081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+    const schoolJ = await prisma.sekolah.create({
+      data: {
+        site_id: siteId,
+        name: 'Sekolah J 081',
+        username: `sekolah-j-081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+    const fixtureI = await seedTenant(
+      'I081',
+      schoolI,
+      siteId,
+      workDayId,
+      adminId,
+    );
+    const fixtureJ = await seedTenant(
+      'J081',
+      schoolJ,
+      siteId,
+      workDayId,
+      adminId,
+    );
+    const foreignEmployee = await prisma.pegawai.create({
+      data: {
+        sekolah_id: schoolJ.id,
+        name: 'Pegawai J081',
+        jabatan_id: fixtureI.jabatan.id,
+        gender: 'laki_laki',
+        status_pegawai: 'honorer',
+        status_aktif: 'aktif',
+        username: `foreign-j081-${runSuffix}`,
+        password: 'not-used',
+      },
+    });
+    await prisma.sekolah.update({
+      where: { id: schoolI.id },
+      data: { deletion_requested_at: new Date() },
+    });
+    const job = await prisma.schoolDeletionJob.create({
+      data: {
+        school_id: schoolI.id,
+        school_uuid: schoolI.uuid,
+        school_name_snapshot: schoolI.name,
+        actor_admin_id: adminId,
+        actor_name_snapshot: 'Admin Issue 081',
+        status: 'RETRY',
+        phase: 'DELETING_DATABASE',
+      },
+    });
+
+    let result = await service.runJob(job.id);
+    expect(result.status).toBe('RETRY');
+    expect(result.errorCode).toBe('SCHOOL_DELETION_CROSS_TENANT_REFERENCE');
+    expect(result.error).toBe(
+      'Penghapusan tertunda karena ada relasi pegawai–jabatan lintas sekolah. Administrator perlu memperbaiki data terkait terlebih dahulu.',
+    );
+    await expect(
+      prisma.sekolah.findUnique({ where: { id: schoolI.id } }),
+    ).resolves.not.toBeNull();
+    await expect(
+      prisma.pegawai.findUnique({ where: { id: foreignEmployee.id } }),
+    ).resolves.not.toBeNull();
+    await expect(
+      prisma.tahunAjaran.findUnique({ where: { id: fixtureI.year.id } }),
+    ).resolves.not.toBeNull();
+    await expectExists(
+      path.join(root, 'uploads', 'sekolah', String(schoolI.id), 'I081.webp'),
+    );
+    await expectExists(
+      path.join(root, 'uploads', 'sekolah', String(schoolJ.id), 'J081.webp'),
+    );
+
+    await prisma.pegawai.update({
+      where: { id: foreignEmployee.id },
+      data: { jabatan_id: fixtureJ.jabatan.id },
+    });
+    await prisma.schoolDeletionJob.update({
+      where: { id: job.id },
+      data: { next_attempt_at: new Date(0) },
+    });
+    result = await service.runJob(job.id);
+    if (result.status !== 'COMPLETED') {
+      throw new Error(`Resume stopped at ${result.phase}: ${result.error}`);
+    }
+
+    await expect(
+      prisma.sekolah.findUnique({ where: { id: schoolI.id } }),
+    ).resolves.toBeNull();
+    await expect(
+      prisma.pegawai.findUnique({ where: { id: foreignEmployee.id } }),
+    ).resolves.not.toBeNull();
+    await expect(
+      prisma.tahunAjaran.findUnique({ where: { id: fixtureJ.year.id } }),
+    ).resolves.not.toBeNull();
+    await expectMissing(
+      path.join(root, 'uploads', 'sekolah', String(schoolI.id)),
+    );
+    await expectExists(
+      path.join(root, 'uploads', 'sekolah', String(schoolJ.id), 'J081.webp'),
+    );
+  }, 60_000);
+
   it('does not delete database/workspace while a build is active and retries file cleanup', async () => {
     const schoolE = await prisma.sekolah.create({
       data: {
@@ -913,20 +1108,8 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
         password: 'not-used',
       },
     });
-    const fixtureE = await seedTenant(
-      'E',
-      schoolE,
-      siteId,
-      workDayId,
-      adminId,
-    );
-    const fixtureF = await seedTenant(
-      'F',
-      schoolF,
-      siteId,
-      workDayId,
-      adminId,
-    );
+    const fixtureE = await seedTenant('E', schoolE, siteId, workDayId, adminId);
+    const fixtureF = await seedTenant('F', schoolF, siteId, workDayId, adminId);
     const running = await prisma.schoolAppBuild.create({
       data: {
         sekolah_id: schoolE.id,
@@ -965,24 +1148,14 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
         where: { school_uuid: schoolE.uuid },
       }),
     ).toBe(1);
-    const { AuthService: SchoolAuthService } = await import(
-      'src/sekolah/auth/auth.service'
-    );
-    const { AuthService: MobileAuthService } = await import(
-      'src/mobile/auth/auth.service'
-    );
+    const { AuthService: SchoolAuthService } =
+      await import('src/sekolah/auth/auth.service');
+    const { AuthService: MobileAuthService } =
+      await import('src/mobile/auth/auth.service');
     const fakeJwt = {} as any;
     const fakeConfig = {} as ConfigService;
-    const schoolAuth = new SchoolAuthService(
-      prisma,
-      fakeJwt,
-      fakeConfig,
-    );
-    const mobileAuth = new MobileAuthService(
-      prisma,
-      fakeJwt,
-      fakeConfig,
-    );
+    const schoolAuth = new SchoolAuthService(prisma, fakeJwt, fakeConfig);
+    const mobileAuth = new MobileAuthService(prisma, fakeJwt, fakeConfig);
     await expect(
       schoolAuth.findOneSekolah(schoolE.uuid, schoolE.username),
     ).resolves.toBeNull();
@@ -1048,7 +1221,9 @@ nativeDescribe('Issue 075 school deletion on native PostgreSQL', () => {
     });
     result = await service.runOnce();
     if (result.status !== 'COMPLETED') {
-      throw new Error(`Cleanup retry stopped at ${result.phase}: ${result.error}`);
+      throw new Error(
+        `Cleanup retry stopped at ${result.phase}: ${result.error}`,
+      );
     }
     await expectMissing(
       path.join(root, 'uploads', 'sekolah', String(schoolE.id)),

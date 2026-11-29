@@ -1,4 +1,10 @@
 import api from '@/service/api_administrator';
+import { isAxiosError } from 'axios';
+
+export const SCHOOL_DELETION_CROSS_TENANT_REFERENCE = 'SCHOOL_DELETION_CROSS_TENANT_REFERENCE';
+
+export const SCHOOL_DELETION_GENERIC_ERROR =
+  'Gagal memulai penghapusan sekolah. Muat ulang data lalu coba lagi.';
 
 export interface SchoolDeletionJob {
   id: string;
@@ -15,8 +21,25 @@ export interface SchoolDeletionJob {
   phase: string;
   attempt: number;
   error: string | null;
+  errorCode?: string | null;
   createdAt: string;
   completedAt: string | null;
+}
+
+export function schoolDeletionRequestErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    const response = error.response?.data as
+      | { message?: unknown; reason_code?: unknown }
+      | undefined;
+    if (
+      response?.reason_code === SCHOOL_DELETION_CROSS_TENANT_REFERENCE &&
+      typeof response.message === 'string' &&
+      response.message.trim()
+    ) {
+      return response.message;
+    }
+  }
+  return SCHOOL_DELETION_GENERIC_ERROR;
 }
 
 export const sekolahService = {

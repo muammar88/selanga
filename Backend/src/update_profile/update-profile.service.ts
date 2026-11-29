@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { instanceToPlain, plainToInstance } from 'class-transformer';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { lockWritableSchool } from 'src/common/service/school-tenant-policy';
+import { PegawaiService } from 'src/sekolah/pegawai/pegawai.service';
 
 import { UpdateProfileSekolahDto } from './dto/update-profile-admin-sekolah.dto';
 import { UpdateProfileAdminDto } from './dto/update-profile-admin.dto';
@@ -27,6 +30,7 @@ export class UpdateProfileService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private adminSessions: AdminSessionService,
+    private pegawaiService: PegawaiService,
   ) {}
 
   // ─────────────────────────────────────────
@@ -109,7 +113,7 @@ export class UpdateProfileService {
         effectiveTabPaths:
           updated.system_role === 'ADMINISTRATOR'
             ? null
-            : updated.adminGroup?.allowed_tab_paths ?? [],
+            : (updated.adminGroup?.allowed_tab_paths ?? []),
       },
     };
   }
@@ -143,7 +147,7 @@ export class UpdateProfileService {
         effectiveTabPaths:
           admin.system_role === 'ADMINISTRATOR'
             ? null
-            : admin.adminGroup?.allowed_tab_paths ?? [],
+            : (admin.adminGroup?.allowed_tab_paths ?? []),
       },
     };
   }
@@ -205,8 +209,6 @@ export class UpdateProfileService {
       expiresIn: updated.jwt_refresh_secret_expires_sekolah as any,
     });
 
-
-
     const serializedData = instanceToPlain(
       plainToInstance(SekolahProfile, updated),
     );
@@ -235,28 +237,9 @@ export class UpdateProfileService {
     }
     const data: any = {};
 
-    const pegawai = await this.prisma.pegawai.findFirst({
-      where: { id: id, sekolah_id: sekolahId },
-    });
-    if (!pegawai) throw new NotFoundException('Pegawai tidak ditemukan');
-
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.nip !== undefined) data.nip = dto.nip;
     if (dto.jabatan_id !== undefined) data.jabatan_id = dto.jabatan_id;
-
-    if (dto.username !== undefined) {
-      const existing = await this.prisma.pegawai.findFirst({
-        where: {
-          username: dto.username,
-          id: { not: id },
-          sekolah_id: sekolahId,
-        },
-      });
-      if (existing) {
-        throw new ConflictException('Username sudah digunakan');
-      }
-      data.username = dto.username;
-    }
 
     if (dto.password) {
       if (dto.password !== dto.confirmPassword) {
@@ -265,45 +248,73 @@ export class UpdateProfileService {
       data.password = await bcrypt.hash(dto.password, 10);
     }
 
-    const updated = await this.prisma.pegawai.update({
-      where: { id: id, sekolah_id: sekolahId },
-      data,
-      include: { sekolah: true },
-    });
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        await lockWritableSchool(tx, sekolahId);
+        const pegawai = await tx.pegawai.findFirst({
+          where: { id: id, sekolah_id: sekolahId },
+        });
+        if (!pegawai) throw new NotFoundException('Pegawai tidak ditemukan');
 
-    // Generate new token
-    const payload = {
-      id: updated.id,
-      uuid: metadata.uuid,
-      role: metadata.role,
-      username: updated.username,
-      name: updated.name,
-    };
+        if (dto.jabatan_id !== undefined) {
+          await this.pegawaiService.assertJabatanInSchool(
+            tx,
+            sekolahId,
+            dto.jabatan_id,
+          );
+        }
+        if (dto.username !== undefined && dto.username !== pegawai.username) {
+          const existing = await tx.pegawai.findFirst({
+            where: {
+              username: dto.username,
+              id: { not: id },
+              sekolah_id: sekolahId,
+            },
+            select: { id: true },
+          });
+          if (existing) {
+            throw new ConflictException('Username sudah digunakan');
+          }
+          data.username = dto.username;
+        }
 
-    const access_token = await this.jwtService.signAsync(payload, {
-      secret: updated.sekolah.jwt_secret_sekolah as string,
-      expiresIn: updated.sekolah.jwt_secret_expires_sekolah as any,
-    });
-
-    const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: updated.sekolah.jwt_refresh_secret_sekolah as string,
-      expiresIn: updated.sekolah.jwt_refresh_secret_expires_sekolah as any,
-    });
-
-    // Simpan refresh_token ke database
-    await this.prisma.pegawai.update({
-      where: { id: updated.id },
-      data: { refresh_token },
-    });
+        const updated = await tx.pegawai.update({
+          where: { id: id, sekolah_id: sekolahId },
+          data,
+          include: { sekolah: true },
+        });
+        const payload = {
+          id: updated.id,
+          uuid: metadata.uuid,
+          role: metadata.role,
+          username: updated.username,
+          name: updated.name,
+        };
+        const access_token = await this.jwtService.signAsync(payload, {
+          secret: updated.sekolah.jwt_secret_sekolah as string,
+          expiresIn: updated.sekolah.jwt_secret_expires_sekolah as any,
+        });
+        const refresh_token = await this.jwtService.signAsync(payload, {
+          secret: updated.sekolah.jwt_refresh_secret_sekolah as string,
+          expiresIn: updated.sekolah.jwt_refresh_secret_expires_sekolah as any,
+        });
+        await tx.pegawai.update({
+          where: { id: updated.id },
+          data: { refresh_token },
+        });
+        return { updated, access_token, refresh_token };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     const serializedData = instanceToPlain(
-      plainToInstance(PegawaiProfile, updated),
+      plainToInstance(PegawaiProfile, result.updated),
     );
 
     return {
       message: 'Profil berhasil diperbarui',
-      access_token,
-      refresh_token,
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
       data: {
         ...serializedData,
       },

@@ -21,6 +21,9 @@ describe('PegawaiService', () => {
   let prisma: PrismaService;
 
   const mockPrismaService = {
+    $transaction: jest.fn(),
+    $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
     pegawai: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -37,6 +40,18 @@ describe('PegawaiService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      async (operation: (tx: typeof mockPrismaService) => unknown) =>
+        operation(mockPrismaService),
+    );
+    mockPrismaService.$executeRaw.mockResolvedValue(undefined);
+    mockPrismaService.$queryRaw.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Sekolah Uji',
+        deletion_requested_at: null,
+      },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PegawaiService,
@@ -52,7 +67,7 @@ describe('PegawaiService', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('should be defined', () => {
@@ -99,10 +114,10 @@ describe('PegawaiService', () => {
       const mockPegawai = { id: 1, name: 'John Doe' };
       mockPrismaService.pegawai.findFirst.mockResolvedValue(mockPegawai);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.name).toEqual('John Doe');
       expect(prisma.pegawai.findFirst).toHaveBeenCalledWith({
-        where: { id: 1 },
+        where: { id: 1, sekolah_id: 1 },
       });
     });
 
@@ -110,7 +125,7 @@ describe('PegawaiService', () => {
       mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
       mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue({ id: 2 });
 
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -128,6 +143,7 @@ describe('PegawaiService', () => {
 
     it('should create a new pegawai if username is unique', async () => {
       mockPrismaService.pegawai.findFirst.mockResolvedValue(null);
+      mockPrismaService.jabatanSekolah.findFirst.mockResolvedValue({ id: 2 });
       (bcrypt.genSalt as jest.Mock).mockResolvedValue('salt');
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       mockPrismaService.pegawai.create.mockResolvedValue({
@@ -140,6 +156,7 @@ describe('PegawaiService', () => {
 
       expect(result).toBeDefined();
       expect(prisma.pegawai.create).toHaveBeenCalled();
+      expect(prisma.$transaction).toHaveBeenCalled();
     });
 
     it('should persist a processed photo reference for a new pegawai', async () => {
@@ -199,13 +216,16 @@ describe('PegawaiService', () => {
   describe('update', () => {
     const mockPegawai = {
       id: 1,
+      sekolah_id: 1,
       username: 'old_uname',
       name: 'Old Name',
+      photo: null,
     } as PegawaiEntity;
     const updateDto: UpdatePegawaiDto = { name: 'New Name' };
 
     it('should update pegawai successfully', async () => {
-      mockPrismaService.pegawai.update.mockResolvedValue({
+      mockPrismaService.pegawai.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.pegawai.findUnique.mockResolvedValue({
         ...mockPegawai,
         name: 'New Name',
       });
@@ -213,11 +233,13 @@ describe('PegawaiService', () => {
       const result = await service.update(mockPegawai, updateDto);
 
       expect(result.name).toEqual('New Name');
-      expect(prisma.pegawai.update).toHaveBeenCalled();
+      expect(prisma.pegawai.updateMany).toHaveBeenCalled();
+      expect(prisma.$transaction).toHaveBeenCalled();
     });
 
     it('builds the updated photo URL from the verified tenant id', async () => {
-      mockPrismaService.pegawai.update.mockResolvedValue({
+      mockPrismaService.pegawai.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.pegawai.findUnique.mockResolvedValue({
         ...mockPegawai,
         photo: 'halim.jpg',
       });
@@ -233,7 +255,8 @@ describe('PegawaiService', () => {
     });
 
     it('does not replace the password when the edit password is empty', async () => {
-      mockPrismaService.pegawai.update.mockResolvedValue({
+      mockPrismaService.pegawai.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.pegawai.findUnique.mockResolvedValue({
         ...mockPegawai,
         name: 'New Name',
       });
@@ -245,7 +268,7 @@ describe('PegawaiService', () => {
 
       expect(bcrypt.hash).not.toHaveBeenCalled();
       expect(
-        mockPrismaService.pegawai.update.mock.calls[0][0].data,
+        mockPrismaService.pegawai.updateMany.mock.calls[0][0].data,
       ).not.toHaveProperty('password');
     });
 
@@ -384,7 +407,7 @@ describe('PegawaiService', () => {
         }),
       ).rejects.toThrow(BadRequestException);
 
-      expect(prisma.pegawai.update).not.toHaveBeenCalled();
+      expect(prisma.pegawai.updateMany).not.toHaveBeenCalled();
     });
   });
 

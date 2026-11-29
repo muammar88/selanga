@@ -1,0 +1,13 @@
+{
+  "database": "selanga_example",
+  "jobId": "00000000-0000-4000-8000-000000000099",
+  "items": [
+    {
+      "pegawaiId": 101,
+      "schoolId": 2,
+      "oldJabatanId": 11,
+      "newJabatanId": 22,
+      "reason": "Kandidat tunggal dengan nama jabatan yang sama pada sekolah pegawai."
+    }
+  ]
+}

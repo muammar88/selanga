@@ -1,0 +1,43 @@
+{
+  "mode": "dry-run",
+  "database": "selanga_example",
+  "mismatchCount": 1,
+  "inventory": [
+    {
+      "pegawaiId": 101,
+      "schoolId": 2,
+      "oldJabatanId": 11,
+      "oldJabatanSchoolId": 1,
+      "oldJabatanName": "Guru",
+      "candidateCount": 1,
+      "candidates": [
+        {
+          "id": 22,
+          "schoolId": 2,
+          "name": "Guru"
+        }
+      ],
+      "status": "REVIEW_REQUIRED"
+    }
+  ],
+  "mapping": {
+    "jobId": "00000000-0000-4000-8000-000000000099",
+    "items": [
+      {
+        "pegawaiId": 101,
+        "schoolId": 2,
+        "oldJabatanId": 11,
+        "newJabatanId": 22,
+        "reason": "Kandidat tunggal dengan nama jabatan yang sama pada sekolah pegawai.",
+        "currentJabatanId": 11,
+        "targetJabatan": {
+          "id": 22,
+          "schoolId": 2,
+          "name": "Guru"
+        },
+        "status": "FIX_READY",
+        "detail": null
+      }
+    ]
+  }
+}

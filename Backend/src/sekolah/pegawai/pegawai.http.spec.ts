@@ -111,6 +111,7 @@ describe('Pegawai multipart HTTP contract', () => {
       .set('Cookie', `token-sekolah=${token('admin')}`)
       .field('name', 'Pegawai Baru')
       .field('username', 'pegawai_baru')
+      .field('sekolah_id', '99')
       .field('nip', '')
       .field('jabatan_id', '3')
       .field('gender', 'perempuan')
@@ -127,6 +128,7 @@ describe('Pegawai multipart HTTP contract', () => {
     const dto = pegawaiService.create.mock.calls[0][1];
     const file = pegawaiService.create.mock.calls[0][2];
     expect(dto.jabatan_id).toBe(3);
+    expect(dto.sekolah_id).toBeUndefined();
     expect(dto.nip).toBe('');
     expect(dto.remove_photo).toBeUndefined();
     expect(file.mimetype).toBe('image/webp');

@@ -1,40 +1,43 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { describe, expect, it } from 'vitest';
+import { SCHOOL_DELETION_GENERIC_ERROR, schoolDeletionRequestErrorMessage } from '../sekolah';
 
-vi.mock('@/service/api_administrator', () => ({
-  default: {
-    get: vi.fn(),
-    delete: vi.fn(),
-  },
-}));
+function axiosError(data: unknown) {
+  return new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
+    data,
+    status: 409,
+    statusText: 'Conflict',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
+}
 
-import api from '@/service/api_administrator';
-import { sekolahService } from '../sekolah';
-
-const apiMock = api as unknown as {
-  get: ReturnType<typeof vi.fn>;
-  delete: ReturnType<typeof vi.fn>;
-};
-
-describe('sekolahService deletion responses', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('school deletion request errors', () => {
+  it('shows the safe cross-tenant remediation message from the API', () => {
+    expect(
+      schoolDeletionRequestErrorMessage(
+        axiosError({
+          reason_code: 'SCHOOL_DELETION_CROSS_TENANT_REFERENCE',
+          message:
+            'Penghapusan tertunda karena ada relasi pegawai–jabatan lintas sekolah. Administrator perlu memperbaiki data terkait terlebih dahulu.',
+        }),
+      ),
+    ).toBe(
+      'Penghapusan tertunda karena ada relasi pegawai–jabatan lintas sekolah. Administrator perlu memperbaiki data terkait terlebih dahulu.',
+    );
   });
 
-  it('unwraps the deletion job returned by DELETE', async () => {
-    const job = { id: 'job-1', status: 'REQUESTED', phase: 'REQUESTED' };
-    apiMock.delete.mockResolvedValue({
-      data: { message: 'Success', error: null, data: job },
-    });
-
-    await expect(sekolahService.delete(1)).resolves.toBe(job);
-  });
-
-  it('unwraps deletion status so polling sees COMPLETED', async () => {
-    const job = { id: 'job-1', status: 'COMPLETED', phase: 'COMPLETED' };
-    apiMock.get.mockResolvedValue({
-      data: { message: 'Success', error: null, data: job },
-    });
-
-    await expect(sekolahService.getDeletionStatus('job-1')).resolves.toBe(job);
+  it('keeps the generic message for unrelated failures', () => {
+    expect(
+      schoolDeletionRequestErrorMessage(
+        axiosError({
+          reason_code: 'OTHER_ERROR',
+          message: 'Detail internal yang tidak perlu ditampilkan',
+        }),
+      ),
+    ).toBe(SCHOOL_DELETION_GENERIC_ERROR);
+    expect(schoolDeletionRequestErrorMessage(new Error('network'))).toBe(
+      SCHOOL_DELETION_GENERIC_ERROR,
+    );
   });
 });

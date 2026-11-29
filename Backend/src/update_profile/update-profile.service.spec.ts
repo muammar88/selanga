@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -6,6 +10,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { UpdateProfileService } from './update-profile.service';
 import { AdminSessionService } from 'src/administrator/auth/admin-session.service';
+import { PegawaiService } from 'src/sekolah/pegawai/pegawai.service';
 
 jest.mock('bcrypt');
 
@@ -14,6 +19,9 @@ describe('UpdateProfileService', () => {
   let prisma: PrismaService;
 
   const mockPrisma = {
+    $transaction: jest.fn(),
+    $executeRaw: jest.fn(),
+    $queryRaw: jest.fn(),
     admin: {
       findUnique: jest.fn(),
       update: jest.fn(),
@@ -47,8 +55,25 @@ describe('UpdateProfileService', () => {
       refresh_token: 'refresh',
     }),
   };
+  const mockPegawaiService = {
+    assertJabatanInSchool: jest.fn(),
+  };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation(
+      async (operation: (tx: typeof mockPrisma) => unknown) =>
+        operation(mockPrisma),
+    );
+    mockPrisma.$executeRaw.mockResolvedValue(undefined);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Sekolah Uji',
+        deletion_requested_at: null,
+      },
+    ]);
+    mockPegawaiService.assertJabatanInSchool.mockResolvedValue(undefined);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UpdateProfileService,
@@ -56,6 +81,7 @@ describe('UpdateProfileService', () => {
         { provide: JwtService, useValue: mockJwtService },
         { provide: ConfigService, useValue: mockConfigService },
         { provide: AdminSessionService, useValue: mockAdminSessions },
+        { provide: PegawaiService, useValue: mockPegawaiService },
       ],
     }).compile();
 
@@ -108,6 +134,34 @@ describe('UpdateProfileService', () => {
           where: { id: 100, sekolah_id: 1 }, // Kunci keamanan multitenancy
         }),
       );
+      expect(prisma.$transaction).toHaveBeenCalled();
+    });
+
+    it('rejects a jabatan from another school before updating the employee', async () => {
+      mockPrisma.pegawai.findFirst.mockResolvedValue({
+        id: 100,
+        sekolah_id: 1,
+        username: 'user1',
+      });
+      mockPegawaiService.assertJabatanInSchool.mockRejectedValue(
+        new BadRequestException('Jabatan tidak ditemukan pada sekolah ini.'),
+      );
+
+      await expect(
+        service.updatePegawai(
+          1,
+          100,
+          { jabatan_id: 99 },
+          { uuid: 'u1', role: 'pegawai' },
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPegawaiService.assertJabatanInSchool).toHaveBeenCalledWith(
+        mockPrisma,
+        1,
+        99,
+      );
+      expect(prisma.pegawai.update).not.toHaveBeenCalled();
     });
   });
 

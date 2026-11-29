@@ -5,7 +5,10 @@ import { IconTool } from '@tabler/icons-vue';
 import { useConfirmation } from '@/composables/useConfirmation';
 import { useNotification } from '@/composables/useNotification';
 import { usePagination } from '@/composables/usePaginations';
-import { sekolahService } from '@/service/administrator/sekolah';
+import {
+  sekolahService,
+  schoolDeletionRequestErrorMessage,
+} from '@/service/administrator/sekolah';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // Modal Page
@@ -240,10 +243,7 @@ const handleDelete = (row: any) => {
         );
         pollDeletion(row.id, job.id);
       } catch (error) {
-        displayNotification(
-          'Gagal memulai penghapusan sekolah. Muat ulang data lalu coba lagi.',
-          'error',
-        );
+        displayNotification(schoolDeletionRequestErrorMessage(error), 'error');
         console.error('Error saat menghapus sekolah:', error);
         fetchData();
       } finally {
@@ -289,10 +289,7 @@ const pollDeletion = (schoolId: number, jobId: string) => {
         }
         await fetchData();
       } else if (job.status === 'RETRY' && job.error) {
-        displayNotification(
-          `Penghapusan masih tertunda: ${escapeHtml(job.error)}`,
-          'error',
-        );
+        displayNotification(`Penghapusan masih tertunda: ${escapeHtml(job.error)}`, 'error');
       }
     } catch (error) {
       console.error('Gagal memeriksa status penghapusan:', error);
