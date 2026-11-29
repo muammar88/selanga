@@ -2,7 +2,67 @@
 
 Tanggal verifikasi: 29 November 2026.
 
-Status keseluruhan: **CORRECTIVE REVIEW — release production sedang disiapkan**.
+Status keseluruhan: **DONE — source, deployment, koreksi production, dan penghapusan terverifikasi**.
+
+## Hasil akhir production — 29 November 2026
+
+Catatan ini menggantikan status pending/batas akses pada catatan historis di bawah.
+
+- Source release: `471c076f96898df15763519f27133fbc5efcd4ff`, sudah dipush ke `master`.
+- Satu run CI final: https://github.com/muammar88/selanga/actions/runs/46278505164.
+  Detect changes, build/push Flutter builder, dan build/push/deploy backend/frontend
+  semuanya SUCCESS. Tidak ada build native tambahan pada review korektif ini.
+- Backend, frontend, dan Flutter builder production berjalan dengan label revision
+  yang sama persis dengan source release. Restart count masing-masing 0; builder
+  healthy, memakai user `10001:10001`, keystore readable melalui mount read-only,
+  dan private storage writable.
+- Migration `20261129130000_pegawai_jabatan_tenant_fk` finished, tidak rolled back.
+  Unique index `JabatanSekolah_sekolah_id_id_key` tersedia dan FK komposit
+  `Pegawai_sekolah_id_jabatan_id_fkey` validated dengan UPDATE/DELETE RESTRICT.
+- Mismatch global Pegawai–JabatanSekolah: 0.
+
+Koreksi data dilakukan dengan otorisasi pengguna dan backup sebelum perubahan:
+
+1. Pegawai ID 2 tetap milik sekolah 2; jabatan 1 milik sekolah 1 diganti menjadi
+   jabatan 4 milik sekolah 2. Pegawai tidak dihapus atau dipindahkan sekolah.
+2. Pemeriksaan FK lain menemukan pendaftar PPDB ID 1 milik sekolah 2 masih
+   menunjuk PPDB 1 milik sekolah 1. Pengguna secara eksplisit menyetujui koreksi
+   ke PPDB sekolah 2. Relasi diubah ke PPDB 2; sekolah dan kolom lain dipertahankan
+   selain updated_at. Snapshot dan receipt koreksi disimpan privat di server.
+3. Backup database custom-format lolos pemeriksaan `pg_restore -l`; backup storage
+   lolos pemeriksaan daftar arsip. Backup, mapping nyata, snapshot, hash file,
+   dan receipt berada di direktori privat server:
+   `/home/outletpulsa/selanga/.selanga-releases/issue081-maintenance-471c076`.
+   Dump dan data pribadi tidak disalin ke Git.
+
+Kontrol maintenance dan hasil penghapusan:
+
+- Container maintenance independen mempertahankan execution advisory lock selama
+  release; job tetap RETRY/DELETING_DATABASE dengan next_attempt_at tahun 9999.
+- Setelah ketiga revision, migrasi, FK, data, file, dan HTTPS terverifikasi,
+  operator menulis receipt resume yang cocok dengan revision secara atomik.
+- Job `26f5756a-1b4a-43ac-a40f-d99f2430b4a9` selesai secara normal:
+  **COMPLETED / COMPLETED**, completed_at `2026-11-29T15:59:48.009` (UTC),
+  error_safe NULL. Sekolah 1 sudah tidak ada.
+- Sekolah 2, pegawai ID 2 (jabatan 4), dan pendaftar ID 1 (PPDB 2) tetap ada.
+  SHA-256 keempat file sekolah 2 sama persis dengan baseline sebelum koreksi.
+- Pemindaian 32 FK satu kolom dengan sekolah_id pada kedua tabel, ditambah
+  pemeriksaan FK komposit Pegawai, tidak menemukan referensi lintas sekolah
+  yang tersisa ke sekolah 1. Ini bukan klaim audit seluruh endpoint atau seluruh
+  kemungkinan relasi multi-hop.
+- Maintenance keluar dengan code 0 dan `maintenanceReleased: true`; tidak ada
+  execution advisory lock maintenance yang tertinggal. Container berhenti
+  dipertahankan untuk bukti; backup tetap tersedia. Disk server tersisa sekitar 16 GB.
+- `https://selanga.com/` dan `https://demo.selanga.com/` mengembalikan 200 HTML.
+  Endpoint `/api/mobile/550e8400-e29b-41d4-a716-446655440000/profil` pada kedua host
+  mengembalikan 401 JSON tanpa autentikasi, sesuai kontrol akses.
+
+Batas cakupan yang masih perlu diperhatikan: seed legacy
+`Backend/seeds/pendaftarPpdb.ts` masih memiliki pasangan ID sekolah/PPDB tetap.
+Seed tersebut tidak dijalankan dalam release ini dan tidak diubah dalam Issue 081
+yang berfokus pada pegawai–jabatan. Jangan menganggap koreksi data PPDB production
+sebagai perbaikan seed tersebut; seed harus diperbaiki dan diuji sebelum dipakai lagi.
+Perubahan lokal Issue 079/080 tidak ikut commit atau deployment Issue 081.
 
 ## Perbaikan hasil review lanjutan
 
@@ -173,7 +233,7 @@ COMPLETED setelah koreksi dipetakan.
 - Mapping dan contoh dry-run fiktif tersedia tanpa dump, credential, atau data
   pelanggan.
 
-## Blocker production
+## Blocker production pada pemeriksaan awal (historis; sudah diselesaikan di atas)
 
 Pekerjaan berikut belum dapat diklaim selesai:
 

@@ -1,9 +1,15 @@
 # Issue 081 — Perbaiki relasi pegawai–jabatan lintas sekolah dan penghapusan yang tertunda
 
 Tanggal: 29 November 2026.
-Status: **IN_PROGRESS — source dan tes telah diperbaiki; release production dalam persiapan**.
+Status: **DONE — source dipush, deployment dan migrasi production sukses, job penghapusan COMPLETED**.
 Repository: `D:\PROJECT\Selanga`.
 Area: seed, validasi pegawai, constraint database, penghapusan sekolah, dan koreksi data production terarah.
+
+Bukti akhir: [081-evidence/verification.md](081-evidence/verification.md).
+Release `471c076`, CI [46278505164](https://github.com/muammar88/selanga/actions/runs/46278505164)
+SUCCESS. Job sekolah 1 COMPLETED; pegawai, pendaftar PPDB, dan file sekolah 2
+terverifikasi tetap utuh. Koreksi tambahan relasi PPDB mendapat persetujuan eksplisit
+pengguna. Batas cakupan seed PPDB legacy dicatat pada bukti akhir.
 
 ## 1. Hasil yang diminta
 
@@ -367,19 +373,19 @@ putaran. Jangan mengulang seluruh tes tiga kali bila source tetap sama dan bukti
 
 ## 13. Acceptance criteria dan laporan akhir
 
-- [ ] Baseline production dan mismatch dipastikan ulang secara read-only.
-- [ ] Seed tidak memakai jabatan lintas sekolah atau asumsi ID autoincrement.
-- [ ] Validasi create/update reuse kontrol existing dan punya regresi tenant A/B.
-- [ ] FK komposit valid, restrict, dan diuji pada PostgreSQL nyata.
-- [ ] Migration tidak menebak koreksi data atau melepas perlindungan FK terlalu awal.
-- [ ] Request dan fase eksekusi deletion mengenali blocker sebelum mutasi destruktif.
-- [ ] UI menerima pesan aman, bukan raw Prisma invocation/metadata tenant lain.
-- [ ] Dry-run dan mapping koreksi konkret tersedia; tidak ada nama/credential pelanggan di Git.
-- [ ] Koreksi production hanya dijalankan sesuai otorisasi, backup dan kontrol runner.
-- [ ] Apply terarah, idempotent, menolak stale/ambigu, dan tidak memindahkan tenant pegawai.
-- [ ] Job existing selesai setelah resume yang disetujui; atau blocker konkret dilaporkan.
-- [ ] Sekolah/pegawai/file tenant lain tetap utuh.
-- [ ] Tiga pengecekan dicatat; build hanya satu tahap akhir, invocation transparan.
+- [x] Baseline production dan mismatch dipastikan ulang secara read-only.
+- [x] Seed tidak memakai jabatan lintas sekolah atau asumsi ID autoincrement.
+- [x] Validasi create/update reuse kontrol existing dan punya regresi tenant A/B.
+- [x] FK komposit valid, restrict, dan diuji pada PostgreSQL nyata.
+- [x] Migration tidak menebak koreksi data atau melepas perlindungan FK terlalu awal.
+- [x] Request dan fase eksekusi deletion mengenali blocker sebelum mutasi destruktif.
+- [x] UI menerima pesan aman, bukan raw Prisma invocation/metadata tenant lain.
+- [x] Dry-run dan mapping koreksi konkret tersedia; tidak ada nama/credential pelanggan di Git.
+- [x] Koreksi production hanya dijalankan sesuai otorisasi, backup dan kontrol runner.
+- [x] Apply terarah, idempotent, menolak stale/ambigu, dan tidak memindahkan tenant pegawai.
+- [x] Job existing selesai setelah resume yang disetujui; atau blocker konkret dilaporkan.
+- [x] Sekolah/pegawai/file tenant lain tetap utuh.
+- [x] Tiga pengecekan dicatat; build hanya satu tahap akhir, invocation transparan.
 
 Laporan akhir memisahkan: perubahan local/source, hasil tes, status migration,
 koreksi production yang benar-benar terjadi, status job penghapusan, serta sisa
