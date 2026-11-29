@@ -1,4 +1,23 @@
-FROM node:20.20-bookworm-slim
+FROM node:20.20-bookworm-slim AS worker-build
+
+WORKDIR /app
+
+COPY Backend/package*.json ./
+RUN npm ci --cache /tmp/npm-cache && rm -rf /tmp/npm-cache
+
+COPY Backend/nest-cli.json Backend/tsconfig.json Backend/tsconfig.build.json Backend/prisma.config.ts ./
+COPY Backend/prisma ./prisma
+
+ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+ENV DATABASE_URL=$DATABASE_URL
+RUN npx prisma generate
+
+COPY Backend/src ./src
+RUN npm run build \
+    && npm prune --omit=dev \
+    && npm cache clean --force
+
+FROM node:20.20-bookworm-slim AS runtime
 
 ARG BUILD_REVISION=unknown
 ARG FLUTTER_VERSION=3.47.1
@@ -18,7 +37,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     FLUTTER_BIN=/opt/flutter/bin/flutter \
     GRADLE_USER_HOME=/app/cache/gradle \
     PUB_CACHE=/app/cache/pub \
-    HOME=/home/selanga \
     TMPDIR=/tmp \
     PATH=/opt/flutter/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -43,14 +61,36 @@ RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" \
       -o /tmp/android-commandline-tools.zip \
     && unzip -q /tmp/android-commandline-tools.zip -d "${ANDROID_SDK_ROOT}/cmdline-tools" \
     && mv "${ANDROID_SDK_ROOT}/cmdline-tools/cmdline-tools" "${ANDROID_SDK_ROOT}/cmdline-tools/latest" \
-    && rm /tmp/android-commandline-tools.zip
-
-RUN yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses >/dev/null \
+    && rm /tmp/android-commandline-tools.zip \
+    && yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses >/dev/null \
     && sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" \
       "platform-tools" \
       "platforms;${ANDROID_PLATFORM}" \
       "build-tools;${ANDROID_BUILD_TOOLS}" \
-      "ndk;${ANDROID_NDK_VERSION}"
+      "ndk;${ANDROID_NDK_VERSION}" \
+    && chmod -R a+rX /opt/android-sdk
+
+# Establish ownership before installing Flutter. Changing ownership of the
+# installed SDK in a later layer would duplicate its contents in the image.
+RUN groupadd --gid 10001 selanga \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin selanga \
+    && install -d -o 10001 -g 10001 \
+      /app \
+      /app/private-storage \
+      /app/cache/gradle \
+      /app/cache/pub \
+      /home/selanga/.android \
+      /opt/flutter
+
+WORKDIR /app
+
+COPY --from=worker-build --chown=10001:10001 /app/package*.json ./
+COPY --from=worker-build --chown=10001:10001 /app/node_modules ./node_modules
+COPY --from=worker-build --chown=10001:10001 /app/prisma ./prisma
+COPY --from=worker-build --chown=10001:10001 /app/dist ./dist
+
+ENV HOME=/home/selanga
+USER 10001:10001
 
 RUN git clone --depth 1 --branch "${FLUTTER_VERSION}" \
       https://github.com/flutter/flutter.git "${FLUTTER_ROOT}" \
@@ -58,40 +98,13 @@ RUN git clone --depth 1 --branch "${FLUTTER_VERSION}" \
     && flutter config --no-analytics \
     && flutter precache --android
 
-WORKDIR /app
-
-COPY Backend/package*.json ./
-RUN npm ci
-
-COPY Backend/nest-cli.json Backend/tsconfig.json Backend/tsconfig.build.json Backend/prisma.config.ts ./
-COPY Backend/prisma ./prisma
-
-ARG DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
-ENV DATABASE_URL=$DATABASE_URL
-RUN npx prisma generate
-
-COPY Backend/src ./src
-RUN npm run build && npm prune --omit=dev
-
-COPY Mobile/pubspec.yaml Mobile/pubspec.lock /tmp/mobile/
+COPY --chown=10001:10001 Mobile/pubspec.yaml Mobile/pubspec.lock /tmp/mobile/
 RUN cd /tmp/mobile \
     && flutter pub get \
     && rm -rf /tmp/mobile
 
-RUN groupadd --gid 10001 selanga \
-    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin selanga \
-    && mkdir -p \
-      /app/private-storage \
-      /app/cache/gradle \
-      /app/cache/pub \
-      /home/selanga/.android \
-    && chown -R 10001:10001 /app /opt/flutter /home/selanga \
-    && chmod -R a+rX /opt/android-sdk
-
 ENV NODE_ENV=production \
     PRIVATE_STORAGE_ROOT=/app/private-storage
-
-USER 10001:10001
 
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/bin/tini", "--"]

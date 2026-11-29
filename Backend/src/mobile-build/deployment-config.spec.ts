@@ -169,4 +169,26 @@ describe('Issue 074 deployment configuration', () => {
     expect(builderIgnore).toContain('**/.env');
     expect(builderIgnore).toContain('Flutter_builder/secrets');
   });
+
+  it('exports only the compiled worker and production dependencies, with Flutter installed by its runtime owner', () => {
+    const runtime = builderDockerfile.split(
+      'FROM node:20.20-bookworm-slim AS runtime',
+    )[1];
+    expect(runtime).toBeDefined();
+    expect(runtime).toContain(
+      'COPY --from=worker-build --chown=10001:10001 /app/dist ./dist',
+    );
+    expect(runtime).toContain(
+      'COPY --from=worker-build --chown=10001:10001 /app/node_modules ./node_modules',
+    );
+    expect(runtime).not.toContain('npm ci');
+    expect(runtime).not.toContain('COPY Backend/src');
+    expect(runtime).not.toContain('chown -R');
+    expect(runtime.indexOf('USER 10001:10001')).toBeLessThan(
+      runtime.indexOf('RUN git clone'),
+    );
+    expect(runtime.indexOf('useradd --uid 10001')).toBeLessThan(
+      runtime.indexOf('ENV HOME=/home/selanga'),
+    );
+  });
 });

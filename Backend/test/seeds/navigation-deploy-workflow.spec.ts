@@ -215,6 +215,23 @@ describe('conditional Flutter builder workflow', () => {
     expect(steps.some((step) => step.name === 'Build and push Flutter builder image')).toBe(false);
   });
 
+  it('reclaims unused hosted-runner SDK space before building the Android image', () => {
+    const builderSteps = builder.steps as WorkflowStep[];
+    const preparation = builderSteps.findIndex(
+      (step) => step.name === 'Prepare disk space for Android builder',
+    );
+    const build = builderSteps.findIndex(
+      (step) => step.name === 'Build and push Flutter builder image',
+    );
+    expect(preparation).toBeGreaterThanOrEqual(0);
+    expect(build).toBeGreaterThan(preparation);
+    const command = builderSteps[preparation].run ?? '';
+    expect(command).toContain('df -h /');
+    expect(command).toContain('/usr/local/lib/android');
+    expect(command).toContain('/usr/share/dotnet');
+    expect(command).not.toMatch(/docker (?:system|volume|image) prune|ssh /);
+  });
+
   it.each([
     ['Flutter_builder/Dockerfile', true],
     ['Flutter_builder/Dockerfile.dockerignore', true],
