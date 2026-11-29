@@ -6,6 +6,7 @@ type WorkflowStep = {
   id?: string;
   run?: string;
   uses?: string;
+  if?: string;
   with?: Record<string, unknown>;
 };
 
@@ -165,5 +166,121 @@ describe('navigation deployment workflow', () => {
       'Bootstrap rollback must not leave a newly introduced builder alive',
     );
     expect(backendDeploy).toContain('ROLLBACK_FAILED: builder/worker');
+  });
+});
+
+describe('conditional Flutter builder workflow', () => {
+  const detection = workflow.jobs['detect-changes'];
+  const builder = workflow.jobs['build-flutter-builder'];
+  const filter = (detection.steps as WorkflowStep[]).find(
+    (step) => step.id === 'filter',
+  )!;
+  const filters = yaml.load(String(filter.with?.filters));
+  const matchesBuilder = require('picomatch')(filters.builder, { dot: true }) as (
+    path: string,
+  ) => boolean;
+
+  // Evaluate the actual job expression with event/job fixtures. GitHub accepts
+  // hyphenated job identifiers; bracket notation keeps that syntax valid in JS.
+  function evaluate(
+    condition: string,
+    needs: Record<string, unknown>,
+    inputs: Record<string, unknown> = {},
+    cancelled = false,
+  ): boolean {
+    const expression = condition
+      .replace(/^\$\{\{\s*|\s*\}\}$/g, '')
+      .replace(/needs\.([\w-]+)/g, 'needs["$1"]');
+    return Boolean(
+      new Function('needs', 'inputs', 'cancelled', `return (${expression});`)(
+        needs,
+        inputs,
+        () => cancelled,
+      ),
+    );
+  }
+
+  it('publishes detection before a conditional builder and waits for both jobs before deployment', () => {
+    expect(filter.uses).toBe('dorny/paths-filter@v3');
+    expect(filter.with?.base).toBe('master');
+    expect(detection.outputs.builder_changed).toBe(
+      '${{ steps.filter.outputs.builder }}',
+    );
+    expect(builder.needs).toBe('detect-changes');
+    expect(workflow.jobs.deploy.needs).toEqual([
+      'detect-changes',
+      'build-flutter-builder',
+    ]);
+    expect(steps.some((step) => step.uses === 'dorny/paths-filter@v3')).toBe(false);
+    expect(steps.some((step) => step.name === 'Build and push Flutter builder image')).toBe(false);
+  });
+
+  it.each([
+    ['Flutter_builder/Dockerfile', true],
+    ['Flutter_builder/Dockerfile.dockerignore', true],
+    ['Backend/src/mobile-build/worker.ts', true],
+    ['Backend/package-lock.json', true],
+    ['Backend/prisma/schema.prisma', true],
+    ['Backend/tsconfig.build.json', true],
+    ['Mobile/pubspec.yaml', true],
+    ['Mobile/pubspec.lock', true],
+    ['.dockerignore', true],
+    ['.github/workflows/main.yml', true],
+    ['Frontend/src/main.ts', false],
+    ['Docs/Issues/078.md', false],
+    // Mobile source is snapshotted by the API; the builder image copies only
+    // pubspec manifests, so source-only edits do not rebuild the toolchain.
+    ['Mobile/lib/main.dart', false],
+  ])('rebuilds builder for %s only when it is an image dependency', (path, expected) => {
+    expect(matchesBuilder(path)).toBe(expected);
+  });
+
+  it.each([
+    ['true', false, true],
+    ['false', false, false],
+    ['false', true, true],
+    ['true', true, true],
+  ])('handles detected change=%s and force=%s', (changed, force, expected) => {
+    expect(
+      evaluate(
+        builder.if,
+        { 'detect-changes': { outputs: { builder_changed: changed } } },
+        { force_builder: force },
+      ),
+    ).toBe(expected);
+  });
+
+  it.each([
+    ['success', 'success', false, true],
+    ['success', 'skipped', false, true],
+    ['success', 'failure', false, false],
+    ['success', 'cancelled', false, false],
+    ['failure', 'skipped', false, false],
+    ['success', 'success', true, false],
+  ])('gates deploy on detection=%s, builder=%s, cancelled=%s', (detected, built, cancelled, expected) => {
+    expect(
+      evaluate(
+        workflow.jobs.deploy.if,
+        {
+          'detect-changes': { result: detected },
+          'build-flutter-builder': { result: built },
+        },
+        {},
+        cancelled,
+      ),
+    ).toBe(expected);
+  });
+
+  it('passes detection and the explicit image repository to the remote release', () => {
+    const script = String(steps[stepIndex('Deploy backend and frontend')].with?.script ?? '');
+    expect(script).toContain(
+      "builder_required='${{ needs.detect-changes.outputs.builder_changed }}'",
+    );
+    expect(script).toContain(
+      'builder_image="${{ env.BUILDER_IMAGE_REPOSITORY }}:$target_tag"',
+    );
+    expect(script).toContain("builder_forced='${{ inputs.force_builder }}'");
+    expect(script).not.toContain('steps.changes.outputs');
+    expect(script).toContain('export SELANGA_BUILDER_REQUIRED=false');
   });
 });
