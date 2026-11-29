@@ -17,6 +17,7 @@ test -r "$builder_state"
 . "$builder_state"
 test "$(docker inspect -f '{{.Image}}' selanga_flutter_builder)" = "$FLUTTER_BUILDER_IMAGE_ID"
 docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null
+test "$(docker inspect -f '{{.State.Health.Status}}' selanga_flutter_builder)" = healthy
 echo 'Builder private storage mount, image identity, and worker process verified'
 tenant=$(docker exec selanga_postgres psql -U postgres -d selanga_db -Atc 'SELECT uuid FROM "Sekolah" ORDER BY id LIMIT 1;')
 test -n "$tenant"

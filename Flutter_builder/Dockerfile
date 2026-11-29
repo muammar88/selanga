@@ -2,6 +2,12 @@ FROM node:20.20-bookworm-slim AS worker-build
 
 WORKDIR /app
 
+# Prisma detects its native engine when generating the client. Match the
+# Bookworm/OpenSSL 3 runtime rather than falling back to an OpenSSL 1.1 engine.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY Backend/package*.json ./
 RUN npm ci --cache /tmp/npm-cache && rm -rf /tmp/npm-cache
 

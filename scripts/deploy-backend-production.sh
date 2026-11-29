@@ -55,7 +55,7 @@ if [ -f "$release/verified-revision" ] &&
    [ "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_backend)" = "$revision" ] &&
    docker inspect selanga_flutter_builder >/dev/null 2>&1 &&
    [ "$(docker inspect -f '{{.Image}}' selanga_flutter_builder)" = "$builder_image_id" ] &&
-   docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null; then
+   [ "$(docker inspect -f '{{.State.Health.Status}}' selanga_flutter_builder)" = healthy ]; then
   echo "Backend and builder release already verified: $revision"
   exit 0
 fi
@@ -191,7 +191,7 @@ builder_healthcheck() {
   [ "$(docker inspect -f '{{.Image}}' selanga_flutter_builder 2>/dev/null)" = "$expected_image" ] || return 1
   health_attempt=1
   while [ "$health_attempt" -le 15 ]; do
-    if docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null 2>&1; then
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' selanga_flutter_builder 2>/dev/null)" = healthy ]; then
       return 0
     fi
     health_attempt=$((health_attempt + 1))
@@ -405,7 +405,7 @@ docker compose -p selanga -f docker-compose.yml -f "$builder_override" \
   up -d --no-deps --pull never flutter_builder
 builder_healthy=false
 for attempt in $(seq 1 15); do
-  if docker exec selanga_flutter_builder pgrep -f 'node dist/mobile-build/worker' >/dev/null; then
+  if [ "$(docker inspect -f '{{.State.Health.Status}}' selanga_flutter_builder)" = healthy ]; then
     builder_healthy=true
     break
   fi

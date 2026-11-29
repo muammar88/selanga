@@ -191,4 +191,21 @@ describe('Issue 074 deployment configuration', () => {
       runtime.indexOf('ENV HOME=/home/selanga'),
     );
   });
+
+  it('generates the Prisma engine with OpenSSL installed before client generation', () => {
+    const compile = builderDockerfile.split('FROM node:20.20-bookworm-slim AS runtime')[0];
+    expect(compile.indexOf('ca-certificates openssl')).toBeGreaterThan(0);
+    expect(compile.indexOf('ca-certificates openssl')).toBeLessThan(
+      compile.indexOf('npx prisma generate'),
+    );
+  });
+
+  it('requires a working Prisma database connection for builder health', () => {
+    const check = compose.services.flutter_builder.healthcheck.test.join(' ');
+    expect(check).toContain('pgrep');
+    expect(check).toContain('new PrismaClient()');
+    expect(check).toContain('$$connect()');
+    expect(check).toContain('$$disconnect()');
+    expect(check).toContain('process.exit(1)');
+  });
 });
