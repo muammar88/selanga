@@ -101,6 +101,7 @@
 </template>
 
 <script setup>
+import { API_URL } from '@/config/config';
 import { IconPhotoOff } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
@@ -142,6 +143,6 @@ const handleImageError = (id) => {
 
 const getImageUrl = (path) => {
   if (/^https?:\/\//.test(path)) return path;
-  return `${import.meta.env.VITE_API_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  return `${API_URL}${path.startsWith('/') ? '' : '/'}${path}`;
 };
 </script>

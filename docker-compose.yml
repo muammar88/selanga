@@ -36,7 +36,6 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/selanga_db}
       PRIVATE_STORAGE_ROOT: /app/private-storage
       MOBILE_SOURCE_ROOT: /app/Mobile
-      MOBILE_APP_API_URL: ${MOBILE_APP_API_URL:?MOBILE_APP_API_URL wajib diisi}
       PLATFORM_TIMEZONE: ${PLATFORM_TIMEZONE:-Asia/Jakarta}
       ADMIN_COOKIE_DOMAIN: ${ADMIN_COOKIE_DOMAIN:-}
       TRUST_PROXY: ${TRUST_PROXY:-}

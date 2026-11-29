@@ -28,7 +28,7 @@ class DeploymentRegressionTests(unittest.TestCase):
         return {
             'backEnd': {'environment': dict.fromkeys([
                 'SELANGA_SIGNING_IDENTITY', 'SELANGA_SIGNING_FINGERPRINT',
-                'PRIVATE_STORAGE_ROOT', 'MOBILE_SOURCE_ROOT', 'MOBILE_APP_API_URL'], 'fixture')},
+                'PRIVATE_STORAGE_ROOT', 'MOBILE_SOURCE_ROOT'], 'fixture')},
             'flutter_builder': {'environment': dict.fromkeys([
                 'DATABASE_URL', 'PRIVATE_STORAGE_ROOT', 'SELANGA_SIGNING_IDENTITY',
                 'SELANGA_SIGNING_FINGERPRINT', 'SELANGA_ANDROID_KEYSTORE_PATH',

@@ -16,7 +16,7 @@ import { tahunAjaranService, type TahunAjaranOption } from '@/service/sekolah/ta
 import { findUniqueActiveAcademicYear } from '@/utils/tahun-ajaran';
 import { ref, watch } from 'vue';
 
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '@/config/config';
 
 const {
   showNotification,

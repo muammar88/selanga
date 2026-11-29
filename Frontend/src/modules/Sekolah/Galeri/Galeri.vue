@@ -7,7 +7,7 @@ import { galeriService } from '@/service/sekolah/galeri';
 import { onMounted, ref } from 'vue';
 import { IconPhoto } from '@tabler/icons-vue';
 
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '@/config/config';
 
 // Modal Page
 import GaleriFormModal from './components/GaleriFormModal.vue';

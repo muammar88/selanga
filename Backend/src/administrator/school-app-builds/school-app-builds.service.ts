@@ -227,7 +227,7 @@ export class SchoolAppBuildsService {
   ) {
     const school = await this.requireSchool(sekolahId);
     const config = await this.ensureConfig(school);
-    const apiOrigin = this.mobileApiOrigin();
+    const apiOrigin = this.mobileApiOrigin(school.site);
     const payloadHash = createHash('sha256')
       .update(
         JSON.stringify({
@@ -546,6 +546,7 @@ export class SchoolAppBuildsService {
         primary_color: true,
         secondary_color: true,
         deletion_requested_at: true,
+        site: { select: { ssl: true, url: true } },
       },
     });
     if (!school) throw new NotFoundException('Sekolah tidak ditemukan');
@@ -558,18 +559,18 @@ export class SchoolAppBuildsService {
     return school;
   }
 
-  private mobileApiOrigin() {
-    const raw = this.config.get<string>('MOBILE_APP_API_URL')?.trim();
+  private mobileApiOrigin(site: { ssl: string | null; url: string | null } | null) {
+    const raw = (site?.ssl?.trim() || site?.url?.trim());
     if (!raw) {
       throw new ConflictException(
-        'MOBILE_APP_API_URL belum dikonfigurasi untuk worker build',
+        'Domain sekolah belum dikonfigurasi untuk build aplikasi',
       );
     }
     let url: URL;
     try {
       url = new URL(raw);
     } catch {
-      throw new ConflictException('MOBILE_APP_API_URL tidak valid');
+      throw new ConflictException('Domain sekolah tidak valid');
     }
     if (
       !['http:', 'https:'].includes(url.protocol) ||
@@ -579,17 +580,17 @@ export class SchoolAppBuildsService {
       url.hash ||
       (url.pathname !== '/' && url.pathname !== '')
     ) {
-      throw new ConflictException('MOBILE_APP_API_URL harus berupa origin');
+      throw new ConflictException('Domain sekolah harus berupa origin tanpa path');
     }
     if (
       this.config.get<string>('NODE_ENV') === 'production' &&
       url.protocol !== 'https:'
     ) {
       throw new ConflictException(
-        'MOBILE_APP_API_URL wajib HTTPS pada produksi',
+        'Domain sekolah wajib HTTPS pada produksi',
       );
     }
-    return url.origin;
+    return `${url.origin}/api`;
   }
 
   private assertSigningMetadataReady(config: {

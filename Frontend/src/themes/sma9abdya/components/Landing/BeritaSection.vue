@@ -146,7 +146,7 @@ const props = defineProps({
 });
 
 const imageErrors = ref({});
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '@/config/config';
 
 const handleImageError = (id) => {
   imageErrors.value[id] = true;

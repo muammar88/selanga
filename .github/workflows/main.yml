@@ -111,7 +111,6 @@ jobs:
       - name: Build and push frontend image
         run: |
           docker build \
-            --build-arg VITE_API_URL="${{ secrets.VITE_API_URL }}" \
             --build-arg BUILD_REVISION="$GITHUB_SHA" \
             -t "$FRONTEND_IMAGE_REPOSITORY:$GITHUB_SHA" ./Frontend
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
+import '../config/api_config.dart';
 import 'tenant_config.dart';
 
 class TenantContext extends ChangeNotifier {
@@ -40,21 +41,5 @@ class TenantContext extends ChangeNotifier {
 }
 
 String? resolveTenantAssetUrl(String? raw, Uri apiOrigin) {
-  final value = raw?.trim();
-  if (value == null || value.isEmpty || value.startsWith('//')) return null;
-
-  final parsed = Uri.tryParse(value);
-  if (parsed == null) return null;
-  if (parsed.hasScheme) {
-    if (!const {'http', 'https'}.contains(parsed.scheme.toLowerCase()) ||
-        parsed.host.toLowerCase() != apiOrigin.host.toLowerCase()) {
-      return null;
-    }
-    return parsed.toString();
-  }
-
-  final resolved = apiOrigin.resolve(value);
-  return resolved.host.toLowerCase() == apiOrigin.host.toLowerCase()
-      ? resolved.toString()
-      : null;
+  return resolveApiAssetUrl(raw, apiOrigin);
 }

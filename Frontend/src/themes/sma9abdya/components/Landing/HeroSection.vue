@@ -88,7 +88,7 @@ const props = defineProps({
   },
 });
 
-const apiUrl = import.meta.env.VITE_API_URL;
+import { API_URL as apiUrl } from '@/config/config';
 const heroImageFailed = ref(false);
 const logoError = ref(false);
 

@@ -40,6 +40,13 @@ export default defineConfig(({ mode }) => ({
     include: [],
   },
   server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: false,
+        rewrite: (path) => path.replace(/^\/api(?=\/|$)/, ''),
+      },
+    },
     host: '0.0.0.0', // Agar bisa diakses dari luar container
     port: 5173, // Port default Vite dev server
     watch: {

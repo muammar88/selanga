@@ -26,7 +26,7 @@ Semua konfigurasi tenant diberikan saat compile melalui `--dart-define`:
 | Nilai | Wajib pada release | Arti |
 | --- | --- | --- |
 | `APP_NAME` | Disarankan | Nama aplikasi, terpisah dari nama sekolah. |
-| `API_URL` | Ya | Origin HTTP/HTTPS backend Selanga tanpa path, query, atau fragment. |
+| `API_URL` | Ya | Base API sekolah, misalnya `https://sekolah.sch.id/api`. Path `/api` didukung; query/fragment/credential ditolak. Origin tanpa path tetap didukung untuk backend lokal dan klien lama. |
 | `SCHOOL_UUID` | Ya | UUID sekolah yang dikunci ke build. |
 | `PRIMARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan biru `0xFF0D4F82`. |
 | `SECONDARY_COLOR` | Tidak | Nilai integer warna Flutter; bawaan oranye `0xFFF07B1A`. |
@@ -88,7 +88,7 @@ Contoh satu perintah build Android untuk satu tenant:
 ```powershell
 flutter build apk --debug `
   --dart-define=APP_NAME="Selanga Sekolah Demo" `
-  --dart-define=API_URL="https://api.example.test" `
+  --dart-define=API_URL="https://sekolah.example.test/api" `
   --dart-define=SCHOOL_UUID="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" `
   --dart-define=PRIMARY_COLOR=0xFF0D4F82 `
   --dart-define=SECONDARY_COLOR=0xFFF07B1A

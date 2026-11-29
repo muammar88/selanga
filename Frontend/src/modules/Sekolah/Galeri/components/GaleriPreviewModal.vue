@@ -20,7 +20,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '@/config/config';
 const selectedImageIndex = ref(0);
 const mainImageError = ref(false);
 const thumbErrors = ref<Record<number, boolean>>({});

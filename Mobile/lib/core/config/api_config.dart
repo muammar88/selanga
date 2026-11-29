@@ -7,7 +7,9 @@ class ApiConfig {
       schoolUuid = config.schoolUuid;
 
   ApiConfig.fromTenant({required this.originUri, required this.schoolUuid})
-    : mobileBaseUri = originUri.resolve('/mobile/${schoolUuid.toLowerCase()}');
+    : mobileBaseUri = Uri.parse(
+        '${originUri.toString().replaceFirst(RegExp(r'/+$'), '')}/mobile/${schoolUuid.toLowerCase()}',
+      );
 
   final Uri originUri;
   final Uri mobileBaseUri;
@@ -37,7 +39,10 @@ String? resolveApiAssetUrl(String? raw, Uri originUri) {
     return parsed.toString();
   }
 
-  final resolved = originUri.resolve(value);
+  final base = originUri.replace(
+    path: '${originUri.path.replaceFirst(RegExp(r'/+$'), '')}/',
+  );
+  final resolved = base.resolve(value.replaceFirst(RegExp(r'^/+'), ''));
   return resolved.host.toLowerCase() == originUri.host.toLowerCase() &&
           _effectivePort(resolved) == _effectivePort(originUri)
       ? resolved.toString()

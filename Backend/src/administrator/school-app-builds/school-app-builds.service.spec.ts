@@ -7,6 +7,37 @@ import sharp from 'sharp';
 import { SchoolAppBuildsService } from './school-app-builds.service';
 
 describe('SchoolAppBuildsService asset persistence', () => {
+  describe('school API hostname', () => {
+    const service = (production = true) => new SchoolAppBuildsService(
+      {} as PrismaService,
+      { get: (key: string) => key === 'NODE_ENV' ? (production ? 'production' : 'test') : 'https://api.platform.test' } as unknown as ConfigService,
+      {} as SourceSnapshotService,
+      {} as AuditLogService,
+    );
+
+    it('uses each school Site, preferring HTTPS over the shared platform URL', () => {
+      for (const host of ['school-a.sch.id', 'school-b.example.test']) {
+        expect((service() as any).mobileApiOrigin({ ssl: `https://${host}/`, url: `http://${host}` }))
+          .toBe(`https://${host}/api`);
+      }
+    });
+
+    it('accepts HTTPS url when ssl is empty', () => {
+      expect((service() as any).mobileApiOrigin({ ssl: null, url: 'https://school.test' }))
+        .toBe('https://school.test/api');
+    });
+
+    it.each([null, { ssl: '', url: '' },
+      { ssl: 'https://user:pass@school.test', url: null },
+      { ssl: 'https://school.test/path', url: null },
+      { ssl: 'https://school.test?x=1', url: null },
+      { ssl: 'https://school.test#fragment', url: null },
+      { ssl: 'http://school.test', url: null },
+    ])('rejects missing/unsafe production domain %j', (site) => {
+      expect(() => (service() as any).mobileApiOrigin(site)).toThrow();
+    });
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -44,6 +75,7 @@ describe('SchoolAppBuildsService asset persistence', () => {
           id: 7,
           uuid: '00000000-0000-4000-8000-000000000007',
           name: 'Sekolah Uji',
+          site: { ssl: 'https://school.example.test', url: 'http://school.example.test' },
           primary_color: '#075BCB',
           secondary_color: '#0F2155',
         }),
@@ -162,6 +194,7 @@ describe('SchoolAppBuildsService asset persistence', () => {
           id: 7,
           uuid: '00000000-0000-4000-8000-000000000007',
           name: 'Sekolah Uji',
+          site: { ssl: 'https://school.example.test', url: 'http://school.example.test' },
           primary_color: '#075BCB',
           secondary_color: '#0F2155',
         }),
@@ -214,6 +247,7 @@ describe('SchoolAppBuildsService asset persistence', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           snapshot: expect.objectContaining({
+            apiOrigin: 'https://school.example.test/api',
             signingIdentity: 'selanga-test-signer',
             signingFingerprint: 'A'.repeat(64),
           }),

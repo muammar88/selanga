@@ -98,7 +98,7 @@ class AppConfig {
         uri.userInfo.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment ||
-        (uri.path.isNotEmpty && uri.path != '/')) {
+        !const {'', '/', '/api', '/api/'}.contains(uri.path)) {
       throw const AppConfigurationException(
         'Alamat server aplikasi tidak valid. Hubungi administrator sekolah.',
       );
@@ -108,6 +108,7 @@ class AppConfig {
       scheme: uri.scheme.toLowerCase(),
       host: uri.host.toLowerCase(),
       port: uri.hasPort ? uri.port : null,
+      path: uri.path.startsWith('/api') ? '/api' : null,
     ).toString();
   }
 
