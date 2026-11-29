@@ -127,6 +127,7 @@ jobs:
           mkdir -p "$package_root/scripts" "$package_root/seeds"
           cp Backend/scripts/sync-production-navigation.ts "$package_root/scripts/"
           cp scripts/deploy-backend-production.sh "$package_root/scripts/"
+          cp scripts/production-preflight.sh "$package_root/scripts/"
           cp \
             Backend/seeds/menu.seed.ts \
             Backend/seeds/menuAdmin.seed.ts \
@@ -225,21 +226,6 @@ jobs:
             done
             IFS="$old_ifs"
 
-            echo "Run production capacity and storage preflight"
-            bash "$compose_working_dir/scripts/production-preflight.sh"
-
-            echo "Pull immutable frontend image"
-            docker pull "$frontend_image"
-            frontend_image_id="$(docker image inspect --format '{{.Id}}' "$frontend_image")"
-            frontend_revision="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$frontend_image")"
-
-            if [ "$frontend_revision" != "$target_tag" ]; then
-              echo "Frontend image revision does not match the release commit." >&2
-              echo "expected=$target_tag" >&2
-              echo "actual=$frontend_revision" >&2
-              exit 1
-            fi
-
             if [ ! -f "$navigation_archive" ]; then
               echo "Navigation release package was not uploaded: $navigation_archive" >&2
               exit 1
@@ -258,6 +244,27 @@ jobs:
               exit 1
             fi
             echo "Navigation package verified: release=$target_tag sha256=$expected_navigation_sha256"
+
+            for release_script in production-preflight.sh deploy-backend-production.sh; do
+              if [ ! -f "$navigation_workspace/scripts/$release_script" ]; then
+                echo "Deployment script missing from release package: $release_script" >&2
+                exit 1
+              fi
+            done
+            echo "Run production capacity and storage preflight"
+            bash "$navigation_workspace/scripts/production-preflight.sh"
+
+            echo "Pull immutable frontend image"
+            docker pull "$frontend_image"
+            frontend_image_id="$(docker image inspect --format '{{.Id}}' "$frontend_image")"
+            frontend_revision="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$frontend_image")"
+
+            if [ "$frontend_revision" != "$target_tag" ]; then
+              echo "Frontend image revision does not match the release commit." >&2
+              echo "expected=$target_tag" >&2
+              echo "actual=$frontend_revision" >&2
+              exit 1
+            fi
 
             if [ "$builder_required" = "true" ] || [ "$builder_forced" = "true" ]; then
               docker pull "$builder_image"

@@ -47,6 +47,7 @@ describe('navigation deployment workflow', () => {
       'Backend/seeds/tab.seed.ts',
       'Backend/seeds/tabAdmin.seed.ts',
       'Backend/seeds/adminNavigationRetirement.ts',
+      'scripts/production-preflight.sh',
     ]) {
       expect(packageCommand).toContain(source);
     }
@@ -80,6 +81,22 @@ describe('navigation deployment workflow', () => {
     expect(upload.uses).toBe('appleboy/scp-action@v1');
     expect(String(upload.with?.source)).toContain(
       'steps.navigation-package.outputs.archive_path',
+    );
+  });
+
+  it('runs preflight from the verified release package before pulling images', () => {
+    const script = String(steps[stepIndex('Deploy backend and frontend')].with?.script ?? '');
+    const verification = script.indexOf('Navigation package verified: release=');
+    const preflight = script.indexOf('bash "$navigation_workspace/scripts/production-preflight.sh"');
+    const pull = script.indexOf('docker pull "$frontend_image"');
+    expect(verification).toBeGreaterThanOrEqual(0);
+    expect(preflight).toBeGreaterThan(verification);
+    expect(pull).toBeGreaterThan(preflight);
+    expect(script).not.toContain('bash "$compose_working_dir/scripts/production-preflight.sh"');
+    expect(backendDeploy).toContain('bash "$script_directory/production-preflight.sh"');
+    expect(backendDeploy).not.toContain('bash "$base/scripts/production-preflight.sh"');
+    expect(backendDeploy.indexOf('script_directory=')).toBeLessThan(
+      backendDeploy.indexOf('cd "$base"'),
     );
   });
 

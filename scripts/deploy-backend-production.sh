@@ -6,10 +6,11 @@ umask 077
 revision=${1:?Expected a full git revision}
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
 base=${SELANGA_DEPLOY_BASE:-/home/outletpulsa/selanga}
+script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$base"
 exec 9>"$base/.selanga-backend-deploy.lock"
 flock -n 9
-bash "$base/scripts/production-preflight.sh"
+bash "$script_directory/production-preflight.sh"
 image="muammar88/selanga-backend:$revision"
 [[ $(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image") == "$revision" ]]
 builder_required=${SELANGA_BUILDER_REQUIRED:-false}
