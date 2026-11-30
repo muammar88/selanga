@@ -71,6 +71,8 @@ RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" \
     && yes | sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" --licenses >/dev/null \
     && sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" \
       "platform-tools" \
+      "platforms;android-34" \
+      "platforms;android-35" \
       "platforms;${ANDROID_PLATFORM}" \
       "build-tools;${ANDROID_BUILD_TOOLS}" \
       "ndk;${ANDROID_NDK_VERSION}" \

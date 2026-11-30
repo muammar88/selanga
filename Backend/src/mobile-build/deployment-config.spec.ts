@@ -124,6 +124,10 @@ describe('Issue 074 deployment configuration', () => {
     expect(builderDockerfile).toContain(
       'ARG ANDROID_NDK_VERSION=28.2.13676358',
     );
+    // flutter_secure_storage requests API 34 even though the app compiles
+    // against the newer Flutter default. It must be baked into the image
+    // because the runtime user cannot install SDK packages into /opt.
+    expect(builderDockerfile).toContain('"platforms;android-34"');
     expect(builderDockerfile).toContain('npm ci');
     expect(builderDockerfile).toContain('npx prisma generate');
     expect(builderDockerfile).toContain('npm run build');
