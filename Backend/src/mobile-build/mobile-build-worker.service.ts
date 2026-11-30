@@ -225,12 +225,8 @@ export class MobileBuildWorkerService {
       await makeWorkspaceWritable(workspace);
       await this.prepareAssets(workspace, snapshot);
       await this.prepareAndroidProperties(workspace);
-      if (process.platform !== 'win32') {
-        await fs.promises.chmod(
-          path.join(workspace, 'android', 'gradlew'),
-          0o755,
-        );
-      }
+      // Flutter injects missing Gradle wrapper files and makes them executable.
+      // A clean checkout does not contain generated android/gradlew or its JAR.
       await this.updatePhase(job.id, 'COMPILING', logName, logBytes);
       await this.assertJobMutable(job, snapshotSchoolUuid, lock);
       const environment = {
