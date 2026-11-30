@@ -32,6 +32,9 @@ if (releaseBuildRequested && !hasReleaseSigning) {
 }
 
 android {
+    buildFeatures {
+        resValues = true
+    }
     namespace = "id.selanga.selanga_mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
