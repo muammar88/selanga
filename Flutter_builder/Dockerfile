@@ -32,6 +32,7 @@ ARG ANDROID_CMDLINE_TOOLS_BUILD=11076708
 ARG ANDROID_PLATFORM=android-36
 ARG ANDROID_BUILD_TOOLS=36.0.0
 ARG ANDROID_NDK_VERSION=28.2.13676358
+ARG ANDROID_CMAKE_VERSION=3.22.1
 
 LABEL org.opencontainers.image.revision=$BUILD_REVISION
 
@@ -76,6 +77,7 @@ RUN mkdir -p "${ANDROID_SDK_ROOT}/cmdline-tools" \
       "platforms;${ANDROID_PLATFORM}" \
       "build-tools;${ANDROID_BUILD_TOOLS}" \
       "ndk;${ANDROID_NDK_VERSION}" \
+      "cmake;${ANDROID_CMAKE_VERSION}" \
     && chmod -R a+rX /opt/android-sdk
 
 # Establish ownership before installing Flutter. Changing ownership of the
