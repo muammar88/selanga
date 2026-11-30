@@ -119,6 +119,19 @@ export class PpdbPublicService {
     try {
       const pendaftar = await this.prisma.$transaction(async (tx) => {
         await lockWritableSchool(tx, sekolah.id);
+        const duplicateAfterLock = await tx.pendaftarPpdb.findFirst({
+          where: {
+            sekolah_id: sekolah.id,
+            ppdb_id: ppdb.id,
+            nem,
+          },
+          select: { id: true },
+        });
+        if (duplicateAfterLock) {
+          throw new BadRequestException(
+            'Anda sudah pernah mendaftar pada periode PPDB ini menggunakan NEM tersebut.',
+          );
+        }
         // Signature checks complete for every file before the first write.
         const storedFilenames = await this.storage.saveValidatedFiles(
           files || [],
@@ -153,7 +166,12 @@ export class PpdbPublicService {
 
       return {
         message: 'Pendaftaran berhasil',
-        data: pendaftar,
+        data: {
+          id: pendaftar.id,
+          name: pendaftar.name,
+          nem: pendaftar.nem,
+          status_lulus: pendaftar.status_lulus,
+        },
       };
     } catch (error) {
       if (error instanceof HttpException) throw error;
@@ -163,12 +181,25 @@ export class PpdbPublicService {
     }
   }
 
-  async checkStatus(checkStatusDto: CheckStatusDto) {
+  async checkStatus(uuid: string, checkStatusDto: CheckStatusDto) {
     const { sekolah_id, ppdb_id, nem } = checkStatusDto;
+
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      select: { id: true, deletion_requested_at: true },
+    });
+    if (!sekolah || sekolah.deletion_requested_at) {
+      throw new NotFoundException('Sekolah tidak ditemukan.');
+    }
+    if (Number(sekolah_id) !== sekolah.id) {
+      throw new BadRequestException(
+        'Identitas sekolah pada form tidak sesuai dengan halaman pengecekan.',
+      );
+    }
 
     const pendaftar = await this.prisma.pendaftarPpdb.findFirst({
       where: {
-        sekolah_id: Number(sekolah_id),
+        sekolah_id: sekolah.id,
         ppdb_id: Number(ppdb_id),
         nem,
       },

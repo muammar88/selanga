@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
@@ -20,7 +21,10 @@ describe('Employee cookie session HTTP contract', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [AuthPegawaiController],
       providers: [{ provide: AuthPegawaiService, useValue: authService }],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication();
     app.use(cookieParser());
     app.useGlobalPipes(

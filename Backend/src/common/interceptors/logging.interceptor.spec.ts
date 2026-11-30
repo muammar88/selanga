@@ -160,6 +160,26 @@ describe('LoggingInterceptor', () => {
     expect(next.handle).toHaveBeenCalledTimes(1);
   });
 
+  it('masks sensitive query parameters in request and error logs', () => {
+    const request = {
+      method: 'POST',
+      url: '/auth/login?access_token=dummy-query-token&token=raw-token',
+      headers: { 'content-type': 'application/json' },
+      body: { username: 'tester' },
+    };
+
+    interceptor
+      .intercept(
+        createContext(request),
+        createNext(throwError(() => new Error('expected'))),
+      )
+      .subscribe({ error: () => undefined });
+
+    expect(requestLog()).not.toContain('dummy-query-token');
+    expect(String(logError.mock.calls[0][0])).not.toContain('raw-token');
+    expect(requestLog()).toContain('access_token=*********');
+  });
+
   it('does not serialize buffer payloads into multipart logs', () => {
     const request = {
       method: 'PUT',

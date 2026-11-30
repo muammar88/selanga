@@ -113,10 +113,10 @@ export class GaleriService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<GaleriEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<GaleriEntity> {
     try {
       const rec = await this.prisma.gallery.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
         include: {
           imagePhoto: true,
         },
@@ -190,7 +190,7 @@ export class GaleriService {
         }
       }
 
-      return this.findOne(gallery.id);
+      return this.findOne(gallery.id, sekolah_id);
     } catch (error) {
       console.error(error);
       throw new InternalServerErrorException('Gagal membuat data galeri');
@@ -286,7 +286,7 @@ export class GaleriService {
         }
       }
 
-      return this.findOne(rec.id);
+      return this.findOne(rec.id, sekolah_id);
     } catch (error) {
       console.error(error);
       throw new InternalServerErrorException('Gagal memperbarui data galeri');

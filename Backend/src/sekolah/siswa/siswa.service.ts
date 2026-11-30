@@ -150,10 +150,10 @@ export class SiswaService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<SiswaEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<SiswaEntity> {
     try {
       const siswa = await this.prisma.siswa.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!siswa) {
@@ -318,6 +318,11 @@ export class SiswaService {
   ): Promise<SiswaEntity> {
     try {
       const { birth_date, photo, status_siswa, ...rest } = createSiswaDto;
+      await this.assertRelationsInSchool(sekolah_id, {
+        parent_id: createSiswaDto.parent_id,
+        kelas_id: createSiswaDto.kelas_id,
+        tahun_ajaran_id: createSiswaDto.tahun_ajaran_id,
+      });
 
       let photoPath: string | null = null;
       if (photoFile) {
@@ -340,6 +345,7 @@ export class SiswaService {
 
       return plainToInstance(SiswaEntity, siswa);
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal membuat data siswa');
     }
   }
@@ -352,6 +358,11 @@ export class SiswaService {
   ): Promise<SiswaEntity> {
     try {
       const { birth_date, photo, status_siswa, ...rest } = updateSiswaDto;
+      await this.assertRelationsInSchool(sekolah_id, {
+        parent_id: updateSiswaDto.parent_id,
+        kelas_id: updateSiswaDto.kelas_id,
+        tahun_ajaran_id: updateSiswaDto.tahun_ajaran_id,
+      });
       const data: any = { ...rest };
 
       if (birth_date) {
@@ -389,6 +400,7 @@ export class SiswaService {
 
       return plainToInstance(SiswaEntity, updated);
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data siswa');
     }
   }
@@ -455,6 +467,9 @@ export class SiswaService {
       throw new BadRequestException('Tingkat maksimal adalah 12');
     }
     try {
+      await this.assertRelationsInSchool(sekolah_id, {
+        kelas_id: data.kelas_id,
+      });
       return await this.prisma.siswa.update({
         where: { id, sekolah_id },
         data: {
@@ -463,7 +478,62 @@ export class SiswaService {
         },
       });
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal memproses kenaikan kelas');
     }
+  }
+
+  private async assertRelationsInSchool(
+    sekolah_id: number,
+    relations: {
+      parent_id?: number;
+      kelas_id?: number;
+      tahun_ajaran_id?: number;
+    },
+  ) {
+    const checks: Promise<unknown>[] = [];
+    if (relations.parent_id !== undefined) {
+      checks.push(
+        this.prisma.parent.findFirst({
+          where: { id: relations.parent_id, sekolah_id },
+          select: { id: true },
+        }).then((item) => {
+          if (!item) {
+            throw new BadRequestException(
+              'Orang tua/wali tidak ditemukan pada sekolah ini',
+            );
+          }
+        }),
+      );
+    }
+    if (relations.kelas_id !== undefined && relations.kelas_id !== null) {
+      checks.push(
+        this.prisma.kelas.findFirst({
+          where: { id: relations.kelas_id, sekolah_id },
+          select: { id: true },
+        }).then((item) => {
+          if (!item) {
+            throw new BadRequestException(
+              'Kelas tidak ditemukan pada sekolah ini',
+            );
+          }
+        }),
+      );
+    }
+    if (relations.tahun_ajaran_id !== undefined) {
+      checks.push(
+        this.prisma.tahunAjaran.findFirst({
+          where: { id: relations.tahun_ajaran_id, sekolah_id },
+          select: { id: true },
+        }).then((item) => {
+          if (!item) {
+            throw new BadRequestException(
+              'Tahun ajaran tidak ditemukan pada sekolah ini',
+            );
+          }
+        }),
+      );
+    }
+    await Promise.all(checks);
   }
 }

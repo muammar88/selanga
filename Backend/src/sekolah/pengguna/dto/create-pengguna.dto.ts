@@ -1,11 +1,11 @@
-import { IsNotEmpty, IsNumber, IsOptional } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreatePenggunaDto {
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   pegawai_id!: number;
 
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   group_id!: number;
 

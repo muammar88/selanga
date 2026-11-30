@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import {
   JwtSekolahAuthGuard,
   SekolahTenantGuard,
@@ -48,8 +49,11 @@ export class PendaftarPpdbLulusController {
     module: 'pendaftar_ppdb_lulus',
     action: 'mutate',
   })
-  unpass(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
-    return this.pendaftarPpdbLulusService.unpass(id);
+  unpass(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindIdPipe) id: number,
+  ) {
+    return this.pendaftarPpdbLulusService.unpass(id, sekolah_id);
   }
 
   @Post(':id/migrate')

@@ -3,6 +3,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { SekolahController } from './sekolah.controller';
 import { SchoolDeletionService } from './school-deletion.service';
 import { SekolahService } from './sekolah.service';
+import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 
 describe('SekolahController', () => {
   let controller: SekolahController;
@@ -37,7 +38,10 @@ describe('SekolahController', () => {
           useValue: {},
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(JwtAdminAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<SekolahController>(SekolahController);
     service = module.get<SekolahService>(SekolahService);

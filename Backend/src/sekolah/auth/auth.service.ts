@@ -236,10 +236,15 @@ export class AuthService {
     throw new UnauthorizedException('Proses authentikasi gagal dilakukan');
   }
 
-  async refreshToken(token: string) {
+  async refreshToken(token: string, expectedUuid?: string) {
     try {
       const decoded = this.jwtService.decode(token) as JwtPayload;
-      if (!decoded || !decoded.uuid) {
+      if (
+        !decoded ||
+        !decoded.uuid ||
+        (expectedUuid !== undefined &&
+          decoded.uuid.toLowerCase() !== expectedUuid.toLowerCase())
+      ) {
         throw new UnauthorizedException('Invalid token payload');
       }
 

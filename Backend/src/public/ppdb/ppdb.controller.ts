@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Param,
+  ParseUUIDPipe,
   Post,
   UploadedFiles,
   UseFilters,
@@ -46,17 +47,17 @@ const ppdbUploadOptions = {
 };
 
 @Controller('sekolah/:uuid/public/ppdb')
+@UseGuards(ThrottlerGuard)
 export class PpdbPublicController {
   constructor(private readonly ppdbService: PpdbPublicService) {}
 
   @Post('register')
-  @UseGuards(ThrottlerGuard)
   @UseFilters(PpdbUploadExceptionFilter)
   @UseInterceptors(
     FilesInterceptor(PPDB_FILE_FIELD, PPDB_MAX_FILES, ppdbUploadOptions),
   )
   async register(
-    @Param('uuid') uuid: string,
+    @Param('uuid', ParseUUIDPipe) uuid: string,
     @Body() registerDto: RegisterPpdbDto,
     @UploadedFiles() files: Array<Express.Multer.File>,
   ) {
@@ -64,7 +65,10 @@ export class PpdbPublicController {
   }
 
   @Post('check-status')
-  async checkStatus(@Body() checkStatusDto: CheckStatusDto) {
-    return this.ppdbService.checkStatus(checkStatusDto);
+  async checkStatus(
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+    @Body() checkStatusDto: CheckStatusDto,
+  ) {
+    return this.ppdbService.checkStatus(uuid, checkStatusDto);
   }
 }

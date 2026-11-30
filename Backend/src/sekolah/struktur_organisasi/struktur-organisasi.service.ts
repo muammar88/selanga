@@ -87,10 +87,13 @@ export class StrukturOrganisasiService {
     }
   }
 
-  async findOne(id: number): Promise<StrukturOrganisasiEntity> {
+  async findOne(
+    id: number,
+    sekolah_id: number,
+  ): Promise<StrukturOrganisasiEntity> {
     try {
-      const item = await this.prisma.strukturOrganisasi.findUnique({
-        where: { id },
+      const item = await this.prisma.strukturOrganisasi.findFirst({
+        where: { id, sekolah_id },
         include: {
           pegawai: {
             select: { id: true, name: true, photo: true },
@@ -129,6 +132,11 @@ export class StrukturOrganisasiService {
     createDto: CreateStrukturOrganisasiDto,
   ): Promise<StrukturOrganisasiEntity> {
     try {
+      await this.assertRelatedTenant(
+        sekolah_id,
+        createDto.pegawai_id,
+        createDto.parent_id,
+      );
       const item = await this.prisma.strukturOrganisasi.create({
         data: {
           sekolah_id,
@@ -157,6 +165,7 @@ export class StrukturOrganisasiService {
           : null,
       });
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException(
         'Gagal membuat data struktur organisasi',
       );
@@ -168,6 +177,12 @@ export class StrukturOrganisasiService {
     updateDto: UpdateStrukturOrganisasiDto,
   ): Promise<StrukturOrganisasiEntity> {
     try {
+      await this.assertRelatedTenant(
+        item.sekolah_id,
+        updateDto.pegawai_id,
+        updateDto.parent_id,
+        item.id,
+      );
       const updated = await this.prisma.strukturOrganisasi.update({
         where: { id: item.id },
         data: {
@@ -199,6 +214,7 @@ export class StrukturOrganisasiService {
           : null,
       });
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException(
         'Gagal memperbarui data struktur organisasi',
       );
@@ -208,7 +224,7 @@ export class StrukturOrganisasiService {
   async remove(item: StrukturOrganisasiEntity): Promise<void> {
     try {
       const childrenCount = await this.prisma.strukturOrganisasi.count({
-        where: { parent_id: item.id },
+        where: { parent_id: item.id, sekolah_id: item.sekolah_id },
       });
 
       if (childrenCount > 0) {
@@ -239,6 +255,42 @@ export class StrukturOrganisasiService {
       throw new InternalServerErrorException(
         'Gagal mengambil opsi struktur organisasi',
       );
+    }
+  }
+
+  private async assertRelatedTenant(
+    sekolah_id: number,
+    pegawai_id?: number | null,
+    parent_id?: number | null,
+    currentId?: number,
+  ) {
+    if (pegawai_id) {
+      const pegawai = await this.prisma.pegawai.findFirst({
+        where: { id: pegawai_id, sekolah_id },
+        select: { id: true },
+      });
+      if (!pegawai) {
+        throw new BadRequestException(
+          'Pegawai tidak ditemukan pada sekolah ini',
+        );
+      }
+    }
+
+    if (parent_id) {
+      if (parent_id === currentId) {
+        throw new BadRequestException(
+          'Struktur organisasi tidak dapat menjadi parent dirinya sendiri',
+        );
+      }
+      const parent = await this.prisma.strukturOrganisasi.findFirst({
+        where: { id: parent_id, sekolah_id },
+        select: { id: true },
+      });
+      if (!parent) {
+        throw new BadRequestException(
+          'Parent tidak ditemukan pada sekolah ini',
+        );
+      }
     }
   }
 }

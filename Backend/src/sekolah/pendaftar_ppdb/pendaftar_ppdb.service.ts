@@ -133,10 +133,10 @@ export class PendaftarPpdbService {
     }
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, sekolah_id: number) {
     try {
-      const data = await this.prisma.pendaftarPpdb.findUnique({
-        where: { id },
+      const data = await this.prisma.pendaftarPpdb.findFirst({
+        where: { id, sekolah_id },
         include: {
           ppdb: true,
         },
@@ -153,9 +153,13 @@ export class PendaftarPpdbService {
     }
   }
 
-  async update(id: number, updateDto: UpdatePendaftarPpdbDto) {
+  async update(
+    id: number,
+    sekolah_id: number,
+    updateDto: UpdatePendaftarPpdbDto,
+  ) {
     try {
-      await this.findOne(id);
+      await this.findOne(id, sekolah_id);
 
       return await this.prisma.pendaftarPpdb.update({
         where: { id },
@@ -167,9 +171,9 @@ export class PendaftarPpdbService {
     }
   }
 
-  async accept(id: number) {
+  async accept(id: number, sekolah_id: number) {
     try {
-      await this.findOne(id);
+      await this.findOne(id, sekolah_id);
 
       return await this.prisma.pendaftarPpdb.update({
         where: { id },
@@ -183,12 +187,12 @@ export class PendaftarPpdbService {
     }
   }
 
-  async remove(id: number) {
+  async remove(id: number, sekolah_id: number) {
     try {
-      await this.findOne(id);
+      await this.findOne(id, sekolah_id);
 
       return await this.prisma.pendaftarPpdb.delete({
-        where: { id },
+        where: { id, sekolah_id },
       });
     } catch (error) {
       if (error instanceof NotFoundException) throw error;

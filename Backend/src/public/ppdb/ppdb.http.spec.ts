@@ -201,6 +201,14 @@ describe('PPDB public registration HTTP', () => {
     );
 
     expect(response.status).toBe(201);
+    expect(response.body.data).toEqual({
+      id: 99,
+      name: 'Pendaftar Uji',
+      nem: 'TEST-NEM',
+      status_lulus: 'pending',
+    });
+    expect(response.body.data.files).toBeUndefined();
+    expect(response.body.data.data).toBeUndefined();
     const references = prisma.pendaftarPpdb.create.mock.calls[0][0].data.files
       .berkas_syarat as string[];
     expect(references).toHaveLength(3);
@@ -226,6 +234,19 @@ describe('PPDB public registration HTTP', () => {
       prisma.pendaftarPpdb.create.mock.calls[0][0].data.files,
     ).toBeUndefined();
     expect(await storedFiles()).toEqual([]);
+  });
+
+  it('rechecks duplicate NEM after obtaining the school write lock', async () => {
+    prisma.pendaftarPpdb.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 88 });
+
+    const response = await baseRequest({ nem: 'RACE-NEM' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toContain('sudah pernah mendaftar');
+    expect(prisma.pendaftarPpdb.create).not.toHaveBeenCalled();
+    expect(prisma.pendaftarPpdb.findFirst).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -717,5 +738,23 @@ describe('PPDB public registration HTTP', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data.jalur).toBe('Reguler');
+  });
+
+  it('rejects a status check whose body targets another school', async () => {
+    prisma.sekolah.findUnique.mockResolvedValue({
+      id: 2,
+      deletion_requested_at: null,
+    });
+
+    const response = await request(app.getHttpServer())
+      .post(`/sekolah/${OTHER_SCHOOL_UUID}/public/ppdb/check-status`)
+      .send({
+        sekolah_id: 1,
+        ppdb_id: 10,
+        nem: 'CROSS-TENANT-NEM',
+      });
+
+    expect(response.status).toBe(400);
+    expect(prisma.pendaftarPpdb.findFirst).not.toHaveBeenCalled();
   });
 });

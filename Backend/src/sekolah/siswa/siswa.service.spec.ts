@@ -36,6 +36,12 @@ describe('SiswaService', () => {
     kelas: {
       findFirst: jest.fn(),
     },
+    parent: {
+      findFirst: jest.fn(),
+    },
+    tahunAjaran: {
+      findFirst: jest.fn(),
+    },
     sppSiswa: {
       findFirst: jest.fn(),
     },
@@ -332,6 +338,8 @@ describe('SiswaService', () => {
     };
 
     it('should create a new siswa without photo', async () => {
+      mockPrismaService.parent.findFirst.mockResolvedValue({ id: 1 });
+      mockPrismaService.tahunAjaran.findFirst.mockResolvedValue({ id: 1 });
       mockPrismaService.siswa.create.mockResolvedValue({ id: 1, ...createDto });
 
       const result = await service.create(1, createDto);
@@ -341,6 +349,8 @@ describe('SiswaService', () => {
     });
 
     it('should create a new siswa with photo', async () => {
+      mockPrismaService.parent.findFirst.mockResolvedValue({ id: 1 });
+      mockPrismaService.tahunAjaran.findFirst.mockResolvedValue({ id: 1 });
       const mockFile = {
         originalname: 'photo.jpg',
         buffer: Buffer.from('test'),
@@ -431,12 +441,22 @@ describe('SiswaService', () => {
   describe('promote', () => {
     it('should update level and kelas_id', async () => {
       const body = { level: 2, kelas_id: 3 };
+      mockPrismaService.kelas.findFirst.mockResolvedValue({ id: 3 });
       mockPrismaService.siswa.update.mockResolvedValue({ id: 1, ...body });
 
       const result = await service.promote(1, 1, body);
 
       expect(result.level).toEqual(2);
       expect(prisma.siswa.update).toHaveBeenCalled();
+    });
+
+    it('rejects a class owned by another school', async () => {
+      mockPrismaService.kelas.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.promote(1, 1, { level: 2, kelas_id: 99 }),
+      ).rejects.toThrow('Kelas tidak ditemukan pada sekolah ini');
+      expect(prisma.siswa.update).not.toHaveBeenCalled();
     });
   });
 });

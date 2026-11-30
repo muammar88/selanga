@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -23,7 +24,12 @@ export class FindBeritaPipe implements PipeTransform {
       throw new NotFoundException('Format ID Berita tidak valid');
     }
 
-    const berita = await this.daftarBeritaService.findOne(id);
+    const sekolahId = this.request.user?.sekolah_id;
+    if (!sekolahId) {
+      throw new ForbiddenException('Sesi tidak memiliki tenant sekolah.');
+    }
+
+    const berita = await this.daftarBeritaService.findOne(id, sekolahId);
     if (!berita) {
       throw new NotFoundException(`Berita dengan ID ${id} tidak ditemukan`);
     }

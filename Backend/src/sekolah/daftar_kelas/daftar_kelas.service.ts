@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -71,10 +72,10 @@ export class DaftarKelasService {
     }
   }
 
-  async findOne(id: number): Promise<DaftarKelasEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<DaftarKelasEntity> {
     try {
-      const item = await this.prisma.kelas.findUnique({
-        where: { id },
+      const item = await this.prisma.kelas.findFirst({
+        where: { id, sekolah_id },
         include: {
           stream: true,
         },
@@ -96,6 +97,10 @@ export class DaftarKelasService {
     createDaftarKelasDto: CreateDaftarKelasDto,
   ): Promise<DaftarKelasEntity> {
     try {
+      await this.assertStreamInSchool(
+        sekolah_id,
+        createDaftarKelasDto.stream_id,
+      );
       const item = await this.prisma.kelas.create({
         data: {
           sekolah_id,
@@ -110,6 +115,7 @@ export class DaftarKelasService {
 
       return plainToInstance(DaftarKelasEntity, item);
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal membuat data kelas');
     }
   }
@@ -119,6 +125,12 @@ export class DaftarKelasService {
     updateDaftarKelasDto: UpdateDaftarKelasDto,
   ): Promise<DaftarKelasEntity> {
     try {
+      if (updateDaftarKelasDto.stream_id !== undefined) {
+        await this.assertStreamInSchool(
+          item.sekolah_id,
+          updateDaftarKelasDto.stream_id,
+        );
+      }
       const updated = await this.prisma.kelas.update({
         where: { id: item.id },
         data: updateDaftarKelasDto,
@@ -129,6 +141,7 @@ export class DaftarKelasService {
 
       return plainToInstance(DaftarKelasEntity, updated);
     } catch (error) {
+      if (error instanceof BadRequestException) throw error;
       throw new InternalServerErrorException('Gagal memperbarui data kelas');
     }
   }
@@ -152,6 +165,16 @@ export class DaftarKelasService {
       });
     } catch (error) {
       throw new InternalServerErrorException('Gagal mengambil opsi kelas');
+    }
+  }
+
+  private async assertStreamInSchool(sekolah_id: number, stream_id: number) {
+    const stream = await this.prisma.stream.findFirst({
+      where: { id: stream_id, sekolah_id },
+      select: { id: true },
+    });
+    if (!stream) {
+      throw new BadRequestException('Jurusan tidak ditemukan pada sekolah ini');
     }
   }
 }

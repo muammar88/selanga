@@ -527,8 +527,7 @@ export class PengaturanUmumService {
 
         return { url: fileUrl };
       });
-    } catch (error) {
-      console.error(error);
+    } catch {
       throw new InternalServerErrorException('Gagal upload gambar hero');
     }
   }

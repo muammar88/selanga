@@ -41,24 +41,6 @@ const isTerminal = computed(() =>
     : false,
 );
 
-watch(
-  () => [props.open, props.school.id] as const,
-  async ([open]) => {
-    stopPolling();
-    requestSequence += 1;
-    activeJob.value = null;
-    logLines.value = [];
-    logCursor.value = 0;
-    error.value = '';
-    info.value = '';
-    requestKey.value = newRequestKey();
-    pendingEnqueueRevision.value = null;
-    if (!open) return;
-    await load();
-  },
-  { immediate: true },
-);
-
 const load = async () => {
   const sequence = ++requestSequence;
   isLoading.value = true;
@@ -268,6 +250,25 @@ function messageOf(errorValue: unknown, fallback: string) {
   const message = candidate.response?.data?.message;
   return Array.isArray(message) ? message.join(' ') : message || fallback;
 }
+
+// The immediate callback needs the initialized loading and polling functions.
+watch(
+  () => [props.open, props.school.id] as const,
+  async ([open]) => {
+    stopPolling();
+    requestSequence += 1;
+    activeJob.value = null;
+    logLines.value = [];
+    logCursor.value = 0;
+    error.value = '';
+    info.value = '';
+    requestKey.value = newRequestKey();
+    pendingEnqueueRevision.value = null;
+    if (!open) return;
+    await load();
+  },
+  { immediate: true },
+);
 
 onBeforeUnmount(stopPolling);
 </script>

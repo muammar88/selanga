@@ -119,10 +119,14 @@ export class AgendaSekolahService {
     }
   }
 
-  async update(id: number, updateAgendaDto: UpdateAgendaDto) {
+  async update(
+    id: number,
+    sekolah_id: number,
+    updateAgendaDto: UpdateAgendaDto,
+  ) {
     try {
-      const existing = await this.prisma.agenda.findUnique({
-        where: { id },
+      const existing = await this.prisma.agenda.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Agenda tidak ditemukan');
@@ -183,6 +187,13 @@ export class AgendaSekolahService {
       let tagId: number;
 
       if (typeof tagInput === 'number') {
+        const existingTag = await tx.tag.findFirst({
+          where: { id: tagInput, sekolah_id: sekolahId },
+          select: { id: true },
+        });
+        if (!existingTag) {
+          throw new NotFoundException('Tag tidak ditemukan pada sekolah ini');
+        }
         tagId = tagInput;
       } else {
         // It's a new tag name, upsert it
@@ -219,10 +230,10 @@ export class AgendaSekolahService {
       .replace(/ +/g, '-');
   }
 
-  async remove(id: number) {
+  async remove(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.agenda.findUnique({
-        where: { id },
+      const existing = await this.prisma.agenda.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Agenda tidak ditemukan');
@@ -237,10 +248,10 @@ export class AgendaSekolahService {
     }
   }
 
-  async disable(id: number) {
+  async disable(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.agenda.findUnique({
-        where: { id },
+      const existing = await this.prisma.agenda.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Agenda tidak ditemukan');
@@ -258,10 +269,10 @@ export class AgendaSekolahService {
     }
   }
 
-  async activate(id: number) {
+  async activate(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.agenda.findUnique({
-        where: { id },
+      const existing = await this.prisma.agenda.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Agenda tidak ditemukan');
@@ -279,10 +290,10 @@ export class AgendaSekolahService {
     }
   }
 
-  async end(id: number) {
+  async end(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.agenda.findUnique({
-        where: { id },
+      const existing = await this.prisma.agenda.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Agenda tidak ditemukan');

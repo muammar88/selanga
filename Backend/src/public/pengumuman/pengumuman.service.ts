@@ -19,16 +19,27 @@ export class PengumumanService {
       throw new NotFoundException('Sekolah tidak ditemukan');
     }
 
+    const now = new Date();
     const where: any = {
       sekolah_id: sekolah.id,
       status: StatusPengumuman.PUBLISHED,
+      AND: [
+        {
+          OR: [
+            { expiry_at: null },
+            { expiry_at: { gte: now } },
+          ],
+        },
+      ],
     };
 
     if (search) {
-      where.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { content: { contains: search, mode: 'insensitive' } },
-      ];
+      where.AND.push({
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { content: { contains: search, mode: 'insensitive' } },
+        ],
+      });
     }
 
     const [list, totalData] = await Promise.all([
@@ -69,6 +80,14 @@ export class PengumumanService {
         ...(isId ? { id: Number(idOrSlug) } : { slug: idOrSlug }),
         sekolah_id: sekolah.id,
         status: StatusPengumuman.PUBLISHED,
+        AND: [
+          {
+            OR: [
+              { expiry_at: null },
+              { expiry_at: { gte: new Date() } },
+            ],
+          },
+        ],
       },
     });
 

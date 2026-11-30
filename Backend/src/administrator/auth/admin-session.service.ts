@@ -111,7 +111,9 @@ export class AdminSessionService {
     return {
       httpOnly: true,
       secure: this.isProduction(),
-      sameSite: 'lax' as const,
+      sameSite: (this.isProduction() ? 'strict' : 'lax') as
+        | 'strict'
+        | 'lax',
       domain: this.cookieDomain(),
       path: '/',
       ...(kind === 'challenge' ? { maxAge: 5 * 60 * 1000 } : {}),

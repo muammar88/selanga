@@ -63,19 +63,23 @@ describe('PendaftarPpdbLulusService', () => {
 
   describe('unpass', () => {
     it('should update status to pending', async () => {
-      prismaMock.pendaftarPpdb.findUnique.mockResolvedValue({ id: 1 } as any);
+      prismaMock.pendaftarPpdb.findFirst.mockResolvedValue({ id: 1 } as any);
       prismaMock.pendaftarPpdb.update.mockResolvedValue({
         id: 1,
         status_lulus: 'pending',
       } as any);
 
-      const result = await service.unpass(1);
+      const result = await service.unpass(1, 1);
       expect(result.status_lulus).toBe('pending');
+      expect(prismaMock.pendaftarPpdb.findFirst).toHaveBeenCalledWith({
+        where: { id: 1, sekolah_id: 1 },
+      });
     });
 
     it('should throw NotFoundException if not found', async () => {
-      prismaMock.pendaftarPpdb.findUnique.mockResolvedValue(null);
-      await expect(service.unpass(99)).rejects.toThrow(NotFoundException);
+      prismaMock.pendaftarPpdb.findFirst.mockResolvedValue(null);
+      await expect(service.unpass(99, 1)).rejects.toThrow(NotFoundException);
+      expect(prismaMock.pendaftarPpdb.update).not.toHaveBeenCalled();
     });
   });
 

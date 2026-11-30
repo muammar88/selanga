@@ -65,10 +65,11 @@ export class PengumumanController {
     action: 'update',
   })
   async update(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePengumumanDto,
   ) {
-    const result = await this.pengumumanService.update(id, dto);
+    const result = await this.pengumumanService.update(id, sekolah_id, dto);
     return { data: result };
   }
 
@@ -78,8 +79,11 @@ export class PengumumanController {
     module: 'pengumuman',
     action: 'delete',
   })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.pengumumanService.remove(id);
+  remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.pengumumanService.remove(id, sekolah_id);
   }
 
   @Patch(':id/publish')
@@ -89,8 +93,11 @@ export class PengumumanController {
     module: 'pengumuman',
     action: 'publish',
   })
-  async publish(@Param('id', ParseIntPipe) id: number) {
-    const result = await this.pengumumanService.publish(id);
+  async publish(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    const result = await this.pengumumanService.publish(id, sekolah_id);
     return { data: result };
   }
 
@@ -101,8 +108,11 @@ export class PengumumanController {
     module: 'pengumuman',
     action: 'archive',
   })
-  async archive(@Param('id', ParseIntPipe) id: number) {
-    const result = await this.pengumumanService.archive(id);
+  async archive(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    const result = await this.pengumumanService.archive(id, sekolah_id);
     return { data: result };
   }
 }

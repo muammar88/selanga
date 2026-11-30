@@ -172,10 +172,10 @@ export class PresensiService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<PresensiEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<PresensiEntity> {
     try {
       const presensi = await this.prisma.presensi.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!presensi) {

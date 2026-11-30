@@ -83,6 +83,13 @@ describe('AppService', () => {
               { ssl: 'http://selanga.local:5173' },
             ],
           },
+          select: {
+            type: true,
+            sekolah: {
+              select: { uuid: true },
+              take: 1,
+            },
+          },
         }),
       );
     });

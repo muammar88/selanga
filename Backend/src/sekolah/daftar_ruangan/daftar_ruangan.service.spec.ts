@@ -51,13 +51,13 @@ describe('DaftarRuanganService', () => {
       const mockRoom = { id: 1, name: 'Lab Komputer' };
       prismaMock.room.findFirst.mockResolvedValue(mockRoom as any);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.name).toBe('Lab Komputer');
     });
 
     it('should throw NotFoundException if not found', async () => {
       prismaMock.room.findFirst.mockResolvedValue(null);
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 

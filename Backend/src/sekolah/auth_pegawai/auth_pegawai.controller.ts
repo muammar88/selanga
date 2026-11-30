@@ -1,4 +1,14 @@
-import { Body, Controller, Param, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import { AuthPegawaiService } from './auth_pegawai.service';
 import { LoginPegawaiDto } from './dto/login-pegawai.dto';
@@ -36,6 +46,7 @@ export class AuthPegawaiController {
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   async login(
     @Param('uuid') uuid: string,
     @Body() loginPegawaiDto: LoginPegawaiDto,
@@ -69,6 +80,7 @@ export class AuthPegawaiController {
   }
 
   @Post('refresh')
+  @UseGuards(ThrottlerGuard)
   async refresh(
     @Param('uuid') uuid: string,
     @Req() req: Request,

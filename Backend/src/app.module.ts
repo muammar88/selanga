@@ -9,6 +9,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { SchoolTenantWriteInterceptor } from './common/interceptors/school-tenant-write.interceptor';
+import { SchoolDashboardRoleInterceptor } from './common/interceptors/school-dashboard-role.interceptor';
+import { PaginationBoundsInterceptor } from './common/interceptors/pagination-bounds.interceptor';
 import { CorsService } from './common/service/cors.service';
 import { MemoryCacheModule } from './common/memory-cache.module';
 import { MobileModule } from './mobile/mobile.module';
@@ -50,6 +52,14 @@ import { AdminAccessPolicyModule } from './administrator/common/admin-access-pol
     {
       provide: APP_INTERCEPTOR,
       useClass: LoggingInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: SchoolDashboardRoleInterceptor,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: PaginationBoundsInterceptor,
     },
     {
       provide: APP_INTERCEPTOR,

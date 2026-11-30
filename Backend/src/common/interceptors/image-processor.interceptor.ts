@@ -7,6 +7,7 @@ import {
   PayloadTooLargeException,
 } from '@nestjs/common';
 import sharp from 'sharp';
+import { basename, extname } from 'path';
 import { Observable } from 'rxjs';
 
 export interface ImageProcessorOptions {
@@ -147,9 +148,8 @@ export class ImageProcessorInterceptor implements NestInterceptor {
       file.buffer = processedBuffer;
       file.mimetype = `image/${format}`;
 
-      const nameParts = file.originalname.split('.');
-      nameParts.pop();
-      file.originalname = `${nameParts.join('.')}.${format}`;
+      const safeName = basename(file.originalname, extname(file.originalname));
+      file.originalname = `${safeName || 'image'}.${format}`;
       file.size = processedBuffer.length;
     } catch (error) {
       if (

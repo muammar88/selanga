@@ -2,10 +2,10 @@
 
 Tanggal: 29 November 2026.
 
-Status implementasi: source dan tes lokal selesai. Pada 30 November 2026 pengguna
-meminta push ke Git. Push final ke `master` memicu workflow CI/CD; hasil runtime
-CI, image push, dan deployment production belum diverifikasi pada saat catatan
-ini disiapkan.
+Status implementasi: source dan tes lokal selesai. Push commit `0fef469` ke
+`master` memicu run `46334974856`. Ketiga build/push sukses dan paralelisme
+runtime terbukti. Attempt 3 sukses; ketiga container production terverifikasi
+pada commit rilis yang sama. Riwayat kegagalan serta pemulihan dicatat di bawah.
 
 ## Ruang lingkup perubahan
 
@@ -129,7 +129,7 @@ Bukti:
 
 ## CI, build, dan deploy
 
-Tidak ada build produksi, Docker build lokal, push image, `workflow_dispatch`,
+Pada sesi implementasi awal, tidak ada build produksi, Docker build lokal, push image, `workflow_dispatch`,
 retry CI, atau deployment production yang dijalankan pada sesi ini. Akibatnya
 paralelisme runtime dan waktu antrean runner belum dapat dibuktikan dari
 timestamp GitHub Actions. Implementasi dan semua verifikasi lokal yang
@@ -145,3 +145,36 @@ diwajibkan issue sudah selesai.
   dan evidence ini. Perubahan issue lain tetap di workspace.
 - Satu push final direncanakan sebagai pemicu CI; tidak ada Docker build lokal
   atau `workflow_dispatch` tambahan.
+
+### Runtime CI dan pemulihan — 30 November 2026
+
+Run: https://github.com/muammar88/selanga/actions/runs/46334974856
+Commit: `0fef4690bcaac052a079ed165d8a50f1fefd5564`.
+
+- Attempt 1: deteksi selesai 01:27:26 UTC. Backend/frontend mulai 01:27:28,
+  builder 01:27:29. Backend selesai 01:30:52, frontend 01:34:43, builder
+  01:35:58. Seluruh build/push sukses. Deploy mulai 01:36:01 setelah semua
+  image siap. Ini membuktikan graph paralel aktual.
+- Attempt 1 gagal pada preflight kedua setelah image ditarik: disk Docker
+  tersisa kurang dari 8 GiB. Berhenti sebelum migrasi dan aktivasi container.
+- Pengguna memperbesar disk; filesystem terverifikasi 96G dengan 45G tersedia.
+- Attempt 2 (retry pengguna): gagal pada upload paket, SSH handshake di-reset.
+  Journal server 01:50:10 UTC membuktikan koneksi runner GitHub ditolak oleh
+  `MaxStartups` ketika percobaan login otomatis memenuhi pool pre-authentication.
+- Perbaikan server: `/etc/ssh/sshd_config.d/00-selanga-connection-limits.conf`
+  menetapkan `PerSourceMaxStartups 3` dan `LoginGraceTime 30`. Batas global
+  `MaxStartups 10:30:100` dipertahankan. Backup konfigurasi sebelumnya berada
+  di `/root/selanga-ssh-backup-20261130T015401Z`. Tidak ada perubahan credential,
+  metode autentikasi, port, atau firewall.
+- `sshd -t` lulus, nilai efektif diperiksa melalui `sshd -T`, reload service
+  berhasil, koneksi SSH baru lulus, dan service tetap aktif.
+- Attempt 3 dipicu hanya dengan `gh run rerun ... --failed`; ketiga build
+  sebelumnya digunakan kembali. Upload paket dan deployment berhasil; job
+  `Package and deploy release` selesai sukses dalam 1m42s. Run keseluruhan hijau.
+- Verifikasi langsung setelah CI: backend, builder, dan frontend running pada
+  revision `0fef4690bcaac052a079ed165d8a50f1fefd5564`, semuanya restart_count 0;
+  builder healthy. `selanga.com` dan `demo.selanga.com` masing-masing memberi
+  root 200 HTML dan endpoint profil mobile tanpa sesi 401 JSON sesuai kontrak.
+- Perbaikan berada pada konfigurasi SSH server; workflow/source aplikasi tidak
+  perlu diubah atau dibuild ulang. Catatan pemulihan ini hanya diperbarui lokal,
+  tidak dipush ulang agar tidak memicu build/deployment tambahan.

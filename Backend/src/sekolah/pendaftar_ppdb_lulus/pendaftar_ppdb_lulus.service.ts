@@ -82,10 +82,10 @@ export class PendaftarPpdbLulusService {
     }
   }
 
-  async unpass(id: number) {
+  async unpass(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.pendaftarPpdb.findUnique({
-        where: { id },
+      const existing = await this.prisma.pendaftarPpdb.findFirst({
+        where: { id, sekolah_id },
       });
       if (!existing) throw new NotFoundException('Pendaftar tidak ditemukan');
 

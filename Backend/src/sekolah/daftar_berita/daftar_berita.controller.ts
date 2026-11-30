@@ -7,6 +7,7 @@ import {
   Get,
   MaxFileSizeValidator,
   Param,
+  ParseIntPipe,
   ParseFilePipe,
   Patch,
   Post,
@@ -15,6 +16,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ImageProcessorInterceptor } from '../../common/interceptors/image-processor.interceptor';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -78,7 +80,8 @@ export class DaftarBeritaController {
     new ImageProcessorInterceptor({ width: 1000, quality: 80, format: 'webp' }),
   )
   async update(
-    @Param('id') id: string,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
     @Body() updateBeritaDto: UpdateBeritaDto,
     @UploadedFile(
       new ParseFilePipe({
@@ -91,12 +94,20 @@ export class DaftarBeritaController {
     )
     file?: Express.Multer.File,
   ) {
-    return this.daftarBeritaService.update(+id, updateBeritaDto, file);
+    return this.daftarBeritaService.update(
+      id,
+      sekolah_id,
+      updateBeritaDto,
+      file,
+    );
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.daftarBeritaService.remove(+id);
+  async remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.daftarBeritaService.remove(id, sekolah_id);
   }
 
   @Get('tags')

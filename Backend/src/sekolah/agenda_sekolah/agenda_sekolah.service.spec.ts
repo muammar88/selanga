@@ -72,29 +72,62 @@ describe('AgendaSekolahService', () => {
 
   describe('update', () => {
     it('should update agenda successfully', async () => {
-      prismaMock.agenda.findUnique.mockResolvedValue({ id: 1, start_date: new Date() } as any);
+      prismaMock.agenda.findFirst.mockResolvedValue({
+        id: 1,
+        sekolah_id: 1,
+        start_date: new Date(),
+      } as any);
       prismaMock.agenda.update.mockResolvedValue({ id: 1, title: 'Updated' } as any);
-      prismaMock.agenda.findUnique
-        .mockResolvedValueOnce({ id: 1, start_date: new Date() } as any)
-        .mockResolvedValueOnce({ id: 1, title: 'Updated' } as any);
+      prismaMock.agenda.findUnique.mockResolvedValue({
+        id: 1,
+        title: 'Updated',
+      } as any);
 
-      const result = await service.update(1, { title: 'Updated' });
+      const result = await service.update(1, 1, { title: 'Updated' });
       expect(result.title).toBe('Updated');
+      expect(prismaMock.agenda.findFirst).toHaveBeenCalledWith({
+        where: { id: 1, sekolah_id: 1 },
+      });
     });
 
     it('should throw NotFoundException if agenda not found', async () => {
-      prismaMock.agenda.findUnique.mockResolvedValue(null);
-      await expect(service.update(99, {})).rejects.toThrow(NotFoundException);
+      prismaMock.agenda.findFirst.mockResolvedValue(null);
+      await expect(service.update(99, 1, {})).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prismaMock.agenda.update).not.toHaveBeenCalled();
+    });
+
+    it('should not update an agenda owned by another school', async () => {
+      prismaMock.agenda.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(99, 2, { title: 'Cross-tenant' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(prismaMock.agenda.findFirst).toHaveBeenCalledWith({
+        where: { id: 99, sekolah_id: 2 },
+      });
+      expect(prismaMock.agenda.update).not.toHaveBeenCalled();
     });
   });
 
   describe('remove', () => {
     it('should delete agenda successfully', async () => {
-      prismaMock.agenda.findUnique.mockResolvedValue({ id: 1 } as any);
+      prismaMock.agenda.findFirst.mockResolvedValue({
+        id: 1,
+        sekolah_id: 1,
+      } as any);
       prismaMock.agenda.delete.mockResolvedValue({ id: 1 } as any);
 
-      const result = await service.remove(1);
+      const result = await service.remove(1, 1);
       expect(result.id).toBe(1);
+    });
+
+    it('should not delete an agenda owned by another school', async () => {
+      prismaMock.agenda.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove(99, 2)).rejects.toThrow(NotFoundException);
+      expect(prismaMock.agenda.delete).not.toHaveBeenCalled();
     });
   });
 });

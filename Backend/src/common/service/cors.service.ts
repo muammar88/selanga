@@ -10,29 +10,37 @@ export class CorsService {
 
   async loadOrigins() {
     try {
-      const sites = await this.prisma.site.findMany();
+      const sites = await this.prisma.site.findMany({
+        select: { url: true, ssl: true },
+      });
 
       const isDev = process.env.NODE_ENV === 'development';
 
-      const origins = sites
-        .flatMap((s) => {
-          const urls = [s.url, s.ssl].filter(
-            (o): o is string => !!o,
-          );
+      const origins = sites.flatMap((s) => {
+        const urls = [s.url, s.ssl].filter((o): o is string => !!o);
 
-          return urls.flatMap((url) => {
-            const normalized = this.normalize(url);
+        return urls.flatMap((url) => {
+          const normalized = this.normalize(url);
 
-            return [
-              normalized.port ? `${normalized.origin}:${normalized.port}` : normalized.origin,
-              normalized.port ? `api.${normalized.origin}:${process.env.PORT}` : `api.${normalized.origin}` ,
-            ];
-          });
-        });
+          return [
+            normalized.port
+              ? `${normalized.origin}:${normalized.port}`
+              : normalized.origin,
+            normalized.port
+              ? `api.${normalized.origin}:${process.env.PORT}`
+              : `api.${normalized.origin}`,
+          ];
+        });
+      });
+
       this.allowedOrigins = new Set(origins);
       this.logger.log(`CORS loaded: ${this.allowedOrigins.size} origins`);
     } catch (err) {
-      this.logger.error('Failed to load CORS origins', err);
+      this.logger.error(
+        `Failed to load CORS origins: ${
+          err instanceof Error ? err.name : 'Error'
+        }`,
+      );
     }
   }
 
@@ -45,22 +53,22 @@ export class CorsService {
 
   private normalize(origin: string): {
     cleaned: string;
-  origin: string;
-  port: number | null;
-} {
-  // hapus protocol & slash belakang
-  const cleaned = origin
-    .replace(/^https?:\/\//, '')
-    .replace(/\/$/, '')
-    .toLowerCase();
+    origin: string;
+    port: number | null;
+  } {
+    // hapus protocol & slash belakang
+    const cleaned = origin
+      .replace(/^https?:\/\//, '')
+      .replace(/\/$/, '')
+      .toLowerCase();
 
-  // regex ambil host dan port
-  const match = cleaned.match(/^([^:]+)(?::(\d+))?$/);
+    // regex ambil host dan port
+    const match = cleaned.match(/^([^:]+)(?::(\d+))?$/);
 
-  return {
-    cleaned,
-    origin: match?.[1] || cleaned,
-    port: match?.[2] ? Number(match[2]) : null,
-  };
-}
+    return {
+      cleaned,
+      origin: match?.[1] || cleaned,
+      port: match?.[2] ? Number(match[2]) : null,
+    };
+  }
 }

@@ -1,5 +1,13 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { PublicBeritaQueryDto } from '../common/public-list-query.dto';
 import { BeritaService } from './berita.service';
 
 @UseGuards(ThrottlerGuard)
@@ -9,25 +17,24 @@ export class BeritaController {
 
   @Get()
   findList(
-    @Param('uuid') uuid: string,
-    @Query('search') search?: string,
-    @Query('tag') tag?: string,
-    @Query('sort') sort?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+    @Query() query: PublicBeritaQueryDto,
   ) {
     return this.beritaService.findList(
       uuid,
-      search,
-      tag,
-      sort,
-      page ? parseInt(page, 10) : 1,
-      limit ? parseInt(limit, 10) : 6,
+      query.search,
+      query.tag,
+      query.sort,
+      query.page,
+      query.limit,
     );
   }
 
   @Get(':slug')
-  findDetail(@Param('uuid') uuid: string, @Param('slug') slug: string) {
+  findDetail(
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+    @Param('slug') slug: string,
+  ) {
     return this.beritaService.findDetail(uuid, slug);
   }
 }

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class GetPengumumanDto {
   @IsOptional()
@@ -12,9 +12,11 @@ export class GetPengumumanDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(100)
   limit?: number = 10;
 
   @IsOptional()
   @IsString()
+  @MaxLength(140)
   search?: string;
 }

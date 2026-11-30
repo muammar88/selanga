@@ -31,7 +31,7 @@ describe('PermitController HTTP responses', () => {
   let app: INestApplication;
   const jwtService = new JwtService();
   const accessToken = jwtService.sign(
-    { id: 1, sekolah_id: 17, role: 'admin' },
+    { id: 1, uuid: 'school-a', sekolah_id: 17, role: 'admin' },
     {
       secret: 'dummy-jwt-secret-for-permit-test',
       expiresIn: '5m',

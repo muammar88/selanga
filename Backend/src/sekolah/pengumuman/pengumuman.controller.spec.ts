@@ -65,7 +65,7 @@ describe('PengumumanController', () => {
       const mockResult = { id: 1, ...dto };
       mockPengumumanService.update.mockResolvedValue(mockResult);
 
-      const result = await controller.update(1, dto);
+      const result = await controller.update(1, 1, dto);
 
       expect(result).toEqual({ data: mockResult });
       expect(service.update).toHaveBeenCalled();
@@ -75,9 +75,9 @@ describe('PengumumanController', () => {
   describe('remove', () => {
     it('should call service.remove', async () => {
       mockPengumumanService.remove.mockResolvedValue({ id: 1 });
-      const result = await controller.remove(1);
+      const result = await controller.remove(1, 1);
       expect(result).toEqual({ id: 1 });
-      expect(service.remove).toHaveBeenCalledWith(1);
+      expect(service.remove).toHaveBeenCalledWith(1, 1);
     });
   });
 
@@ -86,10 +86,10 @@ describe('PengumumanController', () => {
       const mockResult = { id: 1, status: 'PUBLISHED' };
       mockPengumumanService.publish.mockResolvedValue(mockResult);
 
-      const result = await controller.publish(1);
+      const result = await controller.publish(1, 1);
 
       expect(result).toEqual({ data: mockResult });
-      expect(service.publish).toHaveBeenCalledWith(1);
+      expect(service.publish).toHaveBeenCalledWith(1, 1);
     });
   });
 
@@ -98,10 +98,10 @@ describe('PengumumanController', () => {
       const mockResult = { id: 1, status: 'ARCHIVED' };
       mockPengumumanService.archive.mockResolvedValue(mockResult);
 
-      const result = await controller.archive(1);
+      const result = await controller.archive(1, 1);
 
       expect(result).toEqual({ data: mockResult });
-      expect(service.archive).toHaveBeenCalledWith(1);
+      expect(service.archive).toHaveBeenCalledWith(1, 1);
     });
   });
 });

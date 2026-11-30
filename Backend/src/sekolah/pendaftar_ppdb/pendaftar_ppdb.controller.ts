@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateDto } from './dto/create.dto';
 import { UpdatePendaftarPpdbDto } from './dto/update.dto';
@@ -46,17 +47,24 @@ export class PendaftarPpdbController {
   }
 
   @Get(':id')
-  findOne(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
-    return this.pendaftarPpdbService.findOne(id);
+  findOne(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindIdPipe) id: number,
+  ) {
+    return this.pendaftarPpdbService.findOne(id, sekolah_id);
   }
 
   @Patch(':id')
   update(
-    @Param('uuid') uuid: string,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', FindIdPipe) id: number,
     @Body(UpdatePipe) updatePendaftarPpdbDto: UpdatePendaftarPpdbDto,
   ) {
-    return this.pendaftarPpdbService.update(id, updatePendaftarPpdbDto);
+    return this.pendaftarPpdbService.update(
+      id,
+      sekolah_id,
+      updatePendaftarPpdbDto,
+    );
   }
 
   @Patch(':id/accept')
@@ -68,12 +76,18 @@ export class PendaftarPpdbController {
     module: 'pendaftar_ppdb',
     action: 'accept',
   })
-  accept(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
-    return this.pendaftarPpdbService.accept(id);
+  accept(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindIdPipe) id: number,
+  ) {
+    return this.pendaftarPpdbService.accept(id, sekolah_id);
   }
 
   @Delete(':id')
-  remove(@Param('uuid') uuid: string, @Param('id', FindIdPipe) id: number) {
-    return this.pendaftarPpdbService.remove(id);
+  remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', FindIdPipe) id: number,
+  ) {
+    return this.pendaftarPpdbService.remove(id, sekolah_id);
   }
 }

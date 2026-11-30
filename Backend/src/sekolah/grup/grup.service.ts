@@ -69,10 +69,10 @@ export class GrupService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<GrupEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<GrupEntity> {
     try {
       const group = await this.prisma.groupSekolah.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!group) {

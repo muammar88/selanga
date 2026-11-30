@@ -30,7 +30,7 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       );
     }
 
-    let pegawai_id = user?.id;
+    let pegawai_id = user?.role === 'pegawai' ? user.id : undefined;
     if (user?.role === 'admin') {
       const firstPegawai = await this.prisma.pegawai.findFirst({
         where: { sekolah_id },
@@ -43,11 +43,16 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       pegawai_id = firstPegawai.id;
     }
 
+    if (!pegawai_id) {
+      throw new BadRequestException(
+        'Sesi tidak memiliki pegawai kasir yang valid.',
+      );
+    }
     this.request.user.pegawai_id = pegawai_id;
 
     // 2. Validasi Eksistensi Siswa di Sekolah ini
-    const siswaExists = await this.prisma.siswa.findUnique({
-      where: { id: value.siswa_id },
+    const siswaExists = await this.prisma.siswa.findFirst({
+      where: { id: value.siswa_id, sekolah_id },
       select: { sekolah_id: true, name: true },
     });
 
@@ -57,16 +62,12 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       );
     }
 
-    if (siswaExists.sekolah_id !== sekolah_id) {
-      throw new BadRequestException(
-        `Siswa ${siswaExists.name} bukan merupakan bagian dari sekolah Anda.`,
-      );
-    }
-
     // 3. Validasi Eksistensi Tagihan SPP
     const tagihan = await this.prisma.sppSiswa.findMany({
       where: {
         id: { in: value.spp_siswa_ids },
+        sekolah_id,
+        siswa_id: value.siswa_id,
       },
       select: { id: true, sekolah_id: true, siswa_id: true },
     });
@@ -77,19 +78,9 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       );
     }
 
-    const invalidTagihan = tagihan.find(
-      (t) => t.sekolah_id !== sekolah_id || t.siswa_id !== value.siswa_id,
-    );
-
-    if (invalidTagihan) {
-      throw new BadRequestException(
-        'Terdapat tagihan yang bukan milik siswa ini atau berada di luar sekolah Anda.',
-      );
-    }
-
     // 4. Validasi Pegawai
-    const pegawaiExists = await this.prisma.pegawai.findUnique({
-      where: { id: pegawai_id },
+    const pegawaiExists = await this.prisma.pegawai.findFirst({
+      where: { id: pegawai_id, sekolah_id },
     });
 
     // Jika sistem mewajibkan relasi ketat ke pegawai, kita enforce validasinya

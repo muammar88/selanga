@@ -51,13 +51,13 @@ describe('GrupService', () => {
       const mockGroup = { id: 1, name: 'Admin Group' };
       prismaMock.groupSekolah.findFirst.mockResolvedValue(mockGroup as any);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.name).toBe('Admin Group');
     });
 
     it('should throw NotFoundException if not found', async () => {
       prismaMock.groupSekolah.findFirst.mockResolvedValue(null);
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 

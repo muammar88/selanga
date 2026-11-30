@@ -1,9 +1,11 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -99,9 +101,9 @@ export class DaftarBeritaService {
     }
   }
 
-  async findOne(id: number) {
-    const berita = await this.prisma.berita.findUnique({
-      where: { id },
+  async findOne(id: number, sekolah_id: number) {
+    const berita = await this.prisma.berita.findFirst({
+      where: { id, sekolah_id },
       include: {
         berita_tags: {
           include: {
@@ -160,7 +162,7 @@ export class DaftarBeritaService {
       let thumbnailName: string | null = null;
       if (file) {
         const uploadPath = this.getUploadPath(sekolah.id);
-        const fileName = `${Date.now()}-${file.originalname}`;
+        const fileName = this.newThumbnailFilename(file.originalname);
         thumbnailName = fileName;
         fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
@@ -183,6 +185,15 @@ export class DaftarBeritaService {
             let tagId: number;
 
             if (typeof tagInput === 'number') {
+              const existingTag = await tx.tag.findFirst({
+                where: { id: tagInput, sekolah_id: sekolah.id },
+                select: { id: true },
+              });
+              if (!existingTag) {
+                throw new BadRequestException(
+                  'Tag tidak ditemukan pada sekolah ini',
+                );
+              }
               tagId = tagInput;
             } else {
               const tag = await tx.tag.upsert({
@@ -221,12 +232,13 @@ export class DaftarBeritaService {
 
   async update(
     id: number,
+    sekolah_id: number,
     updateBeritaDto: UpdateBeritaDto,
     file?: Express.Multer.File,
   ) {
     try {
-      const existing = await this.prisma.berita.findUnique({
-        where: { id },
+      const existing = await this.prisma.berita.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Berita tidak ditemukan');
@@ -272,7 +284,7 @@ export class DaftarBeritaService {
             fs.unlinkSync(oldPath);
           }
         }
-        const fileName = `${Date.now()}-${file.originalname}`;
+        const fileName = this.newThumbnailFilename(file.originalname);
         thumbnailName = fileName;
         fs.writeFileSync(path.join(uploadPath, fileName), file.buffer);
       }
@@ -300,6 +312,15 @@ export class DaftarBeritaService {
             let tagId: number;
 
             if (typeof tagInput === 'number') {
+              const existingTag = await tx.tag.findFirst({
+                where: { id: tagInput, sekolah_id: existing.sekolah_id },
+                select: { id: true },
+              });
+              if (!existingTag) {
+                throw new BadRequestException(
+                  'Tag tidak ditemukan pada sekolah ini',
+                );
+              }
               tagId = tagInput;
             } else {
               const tag = await tx.tag.upsert({
@@ -331,15 +352,20 @@ export class DaftarBeritaService {
         return berita;
       });
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal memperbarui berita');
     }
   }
 
-  async remove(id: number) {
+  async remove(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.berita.findUnique({
-        where: { id },
+      const existing = await this.prisma.berita.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!existing) throw new NotFoundException('Berita tidak ditemukan');
@@ -391,5 +417,13 @@ export class DaftarBeritaService {
       .replace(/ +/g, '-');
     const randomHash = Math.random().toString(36).substring(2, 8);
     return `${baseSlug}-${randomHash}`;
+  }
+
+  private newThumbnailFilename(originalName: string): string {
+    const extension = path.extname(path.basename(originalName)).toLowerCase();
+    const safeExtension = ['.jpg', '.jpeg', '.png', '.webp'].includes(extension)
+      ? extension
+      : '.webp';
+    return `${randomUUID()}${safeExtension}`;
   }
 }

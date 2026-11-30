@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { CurrentSekolah } from '../common/decorators/current-sekolah.decorator';
 import { LogActivity } from '../common/decorators/log-activity.decorator';
 import { JwtSekolahAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AgendaSekolahService } from './agenda_sekolah.service';
@@ -41,16 +42,19 @@ export class AgendaSekolahController {
 
   @Patch(':id')
   update(
-    @Param('uuid') uuid: string,
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateAgendaDto: UpdateAgendaDto,
   ) {
-    return this.agendaSekolahService.update(id, updateAgendaDto);
+    return this.agendaSekolahService.update(id, sekolah_id, updateAgendaDto);
   }
 
   @Delete(':id')
-  remove(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
-    return this.agendaSekolahService.remove(id);
+  remove(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.agendaSekolahService.remove(id, sekolah_id);
   }
 
   @Patch(':id/disable')
@@ -63,8 +67,11 @@ export class AgendaSekolahController {
     module: 'agenda_sekolah',
     action: 'disable',
   })
-  disable(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
-    return this.agendaSekolahService.disable(id);
+  disable(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.agendaSekolahService.disable(id, sekolah_id);
   }
 
   @Patch(':id/activate')
@@ -77,8 +84,11 @@ export class AgendaSekolahController {
     module: 'agenda_sekolah',
     action: 'activate',
   })
-  activate(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
-    return this.agendaSekolahService.activate(id);
+  activate(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.agendaSekolahService.activate(id, sekolah_id);
   }
 
   @Patch(':id/end')
@@ -91,8 +101,11 @@ export class AgendaSekolahController {
     module: 'agenda_sekolah',
     action: 'end',
   })
-  end(@Param('uuid') uuid: string, @Param('id', ParseIntPipe) id: number) {
-    return this.agendaSekolahService.end(id);
+  end(
+    @CurrentSekolah('sekolah_id') sekolah_id: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.agendaSekolahService.end(id, sekolah_id);
   }
 
   @Get('tags')

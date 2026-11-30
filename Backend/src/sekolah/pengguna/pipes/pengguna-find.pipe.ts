@@ -1,12 +1,21 @@
-import { Injectable, NotFoundException, PipeTransform } from '@nestjs/common';
-import { PrismaService } from 'src/prisma/prisma.service';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  PipeTransform,
+  Scope,
+} from '@nestjs/common';
+import { REQUEST } from '@nestjs/core';
 import { PenggunaEntity } from '../entities/pengguna.entity';
-import { plainToInstance } from 'class-transformer';
-import { toPegawaiPhotoUrl } from '../../pegawai/pegawai-photo';
+import { PenggunaService } from '../pengguna.service';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class FindPenggunaPipe implements PipeTransform {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(REQUEST) private readonly request: any,
+    private readonly penggunaService: PenggunaService,
+  ) {}
 
   async transform(value: any): Promise<PenggunaEntity> {
     const id = parseInt(value, 10);
@@ -14,33 +23,11 @@ export class FindPenggunaPipe implements PipeTransform {
       throw new NotFoundException('ID Pengguna tidak valid');
     }
 
-    const pengguna = await this.prisma.userSekolah.findUnique({
-      where: { id },
-      include: {
-        pegawai: {
-          select: { id: true, name: true, nip: true, photo: true },
-        },
-        groupSekolah: {
-          select: { id: true, name: true },
-        },
-      },
-    });
-
-    if (!pengguna) {
-      throw new NotFoundException(`Pengguna dengan ID ${id} tidak ditemukan`);
+    const sekolahId = this.request.user?.sekolah_id;
+    if (!sekolahId) {
+      throw new ForbiddenException('Sesi tidak memiliki tenant sekolah.');
     }
 
-    return plainToInstance(PenggunaEntity, {
-      ...pengguna,
-      pegawai: pengguna.pegawai
-        ? {
-            ...pengguna.pegawai,
-            photo: toPegawaiPhotoUrl(
-              pengguna.sekolah_id,
-              pengguna.pegawai.photo,
-            ),
-          }
-        : null,
-    });
+    return this.penggunaService.findOne(id, sekolahId);
   }
 }

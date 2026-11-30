@@ -68,10 +68,13 @@ export class EkstrakulikulerService {
     }
   }
 
-  async findOne(id: number): Promise<EkstrakulikulerEntity> {
+  async findOne(
+    id: number,
+    sekolah_id: number,
+  ): Promise<EkstrakulikulerEntity> {
     try {
-      const item = await this.prisma.ekstrakurikuler.findUnique({
-        where: { id },
+      const item = await this.prisma.ekstrakurikuler.findFirst({
+        where: { id, sekolah_id },
       });
 
       if (!item) {

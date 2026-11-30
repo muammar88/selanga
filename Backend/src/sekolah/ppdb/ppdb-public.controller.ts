@@ -1,8 +1,16 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  UseGuards,
+} from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SekolahService } from '../sekolah.service';
 
 @Controller('sekolah/:uuid/public/ppdb')
+@UseGuards(ThrottlerGuard)
 export class PpdbPublicController {
   constructor(
     private readonly prisma: PrismaService,
@@ -10,7 +18,7 @@ export class PpdbPublicController {
   ) {}
 
   @Get('landing')
-  async getLandingData(@Param('uuid') uuid: string) {
+  async getLandingData(@Param('uuid', ParseUUIDPipe) uuid: string) {
     const sekolah_id = await this.sekolahService.getSekolahId(uuid);
 
     // Get active PPDBs for this school

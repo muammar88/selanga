@@ -30,6 +30,7 @@ import { UpdateProfileController } from '../../../update_profile/update-profile.
 import { UpdateProfileService } from '../../../update_profile/update-profile.service';
 import { AuthPegawaiService } from '../../auth_pegawai/auth_pegawai.service';
 import { AdminSessionService } from '../../../administrator/auth/admin-session.service';
+import { JwtAdminAuthGuard } from '../../../administrator/common/guards/jwt-auth.guard';
 
 const SCHOOL_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const SECRET = 'school-session-regression-test';
@@ -131,7 +132,10 @@ describe('School and employee session selection', () => {
           useValue: { get: () => undefined, set: jest.fn() },
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(JwtAdminAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication();
     app.use(cookieParser());
     await app.init();
@@ -206,6 +210,16 @@ describe('School and employee session selection', () => {
       .set('Cookie', `token-sekolah=${token('admin', 300, 'another-school')}`)
       .expect(403);
     expect(findAll).not.toHaveBeenCalled();
+  });
+
+  it('rejects a school session when the URL UUID belongs to another tenant', async () => {
+    await request(app.getHttpServer())
+      .get(`/sekolah/${SCHOOL_UUID}/siswa`)
+      .set(
+        'Cookie',
+        `token-sekolah=${token('admin', 300, 'another-school-uuid')}`,
+      )
+      .expect(403);
   });
 
   it('requires authentication before querying employees', async () => {

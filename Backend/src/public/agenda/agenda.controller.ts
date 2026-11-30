@@ -1,18 +1,31 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AgendaService } from './agenda.service';
+import { PublicAgendaQueryDto } from '../common/public-list-query.dto';
 
 @Controller('public/agenda/:uuid')
+@UseGuards(ThrottlerGuard)
 export class AgendaController {
   constructor(private readonly agendaService: AgendaService) {}
 
   @Get()
   async findList(
-    @Param('uuid') uuid: string,
-    @Query('page') page = 1,
-    @Query('limit') limit = 10,
-    @Query('search') search?: string,
-    @Query('filter') filter?: string,
+    @Param('uuid', ParseUUIDPipe) uuid: string,
+    @Query() query: PublicAgendaQueryDto,
   ) {
-    return this.agendaService.findList(uuid, Number(page), Number(limit), search, filter);
+    return this.agendaService.findList(
+      uuid,
+      query.page,
+      query.limit,
+      query.search,
+      query.filter,
+    );
   }
 }

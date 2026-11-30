@@ -326,10 +326,10 @@ export class AbsensiSiswaService {
     };
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, sekolah_id: number) {
     try {
-      return await this.prisma.presensiSiswa.findUnique({
-        where: { id },
+      return await this.prisma.presensiSiswa.findFirst({
+        where: { id, sekolah_id },
         include: {
           recordedByPegawai: {
             select: { id: true, name: true },

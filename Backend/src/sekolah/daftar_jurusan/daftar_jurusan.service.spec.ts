@@ -51,13 +51,13 @@ describe('DaftarJurusanService', () => {
       const mockStream = { id: 1, name: 'IPA' };
       prismaMock.stream.findFirst.mockResolvedValue(mockStream as any);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.name).toBe('IPA');
     });
 
     it('should throw NotFoundException if not found', async () => {
       prismaMock.stream.findFirst.mockResolvedValue(null);
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 

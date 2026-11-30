@@ -49,21 +49,22 @@ describe('DaftarKelasService', () => {
   describe('findOne', () => {
     it('should return a class if found', async () => {
       const mockItem = { id: 1, name: '10A' };
-      prismaMock.kelas.findUnique.mockResolvedValue(mockItem as any);
+      prismaMock.kelas.findFirst.mockResolvedValue(mockItem as any);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.name).toBe('10A');
     });
 
     it('should throw NotFoundException if not found', async () => {
-      prismaMock.kelas.findUnique.mockResolvedValue(null);
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      prismaMock.kelas.findFirst.mockResolvedValue(null);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('create', () => {
     it('should create a class', async () => {
       const dto: CreateDaftarKelasDto = { stream_id: 1, level: 10, name: '10A' };
+      prismaMock.stream.findFirst.mockResolvedValue({ id: 1 } as any);
       prismaMock.kelas.create.mockResolvedValue({ id: 2, ...dto } as any);
 
       const result = await service.create(1, dto);
@@ -71,8 +72,18 @@ describe('DaftarKelasService', () => {
     });
 
     it('should throw InternalServerErrorException on error', async () => {
+      prismaMock.stream.findFirst.mockResolvedValue({ id: 1 } as any);
       prismaMock.kelas.create.mockRejectedValue(new Error('DB Error'));
       await expect(service.create(1, { stream_id: 1, level: 10, name: '10A' })).rejects.toThrow(InternalServerErrorException);
+    });
+
+    it('rejects a stream owned by another school', async () => {
+      prismaMock.stream.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create(1, { stream_id: 99, level: 10, name: '10A' }),
+      ).rejects.toThrow('Jurusan tidak ditemukan pada sekolah ini');
+      expect(prismaMock.kelas.create).not.toHaveBeenCalled();
     });
   });
 

@@ -15,6 +15,7 @@ describe('PengumumanService', () => {
     pengumuman: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       count: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -92,30 +93,42 @@ describe('PengumumanService', () => {
       const dto = { title: 'Updated' };
       const mockExisting = { id: 1, title: 'Old' };
       const mockUpdated = { id: 1, title: 'Updated' };
-      mockPrismaService.pengumuman.findUnique.mockResolvedValue(mockExisting);
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue(mockExisting);
       mockPrismaService.pengumuman.update.mockResolvedValue(mockUpdated);
 
-      const result = await service.update(1, dto);
+      const result = await service.update(1, 1, dto);
 
       expect(result).toEqual(mockUpdated);
+      expect(mockPrismaService.pengumuman.findFirst).toHaveBeenCalledWith({
+        where: { id: 1, sekolah_id: 1 },
+      });
       expect(mockPrismaService.pengumuman.update).toHaveBeenCalled();
     });
 
     it('should throw NotFoundException if announcement does not exist', async () => {
-      mockPrismaService.pengumuman.findUnique.mockResolvedValue(null);
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue(null);
 
-      await expect(service.update(999, { title: 'U' })).rejects.toThrow(
+      await expect(service.update(999, 1, { title: 'U' })).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('should not update another school announcement', async () => {
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(999, 2, { title: 'Cross-tenant' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.pengumuman.update).not.toHaveBeenCalled();
     });
   });
 
   describe('remove', () => {
     it('should delete an announcement', async () => {
-      mockPrismaService.pengumuman.findUnique.mockResolvedValue({ id: 1 });
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue({ id: 1 });
       mockPrismaService.pengumuman.delete.mockResolvedValue({ id: 1 });
 
-      const result = await service.remove(1);
+      const result = await service.remove(1, 1);
 
       expect(result).toEqual({ id: 1 });
       expect(mockPrismaService.pengumuman.delete).toHaveBeenCalledWith({
@@ -126,13 +139,13 @@ describe('PengumumanService', () => {
 
   describe('publish', () => {
     it('should update status to PUBLISHED', async () => {
-      mockPrismaService.pengumuman.findUnique.mockResolvedValue({ id: 1 });
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue({ id: 1 });
       mockPrismaService.pengumuman.update.mockResolvedValue({
         id: 1,
         status: StatusPengumuman.PUBLISHED,
       });
 
-      const result = await service.publish(1);
+      const result = await service.publish(1, 1);
 
       expect(result.status).toEqual(StatusPengumuman.PUBLISHED);
       expect(mockPrismaService.pengumuman.update).toHaveBeenCalledWith({
@@ -144,13 +157,13 @@ describe('PengumumanService', () => {
 
   describe('archive', () => {
     it('should update status to ARCHIVED', async () => {
-      mockPrismaService.pengumuman.findUnique.mockResolvedValue({ id: 1 });
+      mockPrismaService.pengumuman.findFirst.mockResolvedValue({ id: 1 });
       mockPrismaService.pengumuman.update.mockResolvedValue({
         id: 1,
         status: StatusPengumuman.ARCHIVED,
       });
 
-      const result = await service.archive(1);
+      const result = await service.archive(1, 1);
 
       expect(result.status).toEqual(StatusPengumuman.ARCHIVED);
       expect(mockPrismaService.pengumuman.update).toHaveBeenCalledWith({

@@ -21,6 +21,7 @@ moment.locale('id');
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 
 import { CreateDto } from './dto/create.dto';
 import { PpdbStorageService } from 'src/public/ppdb/ppdb-storage.service';
@@ -128,7 +129,8 @@ export class PpdbService {
           excludeExtraneousValues: true,
         }),
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException('Gagal mengambil detail PPDB');
     }
   }
@@ -173,7 +175,6 @@ export class PpdbService {
       return { success: true };
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      console.error(error);
       throw new InternalServerErrorException('Gagal menambahkan data PPDB');
     }
   }
@@ -430,8 +431,7 @@ export class PpdbService {
       });
 
       return { success: true, message: 'Syarat Umum berhasil diperbarui' };
-    } catch (error) {
-      console.error(error);
+    } catch {
       throw new InternalServerErrorException('Gagal memperbarui Syarat Umum');
     }
   }
@@ -495,8 +495,7 @@ export class PpdbService {
         }
       }
 
-      const ext = path.extname(file.originalname) || '.pdf';
-      const filename = `syarat-${Date.now()}${ext}`;
+      const filename = `syarat-${Date.now()}-${randomUUID()}.pdf`;
       const filePath = path.join(uploadDir, filename);
 
       await fs.promises.writeFile(filePath, file.buffer);

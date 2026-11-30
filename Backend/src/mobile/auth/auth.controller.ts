@@ -15,6 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { JwtMobileAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AuthService } from './auth.service';
 import { AuthDto, LogoutDto, RefreshTokenDto } from './dto/auth.dto';
@@ -32,6 +33,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Login Pegawai via Mobile' })
   @ApiBody({ type: AuthDto })
   @Post('login')
+  @UseGuards(ThrottlerGuard)
   login(@Req() req: Request, @Body() dto: AuthDto) {
     return this.authService.login(this.readSchoolUuid(req), dto);
   }
@@ -39,6 +41,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Rotasi refresh token sesi mobile' })
   @ApiBody({ type: RefreshTokenDto })
   @Post('refresh')
+  @UseGuards(ThrottlerGuard)
   refresh(@Req() req: Request, @Body() dto: RefreshTokenDto) {
     return this.authService.refreshToken(
       this.readSchoolUuid(req),

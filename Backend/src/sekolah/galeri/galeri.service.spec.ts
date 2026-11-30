@@ -74,10 +74,10 @@ describe('GaleriService', () => {
       const mockRec = { id: 1, title: 'Test' };
       mockPrismaService.gallery.findFirst.mockResolvedValue(mockRec);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result).toMatchObject(mockRec);
       expect(prisma.gallery.findFirst).toHaveBeenCalledWith({
-        where: { id: 1 },
+        where: { id: 1, sekolah_id: 1 },
         include: { imagePhoto: true },
       });
     });
@@ -85,7 +85,7 @@ describe('GaleriService', () => {
     it('should throw NotFoundException if record not found', async () => {
       mockPrismaService.gallery.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne(1)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(1, 1)).rejects.toThrow(NotFoundException);
     });
   });
 

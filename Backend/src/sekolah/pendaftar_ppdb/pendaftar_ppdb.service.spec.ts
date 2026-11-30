@@ -6,6 +6,7 @@ import { SekolahService } from '../sekolah.service';
 import {
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PpdbRegistrationWindowService } from 'src/public/ppdb/ppdb-registration-window.service';
 
@@ -108,6 +109,30 @@ describe('PendaftarPpdbService', () => {
       await expect(service.findAll('uuid-123')).rejects.toThrow(
         InternalServerErrorException,
       );
+    });
+  });
+
+  describe('tenant-scoped mutations', () => {
+    it('does not load an applicant from another school', async () => {
+      prismaMock.pendaftarPpdb.findFirst.mockResolvedValue(null);
+
+      await expect(service.findOne(99, 2)).rejects.toThrow(NotFoundException);
+      expect(prismaMock.pendaftarPpdb.findFirst).toHaveBeenCalledWith({
+        where: { id: 99, sekolah_id: 2 },
+        include: { ppdb: true },
+      });
+    });
+
+    it('does not update or delete another school applicant', async () => {
+      prismaMock.pendaftarPpdb.findFirst.mockResolvedValue(null);
+
+      await expect(service.update(99, 2, {})).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.accept(99, 2)).rejects.toThrow(NotFoundException);
+      await expect(service.remove(99, 2)).rejects.toThrow(NotFoundException);
+      expect(prismaMock.pendaftarPpdb.update).not.toHaveBeenCalled();
+      expect(prismaMock.pendaftarPpdb.delete).not.toHaveBeenCalled();
     });
   });
 });

@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller';
 import { AdminSessionService } from './admin-session.service';
 import { AuthService } from './auth.service';
 import { AdminMfaService } from './mfa.service';
+import { JwtAdminAuthGuard } from '../common/guards/jwt-auth.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -39,6 +40,8 @@ describe('AuthController', () => {
       ],
     })
       .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(JwtAdminAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(AuthController);

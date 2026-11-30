@@ -22,18 +22,36 @@ export class ValidatePaymentSppPipe implements PipeTransform {
     if (metadata.type !== 'body') return value;
 
     // 1. Dapatkan sekolah_id dan pegawai_id dari konteks request (dari token auth)
-    const sekolah_id = this.request.user?.id || this.request.user?.sekolah_id;
-    const pegawai_id = this.request.user?.pegawai_id || this.request.user?.id;
+    const user = this.request.user;
+    const sekolah_id = user?.sekolah_id;
+    let pegawai_id = user?.role === 'pegawai' ? user.id : undefined;
 
     if (!sekolah_id) {
       throw new BadRequestException(
         'Akses ditolak: sekolah_id tidak ditemukan pada sesi Anda.',
       );
     }
+    if (user?.role === 'admin') {
+      const firstPegawai = await this.prisma.pegawai.findFirst({
+        where: { sekolah_id },
+        select: { id: true },
+      });
+      if (!firstPegawai) {
+        throw new BadRequestException(
+          'Sekolah Anda belum memiliki akun pegawai. Transaksi dibatalkan.',
+        );
+      }
+      pegawai_id = firstPegawai.id;
+    }
+    if (!pegawai_id) {
+      throw new BadRequestException(
+        'Sesi tidak memiliki pegawai kasir yang valid.',
+      );
+    }
 
     // 2. Validasi Eksistensi Siswa di Sekolah ini
-    const siswaExists = await this.prisma.siswa.findUnique({
-      where: { id: value.siswa_id },
+    const siswaExists = await this.prisma.siswa.findFirst({
+      where: { id: value.siswa_id, sekolah_id },
       select: { sekolah_id: true, name: true },
     });
 
@@ -43,16 +61,12 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       );
     }
 
-    if (siswaExists.sekolah_id !== sekolah_id) {
-      throw new BadRequestException(
-        `Siswa ${siswaExists.name} bukan merupakan bagian dari sekolah Anda.`,
-      );
-    }
-
     // 3. Validasi Eksistensi Tagihan SPP
     const tagihan = await this.prisma.sppSiswa.findMany({
       where: {
         id: { in: value.spp_siswa_ids },
+        sekolah_id,
+        siswa_id: value.siswa_id,
       },
       select: { id: true, sekolah_id: true, siswa_id: true },
     });
@@ -63,25 +77,17 @@ export class ValidatePaymentSppPipe implements PipeTransform {
       );
     }
 
-    const invalidTagihan = tagihan.find(
-      (t) => t.sekolah_id !== sekolah_id || t.siswa_id !== value.siswa_id,
-    );
-
-    if (invalidTagihan) {
-      throw new BadRequestException(
-        'Terdapat tagihan yang bukan milik siswa ini atau berada di luar sekolah Anda.',
-      );
-    }
-
     // 4. Validasi Pegawai (Opsional: Kadang Admin Utama tidak ada di tabel pegawai, kita hindari crash jika dia superadmin)
-    const pegawaiExists = await this.prisma.pegawai.findUnique({
-      where: { id: pegawai_id },
-    });
+    const pegawaiExists = pegawai_id
+      ? await this.prisma.pegawai.findFirst({
+          where: { id: pegawai_id, sekolah_id },
+        })
+      : null;
 
     // Jika sistem mewajibkan relasi ketat ke pegawai, kita enforce validasinya
     if (!pegawaiExists) {
       throw new BadRequestException(
-        `Pegawai penerima kasir (ID: ${pegawai_id}) tidak ditemukan di database. Pastikan Anda login dengan akun Pegawai yang valid.`,
+        'Pegawai penerima kasir tidak ditemukan pada sekolah ini.',
       );
     }
 

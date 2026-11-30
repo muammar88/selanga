@@ -250,10 +250,16 @@ describe('AbsensiSiswaService', () => {
   describe('findOne', () => {
     it('should return absensi if found', async () => {
       const mockAbsensi = { id: 1 };
-      prismaMock.presensiSiswa.findUnique.mockResolvedValue(mockAbsensi as any);
+      prismaMock.presensiSiswa.findFirst.mockResolvedValue(mockAbsensi as any);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result).toEqual(mockAbsensi);
+      expect(prismaMock.presensiSiswa.findFirst).toHaveBeenCalledWith({
+        where: { id: 1, sekolah_id: 1 },
+        include: {
+          recordedByPegawai: { select: { id: true, name: true } },
+        },
+      });
     });
   });
 

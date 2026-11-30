@@ -65,11 +65,11 @@ export class HariLiburTahunanService {
 
   async findOne(
     id: number,
-    sekolah_id?: number,
+    sekolah_id: number,
   ): Promise<HariLiburTahunanEntity> {
     try {
       const rec = await this.prisma.annualHolliday.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!rec) {

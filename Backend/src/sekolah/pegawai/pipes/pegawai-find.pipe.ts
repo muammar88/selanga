@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -22,6 +23,9 @@ export class FindPegawaiPipe implements PipeTransform {
 
     if (isNaN(id)) {
       throw new NotFoundException('Format ID Pegawai tidak valid');
+    }
+    if (!sekolah_id) {
+      throw new ForbiddenException('Sesi tidak memiliki tenant sekolah.');
     }
 
     const pegawai = await this.pegawaiService.findOne(id, sekolah_id);

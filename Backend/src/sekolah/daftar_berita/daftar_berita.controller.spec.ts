@@ -56,15 +56,15 @@ describe('DaftarBeritaController (Admin)', () => {
     it('should call service.update', async () => {
       const dto = { title: 'Updated' } as any;
       const file = { originalname: 'new.jpg' } as any;
-      await controller.update('1', dto, file);
-      expect(service.update).toHaveBeenCalledWith(1, dto, file);
+      await controller.update(1, 1, dto, file);
+      expect(service.update).toHaveBeenCalledWith(1, 1, dto, file);
     });
   });
 
   describe('remove', () => {
     it('should call service.remove', async () => {
-      await controller.remove('1');
-      expect(service.remove).toHaveBeenCalledWith(1);
+      await controller.remove(1, 1);
+      expect(service.remove).toHaveBeenCalledWith(1, 1);
     });
   });
 });

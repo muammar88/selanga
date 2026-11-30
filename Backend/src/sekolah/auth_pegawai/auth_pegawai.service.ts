@@ -137,7 +137,11 @@ export class AuthPegawaiService {
   async refreshToken(token: string, uuid: string) {
     try {
       const decoded = this.jwtService.decode(token) as any;
-      if (!decoded || decoded.uuid !== uuid) {
+      if (
+        !decoded ||
+        typeof decoded.uuid !== 'string' ||
+        decoded.uuid.toLowerCase() !== uuid.toLowerCase()
+      ) {
         throw new UnauthorizedException('Invalid token payload');
       }
 

@@ -38,6 +38,9 @@ describe('CorsService', () => {
       expect(service.isAllowed('https://example.com')).toBe(true);
       expect(service.isAllowed('http://test.com')).toBe(true);
       expect(service.isAllowed('http://unknown.com')).toBe(false);
+      expect(prismaMock.site.findMany).toHaveBeenCalledWith({
+        select: { url: true, ssl: true },
+      });
     });
 
     it('should handle errors when loading origins', async () => {
@@ -47,8 +50,7 @@ describe('CorsService', () => {
       await service.loadOrigins();
 
       expect(loggerSpy).toHaveBeenCalledWith(
-        'Failed to load CORS origins',
-        expect.any(Error),
+        'Failed to load CORS origins: Error',
       );
     });
   });

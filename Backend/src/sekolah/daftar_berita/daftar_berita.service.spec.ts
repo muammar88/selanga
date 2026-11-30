@@ -73,6 +73,7 @@ describe('DaftarBeritaService (Admin)', () => {
         id: 100,
         name: 'tag-baru',
       } as any);
+      prismaMock.tag.findFirst.mockResolvedValue({ id: 1 } as any);
       prismaMock.beritaTag.create.mockResolvedValue({} as any);
 
       const result = await service.create('sekolah-uuid', createDto);
@@ -101,6 +102,7 @@ describe('DaftarBeritaService (Admin)', () => {
         ...createDto,
       } as any);
       prismaMock.berita.update.mockResolvedValue({} as any);
+      prismaMock.tag.findFirst.mockResolvedValue({ id: 1 } as any);
       prismaMock.tag.upsert.mockResolvedValue({ id: 100 } as any);
       prismaMock.beritaTag.create.mockResolvedValue({} as any);
 
@@ -128,7 +130,7 @@ describe('DaftarBeritaService (Admin)', () => {
         sekolah_id: 1,
         is_unggulan: false,
       };
-      prismaMock.berita.findUnique.mockResolvedValue(existing as any);
+      prismaMock.berita.findFirst.mockResolvedValue(existing as any);
       prismaMock.berita.findMany.mockResolvedValue([]);
       prismaMock.$transaction.mockImplementation(async (fn) => fn(prismaMock));
       prismaMock.berita.update.mockResolvedValue({
@@ -136,7 +138,7 @@ describe('DaftarBeritaService (Admin)', () => {
         ...updateDto,
       } as any);
 
-      await service.update(1, updateDto);
+      await service.update(1, 1, updateDto);
 
       expect(prismaMock.berita.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -149,7 +151,7 @@ describe('DaftarBeritaService (Admin)', () => {
 
     it('should rollover is_unggulan if updated to true and already 3 exist', async () => {
       const existing = { id: 10, is_unggulan: false, sekolah_id: 1 };
-      prismaMock.berita.findUnique.mockResolvedValue(existing as any);
+      prismaMock.berita.findFirst.mockResolvedValue(existing as any);
       const existingUnggulan = [
         { id: 1, is_unggulan: true },
         { id: 2, is_unggulan: true },
@@ -162,7 +164,7 @@ describe('DaftarBeritaService (Admin)', () => {
         is_unggulan: true,
       } as any);
 
-      await service.update(10, { is_unggulan: true });
+      await service.update(10, 1, { is_unggulan: true });
 
       expect(prismaMock.berita.update).toHaveBeenCalledWith({
         where: { id: 1 },
@@ -174,10 +176,10 @@ describe('DaftarBeritaService (Admin)', () => {
   describe('remove', () => {
     it('should delete related berita tags before deleting berita', async () => {
       const existing = { id: 1, thumbnail: null, sekolah_id: 1 };
-      prismaMock.berita.findUnique.mockResolvedValue(existing as any);
+      prismaMock.berita.findFirst.mockResolvedValue(existing as any);
       prismaMock.$transaction.mockImplementation(async (fn) => fn(prismaMock));
 
-      await service.remove(1);
+      await service.remove(1, 1);
 
       expect(prismaMock.beritaTag.deleteMany).toHaveBeenCalledWith({
         where: { berita_id: 1 },
@@ -185,6 +187,19 @@ describe('DaftarBeritaService (Admin)', () => {
       expect(prismaMock.berita.delete).toHaveBeenCalledWith({
         where: { id: 1 },
       });
+    });
+
+    it('should not update or remove another school berita', async () => {
+      prismaMock.berita.findFirst.mockResolvedValue(null);
+
+      await expect(service.update(99, 2, { title: 'Cross-tenant' })).rejects.toThrow(
+        'Berita tidak ditemukan',
+      );
+      await expect(service.remove(99, 2)).rejects.toThrow(
+        'Berita tidak ditemukan',
+      );
+      expect(prismaMock.berita.update).not.toHaveBeenCalled();
+      expect(prismaMock.berita.delete).not.toHaveBeenCalled();
     });
   });
 });

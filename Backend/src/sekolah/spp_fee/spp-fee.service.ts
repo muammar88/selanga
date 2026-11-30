@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -47,7 +49,8 @@ export class SppFeeService {
         },
       };
     } catch (error) {
-      throw new BadRequestException(error);
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal mengambil data SPP fee');
     }
   }
 
@@ -63,8 +66,8 @@ export class SppFeeService {
         updated_at: moment(spp.updated_at).format('DD MMMM YYYY HH:mm'),
       });
     } catch (error) {
-      if (error instanceof NotFoundException) throw error;
-      throw new BadRequestException(error);
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal mengambil detail SPP fee');
     }
   }
 
@@ -90,7 +93,8 @@ export class SppFeeService {
         updated_at: moment(result.updated_at).format('DD MMMM YYYY HH:mm'),
       });
     } catch (error) {
-      throw new BadRequestException(error);
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal membuat data SPP fee');
     }
   }
 
@@ -123,7 +127,8 @@ export class SppFeeService {
         });
       });
     } catch (error) {
-      throw new BadRequestException(error);
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal memperbarui data SPP fee');
     }
   }
 
@@ -180,8 +185,8 @@ export class SppFeeService {
         await tx.spp.delete({ where: { id: sppFee.id } });
       });
     } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      throw new BadRequestException(error);
+      if (error instanceof HttpException) throw error;
+      throw new InternalServerErrorException('Gagal menghapus data SPP fee');
     }
   }
 }

@@ -65,6 +65,34 @@ describe('ImageProcessorInterceptor', () => {
     expect(mockFile.originalname).toBe('photo.webp');
   });
 
+  it('removes directory components from the processed filename', async () => {
+    const mockFile = {
+      fieldname: 'photo',
+      originalname: '../../outside/photo.jpg',
+      mimetype: 'image/jpeg',
+      buffer: Buffer.from('fake'),
+    } as any;
+
+    const sharpInstance = {
+      rotate: jest.fn().mockReturnThis(),
+      webp: jest.fn().mockReturnThis(),
+      toBuffer: jest.fn().mockResolvedValue(Buffer.from('processed')),
+    };
+    (sharp as unknown as jest.Mock).mockReturnValue(sharpInstance);
+    mockContext = {
+      switchToHttp: jest.fn().mockReturnValue({
+        getRequest: jest.fn().mockReturnValue({ file: mockFile }),
+      }),
+    };
+
+    await interceptor.intercept(
+      mockContext as ExecutionContext,
+      mockNext as CallHandler,
+    );
+
+    expect(mockFile.originalname).toBe('photo.webp');
+  });
+
   it('should not process if no file is uploaded', async () => {
     mockContext = {
       switchToHttp: jest.fn().mockReturnValue({

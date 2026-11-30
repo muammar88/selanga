@@ -14,7 +14,8 @@ export class LoggingInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest();
-    const { method, url, body, user } = request;
+    const { method, body, user } = request;
+    const url = this.maskUrl(request.originalUrl || request.url || '');
     const now = Date.now();
 
     const maskedBody = this.maskSensitiveData(body);
@@ -105,5 +106,20 @@ export class LoggingInterceptor implements NestInterceptor {
       normalized === 'authorization' ||
       normalized === 'cookie'
     );
+  }
+
+  private maskUrl(rawUrl: string): string {
+    const queryIndex = rawUrl.indexOf('?');
+    if (queryIndex < 0) return rawUrl;
+
+    const path = rawUrl.slice(0, queryIndex);
+    const params = new URLSearchParams(rawUrl.slice(queryIndex + 1));
+    for (const key of Array.from(params.keys())) {
+      if (this.isSensitiveKey(key)) {
+        params.set(key, '*********');
+      }
+    }
+    const query = params.toString();
+    return query ? `${path}?${query}` : path;
   }
 }

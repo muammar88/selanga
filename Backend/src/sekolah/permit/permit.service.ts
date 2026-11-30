@@ -117,10 +117,10 @@ export class PermitService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<PermitEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<PermitEntity> {
     try {
       const permit = await this.prisma.permit.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!permit) {

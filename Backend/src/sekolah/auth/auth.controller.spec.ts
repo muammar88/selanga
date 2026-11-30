@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -14,7 +15,10 @@ describe('AuthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [{ provide: AuthService, useValue: service }],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     controller = module.get(AuthController);
   });
 
@@ -54,13 +58,17 @@ describe('AuthController', () => {
       url: 'school.example',
     });
     const request = {
+      params: { uuid: 'school-uuid' },
       cookies: { 'token-sekolah-refresh': 'old-refresh' },
     } as any;
     const response = { cookie: jest.fn(), clearCookie: jest.fn() } as any;
 
     await controller.refresh(request, response);
 
-    expect(service.refreshToken).toHaveBeenCalledWith('old-refresh');
+    expect(service.refreshToken).toHaveBeenCalledWith(
+      'old-refresh',
+      'school-uuid',
+    );
     expect(response.cookie).toHaveBeenCalledWith(
       'token-sekolah-refresh',
       'new-refresh',

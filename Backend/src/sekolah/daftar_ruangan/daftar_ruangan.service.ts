@@ -68,10 +68,10 @@ export class DaftarRuanganService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<DaftarRuanganEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<DaftarRuanganEntity> {
     try {
       const room = await this.prisma.room.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!room) {

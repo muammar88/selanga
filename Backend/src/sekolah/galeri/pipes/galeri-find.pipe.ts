@@ -1,4 +1,10 @@
-import { Inject, Injectable, PipeTransform, Scope } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  PipeTransform,
+  Scope,
+} from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { GaleriEntity } from '../entities/galeri.entity';
 import { GaleriService } from '../galeri.service';
@@ -14,7 +20,7 @@ export class FindGaleriPipe implements PipeTransform {
     const sekolah_id = this.request.user?.sekolah_id;
 
     if (!sekolah_id) {
-      return await this.galeriService.findOne(Number(value));
+      throw new ForbiddenException('Sesi tidak memiliki tenant sekolah.');
     }
 
     return await this.galeriService.findOne(Number(value), sekolah_id);

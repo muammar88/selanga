@@ -2,12 +2,14 @@ import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
 import { SekolahService } from './sekolah.service';
 import { FindSekolahPipe } from './pipes/sekolah-find.pipe';
 import { JwtSekolahAuthGuard } from './common/guards/jwt-auth.guard';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('sekolah')
 export class SekolahController {
   constructor(private readonly sekolahService: SekolahService) {}
 
   @Get(':uuid/uuid_check')
+  @UseGuards(ThrottlerGuard)
   findOne(
     @Param('uuid', FindSekolahPipe)
     sekolah: {

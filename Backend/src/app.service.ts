@@ -25,7 +25,6 @@ export class AppService {
       cleanDomain = `http://${cleanDomain}`;
     }
 
-
     const site = await this.prisma.site.findFirst({
       where: {
         OR: [
@@ -37,8 +36,12 @@ export class AppService {
           },
         ],
       },
-      include: {
-        sekolah: true,
+      select: {
+        type: true,
+        sekolah: {
+          select: { uuid: true },
+          take: 1,
+        },
       },
     });
 
@@ -58,7 +61,8 @@ export class AppService {
     if (site.type === 'sekolah' && site.sekolah.length > 0) {
       data.uuid = site.sekolah[0].uuid;
       data.type = 'sekolah';
-    }
+    }
+
     return { data };
   }
 }

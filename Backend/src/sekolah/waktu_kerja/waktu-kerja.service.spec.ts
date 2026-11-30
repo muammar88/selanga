@@ -91,10 +91,10 @@ describe('WaktuKerjaService', () => {
       const mockWaktuKerja = { id: 1, work_day_id: 1 };
       mockPrismaService.workTime.findFirst.mockResolvedValue(mockWaktuKerja);
 
-      const result = await service.findOne(1);
+      const result = await service.findOne(1, 1);
       expect(result.id).toEqual(1);
       expect(prisma.workTime.findFirst).toHaveBeenCalledWith({
-        where: { id: 1 },
+        where: { id: 1, sekolah_id: 1 },
         include: { workDay: true },
       });
     });
@@ -102,7 +102,7 @@ describe('WaktuKerjaService', () => {
     it('should throw NotFoundException if waktu kerja not found', async () => {
       mockPrismaService.workTime.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne(99)).rejects.toThrow(NotFoundException);
+      await expect(service.findOne(99, 1)).rejects.toThrow(NotFoundException);
     });
   });
 

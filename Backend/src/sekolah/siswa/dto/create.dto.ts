@@ -3,20 +3,20 @@ import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
+  IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
 } from 'class-validator';
 
 export class CreateSiswaDto {
   @Type(() => Number)
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   parent_id!: number;
 
   @Type(() => Number)
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsOptional()
   kelas_id?: number;
 
@@ -44,7 +44,7 @@ export class CreateSiswaDto {
   birth_date?: string | null;
 
   @Type(() => Number)
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   level!: number;
 
@@ -55,7 +55,7 @@ export class CreateSiswaDto {
   status_siswa!: $Enums.StatusSiswa;
 
   @Type(() => Number)
-  @IsNumber({}, { message: '$property harus berupa angka' })
+  @IsInt({ message: '$property harus berupa angka bulat' })
   @IsNotEmpty({ message: '$property tidak boleh kosong' })
   tahun_ajaran_id!: number;
 

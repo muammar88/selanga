@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   ConflictException,
   InternalServerErrorException,
@@ -85,10 +86,10 @@ export class PenggunaService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<PenggunaEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<PenggunaEntity> {
     try {
       const user = await this.prisma.userSekolah.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
         include: {
           pegawai: {
             select: { id: true, name: true, nip: true, photo: true },
@@ -122,6 +123,11 @@ export class PenggunaService {
     dto: CreatePenggunaDto,
   ): Promise<PenggunaEntity> {
     try {
+      await this.assertRelatedTenant(
+        sekolah_id,
+        dto.pegawai_id,
+        dto.group_id,
+      );
       const existing = await this.prisma.userSekolah.findFirst({
         where: { sekolah_id, pegawai_id: dto.pegawai_id },
       });
@@ -160,7 +166,12 @@ export class PenggunaService {
       });
     } catch (error) {
       console.error('Error at create pengguna:', error);
-      if (error instanceof ConflictException) throw error;
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal membuat data pengguna');
     }
   }
@@ -170,6 +181,11 @@ export class PenggunaService {
     dto: UpdatePenggunaDto,
   ): Promise<PenggunaEntity> {
     try {
+      await this.assertRelatedTenant(
+        pengguna.sekolah_id,
+        dto.pegawai_id,
+        dto.group_id,
+      );
       if (dto.pegawai_id && dto.pegawai_id !== pengguna.pegawai_id) {
         const existing = await this.prisma.userSekolah.findFirst({
           where: {
@@ -217,7 +233,12 @@ export class PenggunaService {
       });
     } catch (error) {
       console.error('Error at update pengguna:', error);
-      if (error instanceof ConflictException) throw error;
+      if (
+        error instanceof ConflictException ||
+        error instanceof BadRequestException
+      ) {
+        throw error;
+      }
       throw new InternalServerErrorException('Gagal memperbarui data pengguna');
     }
   }
@@ -230,6 +251,34 @@ export class PenggunaService {
     } catch (error) {
       console.error('Error at remove pengguna:', error);
       throw new InternalServerErrorException('Gagal menghapus data pengguna');
+    }
+  }
+
+  private async assertRelatedTenant(
+    sekolah_id: number,
+    pegawai_id?: number,
+    group_id?: number,
+  ) {
+    if (pegawai_id !== undefined) {
+      const pegawai = await this.prisma.pegawai.findFirst({
+        where: { id: pegawai_id, sekolah_id },
+        select: { id: true },
+      });
+      if (!pegawai) {
+        throw new BadRequestException(
+          'Pegawai tidak ditemukan pada sekolah ini',
+        );
+      }
+    }
+
+    if (group_id !== undefined) {
+      const group = await this.prisma.groupSekolah.findFirst({
+        where: { id: group_id, sekolah_id },
+        select: { id: true },
+      });
+      if (!group) {
+        throw new BadRequestException('Grup tidak ditemukan pada sekolah ini');
+      }
     }
   }
 }

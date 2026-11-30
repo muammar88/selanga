@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -18,10 +19,13 @@ export class FindSiswaPipe implements PipeTransform {
 
   async transform(value: any): Promise<SiswaEntity | null> {
     const id = parseInt(value, 10);
-    const sekolah_id = this.request.user?.id;
+    const sekolah_id = this.request.user?.sekolah_id;
 
     if (isNaN(id)) {
       throw new NotFoundException('Format ID Siswa tidak valid');
+    }
+    if (!sekolah_id) {
+      throw new ForbiddenException('Sesi tidak memiliki tenant sekolah.');
     }
 
     const siswa = await this.siswaService.findOne(id, sekolah_id);

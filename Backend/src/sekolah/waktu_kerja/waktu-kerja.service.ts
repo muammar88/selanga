@@ -91,10 +91,10 @@ export class WaktuKerjaService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<WaktuKerjaEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<WaktuKerjaEntity> {
     try {
       const workTime = await this.prisma.workTime.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
         include: {
           workDay: true,
         },

@@ -71,10 +71,10 @@ export class PengumumanService {
     }
   }
 
-  async update(id: number, dto: UpdatePengumumanDto) {
+  async update(id: number, sekolah_id: number, dto: UpdatePengumumanDto) {
     try {
-      const existing = await this.prisma.pengumuman.findUnique({
-        where: { id },
+      const existing = await this.prisma.pengumuman.findFirst({
+        where: { id, sekolah_id },
       });
       if (!existing) throw new NotFoundException('Pengumuman tidak ditemukan');
 
@@ -97,10 +97,10 @@ export class PengumumanService {
     }
   }
 
-  async remove(id: number) {
+  async remove(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.pengumuman.findUnique({
-        where: { id },
+      const existing = await this.prisma.pengumuman.findFirst({
+        where: { id, sekolah_id },
       });
       if (!existing) throw new NotFoundException('Pengumuman tidak ditemukan');
       return await this.prisma.pengumuman.delete({ where: { id } });
@@ -110,10 +110,10 @@ export class PengumumanService {
     }
   }
 
-  async publish(id: number) {
+  async publish(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.pengumuman.findUnique({
-        where: { id },
+      const existing = await this.prisma.pengumuman.findFirst({
+        where: { id, sekolah_id },
       });
       if (!existing) throw new NotFoundException('Pengumuman tidak ditemukan');
       return await this.prisma.pengumuman.update({
@@ -126,10 +126,10 @@ export class PengumumanService {
     }
   }
 
-  async archive(id: number) {
+  async archive(id: number, sekolah_id: number) {
     try {
-      const existing = await this.prisma.pengumuman.findUnique({
-        where: { id },
+      const existing = await this.prisma.pengumuman.findFirst({
+        where: { id, sekolah_id },
       });
       if (!existing) throw new NotFoundException('Pengumuman tidak ditemukan');
       return await this.prisma.pengumuman.update({

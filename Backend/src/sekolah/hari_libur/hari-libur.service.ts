@@ -68,10 +68,10 @@ export class HariLiburService {
     }
   }
 
-  async findOne(id: number, sekolah_id?: number): Promise<HariLiburEntity> {
+  async findOne(id: number, sekolah_id: number): Promise<HariLiburEntity> {
     try {
       const rec = await this.prisma.oneTimeHolliday.findFirst({
-        where: { id, ...(sekolah_id ? { sekolah_id } : {}) },
+        where: { id, sekolah_id },
       });
 
       if (!rec) {
