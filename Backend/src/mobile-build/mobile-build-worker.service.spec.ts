@@ -72,6 +72,31 @@ describe('MobileBuildWorkerService snapshot and asset integrity', () => {
     jest.restoreAllMocks();
   });
 
+  it('marks the claimed job failed when its log cannot be created', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const audit = { write: jest.fn().mockResolvedValue(undefined) };
+    const service = new MobileBuildWorkerService(
+      { schoolAppBuild: { updateMany } } as unknown as PrismaService,
+      {} as ConfigService,
+      {} as SourceSnapshotService,
+      {} as ApkToolchainService,
+      audit as unknown as AuditLogService,
+    );
+    jest.spyOn(fs.promises, 'rm').mockResolvedValue(undefined);
+    jest.spyOn(fs.promises, 'mkdir').mockResolvedValue(undefined);
+    jest.spyOn(fs.promises, 'writeFile').mockRejectedValue(
+      Object.assign(new Error('permission denied'), { code: 'EACCES' }),
+    );
+    const append = jest.spyOn(fs.promises, 'appendFile');
+    await (service as any).processJob({ id: 'job-permissions', owner: 'worker' }, {});
+    expect(append).not.toHaveBeenCalled();
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: 'job-permissions', owner: 'worker', status: 'RUNNING' },
+      data: expect.objectContaining({ status: 'FAILED', log_storage_name: null }),
+    });
+    expect(audit.write).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a tenant asset whose bytes do not match the snapshot hash', async () => {
     const root = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'selanga-074-'),

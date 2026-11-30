@@ -171,11 +171,7 @@ export class MobileBuildWorkerService {
     let publishedArtifact: string | null = null;
     let heartbeatTimer: NodeJS.Timeout | null = null;
     const maxLogBytes = 5 * 1024 * 1024;
-    await fs.promises.rm(workspace, { recursive: true, force: true });
-    await fs.promises.mkdir(WORKSPACE_ROOT, { recursive: true });
-    await fs.promises.mkdir(LOG_ROOT, { recursive: true });
-    await fs.promises.mkdir(ARTIFACT_ROOT, { recursive: true });
-    await fs.promises.writeFile(logPath, '', { flag: 'w' });
+    let logReady = false;
 
     const appendLog = async (text: string) => {
       const buffer = Buffer.from(text.endsWith('\n') ? text : `${text}\n`);
@@ -200,6 +196,12 @@ export class MobileBuildWorkerService {
     };
 
     try {
+      await fs.promises.rm(workspace, { recursive: true, force: true });
+      await fs.promises.mkdir(WORKSPACE_ROOT, { recursive: true });
+      await fs.promises.mkdir(LOG_ROOT, { recursive: true });
+      await fs.promises.mkdir(ARTIFACT_ROOT, { recursive: true });
+      await fs.promises.writeFile(logPath, '', { flag: 'w' });
+      logReady = true;
       const signingRuntime = resolveSigningRuntime(process.env);
       const snapshot = job.snapshot as Record<string, unknown>;
       const snapshotSchoolUuid =
@@ -401,7 +403,11 @@ export class MobileBuildWorkerService {
         await fs.promises.unlink(publishedArtifact).catch(() => undefined);
       }
       if (isWorkerFatalError(error)) throw error;
-      await appendLog(`Build gagal: ${safeMessage}`);
+      if (logReady) {
+        await appendLog(`Build gagal: ${safeMessage}`).catch(() =>
+          this.logger.error(`Log kegagalan build ${job.id} tidak dapat ditulis`),
+        );
+      }
       await this.prisma.schoolAppBuild.updateMany({
         where: {
           id: job.id,
@@ -412,7 +418,7 @@ export class MobileBuildWorkerService {
           status: SchoolAppBuildStatus.FAILED,
           phase: 'FAILED',
           error_safe: safeMessage,
-          log_storage_name: logName,
+          log_storage_name: logReady ? logName : null,
           log_size: logBytes,
           heartbeat_at: new Date(),
           finished_at: new Date(),

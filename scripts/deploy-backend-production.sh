@@ -325,6 +325,8 @@ case "$private_storage_exists" in
   true|false) ;;
   *) echo "Unable to determine private storage presence." >&2; exit 1 ;;
 esac
+private_mount_format='{{range .Mounts}}{{if eq .Destination "/app/private-storage"}}{{.Type}}:{{.Source}}:{{.RW}}{{end}}{{end}}'
+previous_private_mount=$(docker inspect -f "$private_mount_format" selanga_backend)
 docker stop -t 30 selanga_backend >/dev/null
 stopped=true
 # A first upgrade can legitimately precede the SchoolAppBuild migration.
@@ -359,7 +361,7 @@ docker cp selanga_backend:/app/private-uploads/. "$release/private-uploads/"
 # A legacy API can have no build storage yet. Existing storage must still copy
 # successfully: never suppress permission, I/O, or backup failures.
 if [ "$private_storage_exists" = true ]; then
-  docker cp selanga_backend:/app/private-storage/. "$release/private-storage/"
+  docker cp -a selanga_backend:/app/private-storage/. "$release/private-storage/"
 fi
 tar -czf "$release/storage.before.tgz" -C "$release" uploads private-uploads private-storage
 tar -tzf "$release/storage.before.tgz" > "$release/storage.backup.manifest"
@@ -379,8 +381,18 @@ docker compose -p selanga -f docker-compose.yml run --rm --no-deps \
   backEnd node /app/dist-navigation/scripts/sync-production-navigation.js < /dev/null
 flock -u 8
 docker compose -p selanga -f docker-compose.yml up -d --no-deps --pull never backEnd
-if [ -d "$release/private-storage" ]; then
-  docker cp "$release/private-storage/." selanga_backend:/app/private-storage/
+current_private_mount=$(docker inspect -f "$private_mount_format" selanga_backend)
+if [[ -z "$current_private_mount" || "$current_private_mount" != *:true ]]; then
+  echo "Missing writable private storage after backend activation." >&2
+  exit 1
+fi
+if [[ -n "$previous_private_mount" && "$previous_private_mount" != "$current_private_mount" ]]; then
+  echo "Private storage mount changed during deployment." >&2
+  exit 1
+fi
+# Only the first migration from container-local storage needs a restore.
+if [[ -z "$previous_private_mount" && "$private_storage_exists" = true ]]; then
+  docker cp -a "$release/private-storage/." selanga_backend:/app/private-storage/
   backup_private_count=$(find "$release/private-storage" -type f | wc -l | tr -d ' ')
   live_private_count=$(docker exec selanga_backend sh -c 'find /app/private-storage -type f | wc -l' | tr -d ' ')
   if [ "$live_private_count" -lt "$backup_private_count" ]; then
@@ -412,6 +424,13 @@ for attempt in $(seq 1 15); do
   sleep 2
 done
 [[ "$builder_healthy" = true ]]
+docker exec selanga_flutter_builder sh -ec '
+  cd /app/private-storage
+  for dir in school-app-build-logs app-build-workspaces school-app-build-artifacts; do
+    mkdir -p "$dir"
+    probe=$(mktemp "$dir/.deploy-write.XXXXXX")
+    rm -- "$probe"
+  done'
 [[ $(docker inspect -f '{{.Image}}' selanga_flutter_builder) == "$builder_image_id" ]]
 builder_revision=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' selanga_flutter_builder)
 builder_digest=$(docker image inspect -f '{{join .RepoDigests ","}}' "$builder_image_id")
