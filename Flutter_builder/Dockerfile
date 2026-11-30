@@ -109,7 +109,9 @@ RUN cd /tmp/mobile \
     && flutter pub get \
     && rm -rf /tmp/mobile
 
+# Release compilation memory when each queued build finishes.
 ENV NODE_ENV=production \
+    GRADLE_OPTS=-Dorg.gradle.daemon=false \
     PRIVATE_STORAGE_ROOT=/app/private-storage
 
 STOPSIGNAL SIGTERM
