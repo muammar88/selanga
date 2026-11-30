@@ -91,7 +91,7 @@ describe('ApkToolchainService process lifecycle', () => {
     const configured = new ApkToolchainService({
       get: jest.fn((key: string) => {
         if (key === 'MOBILE_BUILD_TOTAL_TIMEOUT_MINUTES') return '90';
-        if (key === 'MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES') return '15';
+        if (key === 'MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES') return '45';
         if (key === 'MOBILE_BUILD_LOCK_CHECK_INTERVAL_MS') return '5000';
         return undefined;
       }),
@@ -113,7 +113,7 @@ describe('ApkToolchainService process lifecycle', () => {
       expect.any(Array),
       expect.objectContaining({
         totalTimeoutMs: 90 * 60_000,
-        inactivityTimeoutMs: 15 * 60_000,
+        inactivityTimeoutMs: 45 * 60_000,
       }),
     );
   });

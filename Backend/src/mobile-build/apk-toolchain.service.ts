@@ -84,7 +84,7 @@ export class ApkToolchainService {
         ),
         inactivityTimeoutMs: this.minutes(
           'MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES',
-          15,
+          45,
         ),
         lockCheckIntervalMs: this.milliseconds(
           'MOBILE_BUILD_LOCK_CHECK_INTERVAL_MS',
@@ -176,7 +176,7 @@ export class ApkToolchainService {
     if (this.shuttingDown) throw new WorkerShutdownError();
     const startedAt = Date.now();
     const totalTimeout = options.totalTimeoutMs ?? 90 * 60_000;
-    const inactivityTimeout = options.inactivityTimeoutMs ?? 15 * 60_000;
+    const inactivityTimeout = options.inactivityTimeoutMs ?? 45 * 60_000;
     const lockCheckInterval = options.lockCheckIntervalMs ?? 5_000;
     let lastOutputAt = Date.now();
     let output = '';

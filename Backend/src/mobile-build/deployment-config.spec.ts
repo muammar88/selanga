@@ -47,6 +47,9 @@ describe('Issue 074 deployment configuration', () => {
     expect(builder.cpus).toBeDefined();
     expect(builder.mem_limit).toBeDefined();
     expect(builder.pids_limit).toBeDefined();
+    expect(
+      builder.environment.MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES,
+    ).toBe('${MOBILE_BUILD_INACTIVITY_TIMEOUT_MINUTES:-45}');
     expect(builder.stop_grace_period).toBe('2m');
     expect(builder.restart).toBe('unless-stopped');
     expect(builder.volumes).toContain(
