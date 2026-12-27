@@ -51,7 +51,6 @@ jobs:
               - 'Mobile/pubspec.yaml'
               - 'Mobile/pubspec.lock'
               - '.dockerignore'
-              - '.github/workflows/main.yml'
 
   build-flutter-builder:
     name: Build and push Flutter builder
@@ -373,10 +372,20 @@ jobs:
               rm -f -- "$previous_override_backup"
             fi
 
-            case ":$COMPOSE_FILE:" in
-              *":$release_override:"*) RELEASE_COMPOSE_FILE="$COMPOSE_FILE" ;;
-              *) RELEASE_COMPOSE_FILE="$COMPOSE_FILE:$release_override" ;;
-            esac
+            release_override_stripped=""
+            old_ifs="$IFS"
+            IFS=':'
+            for compose_entry in $COMPOSE_FILE; do
+              if [ "$compose_entry" != "$release_override" ]; then
+                if [ -n "$release_override_stripped" ]; then
+                  release_override_stripped="$release_override_stripped:$compose_entry"
+                else
+                  release_override_stripped="$compose_entry"
+                fi
+              fi
+            done
+            IFS="$old_ifs"
+            RELEASE_COMPOSE_FILE="$release_override_stripped:$release_override"
             export COMPOSE_FILE="$RELEASE_COMPOSE_FILE"
 
             write_frontend_override() {
