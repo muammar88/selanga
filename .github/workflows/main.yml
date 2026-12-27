@@ -247,14 +247,14 @@ jobs:
             export COMPOSE_FILE
             export COMPOSE_PROJECT_NAME="$compose_project"
 
-            case ":$COMPOSE_FILE:" in
-              *":docker-compose.training.yml:"*)
-                if [ -z "${DATABASE_URL_TRAINING:-}" ]; then
-                  DATABASE_URL_TRAINING=$(docker exec selanga_backend printenv DATABASE_URL)
-                  export DATABASE_URL_TRAINING
-                fi
-                ;;
-            esac
+            if [ -z "${DATABASE_URL_TRAINING:-}" ]; then
+              DATABASE_URL_TRAINING=$(docker exec selanga_backend printenv DATABASE_URL) || true
+              if [ -z "$DATABASE_URL_TRAINING" ]; then
+                echo "Could not resolve DATABASE_URL_TRAINING from the live backend." >&2
+                exit 1
+              fi
+              export DATABASE_URL_TRAINING
+            fi
 
             old_ifs="$IFS"
             IFS=':'
