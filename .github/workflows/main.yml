@@ -247,6 +247,15 @@ jobs:
             export COMPOSE_FILE
             export COMPOSE_PROJECT_NAME="$compose_project"
 
+            case ":$COMPOSE_FILE:" in
+              *":docker-compose.training.yml:"*)
+                if [ -z "${DATABASE_URL_TRAINING:-}" ]; then
+                  DATABASE_URL_TRAINING=$(docker exec selanga_backend printenv DATABASE_URL)
+                  export DATABASE_URL_TRAINING
+                fi
+                ;;
+            esac
+
             old_ifs="$IFS"
             IFS=':'
             for compose_config_file in $COMPOSE_FILE; do
