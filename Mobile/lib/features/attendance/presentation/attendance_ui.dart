@@ -28,6 +28,7 @@ abstract final class AttendanceColors {
   static const muted = AppColors.muted;
   static const text = AppColors.text;
   static const danger = AppColors.danger;
+  static const dangerSurface = AppColors.dangerSurface;
   static const success = AppColors.success;
   static const successSurface = AppColors.successSurface;
   static const successBorder = AppColors.successBorder;
@@ -42,18 +43,23 @@ class AttendancePageScroll extends StatelessWidget {
     super.key,
     required this.pageKey,
     required this.children,
+    this.onRefresh,
+    this.refreshKey,
   });
 
   final Key pageKey;
   final List<Widget> children;
+  final Future<void> Function()? onRefresh;
+  final Key? refreshKey;
 
   @override
   Widget build(BuildContext context) {
     final horizontalPadding = MediaQuery.sizeOf(context).width < 360
         ? 16.0
         : 20.0;
-    return SingleChildScrollView(
+    final scroll = SingleChildScrollView(
       key: pageKey,
+      physics: onRefresh != null ? const AlwaysScrollableScrollPhysics() : null,
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
         22,
@@ -69,6 +75,15 @@ class AttendancePageScroll extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final refresh = onRefresh;
+    if (refresh == null) return scroll;
+    return RefreshIndicator(
+      key: refreshKey,
+      color: AttendanceColors.actionAccent(context),
+      backgroundColor: AttendanceColors.card,
+      onRefresh: refresh,
+      child: scroll,
     );
   }
 }

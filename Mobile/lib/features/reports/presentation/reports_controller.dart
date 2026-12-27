@@ -21,6 +21,8 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
   bool _showingPrevious = false;
   bool _disposed = false;
   int _generation = 0;
+  Future<void>? _loadFuture;
+  String? _loadRequestKey;
   int? _selectedClassId;
   int? _selectedScheduleId;
   Timer? _dayRefreshTimer;
@@ -47,13 +49,47 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
     bool showLoading = true,
     int? classId,
     int? scheduleId,
-  }) async {
-    if (_disposed || _forbidden) return;
+    bool forceNew = false,
+  }) {
+    if (_disposed || _forbidden) return Future.value();
+    final running = _loadFuture;
+    if (!forceNew && running != null && classId == null && scheduleId == null) {
+      return running;
+    }
+
     final preserveSelection = _reportMatchesCurrentSchoolDate();
     final requestedClassId =
         classId ?? (preserveSelection ? _selectedClassId : null);
     final requestedScheduleId =
         scheduleId ?? (preserveSelection ? _selectedScheduleId : null);
+    final requestKey =
+        '${requestedClassId ?? '-'}:${requestedScheduleId ?? '-'}';
+    if (!forceNew && running != null && requestKey == _loadRequestKey) {
+      return running;
+    }
+
+    late final Future<void> operation;
+    operation =
+        _loadOnce(
+          showLoading: showLoading,
+          classId: requestedClassId,
+          scheduleId: requestedScheduleId,
+        ).whenComplete(() {
+          if (identical(_loadFuture, operation)) {
+            _loadFuture = null;
+            _loadRequestKey = null;
+          }
+        });
+    _loadFuture = operation;
+    _loadRequestKey = requestKey;
+    return operation;
+  }
+
+  Future<void> _loadOnce({
+    required bool showLoading,
+    required int? classId,
+    required int? scheduleId,
+  }) async {
     final generation = ++_generation;
     _dayRefreshTimer?.cancel();
     _error = null;
@@ -68,8 +104,8 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
 
     try {
       final report = await _reports.getSummary(
-        classId: requestedClassId,
-        scheduleId: requestedScheduleId,
+        classId: classId,
+        scheduleId: scheduleId,
       );
       if (_disposed || generation != _generation) return;
       _report = report;
@@ -117,6 +153,8 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
   void markForbidden() {
     if (_disposed || _forbidden) return;
     _generation++;
+    _loadFuture = null;
+    _loadRequestKey = null;
     _dayRefreshTimer?.cancel();
     _report = null;
     _error = const ApiException(
@@ -172,7 +210,7 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
     if (delay <= Duration.zero) delay = const Duration(seconds: 1);
     _dayRefreshTimer = Timer(
       delay + const Duration(seconds: 1),
-      () => unawaited(load(showLoading: false)),
+      () => unawaited(load(showLoading: false, forceNew: true)),
     );
   }
 
@@ -198,6 +236,8 @@ class ReportsController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     _disposed = true;
     _generation++;
+    _loadFuture = null;
+    _loadRequestKey = null;
     WidgetsBinding.instance.removeObserver(this);
     _dayRefreshTimer?.cancel();
     super.dispose();

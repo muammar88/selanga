@@ -74,8 +74,8 @@ const today = {
     },
     check_out: {
       allowed: false,
-      reason_code: 'check_in_required',
-      reason: 'Absensi masuk belum tercatat.',
+      reason_code: 'check_out_not_open',
+      reason: 'Absensi pulang belum dibuka.',
     },
   },
   location: {
@@ -225,6 +225,87 @@ describe('EmployeeAttendanceWorkspace', () => {
     });
     expect(host.textContent).toContain('Absensi masuk berhasil diverifikasi');
     expect(host.textContent).toContain('Jarak 4,2 m');
+    app.unmount();
+    host.remove();
+  });
+
+  it('memakai endpoint pulang saat jendela pulang dibuka tanpa check-in', async () => {
+    todayPayload = {
+      ...structuredClone(today),
+      server_time: '2026-11-26T06:31:00.000Z',
+      server_time_display: '13:31',
+      capabilities: {
+        check_in: {
+          allowed: false,
+          reason_code: 'check_in_window_closed',
+          reason: 'Absensi masuk sudah berakhir.',
+        },
+        check_out: {
+          allowed: true,
+          reason_code: 'ready',
+          reason: 'Absensi pulang dapat dicatat sekarang.',
+        },
+      },
+    };
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        data: {
+          action: {
+            type: 'check_out',
+            success: true,
+            already_recorded: false,
+            verification: {
+              distance_meters: 4.2,
+              accuracy_meters: 12,
+              radius_meters: 100,
+            },
+          },
+          status: {
+            ...todayPayload,
+            check_in: null,
+            check_out: {
+              at: '2026-11-26T09:00:00.000Z',
+              display_time: '16:00',
+            },
+            capabilities: {
+              check_in: {
+                allowed: false,
+                reason_code: 'check_in_unavailable_after_check_out',
+                reason:
+                  'Absensi pulang sudah tercatat, tetapi absensi masuk belum tercatat.',
+              },
+              check_out: {
+                allowed: false,
+                reason_code: 'already_recorded',
+                reason: 'Absensi pulang hari ini sudah tercatat.',
+              },
+            },
+          },
+        },
+      },
+    } as any);
+
+    const { app, host } = await mountWorkspace();
+    await flushPromises();
+
+    expect(host.textContent).toContain('Belum absen masuk.');
+    host.querySelector<HTMLButtonElement>('button.attendance-primary')!.click();
+    await flushPromises();
+
+    expect(api.post).toHaveBeenCalledWith('/absensi/pulang', {
+      latitude: 4.695135,
+      longitude: 96.759255,
+      accuracy: 12,
+      captured_at: '2026-11-26T01:00:00.000Z',
+    });
+    expect(host.textContent).toContain(
+      'Absen pulang tercatat, absen masuk belum tercatat',
+    );
+    expect(host.textContent).toContain('Absensi pulang berhasil diverifikasi');
+    expect(host.textContent).not.toContain('Absensi lengkap');
+    expect(
+      host.querySelector<HTMLButtonElement>('button.attendance-primary')!.disabled,
+    ).toBe(true);
     app.unmount();
     host.remove();
   });

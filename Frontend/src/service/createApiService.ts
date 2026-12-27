@@ -52,6 +52,7 @@ export function createApiService(options: ApiServiceOptions): AxiosInstance {
         !originalRequest._retry
       ) {
         if (isRefreshing) {
+          originalRequest._retry = true;
           return new Promise((resolve, reject) => {
             failedRequestsQueue.push({
               resolve: () => resolve(api(originalRequest)),

@@ -257,6 +257,65 @@ class _HistoricalOnlyAttendanceRepository extends FakeAttendanceRepository {
   }
 }
 
+class _RacingEmployeeSummaryRepository extends FakeAttendanceRepository {
+  final olderSummary = Completer<EmployeeHistory>();
+  final latestSummary = Completer<EmployeeHistory>();
+  var summaryRequests = 0;
+
+  @override
+  Future<EmployeeHistory> getEmployeeHistory({
+    String? month,
+    int page = 1,
+    int limit = 20,
+  }) {
+    employeeHistoryCalls++;
+    summaryRequests++;
+    if (summaryRequests == 1) {
+      return Future.value(testEmployeeHistory());
+    }
+    if (summaryRequests == 2) return olderSummary.future;
+    return latestSummary.future;
+  }
+}
+
+class _IdentityRacingEmployeeSummaryRepository
+    extends FakeAttendanceRepository {
+  final oldIdentitySummary = Completer<EmployeeHistory>();
+  final newIdentitySummary = Completer<EmployeeHistory>();
+  var summaryRequests = 0;
+
+  @override
+  Future<EmployeeHistory> getEmployeeHistory({
+    String? month,
+    int page = 1,
+    int limit = 20,
+  }) {
+    employeeHistoryCalls++;
+    summaryRequests++;
+    if (summaryRequests == 1) {
+      return Future.value(
+        _employeeHistoryWithSummary(
+          const EmployeeHistorySummary(
+            totalRecords: 77,
+            onTime: 77,
+            late: 0,
+            notEvaluated: 0,
+            present: 77,
+            lateIncludedInPresent: true,
+            checkOutRecorded: 77,
+            izinDays: 0,
+            sakitDays: 0,
+            cutiHamilDays: 0,
+            dinasLuarDays: 0,
+          ),
+        ),
+      );
+    }
+    if (summaryRequests == 2) return oldIdentitySummary.future;
+    return newIdentitySummary.future;
+  }
+}
+
 Widget dashboardHarness(
   FakeSessionController controller,
   TenantContext tenant, {
@@ -392,6 +451,20 @@ StudentClasses _studentClassesFor({
       ),
     ],
     total: 1,
+  );
+}
+
+EmployeeHistory _employeeHistoryWithSummary(EmployeeHistorySummary summary) {
+  final base = testEmployeeHistory();
+  return EmployeeHistory(
+    serverTime: base.serverTime,
+    timezone: base.timezone,
+    month: base.month,
+    items: base.items,
+    total: base.total,
+    page: base.page,
+    limit: base.limit,
+    summary: summary,
   );
 }
 
@@ -1274,50 +1347,757 @@ void main() {
     }
   });
 
-  testWidgets('respons status hari ini lama tidak menimpa respons terbaru', (
+  testWidgets(
+    'menarik area absensi pegawai ke bawah memuat ulang status dan ringkasan',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      final sessions = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(sessions, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+
+      expect(attendance.todayCalls, 1);
+      expect(attendance.employeeHistoryCalls, 1);
+      final scroll = find.byKey(const Key('dashboard-employee-attendance'));
+      expect(
+        find.ancestor(of: scroll, matching: find.byType(RefreshIndicator)),
+        findsOneWidget,
+      );
+
+      attendance
+        ..employeeToday = testEmployeeToday(
+          serverTimeDisplay: '08:15',
+          checkIn: EmployeeCheckIn(
+            at: DateTime.utc(2026, 11, 21, 1, 15),
+            displayTime: '08:15',
+            evaluation: 'ON_TIME',
+            evaluationLabel: 'Tepat waktu',
+          ),
+        )
+        ..employeeHistory = _employeeHistoryWithSummary(
+          const EmployeeHistorySummary(
+            totalRecords: 42,
+            onTime: 40,
+            late: 2,
+            notEvaluated: 0,
+            present: 42,
+            lateIncludedInPresent: true,
+            checkOutRecorded: 41,
+            izinDays: 1,
+            sakitDays: 0,
+            cutiHamilDays: 0,
+            dinasLuarDays: 0,
+          ),
+        );
+
+      await tester.fling(scroll, const Offset(0, 360), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(attendance.todayCalls, 2);
+      expect(attendance.employeeHistoryCalls, 2);
+      expect(find.text('08:15'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('employee-attendance-summary')),
+          matching: find.text('42'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'navigasi pertama tidak menggandakan request dan kunjungan kembali refresh',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      final reports = FakeReportsRepository();
+      final profiles = FakeProfileRepository(
+        profile: testMobileProfile(canViewReports: true),
+      );
+      final sessions = FakeSessionController(fakeSession: testSession());
+
+      await tester.pumpWidget(
+        dashboardHarness(
+          sessions,
+          testTenant(),
+          attendance: attendance,
+          profile: profiles,
+          reports: reports,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(profiles.calls, 1);
+      expect(attendance.todayCalls, 1);
+      expect(attendance.employeeHistoryCalls, 1);
+      expect(attendance.scanOptionsCalls, 0);
+      expect(reports.summaryCalls, 0);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 31));
+      expect(attendance.todayCalls, 1);
+      expect(attendance.employeeHistoryCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(attendance.scanOptionsCalls, 1);
+      expect(attendance.todayCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(attendance.scanOptionsCalls, 1);
+
+      attendance
+        ..employeeToday = testEmployeeToday(
+          checkIn: EmployeeCheckIn(
+            at: DateTime.utc(2026, 11, 21, 1, 15),
+            displayTime: '08:15',
+            evaluation: 'ON_TIME',
+            evaluationLabel: 'Tepat waktu',
+          ),
+        )
+        ..employeeHistory = _employeeHistoryWithSummary(
+          const EmployeeHistorySummary(
+            totalRecords: 42,
+            onTime: 40,
+            late: 2,
+            notEvaluated: 0,
+            present: 42,
+            lateIncludedInPresent: true,
+            checkOutRecorded: 41,
+            izinDays: 1,
+            sakitDays: 0,
+            cutiHamilDays: 0,
+            dinasLuarDays: 0,
+          ),
+        );
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pumpAndSettle();
+      expect(attendance.todayCalls, 2);
+      expect(attendance.employeeHistoryCalls, 2);
+      expect(attendance.scanOptionsCalls, 1);
+      expect(find.text('08:15'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('employee-attendance-summary')),
+          matching: find.text('42'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(attendance.scanOptionsCalls, 2);
+      expect(attendance.todayCalls, 2);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pumpAndSettle();
+      final todayAfterEmployeeReturn = attendance.todayCalls;
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 2);
+      expect(attendance.todayCalls, todayAfterEmployeeReturn);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'kembali ke Siswa me-refresh opsi dan mempertahankan pilihan yang valid',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          attendance: attendance,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      expect(attendance.scanOptionsCalls, 1);
+
+      _dropdownOnChanged<StudentAttendanceCategory>(
+        tester,
+        'student-category-filter',
+      )!(StudentAttendanceCategory.umum);
+      await tester.pumpAndSettle();
+      _dropdownOnChanged<int>(tester, 'student-general-type-filter')!(21);
+      await tester.pumpAndSettle();
+
+      attendance.studentScanOptions = testStudentScanOptions(
+        generalTypes: const [StudentGeneralType(id: 21, name: 'Apel Terbaru')],
+      );
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+
+      expect(attendance.scanOptionsCalls, 2);
+      final generalType = tester.widget<DropdownButtonFormField<int>>(
+        find.descendant(
+          of: find.byKey(const Key('student-general-type-filter')),
+          matching: find.byType(DropdownButtonFormField<int>),
+        ),
+      );
+      expect(generalType.initialValue, 21);
+      expect(find.text('Apel Terbaru'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'kembali ke Laporan me-refresh ringkasan dan mempertahankan konteks valid',
+    (tester) async {
+      final schoolNow = DateTime.now().toUtc().add(const Duration(hours: 7));
+      final schoolDate =
+          '${schoolNow.year.toString().padLeft(4, '0')}-'
+          '${schoolNow.month.toString().padLeft(2, '0')}-'
+          '${schoolNow.day.toString().padLeft(2, '0')}';
+      final reports = FakeReportsRepository(
+        summary: testReportSummary(date: schoolDate),
+      );
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          profile: FakeProfileRepository(
+            profile: testMobileProfile(canViewReports: true),
+          ),
+          reports: reports,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 1);
+
+      reports.summary = testReportSummary(
+        date: schoolDate,
+        updatedAtDisplay: '2026-12-27 09:15 Asia/Jakarta',
+      );
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+
+      expect(reports.summaryCalls, 2);
+      expect(reports.lastClassId, 3);
+      expect(reports.lastScheduleId, 12);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('report-updated-at')))
+            .textSpan!
+            .toPlainText(),
+        'Diperbarui 2026-12-27 09:15 Asia/Jakarta',
+      );
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'navigasi ke Pegawai dan resume berdekatan menggabung status serta ringkasan',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          attendance: attendance,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(attendance.todayCalls, 1);
+      expect(attendance.employeeHistoryCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+      await tester.pumpAndSettle();
+      attendance
+        ..employeeGate = Completer<void>()
+        ..employeeHistoryGate = Completer<void>();
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pump();
+      expect(attendance.todayCalls, 2);
+      expect(attendance.employeeHistoryCalls, 2);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(attendance.todayCalls, 2);
+      expect(attendance.employeeHistoryCalls, 2);
+
+      attendance.employeeGate!.complete();
+      attendance.employeeHistoryGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+      expect(
+        find.byKey(const Key('employee-attendance-summary')),
+        findsOneWidget,
+      );
+      expect(attendance.todayCalls, 2);
+      expect(attendance.employeeHistoryCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'navigasi ke Laporan dan resume berdekatan memakai satu ringkasan',
+    (tester) async {
+      final reports = FakeReportsRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          profile: FakeProfileRepository(
+            profile: testMobileProfile(canViewReports: true),
+          ),
+          reports: reports,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pumpAndSettle();
+      expect(reports.summaryCalls, 1);
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+      await tester.pumpAndSettle();
+      reports.summaryGate = Completer<void>();
+
+      await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+      await tester.pump();
+      expect(reports.summaryCalls, 2);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(reports.summaryCalls, 2);
+
+      reports.summaryGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('reports-page')), findsOneWidget);
+      expect(reports.summaryCalls, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('navigasi ke Siswa dan resume berdekatan memakai satu opsi', (
     tester,
   ) async {
-    final attendance = _SequencedEmployeeTodayRepository();
-    final controller = FakeSessionController(fakeSession: testSession());
+    final attendance = FakeAttendanceRepository();
     await tester.pumpWidget(
-      dashboardHarness(controller, testTenant(), attendance: attendance),
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        attendance: attendance,
+      ),
     );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-student')));
+    await tester.pumpAndSettle();
+    expect(attendance.scanOptionsCalls, 1);
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-employee')));
+    await tester.pumpAndSettle();
+    attendance.scanOptionsGate = Completer<void>();
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-student')));
     await tester.pump();
+    expect(attendance.scanOptionsCalls, 2);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
-    expect(attendance.employeeTodayRequestCalls, 2);
+    expect(attendance.scanOptionsCalls, 2);
 
-    attendance.secondRequest.complete(
-      testEmployeeToday(
-        serverTimeDisplay: '09:00',
-        workSchedule: const AttendanceWorkSchedule(
-          workTimeId: 8,
-          workDayName: 'Sabtu',
-          scheduledStartTime: '09:00',
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsOneWidget);
-
-    attendance.firstRequest.complete(
-      testEmployeeToday(
-        serverTimeDisplay: '07:00',
-        workSchedule: const AttendanceWorkSchedule(
-          workTimeId: 7,
-          workDayName: 'Sabtu',
-          scheduledStartTime: '07:00',
-        ),
-      ),
-    );
+    attendance.scanOptionsGate!.complete();
     await tester.pumpAndSettle();
 
-    expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsOneWidget);
-    expect(find.text('Jadwal hari ini • Mulai kerja 07.00'), findsNothing);
+    expect(
+      find.byKey(const Key('dashboard-student-attendance')),
+      findsOneWidget,
+    );
+    expect(attendance.scanOptionsCalls, 2);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('ringkasan pegawai gagal lalu retry tanpa mengganggu status', (
+    tester,
+  ) async {
+    final attendance = FakeAttendanceRepository()
+      ..employeeHistoryError = const ApiException(
+        kind: ApiErrorKind.offline,
+        safeMessage: 'Ringkasan tidak dapat terhubung ke server.',
+      );
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        attendance: attendance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(find.byKey(const Key('employee-attendance-error')), findsNothing);
+    expect(find.byKey(const Key('employee-summary-error')), findsOneWidget);
+    expect(
+      find.text('Ringkasan tidak dapat terhubung ke server.'),
+      findsOneWidget,
+    );
+    expect(attendance.employeeHistoryCalls, 1);
+
+    attendance.employeeHistoryError = null;
+    final retry = find.byKey(const Key('employee-summary-retry'));
+    await tester.ensureVisible(retry);
+    await tester.pumpAndSettle();
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('employee-summary-error')), findsNothing);
+    expect(attendance.employeeHistoryCalls, 2);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('12'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'gagal refresh ringkasan mempertahankan nilai lama dan retry memulihkan',
+    (tester) async {
+      final attendance = FakeAttendanceRepository();
+      await tester.pumpWidget(
+        dashboardHarness(
+          FakeSessionController(fakeSession: testSession()),
+          testTenant(),
+          attendance: attendance,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      attendance.employeeHistoryError = const ApiException(
+        kind: ApiErrorKind.offline,
+        safeMessage: 'Koneksi terputus.',
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('employee-summary-refresh-error')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('employee-attendance-summary')),
+          matching: find.text('12'),
+        ),
+        findsOneWidget,
+      );
+
+      attendance.employeeHistoryError = null;
+      final retry = find.byKey(const Key('employee-summary-retry'));
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('employee-summary-refresh-error')),
+        findsNothing,
+      );
+      expect(attendance.employeeHistoryCalls, 3);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('ringkasan kosong dari server ditampilkan sebagai kosong sah', (
+    tester,
+  ) async {
+    final attendance = FakeAttendanceRepository()
+      ..employeeHistory = _employeeHistoryWithSummary(
+        const EmployeeHistorySummary(
+          totalRecords: 0,
+          onTime: 0,
+          late: 0,
+          notEvaluated: 0,
+          present: 0,
+          lateIncludedInPresent: true,
+          checkOutRecorded: 0,
+          izinDays: 0,
+          sakitDays: 0,
+          cutiHamilDays: 0,
+          dinasLuarDays: 0,
+        ),
+      );
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        attendance: attendance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('employee-summary-empty')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('0'),
+      ),
+      findsNWidgets(4),
+    );
+    expect(find.byKey(const Key('employee-summary-error')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('refresh ringkasan setelah presensi mengabaikan respons lama', (
+    tester,
+  ) async {
+    final attendance = _RacingEmployeeSummaryRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        attendance: attendance,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(attendance.summaryRequests, 2);
+
+    await tester.tap(find.byKey(const Key('employee-punch')));
+    await tester.pump();
+    expect(attendance.summaryRequests, 3);
+
+    attendance.latestSummary.complete(
+      _employeeHistoryWithSummary(
+        const EmployeeHistorySummary(
+          totalRecords: 98,
+          onTime: 98,
+          late: 0,
+          notEvaluated: 0,
+          present: 98,
+          lateIncludedInPresent: true,
+          checkOutRecorded: 97,
+          izinDays: 0,
+          sakitDays: 0,
+          cutiHamilDays: 0,
+          dinasLuarDays: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    attendance.olderSummary.complete(
+      _employeeHistoryWithSummary(
+        const EmployeeHistorySummary(
+          totalRecords: 1,
+          onTime: 1,
+          late: 0,
+          notEvaluated: 0,
+          present: 1,
+          lateIncludedInPresent: true,
+          checkOutRecorded: 1,
+          izinDays: 0,
+          sakitDays: 0,
+          cutiHamilDays: 0,
+          dinasLuarDays: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('98'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('1'),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ringkasan lama tidak tampil setelah identitas sesi berganti', (
+    tester,
+  ) async {
+    final attendance = _IdentityRacingEmployeeSummaryRepository();
+    final sessions = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(sessions, testTenant(), attendance: attendance),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('77'),
+      ),
+      findsOneWidget,
+    );
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    sessions.fakeSession = testSession(
+      userUuid: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      userName: 'Pegawai Baru',
+    );
+    sessions.notifyListeners();
+    await tester.pump();
+    await tester.pump();
+
+    attendance.newIdentitySummary.complete(
+      _employeeHistoryWithSummary(
+        const EmployeeHistorySummary(
+          totalRecords: 5,
+          onTime: 5,
+          late: 0,
+          notEvaluated: 0,
+          present: 5,
+          lateIncludedInPresent: true,
+          checkOutRecorded: 5,
+          izinDays: 0,
+          sakitDays: 0,
+          cutiHamilDays: 0,
+          dinasLuarDays: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+
+    attendance.oldIdentitySummary.complete(
+      _employeeHistoryWithSummary(
+        const EmployeeHistorySummary(
+          totalRecords: 77,
+          onTime: 77,
+          late: 0,
+          notEvaluated: 0,
+          present: 77,
+          lateIncludedInPresent: true,
+          checkOutRecorded: 77,
+          izinDays: 0,
+          sakitDays: 0,
+          cutiHamilDays: 0,
+          dinasLuarDays: 0,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('5'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-attendance-summary')),
+        matching: find.text('77'),
+      ),
+      findsNothing,
+    );
+    expect(attendance.employeeHistoryCalls, 3);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'navigasi dan resume berdekatan memakai satu request status pegawai',
+    (tester) async {
+      final attendance = _SequencedEmployeeTodayRepository();
+      final controller = FakeSessionController(fakeSession: testSession());
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), attendance: attendance),
+      );
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(attendance.employeeTodayRequestCalls, 1);
+
+      attendance.firstRequest.complete(
+        testEmployeeToday(
+          serverTimeDisplay: '09:00',
+          workSchedule: const AttendanceWorkSchedule(
+            workTimeId: 8,
+            workDayName: 'Sabtu',
+            scheduledStartTime: '09:00',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsOneWidget);
+      expect(attendance.employeeTodayRequestCalls, 1);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(attendance.employeeTodayRequestCalls, 2);
+
+      attendance.secondRequest.complete(
+        testEmployeeToday(
+          serverTimeDisplay: '10:00',
+          workSchedule: const AttendanceWorkSchedule(
+            workTimeId: 9,
+            workDayName: 'Sabtu',
+            scheduledStartTime: '10:00',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jadwal hari ini • Mulai kerja 10.00'), findsOneWidget);
+      expect(find.text('Jadwal hari ini • Mulai kerja 09.00'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('menu aktif berupa pil dan hanya menampilkan satu label', (
     tester,
@@ -1684,6 +2464,70 @@ void main() {
     expect(find.byKey(const Key('account-nip')), findsOneWidget);
   });
 
+  testWidgets('retry profil yang berhasil menerapkan capability laporan baru', (
+    tester,
+  ) async {
+    final profiles =
+        FakeProfileRepository(profile: testMobileProfile(canViewReports: true))
+          ..error = const ApiException(
+            kind: ApiErrorKind.offline,
+            safeMessage: 'Tidak dapat terhubung ke server.',
+          );
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: profiles,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-profile-error')), findsOneWidget);
+
+    profiles.error = null;
+    await tester.tap(find.byKey(const Key('account-profile-retry')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('account-profile-error')), findsNothing);
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Bantuan kata sandi menjelaskan keterbatasan dan admin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ubah kata sandi'), findsNothing);
+    final help = find.text('Bantuan kata sandi');
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('hubungi admin sekolah'), findsWidgets);
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Perubahan kata sandi belum tersedia di aplikasi mobile. '
+        'Hubungi admin sekolah untuk bantuan perubahan kata sandi.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Mengerti'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('akun memuat ulang profil saat resume', (tester) async {
     final profileRepository = FakeProfileRepository();
     final controller = FakeSessionController(fakeSession: testSession());
@@ -1749,6 +2593,44 @@ void main() {
       );
     },
   );
+
+  testWidgets('draft nama tetap tersimpan saat refresh profil gagal', (
+    tester,
+  ) async {
+    final profileRepository = FakeProfileRepository();
+    final controller = FakeSessionController(fakeSession: testSession());
+    await tester.pumpWidget(
+      dashboardHarness(controller, testTenant(), profile: profileRepository),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-account')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name-input')),
+      'Draft Saat Gagal Refresh',
+    );
+
+    profileRepository.error = const ApiException(
+      kind: ApiErrorKind.offline,
+      safeMessage: 'Koneksi terputus.',
+    );
+    await tester.tap(find.byKey(const Key('account-profile-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('account-profile-name-input')),
+          )
+          .controller!
+          .text,
+      'Draft Saat Gagal Refresh',
+    );
+    profileRepository.error = null;
+    await _tapSaveProfile(tester);
+    expect(profileRepository.lastUpdate?.name, 'Draft Saat Gagal Refresh');
+    expect(find.text('Perubahan berhasil disimpan.'), findsOneWidget);
+  });
 
   testWidgets('nama kosong tetap dapat diisi dan field baca null jujur', (
     tester,
@@ -2299,6 +3181,53 @@ void main() {
     expect(find.text('08:05'), findsWidgets);
   });
 
+  testWidgets(
+    'jendela pulang memanggil POST pulang walau absen masuk belum tercatat',
+    (tester) async {
+      final attendance = FakeAttendanceRepository(
+        employeeToday: testEmployeeToday(
+          serverTimeDisplay: '13:31',
+          checkInCapability: const AttendanceCapability(
+            allowed: false,
+            reasonCode: 'check_in_window_closed',
+            reason: 'Absensi masuk sudah berakhir.',
+          ),
+          checkOutCapability: const AttendanceCapability(
+            allowed: true,
+            reasonCode: 'ready',
+            reason: 'Absensi pulang dapat dicatat sekarang.',
+          ),
+        ),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+      final tenant = testTenant(primaryColorValue: 0xFFB42318)
+        ..hydrate(schoolName: 'Sekolah Selanga');
+
+      await tester.pumpWidget(
+        dashboardHarness(controller, tenant, attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belum absen masuk.'), findsOneWidget);
+      expect(find.text('Absen Pulang'), findsWidgets);
+      await tester.tap(find.byKey(const Key('employee-punch')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(attendance.checkInCalls, 0);
+      expect(attendance.checkOutCalls, 1);
+      expect(
+        find.text('Absen pulang tercatat, absen masuk belum tercatat'),
+        findsWidgets,
+      );
+      expect(find.text('Absensi Lengkap'), findsNothing);
+      expect(find.byKey(const Key('employee-check-out-only')), findsOneWidget);
+      expect(find.text('16:00'), findsWidgets);
+      expect(_primaryButton(tester, 'employee-punch').onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('jam utama memakai waktu sekolah dari server, bukan UTC', (
     tester,
   ) async {
@@ -2380,6 +3309,136 @@ void main() {
     expect(_primaryButton(tester, 'employee-punch').onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'check-out dibuka tepat setelah 13:30:59 dan tetap aktif pada 23:30:59',
+    (tester) async {
+      final attendance = FakeAttendanceRepository(
+        employeeToday: testEmployeeToday(
+          serverTimeDisplay: '13:30',
+          serverTime: DateTime.utc(2026, 11, 21, 6, 30, 59),
+          workSchedule: const AttendanceWorkSchedule(
+            workTimeId: 4,
+            workDayName: 'Sabtu',
+            startCheckIn: '08:00',
+            endCheckIn: '13:30',
+            startCheckOut: '13:31',
+            endCheckOut: '23:30',
+            scheduledStartTime: '08:00',
+            lateToleranceMinutes: 15,
+          ),
+          checkInCapability: const AttendanceCapability(
+            allowed: true,
+            reasonCode: 'ready',
+            reason: 'Absensi masuk dapat dicatat sekarang.',
+          ),
+          checkOutCapability: const AttendanceCapability(
+            allowed: false,
+            reasonCode: 'check_out_not_open',
+            reason: 'Absensi pulang belum dibuka.',
+          ),
+        ),
+      );
+      final controller = FakeSessionController(fakeSession: testSession());
+
+      await tester.pumpWidget(
+        dashboardHarness(controller, testTenant(), attendance: attendance),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Absen Masuk'), findsOneWidget);
+
+      attendance.employeeToday = testEmployeeToday(
+        serverTimeDisplay: '13:31',
+        serverTime: DateTime.utc(2026, 11, 21, 6, 31),
+        workSchedule: const AttendanceWorkSchedule(
+          workTimeId: 4,
+          workDayName: 'Sabtu',
+          startCheckIn: '08:00',
+          endCheckIn: '13:30',
+          startCheckOut: '13:31',
+          endCheckOut: '23:30',
+          scheduledStartTime: '08:00',
+          lateToleranceMinutes: 15,
+        ),
+        checkInCapability: const AttendanceCapability(
+          allowed: false,
+          reasonCode: 'check_in_window_closed',
+          reason: 'Absensi masuk sudah berakhir.',
+        ),
+        checkOutCapability: const AttendanceCapability(
+          allowed: true,
+          reasonCode: 'ready',
+          reason: 'Absensi pulang dapat dicatat sekarang.',
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(attendance.todayCalls, greaterThanOrEqualTo(2));
+      expect(find.text('Absen Pulang'), findsWidgets);
+      expect(find.text('Belum absen masuk.'), findsOneWidget);
+
+      attendance.employeeToday = testEmployeeToday(
+        serverTimeDisplay: '23:30',
+        serverTime: DateTime.utc(2026, 11, 21, 16, 30, 59),
+        workSchedule: const AttendanceWorkSchedule(
+          workTimeId: 4,
+          workDayName: 'Sabtu',
+          startCheckIn: '08:00',
+          endCheckIn: '13:30',
+          startCheckOut: '13:31',
+          endCheckOut: '23:30',
+          scheduledStartTime: '08:00',
+          lateToleranceMinutes: 15,
+        ),
+        checkInCapability: const AttendanceCapability(
+          allowed: false,
+          reasonCode: 'check_in_window_closed',
+          reason: 'Absensi masuk sudah berakhir.',
+        ),
+        checkOutCapability: const AttendanceCapability(
+          allowed: true,
+          reasonCode: 'ready',
+          reason: 'Absensi pulang dapat dicatat sekarang.',
+        ),
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(_primaryButton(tester, 'employee-punch').onPressed, isNotNull);
+
+      attendance.employeeToday = testEmployeeToday(
+        serverTimeDisplay: '23:31',
+        serverTime: DateTime.utc(2026, 11, 21, 16, 31),
+        workSchedule: const AttendanceWorkSchedule(
+          workTimeId: 4,
+          workDayName: 'Sabtu',
+          startCheckIn: '08:00',
+          endCheckIn: '13:30',
+          startCheckOut: '13:31',
+          endCheckOut: '23:30',
+          scheduledStartTime: '08:00',
+          lateToleranceMinutes: 15,
+        ),
+        checkInCapability: const AttendanceCapability(
+          allowed: false,
+          reasonCode: 'check_in_window_closed',
+          reason: 'Absensi masuk sudah berakhir.',
+        ),
+        checkOutCapability: const AttendanceCapability(
+          allowed: false,
+          reasonCode: 'check_out_window_closed',
+          reason: 'Absensi pulang sudah berakhir.',
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(_primaryButton(tester, 'employee-punch').onPressed, isNull);
+      expect(find.text('Tidak ada aksi aktif'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'refresh yang gagal sebelum tengah malam tidak membuang timer hari baru',
@@ -3197,6 +4256,46 @@ void main() {
 
     expect(find.byKey(const Key('employee-clock')), findsOneWidget);
     expect(find.byKey(const Key('dashboard-nav-reports')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('403 PDF menutup dialog dan memperbarui menu capability', (
+    tester,
+  ) async {
+    final profiles = FakeProfileRepository(
+      profile: testMobileProfile(canViewReports: true),
+    );
+    final reports = FakeReportsRepository();
+    await tester.pumpWidget(
+      dashboardHarness(
+        FakeSessionController(fakeSession: testSession()),
+        testTenant(),
+        profile: profiles,
+        reports: reports,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dashboard-nav-reports')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-employees')));
+    await tester.pumpAndSettle();
+
+    profiles.profile = testMobileProfile(canViewReports: false);
+    reports.employeeReportOptionsError = const ApiException(
+      kind: ApiErrorKind.forbidden,
+      statusCode: 403,
+      safeMessage: 'Akses laporan dicabut.',
+    );
+    final recap = find.byKey(const Key('employee-report-recap-button'));
+    await tester.ensureVisible(recap);
+    await tester.pumpAndSettle();
+    await tester.tap(recap);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cetak Rekap Absensi'), findsNothing);
+    expect(find.byKey(const Key('reports-page')), findsNothing);
+    expect(find.byKey(const Key('employee-clock')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-nav-reports')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

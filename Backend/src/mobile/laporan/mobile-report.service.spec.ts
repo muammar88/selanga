@@ -234,6 +234,140 @@ describe('MobileReportService access boundary', () => {
     expect(access.assertCanViewReports).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a check-out-only record as TK with check-in explicitly missing', async () => {
+    tx.sekolah.findFirst.mockResolvedValue({
+      id: 10,
+      uuid: identity.sekolah_uuid,
+      timezone: 'Asia/Jakarta',
+      name: 'Sekolah A',
+      alamat: null,
+      kabupaten_kota: null,
+      logo: null,
+      meta: null,
+    });
+    tx.pegawai.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Guru Pulang Saja',
+        nip: '001',
+        status_pegawai: 'pns',
+        created_at: new Date('2020-01-01T00:00:00.000Z'),
+        jabatanSekolah: { name: 'Guru' },
+      },
+    ]);
+    tx.workDay.findMany.mockResolvedValue([{ id: 1, name: 'Rabu' }]);
+    tx.workTime.findMany.mockResolvedValue([
+      {
+        id: 1,
+        work_day_id: 1,
+        start_check_in: '07:00',
+        end_check_in: '08:00',
+        start_check_out: '15:00',
+        end_check_out: '16:00',
+        scheduled_start_time: '07:15',
+        late_tolerance_minutes: 15,
+        updated_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    tx.presensi.findMany.mockResolvedValue([
+      {
+        id: 2,
+        pegawai_id: 1,
+        presensi_date: new Date('2026-11-25T00:00:00.000Z'),
+        check_in_time: null,
+        check_out_time: new Date('2026-11-25T09:00:00.000Z'),
+        attendance_evaluation: 'NOT_EVALUATED',
+        evaluation_reason: 'Absen masuk belum tercatat',
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      },
+    ]);
+
+    const result = await service.getEmployeeAttendanceReport(
+      identity,
+      {
+        jenis: 'riwayat',
+        tanggal_mulai: '2026-11-25',
+        tanggal_selesai: '2026-11-25',
+        status: 'semua',
+      },
+      new Date('2026-11-25T03:00:00.000Z'),
+    );
+
+    expect(result.items[0]).toMatchObject({
+      status: 'tk',
+      check_in: null,
+      check_out: '16:00',
+      attendance_evaluation: 'NOT_EVALUATED',
+      keterangan:
+        'Tanpa keterangan - belum/tidak absen masuk; hanya waktu keluar tercatat',
+    });
+    expect(result.summary).toMatchObject({
+      hadir: 0,
+      izin: 0,
+      tk: 1,
+      total_hari: 1,
+      total_records: 1,
+    });
+  });
+
+  it('does not classify a legacy overlapping schedule as a complete obligation', async () => {
+    tx.sekolah.findFirst.mockResolvedValue({
+      id: 10,
+      uuid: identity.sekolah_uuid,
+      timezone: 'Asia/Jakarta',
+      name: 'Sekolah A',
+      alamat: null,
+      kabupaten_kota: null,
+      logo: null,
+      meta: null,
+    });
+    tx.pegawai.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Guru Jadwal Lama',
+        nip: '001',
+        status_pegawai: 'pns',
+        created_at: new Date('2020-01-01T00:00:00.000Z'),
+        jabatanSekolah: { name: 'Guru' },
+      },
+    ]);
+    tx.workDay.findMany.mockResolvedValue([{ id: 1, name: 'Rabu' }]);
+    tx.workTime.findMany.mockResolvedValue([
+      {
+        id: 1,
+        work_day_id: 1,
+        start_check_in: '07:00',
+        end_check_in: '08:00',
+        start_check_out: '07:30',
+        end_check_out: '16:00',
+        scheduled_start_time: '07:15',
+        late_tolerance_minutes: 15,
+        updated_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+
+    const result = await service.getEmployeeAttendanceReport(
+      identity,
+      {
+        jenis: 'riwayat',
+        tanggal_mulai: '2026-11-25',
+        tanggal_selesai: '2026-11-25',
+        status: 'semua',
+      },
+      new Date('2026-11-25T03:00:00.000Z'),
+    );
+
+    expect(result.items[0]).toMatchObject({
+      status: 'belum_dapat_ditentukan',
+      hari_wajib_dapat_ditentukan: false,
+    });
+    expect(result.summary).toMatchObject({
+      tk: 0,
+      total_hari: 0,
+      total_records: 1,
+    });
+  });
+
   it('does not add a recorded attendance day to Total Hari when the work obligation changed later', async () => {
     tx.sekolah.findFirst.mockResolvedValue({
       id: 10,

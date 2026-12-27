@@ -12,7 +12,7 @@ describe('FindWaktuKerjaPipe', () => {
   };
 
   const mockRequest = {
-    user: { id: 1 },
+    user: { id: 1, sekolah_id: 1 },
   };
 
   beforeEach(async () => {

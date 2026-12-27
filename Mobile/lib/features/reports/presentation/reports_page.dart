@@ -6,7 +6,9 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/reports_repository.dart';
+import '../models/employee_attendance_report_models.dart';
 import '../models/report_models.dart';
+import 'employee_attendance_report_dialog.dart';
 import 'report_details_page.dart';
 import 'reports_controller.dart';
 
@@ -28,6 +30,7 @@ class ReportsPage extends StatefulWidget {
 
 class _ReportsPageState extends State<ReportsPage> {
   _ReportTab _selectedTab = _ReportTab.summary;
+  EmployeeAttendanceReportType? _openingEmployeeReport;
 
   void _selectTab(_ReportTab tab) {
     if (_selectedTab == tab) return;
@@ -39,6 +42,26 @@ class _ReportsPageState extends State<ReportsPage> {
     unawaited(
       widget.controller.selectContext(classId: classId, scheduleId: scheduleId),
     );
+  }
+
+  Future<void> _openEmployeeReport(EmployeeAttendanceReportType type) async {
+    final report = widget.controller.report;
+    if (report == null || _openingEmployeeReport != null) return;
+
+    setState(() => _openingEmployeeReport = type);
+    try {
+      await showEmployeeAttendanceReportDialog(
+        context: context,
+        type: type,
+        repository: widget.repository,
+        schoolToday: report.date,
+        onForbidden: (_) => widget.controller.markForbidden(),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _openingEmployeeReport = null);
+      }
+    }
   }
 
   @override
@@ -129,6 +152,9 @@ class _ReportsPageState extends State<ReportsPage> {
                               report: report,
                               repository: widget.repository,
                               controller: widget.controller,
+                              openingReport: _openingEmployeeReport,
+                              onOpenReport: (type) =>
+                                  unawaited(_openEmployeeReport(type)),
                             ),
                           },
                         ),
@@ -1334,11 +1360,15 @@ class _EmployeeSection extends StatelessWidget {
     required this.report,
     required this.repository,
     required this.controller,
+    required this.openingReport,
+    required this.onOpenReport,
   });
 
   final ReportSummary report;
   final ReportsRepository repository;
   final ReportsController controller;
+  final EmployeeAttendanceReportType? openingReport;
+  final ValueChanged<EmployeeAttendanceReportType> onOpenReport;
 
   @override
   Widget build(BuildContext context) {
@@ -1387,6 +1417,13 @@ class _EmployeeSection extends StatelessWidget {
               (attendance.availability.available
                   ? 'Data presensi pegawai tersedia.'
                   : 'Jadwal presensi hari ini belum tersedia.'),
+        ),
+        const SizedBox(height: 14),
+        _EmployeeReportActions(
+          report: report,
+          controller: controller,
+          openingReport: openingReport,
+          onOpen: onOpenReport,
         ),
         if (attendance.holiday != null) ...[
           const SizedBox(height: 10),
@@ -1536,6 +1573,147 @@ class _EmployeeSection extends StatelessWidget {
           ],
         ],
       ],
+    );
+  }
+}
+
+class _EmployeeReportActions extends StatelessWidget {
+  const _EmployeeReportActions({
+    required this.report,
+    required this.controller,
+    required this.openingReport,
+    required this.onOpen,
+  });
+
+  final ReportSummary report;
+  final ReportsController controller;
+  final EmployeeAttendanceReportType? openingReport;
+  final ValueChanged<EmployeeAttendanceReportType> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final contextReady =
+        controller.report != null &&
+        !controller.forbidden &&
+        report.date.trim().isNotEmpty;
+    final busy = openingReport != null;
+    return _ReportSurface(
+      key: const Key('report-employee-pdf-actions'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionHeader(
+            title: 'Laporan PDF absensi pegawai',
+            subtitle:
+                'Pilih rekap atau riwayat, lalu atur periode dan filter di '
+                'formulir berikutnya.',
+          ),
+          const SizedBox(height: 12),
+          _EmployeeReportActionButton(
+            actionKey: const Key('employee-report-recap-button'),
+            icon: Icons.summarize_outlined,
+            label: 'Rekap Absensi (PDF)',
+            detail: 'Rekap seluruh pegawai pada periode yang dipilih.',
+            busy: openingReport == EmployeeAttendanceReportType.recap,
+            onPressed: contextReady && !busy
+                ? () => onOpen(EmployeeAttendanceReportType.recap)
+                : null,
+          ),
+          const SizedBox(height: 10),
+          _EmployeeReportActionButton(
+            actionKey: const Key('employee-report-history-button'),
+            icon: Icons.history_rounded,
+            label: 'Riwayat Absensi (PDF)',
+            detail: 'Riwayat dengan filter pegawai dan status kehadiran.',
+            busy: openingReport == EmployeeAttendanceReportType.history,
+            onPressed: contextReady && !busy
+                ? () => onOpen(EmployeeAttendanceReportType.history)
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmployeeReportActionButton extends StatelessWidget {
+  const _EmployeeReportActionButton({
+    required this.actionKey,
+    required this.icon,
+    required this.label,
+    required this.detail,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final Key actionKey;
+  final IconData icon;
+  final String label;
+  final String detail;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      key: actionKey,
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(62),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        alignment: Alignment.centerLeft,
+        foregroundColor: AppTheme.brandText(context),
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppTheme.brandSurface(context),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              busy ? Icons.hourglass_top_rounded : icon,
+              color: AppTheme.brandText(context),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.muted,
+            size: 19,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -28,7 +28,8 @@ describe('WaktuKerjaController', () => {
       ],
     }).compile();
 
-    controller = await module.resolve<WaktuKerjaController>(WaktuKerjaController);
+    controller =
+      await module.resolve<WaktuKerjaController>(WaktuKerjaController);
     service = module.get<WaktuKerjaService>(WaktuKerjaService);
   });
 
@@ -75,10 +76,12 @@ describe('WaktuKerjaController', () => {
     it('should create and return a new waktu-kerja', async () => {
       const createDto: CreateWaktuKerjaDto = {
         work_day_id: 1,
-        start_check_in: '07:00',
-        end_check_in: '08:00',
-        start_check_out: '16:00',
-        end_check_out: '17:00',
+        start_check_in: '08:00',
+        end_check_in: '13:30',
+        start_check_out: '13:31',
+        end_check_out: '23:30',
+        scheduled_start_time: '08:00',
+        late_tolerance_minutes: 15,
       };
 
       const newWaktuKerja = { id: 1, ...createDto };

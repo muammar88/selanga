@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { CorsService } from './cors.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { createPrismaMock, MockPrismaService } from '../../prisma/prisma.mock';
@@ -101,6 +102,43 @@ describe('CorsService', () => {
       expect(service.isAllowed('https://selanga.local:5173')).toBe(true);
       expect(service.isAllowed('http://sman9abdya.local:3000')).toBe(true);
       expect(service.isAllowed('https://sman9abdya.local:3000')).toBe(true);
+    });
+  });
+
+  describe('validateOrigin', () => {
+    it('allows an origin on the Site allowlist', async () => {
+      prismaMock.site.findMany.mockResolvedValue([
+        { url: 'https://selanga.com', ssl: null },
+      ] as any);
+      await service.loadOrigins();
+      const callback = jest.fn();
+
+      service.validateOrigin('https://selanga.com', callback);
+
+      expect(callback).toHaveBeenCalledWith(null, true);
+    });
+
+    it('rejects a disallowed origin with a controlled 403 error', async () => {
+      prismaMock.site.findMany.mockResolvedValue([
+        { url: 'https://selanga.com', ssl: null },
+      ] as any);
+      await service.loadOrigins();
+      const callback = jest.fn();
+
+      service.validateOrigin('https://foreign.invalid', callback);
+
+      expect(callback).toHaveBeenCalledWith(
+        expect.any(ForbiddenException),
+        false,
+      );
+    });
+
+    it('allows non-browser requests without an Origin header', () => {
+      const callback = jest.fn();
+
+      service.validateOrigin(undefined, callback);
+
+      expect(callback).toHaveBeenCalledWith(null, true);
     });
   });
 });

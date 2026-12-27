@@ -21,6 +21,7 @@ Future<bool?> showEmployeeAttendanceReportDialog({
   required ReportsRepository repository,
   required String schoolToday,
   PdfShareHandler? sharePdf,
+  ValueChanged<ApiException>? onForbidden,
 }) {
   return showDialog<bool>(
     context: context,
@@ -30,6 +31,7 @@ Future<bool?> showEmployeeAttendanceReportDialog({
       repository: repository,
       schoolToday: schoolToday,
       sharePdf: sharePdf,
+      onForbidden: onForbidden,
     ),
   );
 }
@@ -41,12 +43,14 @@ class EmployeeAttendanceReportDialog extends StatefulWidget {
     required this.repository,
     required this.schoolToday,
     this.sharePdf,
+    this.onForbidden,
   });
 
   final EmployeeAttendanceReportType type;
   final ReportsRepository repository;
   final String schoolToday;
   final PdfShareHandler? sharePdf;
+  final ValueChanged<ApiException>? onForbidden;
 
   @override
   State<EmployeeAttendanceReportDialog> createState() =>
@@ -62,6 +66,7 @@ class _EmployeeAttendanceReportDialogState
   int _selectedEmployeeId = 0;
   bool _loadingEmployees = true;
   bool _submitting = false;
+  bool _forbiddenHandled = false;
   String? _employeeLoadError;
   String? _message;
 
@@ -89,6 +94,7 @@ class _EmployeeAttendanceReportDialogState
       });
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (_finishForbidden(error)) return;
       setState(() {
         _employeeLoadError = error.safeMessage;
         _loadingEmployees = false;
@@ -156,22 +162,63 @@ class _EmployeeAttendanceReportDialogState
         });
         return;
       }
-      final bytes = await const EmployeeAttendancePdfGenerator().build(report);
+      final Uint8List bytes;
+      try {
+        bytes = await const EmployeeAttendancePdfGenerator().build(report);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _message =
+              'PDF belum dapat dibuat. Filter Anda tetap tersimpan, '
+              'silakan coba lagi.';
+        });
+        return;
+      }
       final filename = employeeAttendanceReportFilename(report);
       final share = widget.sharePdf ?? _sharePdf;
-      await share(bytes, filename);
+      try {
+        await share(bytes, filename);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _message =
+              'PDF sudah dibuat, tetapi belum dapat dibagikan. '
+              'Filter Anda tetap tersimpan, silakan coba lagi.';
+        });
+        return;
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (_finishForbidden(error)) return;
       setState(() => _message = error.safeMessage);
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _message = 'PDF belum dapat dibuat. Filter Anda tetap tersimpan, silakan coba lagi.';
+        _message =
+            'Laporan belum dapat dimuat. Filter Anda tetap tersimpan, '
+            'silakan coba lagi.';
       });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  bool _finishForbidden(ApiException error) {
+    if (error.kind != ApiErrorKind.forbidden || widget.onForbidden == null) {
+      return false;
+    }
+    if (_forbiddenHandled) return true;
+    _forbiddenHandled = true;
+    _employees = const [];
+    _loadingEmployees = false;
+    _submitting = false;
+    _message = null;
+    widget.onForbidden!(error);
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop(false);
+    }
+    return true;
   }
 
   Future<void> _sharePdf(Uint8List bytes, String filename) async {

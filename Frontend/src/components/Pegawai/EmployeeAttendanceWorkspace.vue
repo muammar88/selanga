@@ -17,6 +17,8 @@ type Capability = {
   reason: string;
 };
 
+type AttendanceAction = 'check_in' | 'check_out';
+
 type AttendanceMoment = {
   at?: string;
   display_time?: string;
@@ -149,17 +151,58 @@ const employeeBreadcrumb = computed(() => {
     { label: 'Absensi Pegawai' },
   ];
 });
-const activeCapability = computed(() =>
-  today.value?.check_in == null
-    ? today.value?.capabilities.check_in
-    : today.value?.capabilities.check_out,
-);
+const activeAction = computed<AttendanceAction | null>(() => {
+  if (!today.value) return null;
+  if (today.value.capabilities.check_in.allowed) return 'check_in';
+  if (today.value.capabilities.check_out.allowed) return 'check_out';
+  return null;
+});
+const activeCapability = computed(() => {
+  if (!today.value) return undefined;
+  if (today.value.check_in != null) return today.value.capabilities.check_out;
+  if (today.value.capabilities.check_out.allowed) {
+    return today.value.capabilities.check_out;
+  }
+  return today.value.capabilities.check_in;
+});
 const completed = computed(
   () => today.value?.check_in != null && today.value?.check_out != null,
 );
+const checkoutWithoutCheckIn = computed(
+  () => today.value?.check_in == null && today.value?.check_out != null,
+);
 const actionLabel = computed(() => {
   if (completed.value) return 'Absensi lengkap';
-  return today.value?.check_in == null ? 'Absen masuk' : 'Absen pulang';
+  if (checkoutWithoutCheckIn.value) {
+    return 'Absen pulang tercatat, absen masuk belum tercatat';
+  }
+  if (activeAction.value === 'check_in') return 'Absen masuk';
+  if (activeAction.value === 'check_out') return 'Absen pulang';
+  if (today.value?.check_in != null) return 'Absen masuk sudah tercatat';
+  const code = activeCapability.value?.reason_code;
+  if (
+    code === 'work_time_overlap' ||
+    code === 'work_time_invalid' ||
+    code === 'work_time_incomplete'
+  ) {
+    return 'Konfigurasi jadwal belum valid';
+  }
+  if (
+    code === 'check_out_not_open' &&
+    today.value?.capabilities.check_in.reason_code ===
+      'check_in_window_closed'
+  ) {
+    return 'Menunggu jadwal absensi berikutnya';
+  }
+  if (code === 'check_in_not_open' || code === 'check_out_not_open') {
+    return 'Belum masuk waktu absensi';
+  }
+  return 'Di luar waktu absensi';
+});
+const buttonLabel = computed(() => {
+  if (activeAction.value === 'check_in') return 'Absen masuk';
+  if (activeAction.value === 'check_out') return 'Absen pulang';
+  return 'Tidak ada aksi aktif';
 });
 const isBusy = computed(
   () =>
@@ -173,6 +216,7 @@ const canAct = computed(
     !isStatusRefreshing.value &&
     !statusRecoveryRequired.value &&
     today.value?.location.configured === true &&
+    activeAction.value != null &&
     activeCapability.value?.allowed === true,
 );
 const capabilityMessage = computed(() => {
@@ -483,7 +527,8 @@ async function refreshStatusAfterAmbiguousFailure() {
 }
 
 async function recordAttendance() {
-  if (!canAct.value || !today.value) return;
+  const action = activeAction.value;
+  if (!canAct.value || !today.value || !action) return;
   actionError.value = '';
   actionMessage.value = '';
   verification.value = null;
@@ -501,9 +546,7 @@ async function recordAttendance() {
     )} meter.`;
     locationState.value = 'sending';
     const endpoint =
-      today.value.check_in == null
-        ? '/absensi/masuk'
-        : '/absensi/pulang';
+      action === 'check_in' ? '/absensi/masuk' : '/absensi/pulang';
     const response = await api.post(endpoint, position);
     const data = response.data?.data;
     today.value = data.status as EmployeeToday;
@@ -758,9 +801,7 @@ onUnmounted(() => {
               {{
                 isBusy
                   ? 'Memproses lokasi...'
-                  : completed
-                    ? 'Absensi lengkap'
-                    : actionLabel
+                  : buttonLabel
               }}
             </button>
           </article>
@@ -783,6 +824,18 @@ onUnmounted(() => {
 
           <p v-if="capabilityMessage" class="attendance-capability-message">
             {{ capabilityMessage }}
+          </p>
+          <p
+            v-if="activeAction === 'check_out' && today?.check_in == null"
+            class="attendance-capability-message"
+          >
+            Belum absen masuk.
+          </p>
+          <p
+            v-if="checkoutWithoutCheckIn"
+            class="attendance-capability-message"
+          >
+            Absen pulang tercatat, absen masuk belum tercatat.
           </p>
           <p v-if="today?.holiday" class="attendance-capability-message">
             Hari libur{{ today.holiday.description ? `: ${today.holiday.description}` : '.' }}

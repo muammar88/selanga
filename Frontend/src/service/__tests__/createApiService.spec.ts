@@ -29,6 +29,8 @@ describe('createApiService transport', () => {
   let requests: CapturedRequest[] = [];
   let authenticatedRouteFails = false;
   let refreshFails = false;
+  let onlyFirstRefreshSucceeds = false;
+  let refreshCount = 0;
   let refreshDelayMs = 0;
 
   beforeAll(async () => {
@@ -41,12 +43,14 @@ describe('createApiService transport', () => {
           headers: request.headers,
           body: Buffer.concat(chunks),
         });
-        if (request.url?.endsWith('/auth/refresh') && refreshDelayMs > 0) {
+        const isRefresh = request.url?.endsWith('/auth/refresh') ?? false;
+        if (isRefresh) refreshCount += 1;
+        if (isRefresh && refreshDelayMs > 0) {
           await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
         }
         if (
           (authenticatedRouteFails && request.url?.includes('/limited/')) ||
-          (refreshFails && request.url?.endsWith('/auth/refresh'))
+          (isRefresh && (refreshFails || (onlyFirstRefreshSucceeds && refreshCount > 1)))
         ) {
           response.writeHead(401, {
             'Content-Type': 'application/json',
@@ -85,6 +89,8 @@ describe('createApiService transport', () => {
     requests = [];
     authenticatedRouteFails = false;
     refreshFails = false;
+    onlyFirstRefreshSucceeds = false;
+    refreshCount = 0;
     refreshDelayMs = 0;
   });
 
@@ -175,6 +181,29 @@ describe('createApiService transport', () => {
     expect(
       requests.filter((request) => request.path.includes('/limited/')),
     ).toHaveLength(2);
+    expect(
+      requests.filter((request) => request.path.endsWith('/auth/refresh')),
+    ).toHaveLength(1);
+  });
+
+  it('retries queued requests once without starting a second refresh', async () => {
+    authenticatedRouteFails = true;
+    onlyFirstRefreshSucceeds = true;
+    refreshDelayMs = 30;
+
+    const results = await Promise.allSettled([
+      api.get('/limited/one'),
+      api.get('/limited/two'),
+    ]);
+
+    expect(results.map((result) => result.status)).toEqual([
+      'rejected',
+      'rejected',
+    ]);
+    expect(refreshCount).toBe(1);
+    expect(
+      requests.filter((request) => request.path.includes('/limited/')),
+    ).toHaveLength(4);
     expect(
       requests.filter((request) => request.path.endsWith('/auth/refresh')),
     ).toHaveLength(1);

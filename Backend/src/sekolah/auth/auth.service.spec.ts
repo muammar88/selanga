@@ -48,6 +48,22 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
+  describe('getCookieDomain', () => {
+    it.each([
+      ['https://demo.selanga.com', '.selanga.com'],
+      ['https://sekolah.sch.id', '.sekolah.sch.id'],
+      ['http://localhost:5173', undefined],
+    ])('maps %s to %s', async (url, expected) => {
+      prismaMock.sekolah.findUnique.mockResolvedValue({
+        site: { url },
+      } as any);
+
+      await expect(service.getCookieDomain('school-uuid')).resolves.toBe(
+        expected,
+      );
+    });
+  });
+
   describe('login', () => {
     const uuid = 'sekolah-uuid';
     const authDto = {

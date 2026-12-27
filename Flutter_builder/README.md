@@ -43,7 +43,7 @@ Builder memakai UID/GID `10001:10001`. API mempertahankan runtime user existing 
 
 Workspace build selalu dinormalisasi menjadi writable oleh UID builder setelah snapshot disalin. Ini diperlukan karena source Mobile di image API sengaja read-only dan `copyFile()` mempertahankan mode file source.
 
-Default builder dibatasi `4 GiB`. Gradle memakai heap `2 GiB`, metaspace `768 MiB`, dan code cache `256 MiB`, sehingga tersisa sekitar `1 GiB` untuk process Node/Flutter, code cache native, dan overhead JVM. Jika limit atau nilai Gradle diubah, ubah keduanya bersama dan pertahankan headroom minimal `1 GiB`; regresi deployment menghitung batas ini.
+Default builder dibatasi `6 GiB`. Gradle memakai heap `2 GiB`, metaspace `768 MiB`, dan code cache `256 MiB`, sehingga tersisa sekitar `3 GiB` untuk process Node/Flutter, code cache native, dan overhead JVM. Jika limit atau nilai Gradle diubah, ubah keduanya bersama dan pertahankan headroom minimal `1 GiB`; regresi deployment menghitung batas ini.
 
 ## Environment
 

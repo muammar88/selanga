@@ -93,7 +93,7 @@ services:
         condition: service_healthy
     cpus: "${FLUTTER_BUILDER_CPUS:-2.0}"
     # Keep aligned with Mobile/android/gradle.properties and leave runtime headroom.
-    mem_limit: ${FLUTTER_BUILDER_MEMORY:-4g}
+    mem_limit: ${FLUTTER_BUILDER_MEMORY:-6g}
     pids_limit: ${FLUTTER_BUILDER_PIDS:-512}
     security_opt:
       - no-new-privileges:true

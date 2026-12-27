@@ -44,6 +44,32 @@ describe('PDF absensi pegawai web', () => {
     expect(pdf).toContain('Kepala Sekolah Uji');
     saveEvidence('riwayat-800-baris', doc);
   });
+  it('prints a check-out-only row with an empty check-in and factual note', () => {
+    const report = reportFixture('riwayat');
+    report.items = [
+      {
+        ...report.items[0]!,
+        check_in: null,
+        check_out: '16:05',
+        status_label: 'Tanpa Keterangan',
+        keterangan: 'Tanpa keterangan - belum/tidak absen masuk; hanya waktu keluar tercatat',
+      },
+    ];
+    report.summary = {
+      ...report.summary,
+      hadir: 0,
+      tk: 1,
+      total_hari: 1,
+      total_records: 1,
+    };
+
+    const pdf = buildEmployeeAttendancePdf(report).output();
+
+    expect(pdf.startsWith('%PDF-')).toBe(true);
+    expect(pdf).toContain('16:05');
+    expect(pdf).toContain('belum/tidak absen masuk');
+    expect(pdf).not.toContain('Absensi lengkap');
+  });
   it('validates real dates, ordering, school today, and maximum range', () => {
     expect(validateReportDates('2024-02-29', '2024-02-29', '2026-11-25')).toBe('');
     for (const [start, end] of [

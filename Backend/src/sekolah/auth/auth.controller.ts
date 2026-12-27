@@ -106,9 +106,17 @@ export class AuthController {
   }
 
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('token-sekolah', { path: '/' });
-    res.clearCookie('token-sekolah-refresh', { path: '/' });
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const domain = await this.authService.getCookieDomain(
+      req.params['uuid'] as string,
+    );
+    for (const name of ['token-sekolah', 'token-sekolah-refresh']) {
+      res.clearCookie(name, { path: '/', domain });
+      res.clearCookie(name, { path: '/' });
+    }
     return { message: 'Logout berhasil' };
   }
 }

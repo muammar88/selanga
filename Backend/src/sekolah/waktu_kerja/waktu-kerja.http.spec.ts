@@ -37,6 +37,19 @@ describe('Waktu kerja HTTP validation', () => {
     update: jest.fn(),
     findOne: jest.fn(),
   };
+  const prisma = {
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
+    workTime: {
+      findFirst: jest.fn(),
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+    workDay: {
+      findUnique: jest.fn(),
+    },
+  };
   const token = jwtService.sign(
     {
       id: 1,
@@ -78,7 +91,7 @@ describe('Waktu kerja HTTP validation', () => {
         SekolahTenantGuard,
         SekolahAdminGuard,
         { provide: WaktuKerjaService, useValue: service },
-        { provide: PrismaService, useValue: {} },
+        { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
 
@@ -153,5 +166,129 @@ describe('Waktu kerja HTTP validation', () => {
 
     expect(response.status).toBe(400);
     expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects an overlapping schedule through the real service at the API boundary', async () => {
+    const realService = new WaktuKerjaService(
+      prisma as unknown as PrismaService,
+    );
+    service.create.mockImplementation((sekolahId, dto) =>
+      realService.create(sekolahId, dto),
+    );
+    prisma.workDay.findUnique.mockResolvedValue({ id: 1 });
+    prisma.workTime.findFirst.mockResolvedValue(null);
+
+    const response = await createRequest({
+      ...validPayload,
+      start_check_in: '08:00',
+      end_check_in: '13:30',
+      start_check_out: '10:30',
+      end_check_out: '23:30',
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      reason_code: 'work_time_overlap',
+      field: 'start_check_out',
+    });
+    expect(response.body.message).toContain('bertumpang tindih');
+    expect(prisma.workTime.create).not.toHaveBeenCalled();
+  });
+
+  it('validates a partial API update against the stored schedule', async () => {
+    const realService = new WaktuKerjaService(
+      prisma as unknown as PrismaService,
+    );
+    const stored = {
+      id: 1,
+      sekolah_id: 10,
+      work_day_id: 1,
+      start_check_in: '08:00',
+      end_check_in: '13:30',
+      start_check_out: '13:31',
+      end_check_out: '23:30',
+      scheduled_start_time: '08:00',
+      late_tolerance_minutes: 15,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+      updated_at: new Date('2026-01-02T00:00:00.000Z'),
+      workDay: { id: 1, name: 'Senin' },
+    };
+    prisma.workTime.findFirst.mockResolvedValue({ ...stored });
+    prisma.$queryRaw.mockResolvedValue([{ ...stored }]);
+    prisma.$transaction.mockImplementation(
+      (callback: (tx: typeof prisma) => unknown) => callback(prisma),
+    );
+    service.findOne.mockImplementation((id, sekolahId) =>
+      realService.findOne(id, sekolahId),
+    );
+    service.update.mockImplementation((waktuKerja, dto) =>
+      realService.update(waktuKerja, dto),
+    );
+
+    const response = await request(app.getHttpServer())
+      .put('/sekolah/school-a/waktu-kerja/1')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ start_check_out: '12:00' });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      reason_code: 'work_time_overlap',
+      field: 'start_check_out',
+    });
+    expect(prisma.workTime.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps the real findOne entity tenant scope and repairs a legacy overlap over HTTP', async () => {
+    const realService = new WaktuKerjaService(
+      prisma as unknown as PrismaService,
+    );
+    const legacy = {
+      id: 1,
+      sekolah_id: 10,
+      work_day_id: 1,
+      start_check_in: '08:00',
+      end_check_in: '13:30',
+      start_check_out: '10:30',
+      end_check_out: '23:30',
+      scheduled_start_time: '08:00',
+      late_tolerance_minutes: 15,
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+      updated_at: new Date('2026-01-02T00:00:00.000Z'),
+      workDay: { id: 1, name: 'Minggu' },
+    };
+    const repaired = {
+      ...legacy,
+      start_check_out: '14:00',
+    };
+    prisma.workTime.findFirst.mockResolvedValue({ ...legacy });
+    prisma.$queryRaw.mockResolvedValue([{ ...legacy }]);
+    prisma.$transaction.mockImplementation(
+      (callback: (tx: typeof prisma) => unknown) => callback(prisma),
+    );
+    prisma.workTime.update.mockResolvedValue(repaired);
+    service.findOne.mockImplementation((id, sekolahId) =>
+      realService.findOne(id, sekolahId),
+    );
+    service.update.mockImplementation((waktuKerja, dto) =>
+      realService.update(waktuKerja, dto),
+    );
+
+    const response = await request(app.getHttpServer())
+      .put('/sekolah/school-a/waktu-kerja/1')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ start_check_out: '14:00' })
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      id: 1,
+      start_check_out: '14:00',
+      is_complete: true,
+      schedule_valid: true,
+    });
+    expect(response.body).not.toHaveProperty('sekolah_id');
+    expect(prisma.workTime.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { start_check_out: '14:00' },
+    });
   });
 });

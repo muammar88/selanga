@@ -13,10 +13,15 @@ import {
   evaluateAttendancePunctuality,
   formatDateOnly,
   formatSchoolTime,
+  isValidSchoolTime,
   normalizeWorkDayName,
   parseSchoolDate,
   toSchoolDateOnly,
 } from 'src/sekolah/common/time/school-timezone';
+import {
+  isCompleteWorkTime,
+  validateWorkTimeWindow,
+} from 'src/sekolah/common/time/work-time-window';
 import { EmployeeAttendanceHistoryQueryDto } from './dto/employee-attendance-history-query.dto';
 import {
   countDatesInMonth,
@@ -68,6 +73,18 @@ const attendanceError = (
     message,
     reason_code: reasonCode,
   });
+
+const isUniqueConstraintError = (error: unknown): boolean => {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code === 'P2002';
+  }
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'P2002'
+  );
+};
 
 export const calculateDistanceMeters = (
   fromLatitude: number,
@@ -238,11 +255,6 @@ export class EmployeeAttendanceService {
   ) {
     try {
       const current = await this.buildToday(identity, now);
-      if (!current.check_in) {
-        throw new BadRequestException(
-          'Absensi masuk harus dicatat sebelum absensi pulang',
-        );
-      }
       if (current.check_out) {
         return {
           action: {
@@ -263,28 +275,77 @@ export class EmployeeAttendanceService {
       const school = await getAttendanceSchool(this.prisma, identity);
       const verification = this.validateLocation(school, location, now);
       const dateContext = getAttendanceDateContext(school.timezone, now);
+      const presensiDate = toSchoolDateOnly(dateContext.date);
+      const checkOutData = {
+        check_out_time: now,
+        check_out_latitude: location.latitude,
+        check_out_longitude: location.longitude,
+      };
       const updated = await this.prisma.presensi.updateMany({
         where: {
           sekolah_id: identity.sekolah_id,
           pegawai_id: identity.pegawai_id,
-          presensi_date: toSchoolDateOnly(dateContext.date),
-          check_in_time: { not: null },
+          presensi_date: presensiDate,
           check_out_time: null,
         },
-        data: {
-          check_out_time: now,
-          check_out_latitude: location.latitude,
-          check_out_longitude: location.longitude,
-        },
+        data: checkOutData,
       });
+      let alreadyRecorded = updated.count === 0;
+
+      if (updated.count === 0) {
+        try {
+          await this.prisma.presensi.create({
+            data: {
+              sekolah_id: identity.sekolah_id,
+              pegawai_id: identity.pegawai_id,
+              presensi_date: presensiDate,
+              check_in_time: null,
+              check_in_latitude: null,
+              check_in_longitude: null,
+              ...checkOutData,
+              attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+              evaluation_reason: EVALUATION_REASONS.CHECK_OUT_WITHOUT_CHECK_IN,
+              scheduled_start_time_snapshot: null,
+              late_tolerance_minutes_snapshot: null,
+              evaluation_timezone_snapshot: school.timezone,
+            },
+          });
+          alreadyRecorded = false;
+        } catch (writeError) {
+          if (!isUniqueConstraintError(writeError)) throw writeError;
+
+          const retried = await this.prisma.presensi.updateMany({
+            where: {
+              sekolah_id: identity.sekolah_id,
+              pegawai_id: identity.pegawai_id,
+              presensi_date: presensiDate,
+              check_out_time: null,
+            },
+            data: checkOutData,
+          });
+          if (retried.count > 0) {
+            alreadyRecorded = false;
+          } else {
+            const persisted = await this.prisma.presensi.findFirst({
+              where: {
+                sekolah_id: identity.sekolah_id,
+                pegawai_id: identity.pegawai_id,
+                presensi_date: presensiDate,
+              },
+              select: { check_out_time: true },
+            });
+            if (!persisted?.check_out_time) {
+              throw new ConflictException(
+                'Status absensi berubah. Muat ulang sebelum mencoba lagi.',
+              );
+            }
+            alreadyRecorded = true;
+          }
+        }
+      }
 
       const status = await this.buildToday(identity, now);
       if (!status.check_out) {
-        if (!updated.count) {
-          throw new ConflictException(
-            'Status absensi berubah. Muat ulang sebelum mencoba lagi.',
-          );
-        }
         throw new InternalServerErrorException(
           'Absensi pulang belum dapat dikonfirmasi',
         );
@@ -294,7 +355,7 @@ export class EmployeeAttendanceService {
         action: {
           type: 'check_out',
           success: true,
-          already_recorded: updated.count === 0,
+          already_recorded: alreadyRecorded,
           verification: this.formatVerification(verification),
         },
         status,
@@ -532,16 +593,12 @@ export class EmployeeAttendanceService {
   private formatVerification(verification: LocationVerification) {
     return {
       distance_meters: Math.round(verification.distance_meters * 100) / 100,
-      accuracy_meters:
-        Math.round(verification.accuracy_meters * 100) / 100,
+      accuracy_meters: Math.round(verification.accuracy_meters * 100) / 100,
       radius_meters: verification.radius_meters,
     };
   }
 
-  private async buildToday(
-    identity: EmployeeAttendanceIdentity,
-    now: Date,
-  ) {
+  private async buildToday(identity: EmployeeAttendanceIdentity, now: Date) {
     const school = await getAttendanceSchool(this.prisma, identity);
     const dateContext = getAttendanceDateContext(school.timezone, now);
     const presensiDate = toSchoolDateOnly(dateContext.date);
@@ -669,6 +726,27 @@ export class EmployeeAttendanceService {
         capabilities.check_out = unavailable;
       }
     }
+    const workTimeWindow = workTime ? validateWorkTimeWindow(workTime) : null;
+    const workTimeComplete = workTime ? isCompleteWorkTime(workTime) : false;
+    const workTimeReasonCode = workTimeComplete
+      ? null
+      : (workTimeWindow?.reasonCode ??
+        (workTime?.scheduled_start_time == null
+          ? 'work_time_incomplete'
+          : workTime.scheduled_start_time &&
+              !isValidSchoolTime(workTime.scheduled_start_time)
+            ? 'work_time_invalid'
+            : 'work_time_incomplete'));
+    const workTimeIncompleteReason = !workTime
+      ? null
+      : workTimeComplete
+        ? null
+        : (workTimeWindow?.message ??
+          (workTime.scheduled_start_time == null
+            ? 'Jam masuk wajib pada jadwal kerja belum dikonfigurasi.'
+            : isValidSchoolTime(workTime.scheduled_start_time)
+              ? 'Konfigurasi rentang waktu kerja belum lengkap.'
+              : 'Jam masuk wajib harus menggunakan format 24 jam HH:mm.'));
 
     return {
       server_time: now.toISOString(),
@@ -689,6 +767,9 @@ export class EmployeeAttendanceService {
             end_check_out: workTime.end_check_out,
             scheduled_start_time: workTime.scheduled_start_time,
             late_tolerance_minutes: workTime.late_tolerance_minutes,
+            schedule_valid: workTimeComplete,
+            schedule_invalid_reason_code: workTimeReasonCode,
+            schedule_invalid_reason: workTimeIncompleteReason,
           }
         : null,
       check_in: record?.check_in_time
@@ -744,23 +825,6 @@ export class EmployeeAttendanceService {
       reason: 'Absensi dapat dicatat sekarang.',
     };
 
-    if (input.hasCheckOut) {
-      const completed = unavailable(
-        'completed',
-        'Absensi masuk dan pulang hari ini sudah lengkap.',
-      );
-      return { check_in: completed, check_out: completed };
-    }
-    if (input.hasCheckIn) {
-      const checkOut = this.getCheckOutCapability(input);
-      return {
-        check_in: unavailable(
-          'already_recorded',
-          'Absensi masuk hari ini sudah tercatat.',
-        ),
-        check_out: checkOut,
-      };
-    }
     if (input.holiday) {
       const holiday = unavailable('holiday', 'Hari ini hari libur sekolah.');
       return { check_in: holiday, check_out: holiday };
@@ -779,88 +843,177 @@ export class EmployeeAttendanceService {
       );
       return { check_in: noSchedule, check_out: noSchedule };
     }
-    if (
-      !input.workTime.start_check_in ||
-      !input.workTime.end_check_in ||
-      !input.workTime.scheduled_start_time
-    ) {
+
+    const validation = validateWorkTimeWindow(input.workTime);
+    if (!validation.valid) {
+      const invalid = unavailable(
+        validation.reasonCode ?? 'work_time_invalid',
+        validation.message ?? 'Konfigurasi rentang waktu kerja tidak valid.',
+      );
+      return { check_in: invalid, check_out: invalid };
+    }
+    if (!input.workTime.scheduled_start_time) {
       const incomplete = unavailable(
         'work_time_incomplete',
-        'Jam masuk pada jadwal kerja belum lengkap.',
+        'Jam masuk wajib pada jadwal kerja belum dikonfigurasi.',
       );
       return { check_in: incomplete, check_out: incomplete };
     }
-    if (
-      input.currentTime < input.workTime.start_check_in ||
-      input.currentTime > input.workTime.end_check_in
-    ) {
+    if (!isValidSchoolTime(input.workTime.scheduled_start_time)) {
+      const invalid = unavailable(
+        'work_time_invalid',
+        'Jam masuk wajib harus menggunakan format 24 jam HH:mm.',
+      );
+      return { check_in: invalid, check_out: invalid };
+    }
+    if (input.hasCheckIn && input.hasCheckOut) {
+      const completed = unavailable(
+        'completed',
+        'Absensi masuk dan pulang hari ini sudah lengkap.',
+      );
+      return { check_in: completed, check_out: completed };
+    }
+    if (input.hasCheckOut && !input.hasCheckIn) {
       return {
         check_in: unavailable(
-          'check_in_window_closed',
-          `Absensi masuk hanya dapat dilakukan pukul ${input.workTime.start_check_in}–${input.workTime.end_check_in}.`,
+          'check_in_unavailable_after_check_out',
+          'Absensi pulang sudah tercatat, tetapi absensi masuk belum tercatat.',
         ),
         check_out: unavailable(
-          'check_in_required',
-          'Absensi masuk belum tercatat.',
+          'already_recorded',
+          'Absensi pulang hari ini sudah tercatat.',
         ),
       };
     }
 
+    const schedule = {
+      startCheckIn: input.workTime.start_check_in!,
+      endCheckIn: input.workTime.end_check_in!,
+      startCheckOut: input.workTime.start_check_out!,
+      endCheckOut: input.workTime.end_check_out!,
+    };
+
     return {
-      check_in: ready,
-      check_out: unavailable(
-        'check_in_required',
-        'Absensi masuk belum tercatat.',
-      ),
+      check_in: input.hasCheckIn
+        ? unavailable(
+            'already_recorded',
+            'Absensi masuk hari ini sudah tercatat.',
+          )
+        : this.getCheckInCapability({
+            schedule,
+            currentTime: input.currentTime,
+            holiday: input.holiday,
+            hasPermit: input.hasPermit,
+            permitLabel: input.permitLabel,
+            ready,
+            unavailable,
+          }),
+      check_out: this.getCheckOutCapability({
+        hasCheckIn: input.hasCheckIn,
+        hasCheckOut: input.hasCheckOut,
+        holiday: input.holiday,
+        hasPermit: input.hasPermit,
+        permitLabel: input.permitLabel,
+        schedule,
+        currentTime: input.currentTime,
+        ready,
+        unavailable,
+      }),
     };
   }
 
-  private getCheckOutCapability(input: {
+  private getCheckInCapability(input: {
+    schedule: {
+      startCheckIn: string;
+      endCheckIn: string;
+      startCheckOut: string;
+      endCheckOut: string;
+    };
+    currentTime: string;
     holiday: boolean;
     hasPermit: boolean;
     permitLabel: string | null;
-    workTime: {
-      start_check_out: string | null;
-      end_check_out: string | null;
-    } | null;
-    currentTime: string;
+    ready: AttendanceCapability;
+    unavailable: (reasonCode: string, reason: string) => AttendanceCapability;
   }): AttendanceCapability {
     if (input.holiday) {
-      return {
-        allowed: false,
-        reason_code: 'holiday',
-        reason: 'Hari ini hari libur sekolah.',
-      };
+      return input.unavailable('holiday', 'Hari ini hari libur sekolah.');
     }
     if (input.hasPermit) {
-      return {
-        allowed: false,
-        reason_code: 'permit',
-        reason: `Anda memiliki catatan ${input.permitLabel ?? 'izin'} pada hari ini.`,
-      };
+      return input.unavailable(
+        'permit',
+        `Anda memiliki catatan ${input.permitLabel ?? 'izin'} pada hari ini.`,
+      );
     }
-    if (!input.workTime?.start_check_out || !input.workTime?.end_check_out) {
-      return {
-        allowed: false,
-        reason_code: 'work_time_incomplete',
-        reason: 'Jam pulang pada jadwal kerja belum lengkap.',
-      };
+    if (input.currentTime < input.schedule.startCheckIn) {
+      return input.unavailable(
+        'check_in_not_open',
+        `Absensi masuk belum dibuka. Jadwal masuk ${input.schedule.startCheckIn}-${input.schedule.endCheckIn}.`,
+      );
     }
-    if (
-      input.currentTime < input.workTime.start_check_out ||
-      input.currentTime > input.workTime.end_check_out
-    ) {
-      return {
-        allowed: false,
-        reason_code: 'check_out_window_closed',
-        reason: `Absensi pulang hanya dapat dilakukan pukul ${input.workTime.start_check_out}–${input.workTime.end_check_out}.`,
-      };
+    if (input.currentTime > input.schedule.endCheckIn) {
+      return input.unavailable(
+        'check_in_window_closed',
+        input.currentTime < input.schedule.startCheckOut
+          ? `Absensi masuk sudah berakhir pukul ${input.schedule.endCheckIn}. Absensi pulang dibuka pukul ${input.schedule.startCheckOut}-${input.schedule.endCheckOut}.`
+          : `Absensi masuk sudah berakhir pukul ${input.schedule.endCheckIn}.`,
+      );
     }
+    return input.ready;
+  }
 
-    return {
-      allowed: true,
-      reason_code: 'ready',
-      reason: 'Absensi pulang dapat dicatat sekarang.',
+  private getCheckOutCapability(input: {
+    hasCheckIn: boolean;
+    hasCheckOut: boolean;
+    holiday: boolean;
+    hasPermit: boolean;
+    permitLabel: string | null;
+    schedule: {
+      startCheckIn: string;
+      endCheckIn: string;
+      startCheckOut: string;
+      endCheckOut: string;
     };
+    currentTime: string;
+    ready: AttendanceCapability;
+    unavailable: (reasonCode: string, reason: string) => AttendanceCapability;
+  }): AttendanceCapability {
+    if (input.hasCheckOut) {
+      return input.unavailable(
+        'already_recorded',
+        'Absensi pulang hari ini sudah tercatat.',
+      );
+    }
+    if (input.holiday) {
+      return input.unavailable('holiday', 'Hari ini hari libur sekolah.');
+    }
+    if (input.hasPermit) {
+      return input.unavailable(
+        'permit',
+        `Anda memiliki catatan ${input.permitLabel ?? 'izin'} pada hari ini.`,
+      );
+    }
+    if (input.currentTime < input.schedule.startCheckOut) {
+      if (
+        input.currentTime > input.schedule.endCheckIn &&
+        input.currentTime < input.schedule.startCheckOut
+      ) {
+        return input.unavailable(
+          'check_out_not_open',
+          `Absensi pulang belum dibuka. Jadwal berikutnya pukul ${input.schedule.startCheckOut}-${input.schedule.endCheckOut}.`,
+        );
+      }
+      return input.unavailable(
+        'check_out_not_open',
+        `Absensi pulang belum dibuka. Jadwal pulang ${input.schedule.startCheckOut}-${input.schedule.endCheckOut}.`,
+      );
+    }
+    if (input.currentTime > input.schedule.endCheckOut) {
+      return input.unavailable(
+        'check_out_window_closed',
+        `Absensi pulang sudah berakhir pukul ${input.schedule.endCheckOut}.`,
+      );
+    }
+    return input.ready;
   }
 }

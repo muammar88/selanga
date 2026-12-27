@@ -58,6 +58,23 @@ class _ScheduleConflictRepository extends FakeAttendanceRepository {
   }
 }
 
+class _RacingScanOptionsRepository extends FakeAttendanceRepository {
+  final olderOptions = Completer<StudentScanOptions>();
+  final latestOptions = Completer<StudentScanOptions>();
+  var optionsRequests = 0;
+
+  @override
+  Future<StudentScanOptions> getStudentScanOptions() {
+    scanOptionsCalls++;
+    optionsRequests++;
+    if (optionsRequests == 1) {
+      return Future.value(testStudentScanOptions());
+    }
+    if (optionsRequests == 2) return olderOptions.future;
+    return latestOptions.future;
+  }
+}
+
 Future<void> _flush() async {
   await Future<void>.delayed(Duration.zero);
   await Future<void>.delayed(Duration.zero);
@@ -369,27 +386,118 @@ void main() {
     },
   );
 
+  test('refresh yang menghapus jenis terpilih menghentikan scanner dan pilihan lama', () async {
+    final repository = FakeAttendanceRepository();
+    final controller = StudentAttendanceController(repository);
+    await _flush();
+    controller
+      ..selectCategory(StudentAttendanceCategory.umum)
+      ..selectGeneralType(21)
+      ..startScan();
+    repository.studentScanOptions = testStudentScanOptions(
+      generalTypes: const [],
+    );
+
+    await controller.loadOptions(preserveSelection: true);
+
+    expect(controller.scanning, isFalse);
+    expect(controller.selectedCategory, isNull);
+    expect(controller.selectedGeneralType, isNull);
+    expect(controller.hasSelectedContext, isFalse);
+    expect(controller.canStartScan, isFalse);
+    controller.dispose();
+  });
+
   test(
-    'refresh yang menghapus jenis terpilih menghentikan scanner dan pilihan lama',
+    'refresh aktivasi mempertahankan pilihan hanya saat tanggal sekolah sama',
     () async {
       final repository = FakeAttendanceRepository();
       final controller = StudentAttendanceController(repository);
       await _flush();
       controller
         ..selectCategory(StudentAttendanceCategory.umum)
-        ..selectGeneralType(21)
-        ..startScan();
-      repository.studentScanOptions = testStudentScanOptions(
-        generalTypes: const [],
-      );
+        ..selectGeneralType(21);
 
       await controller.loadOptions(preserveSelection: true);
 
-      expect(controller.scanning, isFalse);
+      expect(controller.selectedCategory, StudentAttendanceCategory.umum);
+      expect(controller.selectedGeneralType?.id, 21);
+
+      repository.studentScanOptions = testStudentScanOptions(
+        serverTime: DateTime.utc(2026, 11, 22, 1),
+        date: '2026-11-22',
+        weekday: 'Minggu',
+      );
+      await controller.loadOptions(preserveSelection: true);
+
+      expect(controller.options?.date, '2026-11-22');
       expect(controller.selectedCategory, isNull);
       expect(controller.selectedGeneralType, isNull);
-      expect(controller.hasSelectedContext, isFalse);
       expect(controller.canStartScan, isFalse);
+      controller.dispose();
+    },
+  );
+
+  test('refresh opsi dari navigasi dan resume memakai satu request', () async {
+    final repository = FakeAttendanceRepository()
+      ..scanOptionsGate = Completer<void>();
+    final controller = StudentAttendanceController(repository);
+
+    final navigationLoad = controller.loadOptions(preserveSelection: true);
+    final secondLoad = controller.loadOptions(preserveSelection: true);
+    controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+
+    expect(repository.scanOptionsCalls, 1);
+    expect(identical(navigationLoad, secondLoad), isTrue);
+
+    repository.scanOptionsGate!.complete();
+    await navigationLoad;
+    await _flush();
+
+    expect(controller.options, isNotNull);
+    expect(controller.loading, isFalse);
+    expect(repository.scanOptionsCalls, 1);
+
+    repository.scanOptionsGate = null;
+    await controller.loadOptions(preserveSelection: true);
+    expect(repository.scanOptionsCalls, 2);
+    controller.dispose();
+  });
+
+  test(
+    'refresh paksa opsi mengabaikan respons lama yang datang terbalik',
+    () async {
+      final repository = _RacingScanOptionsRepository();
+      final controller = StudentAttendanceController(repository);
+      await _flush();
+
+      final olderRequest = controller.loadOptions(preserveSelection: true);
+      final latestRequest = controller.loadOptions(
+        preserveSelection: true,
+        forceNew: true,
+      );
+      repository.latestOptions.complete(
+        testStudentScanOptions(
+          serverTime: DateTime.utc(2026, 11, 22, 1),
+          date: '2026-11-22',
+          weekday: 'Minggu',
+        ),
+      );
+      await latestRequest;
+      await _flush();
+      repository.olderOptions.complete(
+        testStudentScanOptions(
+          serverTime: DateTime.utc(2026, 11, 20, 1),
+          date: '2026-11-20',
+          weekday: 'Jumat',
+        ),
+      );
+      await olderRequest;
+      await _flush();
+
+      expect(repository.scanOptionsCalls, 3);
+      expect(controller.options?.date, '2026-11-22');
+      expect(controller.loading, isFalse);
       controller.dispose();
     },
   );

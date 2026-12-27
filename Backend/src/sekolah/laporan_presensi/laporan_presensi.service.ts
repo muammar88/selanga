@@ -115,7 +115,7 @@ export class LaporanPresensiService {
           check_out_time: p.check_out_time
             ? formatSchoolTime(p.check_out_time, timezone)
             : null,
-          status: 'Hadir',
+          status: p.check_in_time ? 'Hadir' : 'Tanpa Keterangan',
           attendance_evaluation: p.attendance_evaluation,
           evaluation_label:
             ATTENDANCE_EVALUATION_LABELS[p.attendance_evaluation],
@@ -136,7 +136,8 @@ export class LaporanPresensiService {
       });
 
       const summary = {
-        hadir: presensis.length,
+        hadir: presensis.filter((presensi) => presensi.check_in_time != null)
+          .length,
         terlambat: presensis.filter(
           (presensi) => presensi.attendance_evaluation === 'LATE',
         ).length,

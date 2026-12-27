@@ -79,6 +79,8 @@ class AttendanceCapability {
   }
 }
 
+enum EmployeeAttendanceAction { checkIn, checkOut }
+
 class AttendanceWorkSchedule {
   const AttendanceWorkSchedule({
     required this.workTimeId,
@@ -89,6 +91,9 @@ class AttendanceWorkSchedule {
     this.endCheckOut,
     this.scheduledStartTime,
     this.lateToleranceMinutes,
+    this.scheduleValid = true,
+    this.scheduleInvalidReasonCode,
+    this.scheduleInvalidReason,
   });
 
   final int workTimeId;
@@ -99,6 +104,9 @@ class AttendanceWorkSchedule {
   final String? endCheckOut;
   final String? scheduledStartTime;
   final int? lateToleranceMinutes;
+  final bool scheduleValid;
+  final String? scheduleInvalidReasonCode;
+  final String? scheduleInvalidReason;
 
   factory AttendanceWorkSchedule.fromJson(Object? value) {
     final map = _asMap(value);
@@ -113,6 +121,11 @@ class AttendanceWorkSchedule {
       lateToleranceMinutes: map['late_tolerance_minutes'] == null
           ? null
           : _requiredInt(map['late_tolerance_minutes']),
+      scheduleValid: map['schedule_valid'] != false,
+      scheduleInvalidReasonCode: _optionalString(
+        map['schedule_invalid_reason_code'],
+      ),
+      scheduleInvalidReason: _optionalString(map['schedule_invalid_reason']),
     );
   }
 }

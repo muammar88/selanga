@@ -9,12 +9,14 @@ import '../models/attendance_models.dart';
 
 class EmployeeAttendanceActionOutcome {
   const EmployeeAttendanceActionOutcome({
-    required this.checkingIn,
+    required this.action,
     required this.status,
   });
 
-  final bool checkingIn;
+  final EmployeeAttendanceAction action;
   final EmployeeToday status;
+
+  bool get checkingIn => action == EmployeeAttendanceAction.checkIn;
 }
 
 class EmployeeAttendanceController extends ChangeNotifier
@@ -41,6 +43,7 @@ class EmployeeAttendanceController extends ChangeNotifier
   bool _acting = false;
   bool _disposed = false;
   int _requestGeneration = 0;
+  Future<void>? _loadFuture;
   DateTime _schoolClockAnchor = DateTime(2000, 1, 1);
   DateTime _localAnchor = DateTime.now();
   Timer? _clockTimer;
@@ -60,6 +63,7 @@ class EmployeeAttendanceController extends ChangeNotifier
   void clearForLogout() {
     if (_disposed) return;
     _requestGeneration++;
+    _loadFuture = null;
     _today = null;
     _error = null;
     _actionError = null;
@@ -78,7 +82,7 @@ class EmployeeAttendanceController extends ChangeNotifier
       _clockTimer ??= Timer.periodic(const Duration(seconds: 30), (_) {
         if (!_disposed) notifyListeners();
       });
-      unawaited(load(clearCurrent: true));
+      unawaited(load());
     } else {
       _clockTimer?.cancel();
       _clockTimer = null;
@@ -89,8 +93,29 @@ class EmployeeAttendanceController extends ChangeNotifier
   Future<void> load({
     bool showLoading = true,
     bool clearCurrent = false,
+    bool forceNew = false,
+  }) {
+    if (_disposed) return Future.value();
+    final running = _loadFuture;
+    if (!forceNew && !clearCurrent && running != null) {
+      return running;
+    }
+
+    late final Future<void> operation;
+    operation = _load(showLoading: showLoading, clearCurrent: clearCurrent)
+        .whenComplete(() {
+          if (identical(_loadFuture, operation)) {
+            _loadFuture = null;
+          }
+        });
+    _loadFuture = operation;
+    return operation;
+  }
+
+  Future<void> _load({
+    required bool showLoading,
+    required bool clearCurrent,
   }) async {
-    if (_disposed) return;
     final generation = ++_requestGeneration;
     _capabilityRefreshTimer?.cancel();
     if (clearCurrent) _today = null;
@@ -104,7 +129,7 @@ class EmployeeAttendanceController extends ChangeNotifier
       _today = today;
       _error = null;
       _loading = false;
-      _schoolClockAnchor = _parseSchoolClock(today.serverTimeDisplay);
+      _schoolClockAnchor = _parseSchoolClock(today);
       _localAnchor = DateTime.now();
       notifyListeners();
       _scheduleRefreshes(today);
@@ -127,10 +152,15 @@ class EmployeeAttendanceController extends ChangeNotifier
   }
 
   Future<EmployeeAttendanceActionOutcome?> record(
-    AttendanceCapability capability,
+    EmployeeAttendanceAction action,
   ) async {
-    if (_disposed || _acting || !capability.allowed) return null;
-    final checkingIn = _today?.checkIn == null;
+    if (_disposed || _acting) return null;
+    final today = _today;
+    if (today == null) return null;
+    final capability = action == EmployeeAttendanceAction.checkIn
+        ? today.checkInCapability
+        : today.checkOutCapability;
+    if (!capability.allowed) return null;
     _acting = true;
     _actionError = null;
     _canOpenLocationSettings = false;
@@ -138,25 +168,22 @@ class EmployeeAttendanceController extends ChangeNotifier
 
     try {
       final location = await _locationProvider.getCurrentLocation(
-        radiusMeters: _today?.location.radiusMeters,
+        radiusMeters: today.location.radiusMeters,
       );
-      final status = checkingIn
+      final status = action == EmployeeAttendanceAction.checkIn
           ? await _attendance.checkIn(location: location)
           : await _attendance.checkOut(location: location);
       if (_disposed) return null;
       _today = status;
       _error = null;
       _actionError = null;
-      _schoolClockAnchor = _parseSchoolClock(status.serverTimeDisplay);
+      _schoolClockAnchor = _parseSchoolClock(status);
       _localAnchor = DateTime.now();
       notifyListeners();
       _scheduleRefreshes(status);
-      await load(showLoading: false);
+      await load(showLoading: false, forceNew: true);
       if (_disposed) return null;
-      return EmployeeAttendanceActionOutcome(
-        checkingIn: checkingIn,
-        status: status,
-      );
+      return EmployeeAttendanceActionOutcome(action: action, status: status);
     } on DeviceLocationException catch (error) {
       if (_disposed) return null;
       _actionError = ApiException(
@@ -170,7 +197,7 @@ class EmployeeAttendanceController extends ChangeNotifier
       _actionError = error;
       // POST tidak diulang otomatis. Muat ulang status agar timeout tidak
       // menawarkan pengiriman kedua sebelum hasil server diketahui.
-      await load(showLoading: false);
+      await load(showLoading: false, forceNew: true);
       _actionError = error;
       rethrow;
     } finally {
@@ -246,6 +273,7 @@ class EmployeeAttendanceController extends ChangeNotifier
     if (_disposed) return;
     _disposed = true;
     _requestGeneration++;
+    _loadFuture = null;
     WidgetsBinding.instance.removeObserver(this);
     _clockTimer?.cancel();
     _capabilityRefreshTimer?.cancel();
@@ -254,8 +282,27 @@ class EmployeeAttendanceController extends ChangeNotifier
   }
 }
 
-DateTime _parseSchoolClock(String value) {
-  return _tryParseSchoolClock(value) ?? DateTime(2000, 1, 1);
+DateTime _parseSchoolClock(EmployeeToday today) {
+  const offsetHours = {
+    'Asia/Jakarta': 7,
+    'Asia/Makassar': 8,
+    'Asia/Jayapura': 9,
+  };
+  final offset = offsetHours[today.timezone];
+  if (offset != null) {
+    final local = today.serverTime.toUtc().add(Duration(hours: offset));
+    return DateTime(
+      2000,
+      1,
+      1,
+      local.hour,
+      local.minute,
+      local.second,
+      local.millisecond,
+      local.microsecond,
+    );
+  }
+  return _tryParseSchoolClock(today.serverTimeDisplay) ?? DateTime(2000, 1, 1);
 }
 
 DateTime? _tryParseSchoolClock(String value) {

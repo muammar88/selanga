@@ -182,6 +182,7 @@ jobs:
         uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.IP_SERVER_DATABASE_MACHINE }}
+          port: ${{ secrets.SSH_PORT_DATABASE_MACHINE || 22 }}
           username: ${{ secrets.SSH_USER_DATABASE_MACHINE }}
           key: ${{ secrets.SSH_PRIVATE_KEY_DATABASE_MACHINE }}
           source: ${{ steps.navigation-package.outputs.archive_path }}
@@ -192,6 +193,7 @@ jobs:
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.IP_SERVER_DATABASE_MACHINE }}
+          port: ${{ secrets.SSH_PORT_DATABASE_MACHINE || 22 }}
           username: ${{ secrets.SSH_USER_DATABASE_MACHINE }}
           key: ${{ secrets.SSH_PRIVATE_KEY_DATABASE_MACHINE }}
           command_timeout: 30m
@@ -281,7 +283,8 @@ jobs:
               fi
             done
             echo "Run production capacity and storage preflight"
-            bash "$navigation_workspace/scripts/production-preflight.sh"
+            SELANGA_DEPLOY_BASE="$compose_working_dir" \
+              bash "$navigation_workspace/scripts/production-preflight.sh"
 
             echo "Pull immutable frontend image"
             docker pull "$frontend_image"
@@ -342,10 +345,23 @@ jobs:
             previous_state_file="$release_dir/frontend-previous.env"
             current_state_file="$release_dir/frontend-current.env"
             rollback_script="$release_dir/rollback-frontend.sh"
+            original_compose_file="$COMPOSE_FILE"
+            previous_override_backup="$release_dir/frontend-override.previous.yml"
 
             if ! mkdir -p "$release_dir"; then
               echo "Could not create release state directory: $release_dir" >&2
               exit 1
+            fi
+
+            previous_override_present=false
+            if [ -f "$release_override" ]; then
+              if ! cp -p "$release_override" "$previous_override_backup"; then
+                echo "Could not preserve the previous frontend release override." >&2
+                exit 1
+              fi
+              previous_override_present=true
+            else
+              rm -f -- "$previous_override_backup"
             fi
 
             case ":$COMPOSE_FILE:" in
@@ -356,7 +372,14 @@ jobs:
 
             write_frontend_override() {
               override_image_id="$1"
-              printf 'services:\n  frontEnd:\n    image: %s\n' "$override_image_id" > "${release_override}.tmp"
+              # Clear frontend bind mounts so the tracked Apache configuration
+              # inside the image is active instead of the legacy httpd-tunnel.conf.
+              cat > "${release_override}.tmp" <<EOF
+            services:
+              frontEnd:
+                image: $override_image_id
+                volumes: !override []
+            EOF
               mv "${release_override}.tmp" "$release_override"
             }
 
@@ -368,8 +391,10 @@ jobs:
             FRONTEND_CREATED_AT="$previous_frontend_created_at"
             COMPOSE_WORKING_DIR="$compose_working_dir"
             COMPOSE_PROJECT="$compose_project"
-            COMPOSE_FILES="$RELEASE_COMPOSE_FILE"
+            COMPOSE_FILES="$original_compose_file"
             RELEASE_OVERRIDE="$release_override"
+            FRONTEND_OVERRIDE_PRESENT="$previous_override_present"
+            FRONTEND_OVERRIDE_BACKUP="$previous_override_backup"
             EOF
             }
 
@@ -415,13 +440,25 @@ jobs:
             export COMPOSE_FILE="$COMPOSE_FILES"
             export COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT"
 
-            if ! printf 'services:\n  frontEnd:\n    image: %s\n' "$FRONTEND_IMAGE_ID" > "${RELEASE_OVERRIDE}.tmp"; then
-              echo "ROLLBACK_FAILED: could not write the previous release override." >&2
-              exit 2
-            fi
-            if ! mv "${RELEASE_OVERRIDE}.tmp" "$RELEASE_OVERRIDE"; then
-              echo "ROLLBACK_FAILED: could not activate the previous release override." >&2
-              exit 2
+            if [ "$FRONTEND_OVERRIDE_PRESENT" = "true" ]; then
+              if [ ! -r "$FRONTEND_OVERRIDE_BACKUP" ]; then
+                echo "ROLLBACK_FAILED: previous frontend release override backup is missing." >&2
+                exit 2
+              fi
+              if ! cp "$FRONTEND_OVERRIDE_BACKUP" "${RELEASE_OVERRIDE}.tmp"; then
+                echo "ROLLBACK_FAILED: could not restore the previous release override." >&2
+                exit 2
+              fi
+              if ! mv "${RELEASE_OVERRIDE}.tmp" "$RELEASE_OVERRIDE"; then
+                echo "ROLLBACK_FAILED: could not activate the previous release override." >&2
+                exit 2
+              fi
+              if ! cmp -s "$FRONTEND_OVERRIDE_BACKUP" "$RELEASE_OVERRIDE"; then
+                echo "ROLLBACK_FAILED: restored release override differs from the backup." >&2
+                exit 2
+              fi
+            else
+              rm -f -- "$RELEASE_OVERRIDE"
             fi
 
             if ! docker compose up -d --no-deps --force-recreate --pull never frontEnd; then
@@ -439,10 +476,36 @@ jobs:
               exit 2
             fi
 
+            frontend_port=$(docker port selanga_frontend 80/tcp | head -1 | awk -F: '{print $NF}')
+            case "$frontend_port" in
+              ''|*[!0-9]*)
+                echo "ROLLBACK_FAILED: could not determine the frontend port." >&2
+                exit 2
+                ;;
+            esac
+
+            check_restored_frontend() {
+              html=$(curl -fsS --max-time 5 "http://127.0.0.1:$frontend_port/") || return 1
+              printf '%s' "$html" | grep -Fq '<div id="app"></div>' || return 1
+              headers=$(curl -sS --max-time 5 -D - -o /dev/null "http://127.0.0.1:$frontend_port/api?probe=084") || return 1
+              printf '%s' "$headers" | grep -Eq '^HTTP/1\.[01] 308' || return 1
+              printf '%s' "$headers" | grep -Fq '/api/?probe=084' || return 1
+              result=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:$frontend_port/api/mobile/550e8400-e29b-41d4-a716-446655440000/profil") || return 1
+              case "$result" in
+                '401 application/json'*) ;;
+                *) return 1 ;;
+              esac
+              result=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:$frontend_port/api/route-yang-tidak-ada-084") || return 1
+              case "$result" in
+                '404 application/json'*) ;;
+                *) return 1 ;;
+              esac
+            }
+
             health_attempt=1
             frontend_healthy=false
             while [ "$health_attempt" -le 5 ]; do
-              if docker exec selanga_frontend sh -ec 'body="$(wget -q -T 3 -O - http://127.0.0.1/)"; printf "%s" "$body" | grep -Fq "<div id=\"app\"></div>"'; then
+              if check_restored_frontend; then
                 frontend_healthy=true
                 break
               fi
@@ -493,10 +556,31 @@ jobs:
               abort_release
             fi
 
+            check_running_frontend() {
+              if [ -n "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/usr/local/apache2/conf/httpd.conf"}}{{.Source}}{{end}}{{end}}' selanga_frontend)" ]; then
+                return 1
+              fi
+              html=$(curl -fsS --max-time 5 "http://127.0.0.1:$frontend_port/") || return 1
+              printf '%s' "$html" | grep -Fq '<div id="app"></div>' || return 1
+              headers=$(curl -sS --max-time 5 -D - -o /dev/null "http://127.0.0.1:$frontend_port/api?probe=084") || return 1
+              printf '%s' "$headers" | grep -Eq '^HTTP/1\.[01] 308' || return 1
+              printf '%s' "$headers" | grep -iq '^location: /api/?probe=084' || return 1
+              result=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:$frontend_port/api/mobile/550e8400-e29b-41d4-a716-446655440000/profil") || return 1
+              case "$result" in
+                '401 application/json'*) ;;
+                *) return 1 ;;
+              esac
+              result=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code} %{content_type}' "http://127.0.0.1:$frontend_port/api/route-yang-tidak-ada-084") || return 1
+              case "$result" in
+                '404 application/json'*) ;;
+                *) return 1 ;;
+              esac
+            }
+
             wait_for_frontend() {
               health_attempt=1
               while [ "$health_attempt" -le 5 ]; do
-                if docker exec selanga_frontend sh -ec 'body="$(wget -q -T 3 -O - http://127.0.0.1/)"; printf "%s" "$body" | grep -Fq "<div id=\"app\"></div>"'; then
+                if check_running_frontend; then
                   return 0
                 fi
                 health_attempt=$((health_attempt + 1))
@@ -531,8 +615,16 @@ jobs:
               abort_release
             fi
 
+            frontend_port=$(docker port selanga_frontend 80/tcp | head -1 | awk -F: '{print $NF}')
+            case "$frontend_port" in
+              ''|*[!0-9]*)
+                echo "Could not determine the running frontend port." >&2
+                abort_release
+                ;;
+            esac
+
             if ! wait_for_frontend; then
-              echo "Frontend health check failed: no bounded successful HTML response." >&2
+              echo "Frontend health check failed: HTML or same-origin API proxy is unhealthy." >&2
               abort_release
             fi
 

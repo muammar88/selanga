@@ -27,7 +27,7 @@ class AppConfig {
   final Color primaryColor;
   final Color secondaryColor;
 
-  static const _debugApiUrl = 'http://192.168.1.4:3000';
+  static const _debugApiUrl = 'http://192.168.1.11:3000';
   static const _debugSchoolUuid = '550e8400-e29b-41d4-a716-446655440000';
 
   factory AppConfig.fromEnvironment({bool? releaseMode}) {

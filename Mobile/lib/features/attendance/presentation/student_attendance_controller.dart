@@ -20,6 +20,7 @@ class StudentAttendanceController extends ChangeNotifier
   bool _scanInFlight = false;
   int _optionsGeneration = 0;
   int _scanContextGeneration = 0;
+  Future<void>? _optionsLoadFuture;
   Timer? _dayRefreshTimer;
   String? _activePayload;
   String? _lastCompletedPayload;
@@ -94,8 +95,30 @@ class StudentAttendanceController extends ChangeNotifier
   Future<void> loadOptions({
     bool preserveSelection = false,
     String? feedbackAfterLoad,
+    bool forceNew = false,
+  }) {
+    if (_disposed) return Future.value();
+    final running = _optionsLoadFuture;
+    if (!forceNew && running != null) return running;
+
+    late final Future<void> operation;
+    operation =
+        _loadOptionsOnce(
+          preserveSelection: preserveSelection,
+          feedbackAfterLoad: feedbackAfterLoad,
+        ).whenComplete(() {
+          if (identical(_optionsLoadFuture, operation)) {
+            _optionsLoadFuture = null;
+          }
+        });
+    _optionsLoadFuture = operation;
+    return operation;
+  }
+
+  Future<void> _loadOptionsOnce({
+    required bool preserveSelection,
+    required String? feedbackAfterLoad,
   }) async {
-    if (_disposed) return;
     final generation = ++_optionsGeneration;
     final previousDate = _options?.date;
     final previousCategory = _selectedCategory;
@@ -381,7 +404,9 @@ class StudentAttendanceController extends ChangeNotifier
         }
       });
       if (requiresRefresh) {
-        unawaited(loadOptions(feedbackAfterLoad: error.safeMessage));
+        unawaited(
+          loadOptions(feedbackAfterLoad: error.safeMessage, forceNew: true),
+        );
       }
     } finally {
       if (!_disposed && generation == _scanContextGeneration) {
@@ -450,7 +475,7 @@ class StudentAttendanceController extends ChangeNotifier
     if (delay <= Duration.zero) delay = const Duration(seconds: 1);
     _dayRefreshTimer = Timer(
       delay + const Duration(seconds: 1),
-      () => unawaited(loadOptions()),
+      () => unawaited(loadOptions(forceNew: true)),
     );
   }
 
@@ -479,6 +504,7 @@ class StudentAttendanceController extends ChangeNotifier
     _disposed = true;
     _optionsGeneration++;
     _scanContextGeneration++;
+    _optionsLoadFuture = null;
     _clearScanQueue();
     super.dispose();
   }

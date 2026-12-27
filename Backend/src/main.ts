@@ -65,18 +65,7 @@ async function bootstrap() {
   // 🚀 CORS tanpa query DB
   app.enableCors({
     origin: (origin, callback) => {
-      try {
-        if (!origin) return callback(null, true);
-        const normalizedOrigin = origin.replace(/^https?:\/\//, '');
-        if (corsService.isAllowed(normalizedOrigin)) {
-          return callback(null, true);
-        }
-
-        return callback(new Error('Not allowed by CORS'), false);
-      } catch (err) {
-        console.error('[CORS] Error saat pengecekan origin, request ditolak:', err);
-        return callback(new Error('CORS validation failed'), false);
-      }
+      corsService.validateOrigin(origin, callback);
     },
     credentials: true,
     allowedHeaders: [

@@ -72,7 +72,8 @@ export class MobileEmployeeAttendanceController {
   }
 
   @ApiOperation({
-    summary: 'Catat absensi pulang setelah absensi masuk valid',
+    summary:
+      'Catat absensi pulang pada jadwal pulang, termasuk tanpa catatan masuk',
   })
   @ApiOkResponse({
     description:

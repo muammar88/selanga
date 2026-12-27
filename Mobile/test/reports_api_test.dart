@@ -245,6 +245,46 @@ void main() {
       expect(report.printDateLabel, '25 November 2026');
     },
   );
+
+  test('laporan absensi mem-parse pulang saja tanpa jam masuk buatan', () {
+    final payload = Map<String, dynamic>.from(
+      employeeAttendanceReportPayload(),
+    );
+    final sourceItems = payload['items'] as List<dynamic>;
+    payload['items'] = <dynamic>[
+      <String, dynamic>{
+        ...Map<String, dynamic>.from(sourceItems.first as Map),
+        'status': 'tk',
+        'status_label': 'Tanpa Keterangan',
+        'check_in': null,
+        'check_out': '16:05',
+        'attendance_evaluation': 'NOT_EVALUATED',
+        'keterangan': 'Tanpa keterangan - belum/tidak absen masuk; hanya waktu keluar tercatat',
+        'permit': null,
+      },
+    ];
+    payload['summary'] = {
+      'hadir': 0,
+      'izin': 0,
+      'dinas_luar': 0,
+      'sakit': 0,
+      'cuti_hamil': 0,
+      'tk': 1,
+      'total_hari': 1,
+      'hari_wajib_belum_dapat_ditentukan': 0,
+      'total_records': 1,
+    };
+
+    final report = EmployeeAttendanceReport.fromJson(payload);
+
+    expect(report.items.single.status, 'tk');
+    expect(report.items.single.checkIn, isNull);
+    expect(report.items.single.checkOut, '16:05');
+    expect(report.items.single.note, contains('belum/tidak absen masuk'));
+    expect(report.summary.present, 0);
+    expect(report.summary.unexcused, 1);
+    expect(report.summary.totalRecords, 1);
+  });
 }
 
 Map<String, dynamic> schedulePayload() => {

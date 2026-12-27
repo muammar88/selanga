@@ -79,7 +79,7 @@ export class PresensiPegawaiService {
         checkOut: p.check_out_time
           ? formatSchoolTime(p.check_out_time, timezone)
           : '--:--',
-        status: 'Hadir',
+        status: p.check_in_time ? 'Hadir' : 'Tanpa Keterangan',
         attendance_evaluation: p.attendance_evaluation,
         evaluation_label: ATTENDANCE_EVALUATION_LABELS[p.attendance_evaluation],
         evaluation_reason: p.evaluation_reason,

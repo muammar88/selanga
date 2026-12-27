@@ -180,10 +180,24 @@ onMounted(() => {
         </div>
         <span
           v-else-if="row.id"
-          class="inline-flex px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold"
-          title="Lengkapi jam masuk wajib agar keterlambatan dapat dievaluasi"
+          class="inline-flex flex-col items-center px-2 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold"
+          :title="
+            row.schedule_invalid_reason ||
+            'Lengkapi jadwal masuk dan pulang agar absensi dapat digunakan'
+          "
         >
-          Belum lengkap
+          {{
+            row.schedule_invalid_reason_code === 'work_time_overlap' ||
+            row.schedule_invalid_reason_code === 'work_time_invalid'
+              ? 'Jadwal tidak valid'
+              : 'Belum lengkap'
+          }}
+          <span
+            v-if="row.schedule_invalid_reason"
+            class="mt-1 block max-w-[180px] whitespace-normal text-[9px] font-normal leading-4"
+          >
+            {{ row.schedule_invalid_reason }}
+          </span>
         </span>
         <span v-else class="text-xs text-gray-300 italic">Tidak aktif</span>
       </template>

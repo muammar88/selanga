@@ -20,6 +20,7 @@ import {
   schoolDateTimeToInstant,
   toSchoolDateOnly,
 } from '../common/time/school-timezone';
+import { isCompleteWorkTime } from '../common/time/work-time-window';
 import { EmployeeAttendanceReportQueryDto } from './dto/employee-attendance-report.dto';
 import {
   addEmployeeAttendanceStatusToRecap,
@@ -430,9 +431,7 @@ export class EmployeeAttendanceReportService {
         ? true
         : annualHolidayByMonthDay.has(date.slice(5));
       const scheduleComplete = Boolean(
-        workTime?.start_check_in &&
-        workTime.end_check_in &&
-        workTime.scheduled_start_time,
+        workTime && isCompleteWorkTime(workTime),
       );
       const scheduleApplies = Boolean(
         workTime &&
@@ -718,7 +717,7 @@ export class EmployeeAttendanceReportService {
     }
     if (status === 'tk') {
       return attendance?.check_out_time && !attendance.check_in_time
-        ? 'Tanpa keterangan - hanya waktu keluar tercatat'
+        ? 'Tanpa keterangan - belum/tidak absen masuk; hanya waktu keluar tercatat'
         : 'Tanpa keterangan';
     }
     if (fillingWindowOpen) {

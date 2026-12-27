@@ -207,6 +207,138 @@ void main() {
     await _closeReportsController(tester, controller);
   });
 
+  testWidgets('tab pegawai membuka PDF rekapitulasi dengan tanggal sekolah', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository();
+    final controller = ReportsController(reports);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _reportsHarness(controller: controller, reports: reports),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-employees')));
+    await tester.pumpAndSettle();
+
+    final recap = find.byKey(const Key('employee-report-recap-button'));
+    final history = find.byKey(const Key('employee-report-history-button'));
+    expect(recap, findsOneWidget);
+    expect(history, findsOneWidget);
+    expect(find.text('Rekap Absensi (PDF)'), findsOneWidget);
+    expect(find.text('Riwayat Absensi (PDF)'), findsOneWidget);
+
+    await tester.ensureVisible(recap);
+    await tester.pumpAndSettle();
+    await tester.tap(recap);
+    await tester.tap(recap, warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cetak Rekap Absensi'), findsOneWidget);
+    expect(reports.employeeReportOptionsCalls, 1);
+    expect(reports.employeeReportCalls, 0);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-report-start-date')),
+        matching: find.text('1 November 2026'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('employee-report-end-date')),
+        matching: find.text('22 November 2026'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('report-employee-section')), findsOneWidget);
+
+    await tester.ensureVisible(history);
+    await tester.pumpAndSettle();
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+    expect(find.text('Cetak Riwayat Absensi'), findsOneWidget);
+    expect(
+      find.byKey(const Key('employee-report-status-filter')),
+      findsOneWidget,
+    );
+    expect(reports.employeeReportOptionsCalls, 2);
+    expect(tester.takeException(), isNull);
+    await _closeReportsController(tester, controller);
+  });
+
+  testWidgets('403 opsi PDF membersihkan laporan dan menutup dialog', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository()
+      ..employeeReportOptionsError = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses laporan dicabut.',
+      );
+    final controller = ReportsController(reports);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _reportsHarness(controller: controller, reports: reports),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-employees')));
+    await tester.pumpAndSettle();
+
+    final recap = find.byKey(const Key('employee-report-recap-button'));
+    await tester.ensureVisible(recap);
+    await tester.pumpAndSettle();
+    await tester.tap(recap);
+    await tester.pumpAndSettle();
+
+    expect(controller.forbidden, isTrue);
+    expect(controller.report, isNull);
+    expect(find.text('Cetak Rekap Absensi'), findsNothing);
+    expect(find.byKey(const Key('report-error')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('403 submit PDF diteruskan sebagai pencabutan akses laporan', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository()
+      ..employeeReportError = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses laporan dicabut.',
+      );
+    final controller = ReportsController(reports);
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      _reportsHarness(controller: controller, reports: reports),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('report-tab-employees')));
+    await tester.pumpAndSettle();
+
+    final history = find.byKey(const Key('employee-report-history-button'));
+    await tester.ensureVisible(history);
+    await tester.pumpAndSettle();
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+
+    final submit = find.byKey(const Key('employee-report-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(controller.forbidden, isTrue);
+    expect(controller.report, isNull);
+    expect(find.text('Cetak Riwayat Absensi'), findsNothing);
+    expect(find.byKey(const Key('report-error')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('jadwal siswa unavailable tidak menampilkan angka nol palsu', (
     tester,
   ) async {

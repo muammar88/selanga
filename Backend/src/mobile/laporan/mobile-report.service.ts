@@ -23,6 +23,10 @@ import {
   toSchoolDateOnly,
 } from 'src/sekolah/common/time/school-timezone';
 import {
+  isCompleteWorkTime,
+  validateWorkTimeWindow,
+} from 'src/sekolah/common/time/work-time-window';
+import {
   formatAttendanceMoment,
   getAttendanceDateContext,
   getAttendanceSchool,
@@ -673,11 +677,7 @@ export class MobileReportService {
     ]);
     const holiday = oneTimeHoliday != null || annualHoliday != null;
     const obligationAvailable =
-      !holiday &&
-      workDay != null &&
-      Boolean(workDay.start_check_in) &&
-      Boolean(workDay.end_check_in) &&
-      Boolean(workDay.scheduled_start_time);
+      !holiday && workDay != null && isCompleteWorkTime(workDay);
     if (status === 'BELUM_PRESENSI' && !obligationAvailable) {
       throw new BadRequestException(
         'Jadwal presensi belum dapat menentukan pegawai yang wajib hadir.',
@@ -872,12 +872,9 @@ export class MobileReportService {
     holiday: { type: string; description: string | null } | null,
     currentTime: string,
   ) {
+    const windowValidation = workDay ? validateWorkTimeWindow(workDay) : null;
     const calendarAvailable =
-      !holiday &&
-      workDay != null &&
-      Boolean(workDay.start_check_in) &&
-      Boolean(workDay.end_check_in) &&
-      Boolean(workDay.scheduled_start_time);
+      !holiday && workDay != null && isCompleteWorkTime(workDay);
     const input: EmployeeAttendanceInput[] = employees.map((employee) => {
       const attendance = employee.presensi[0] ?? null;
       const permit = employee.permit[0] ?? null;
@@ -930,8 +927,10 @@ export class MobileReportService {
           : !calendarAvailable
             ? {
                 available: false,
-                reason_code: 'schedule_incomplete',
+                reason_code:
+                  windowValidation?.reasonCode ?? 'schedule_incomplete',
                 message:
+                  windowValidation?.message ??
                   'Jam presensi wajib belum lengkap sehingga kewajiban hadir belum dapat ditentukan.',
               }
             : {

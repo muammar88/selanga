@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -49,6 +49,29 @@ export class CorsService {
     if (!origin) return true;
     const normalized = this.normalize(origin);
     return this.allowedOrigins.has(normalized.cleaned);
+  }
+
+  validateOrigin(
+    origin: string | undefined,
+    callback: (error: Error | null, allowed?: boolean) => void,
+  ): void {
+    try {
+      if (!origin || this.isAllowed(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(
+        new ForbiddenException('Origin tidak diizinkan oleh CORS'),
+        false,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `CORS validation failed: ${
+          error instanceof Error ? error.name : 'Error'
+        }`,
+      );
+      callback(new ForbiddenException('Validasi CORS gagal'), false);
+    }
   }
 
   private normalize(origin: string): {

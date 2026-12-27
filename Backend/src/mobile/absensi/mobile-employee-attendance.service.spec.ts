@@ -19,6 +19,7 @@ describe('MobileEmployeeAttendanceService', () => {
     presensi: {
       findFirst: jest.fn(),
       upsert: jest.fn(),
+      create: jest.fn(),
       updateMany: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
@@ -90,7 +91,7 @@ describe('MobileEmployeeAttendanceService', () => {
     });
     expect(status.capabilities.check_out).toMatchObject({
       allowed: false,
-      reason_code: 'check_in_required',
+      reason_code: 'check_out_not_open',
     });
     expect(prisma.workTime.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -211,20 +212,274 @@ describe('MobileEmployeeAttendanceService', () => {
     expect(prisma.presensi.upsert).not.toHaveBeenCalled();
   });
 
-  it('rejects check-out without a valid check-in', async () => {
-    await expect(
-      service.checkOut(
+  it.each([
+    [
+      '07:59:59',
+      new Date('2026-11-21T00:59:59.000Z'),
+      false,
+      false,
+      'check_in_not_open',
+      'check_out_not_open',
+    ],
+    [
+      '08:00:00',
+      new Date('2026-11-21T01:00:00.000Z'),
+      true,
+      false,
+      'ready',
+      'check_out_not_open',
+    ],
+    [
+      '13:30:59',
+      new Date('2026-11-21T06:30:59.000Z'),
+      true,
+      false,
+      'ready',
+      'check_out_not_open',
+    ],
+    [
+      '13:31:00',
+      new Date('2026-11-21T06:31:00.000Z'),
+      false,
+      true,
+      'check_in_window_closed',
+      'ready',
+    ],
+    [
+      '23:30:59',
+      new Date('2026-11-21T16:30:59.000Z'),
+      false,
+      true,
+      'check_in_window_closed',
+      'ready',
+    ],
+    [
+      '23:31:00',
+      new Date('2026-11-21T16:31:00.000Z'),
+      false,
+      false,
+      'check_in_window_closed',
+      'check_out_window_closed',
+    ],
+  ])(
+    'evaluates independent minute-inclusive capabilities at %s',
+    async (
+      _time,
+      at,
+      checkInAllowed,
+      checkOutAllowed,
+      checkInReason,
+      checkOutReason,
+    ) => {
+      prisma.workTime.findUnique.mockResolvedValue({
+        id: 4,
+        start_check_in: '08:00',
+        end_check_in: '13:30',
+        start_check_out: '13:31',
+        end_check_out: '23:30',
+        scheduled_start_time: '08:00',
+        late_tolerance_minutes: 15,
+      });
+
+      const status = await service.getToday(identity, at);
+
+      expect(status.capabilities.check_in).toMatchObject({
+        allowed: checkInAllowed,
+        reason_code: checkInReason,
+      });
+      expect(status.capabilities.check_out).toMatchObject({
+        allowed: checkOutAllowed,
+        reason_code: checkOutReason,
+      });
+    },
+  );
+
+  it('shows no active action during the gap before check-out opens', async () => {
+    prisma.workTime.findUnique.mockResolvedValue({
+      id: 4,
+      start_check_in: '08:00',
+      end_check_in: '13:30',
+      start_check_out: '14:00',
+      end_check_out: '23:30',
+      scheduled_start_time: '08:00',
+      late_tolerance_minutes: 15,
+    });
+
+    const status = await service.getToday(
+      identity,
+      new Date('2026-11-21T06:31:00.000Z'),
+    );
+
+    expect(status.capabilities.check_in).toMatchObject({
+      allowed: false,
+      reason_code: 'check_in_window_closed',
+    });
+    expect(status.capabilities.check_out).toMatchObject({
+      allowed: false,
+      reason_code: 'check_out_not_open',
+    });
+    expect(status.capabilities.check_out.reason).toContain('Jadwal berikutnya');
+  });
+
+  it.each([
+    [
+      'overlap',
+      {
+        start_check_in: '08:00',
+        end_check_in: '13:30',
+        start_check_out: '10:30',
+        end_check_out: '23:30',
+      },
+      'work_time_overlap',
+    ],
+    [
+      'invalid order',
+      {
+        start_check_in: '23:00',
+        end_check_in: '01:00',
+        start_check_out: '02:00',
+        end_check_out: '03:00',
+      },
+      'work_time_invalid',
+    ],
+  ])(
+    'disables both actions for a legacy %s schedule',
+    async (_label, schedule, reasonCode) => {
+      prisma.workTime.findUnique.mockResolvedValue({
+        id: 4,
+        ...schedule,
+        scheduled_start_time: '08:00',
+        late_tolerance_minutes: 15,
+      });
+
+      const status = await service.getToday(identity, now);
+
+      expect(status.work_schedule).toMatchObject({
+        schedule_valid: false,
+        schedule_invalid_reason_code: reasonCode,
+      });
+      expect(status.capabilities.check_in).toMatchObject({
+        allowed: false,
+        reason_code: reasonCode,
+      });
+      expect(status.capabilities.check_out).toMatchObject({
+        allowed: false,
+        reason_code: reasonCode,
+      });
+    },
+  );
+
+  it.each(['25:00', '8:00'])(
+    'disables both actions when scheduled_start_time is invalid (%s)',
+    async (scheduledStartTime) => {
+      prisma.workTime.findUnique.mockResolvedValue({
+        id: 4,
+        start_check_in: '08:00',
+        end_check_in: '13:30',
+        start_check_out: '13:31',
+        end_check_out: '23:30',
+        scheduled_start_time: scheduledStartTime,
+        late_tolerance_minutes: 15,
+      });
+
+      const status = await service.getToday(
         identity,
-        {
-          latitude: 4.695135,
-          longitude: 96.759255,
-          accuracy: 12,
-          captured_at: now.toISOString(),
-        },
-        now,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.presensi.updateMany).not.toHaveBeenCalled();
+        new Date('2026-11-21T01:00:00.000Z'),
+      );
+
+      expect(status.work_schedule).toMatchObject({
+        schedule_valid: false,
+        schedule_invalid_reason_code: 'work_time_invalid',
+      });
+      expect(status.capabilities.check_in).toMatchObject({
+        allowed: false,
+        reason_code: 'work_time_invalid',
+      });
+      expect(status.capabilities.check_out).toMatchObject({
+        allowed: false,
+        reason_code: 'work_time_invalid',
+      });
+    },
+  );
+
+  it('keeps check-out-only records out of the complete state', async () => {
+    prisma.presensi.findFirst.mockResolvedValue({
+      id: 23,
+      check_in_time: null,
+      check_out_time: new Date('2026-11-21T09:00:00.000Z'),
+      attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+      evaluation_reason: 'Absen masuk belum tercatat',
+      scheduled_start_time_snapshot: null,
+      late_tolerance_minutes_snapshot: null,
+      evaluation_timezone_snapshot: 'Asia/Jakarta',
+    });
+
+    const status = await service.getToday(
+      identity,
+      new Date('2026-11-21T09:00:00.000Z'),
+    );
+
+    expect(status.check_in).toBeNull();
+    expect(status.check_out).not.toBeNull();
+    expect(status.capabilities.check_in.reason_code).toBe(
+      'check_in_unavailable_after_check_out',
+    );
+    expect(status.capabilities.check_out.reason_code).toBe('already_recorded');
+  });
+
+  it('creates a check-out-only row without inventing check-in data or evaluation', async () => {
+    const checkOutAt = new Date('2026-11-21T09:00:00.000Z');
+    prisma.presensi.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 23,
+        check_in_time: null,
+        check_out_time: checkOutAt,
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Absen masuk belum tercatat',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      });
+    prisma.presensi.updateMany.mockResolvedValue({ count: 0 });
+    prisma.presensi.create.mockResolvedValue({ id: 23 });
+
+    const result = await service.checkOut(
+      identity,
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: checkOutAt.toISOString(),
+      },
+      checkOutAt,
+    );
+
+    expect(prisma.presensi.create).toHaveBeenCalledWith({
+      data: {
+        sekolah_id: 10,
+        pegawai_id: 7,
+        presensi_date: new Date('2026-11-21T00:00:00.000Z'),
+        check_in_time: null,
+        check_in_latitude: null,
+        check_in_longitude: null,
+        check_out_time: checkOutAt,
+        check_out_latitude: 4.695135,
+        check_out_longitude: 96.759255,
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Absen masuk belum tercatat',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      },
+    });
+    expect(result.action).toMatchObject({
+      type: 'check_out',
+      success: true,
+      already_recorded: false,
+    });
+    expect(result.status.check_in).toBeNull();
+    expect(result.status.check_out?.display_time).toBe('16:00');
   });
 
   it('uses a conditional update so the first check-out timestamp is retained', async () => {
@@ -266,7 +521,6 @@ describe('MobileEmployeeAttendanceService', () => {
       where: expect.objectContaining({
         sekolah_id: 10,
         pegawai_id: 7,
-        check_in_time: { not: null },
         check_out_time: null,
       }),
       data: {
@@ -274,6 +528,126 @@ describe('MobileEmployeeAttendanceService', () => {
         check_out_latitude: 4.6952,
         check_out_longitude: 96.7593,
       },
+    });
+    expect(prisma.presensi.create).not.toHaveBeenCalled();
+  });
+
+  it('fills check-out on an existing row whose check-in and check-out are both empty', async () => {
+    const checkOutAt = new Date('2026-11-21T09:00:00.000Z');
+    prisma.presensi.findFirst
+      .mockResolvedValueOnce({
+        id: 24,
+        check_in_time: null,
+        check_out_time: null,
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Data historis belum dievaluasi',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      })
+      .mockResolvedValueOnce({
+        id: 24,
+        check_in_time: null,
+        check_out_time: checkOutAt,
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Data historis belum dievaluasi',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      });
+    prisma.presensi.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.checkOut(
+      identity,
+      {
+        latitude: 4.695135,
+        longitude: 96.759255,
+        accuracy: 12,
+        captured_at: checkOutAt.toISOString(),
+      },
+      checkOutAt,
+    );
+
+    expect(prisma.presensi.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        sekolah_id: 10,
+        pegawai_id: 7,
+        presensi_date: new Date('2026-11-21T00:00:00.000Z'),
+        check_out_time: null,
+      }),
+      data: {
+        check_out_time: checkOutAt,
+        check_out_latitude: 4.695135,
+        check_out_longitude: 96.759255,
+      },
+    });
+    expect(prisma.presensi.create).not.toHaveBeenCalled();
+    expect(result.action.already_recorded).toBe(false);
+    expect(result.status.check_in).toBeNull();
+    expect(result.status.check_out?.display_time).toBe('16:00');
+  });
+
+  it('rejects direct check-out before its window without writing', async () => {
+    await expect(
+      service.checkOut(
+        identity,
+        {
+          latitude: 4.695135,
+          longitude: 96.759255,
+          accuracy: 12,
+          captured_at: now.toISOString(),
+        },
+        now,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: expect.objectContaining({ reason_code: 'check_out_not_open' }),
+    });
+    expect(prisma.presensi.updateMany).not.toHaveBeenCalled();
+    expect(prisma.presensi.create).not.toHaveBeenCalled();
+  });
+
+  it('returns an idempotent result after a unique conflict without overwriting first check-out', async () => {
+    const firstCheckOutAt = new Date('2026-11-21T09:00:00.000Z');
+    const retryAt = new Date('2026-11-21T09:01:00.000Z');
+    prisma.presensi.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ check_out_time: firstCheckOutAt })
+      .mockResolvedValueOnce({
+        id: 23,
+        check_in_time: null,
+        check_out_time: firstCheckOutAt,
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Absen masuk belum tercatat',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      });
+    prisma.presensi.updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 0 });
+    prisma.presensi.create.mockRejectedValue({ code: 'P2002' });
+
+    const result = await service.checkOut(
+      identity,
+      {
+        latitude: 4.6952,
+        longitude: 96.7593,
+        accuracy: 18,
+        captured_at: retryAt.toISOString(),
+      },
+      retryAt,
+    );
+
+    expect(result.action.already_recorded).toBe(true);
+    expect(result.status.check_out?.at).toBe(firstCheckOutAt.toISOString());
+    expect(prisma.presensi.updateMany).toHaveBeenLastCalledWith({
+      where: expect.objectContaining({
+        sekolah_id: 10,
+        pegawai_id: 7,
+        check_out_time: null,
+      }),
+      data: expect.any(Object),
     });
   });
 
@@ -283,16 +657,8 @@ describe('MobileEmployeeAttendanceService', () => {
       { latitude: null, longitude: null, attendance_radius: null },
       'location_not_configured',
     ],
-    [
-      'zero radius',
-      { attendance_radius: 0 },
-      'location_not_configured',
-    ],
-    [
-      'outside the configured radius',
-      {},
-      'outside_attendance_area',
-    ],
+    ['zero radius', { attendance_radius: 0 }, 'location_not_configured'],
+    ['outside the configured radius', {}, 'outside_attendance_area'],
   ])('rejects %s before writing', async (_label, schoolPatch, reasonCode) => {
     prisma.sekolah.findFirst.mockResolvedValue({
       id: 10,
@@ -309,7 +675,8 @@ describe('MobileEmployeeAttendanceService', () => {
       service.checkIn(
         identity,
         {
-          latitude: reasonCode === 'outside_attendance_area' ? 4.6962 : 4.695135,
+          latitude:
+            reasonCode === 'outside_attendance_area' ? 4.6962 : 4.695135,
           longitude: 96.759255,
           accuracy: 10,
           captured_at: now.toISOString(),
@@ -333,11 +700,7 @@ describe('MobileEmployeeAttendanceService', () => {
       { captured_at: '2026-11-21T01:00:31.000Z' },
       'location_from_future',
     ],
-    [
-      'poor accuracy',
-      { accuracy: 100.01 },
-      'location_accuracy_insufficient',
-    ],
+    ['poor accuracy', { accuracy: 100.01 }, 'location_accuracy_insufficient'],
   ])('rejects %s before writing', async (_label, patch, reasonCode) => {
     await expect(
       service.checkIn(
@@ -409,6 +772,55 @@ describe('MobileEmployeeAttendanceService', () => {
       late: 2,
       late_included_in_present: true,
       permit_days: { izin: 2 },
+    });
+  });
+
+  it('reports a check-out-only row honestly in history and summary', async () => {
+    prisma.presensi.findMany.mockResolvedValue([
+      {
+        id: 31,
+        presensi_date: new Date('2026-11-20T00:00:00.000Z'),
+        check_in_time: null,
+        check_out_time: new Date('2026-11-20T09:00:00.000Z'),
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        evaluation_reason: 'Absen masuk belum tercatat',
+        scheduled_start_time_snapshot: null,
+        late_tolerance_minutes_snapshot: null,
+        evaluation_timezone_snapshot: 'Asia/Jakarta',
+      },
+    ]);
+    prisma.presensi.count.mockResolvedValueOnce(1).mockResolvedValueOnce(1);
+    prisma.presensi.groupBy.mockResolvedValue([
+      {
+        attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+        _count: { _all: 1 },
+      },
+    ]);
+    prisma.permit.findMany.mockResolvedValue([]);
+
+    const result = await service.getHistory(
+      identity,
+      { month: '2026-11', page: 1, limit: 20 },
+      now,
+    );
+
+    expect(result.items[0]).toMatchObject({
+      date: '2026-11-20',
+      check_in: null,
+      check_out: {
+        at: '2026-11-20T09:00:00.000Z',
+        display_time: '16:00',
+      },
+      attendance_evaluation: AttendanceEvaluation.NOT_EVALUATED,
+      evaluation_reason: 'Absen masuk belum tercatat',
+    });
+    expect(result.summary).toMatchObject({
+      total_records: 1,
+      on_time: 0,
+      late: 0,
+      not_evaluated: 1,
+      present: 0,
+      check_out_recorded: 1,
     });
   });
 });

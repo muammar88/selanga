@@ -38,6 +38,7 @@ const MONTH_NAMES = [
 
 export const EVALUATION_REASONS = {
   HISTORICAL: 'Data historis belum dievaluasi',
+  CHECK_OUT_WITHOUT_CHECK_IN: 'Absen masuk belum tercatat',
   HOLIDAY: 'Hari libur sekolah',
   NO_SCHEDULE: 'Jadwal kerja untuk hari ini tidak tersedia',
   INCOMPLETE_SCHEDULE: 'Jam masuk wajib belum dikonfigurasi',

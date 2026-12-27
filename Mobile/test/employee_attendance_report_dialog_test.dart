@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:selanga_mobile/core/network/api_exception.dart';
 import 'package:selanga_mobile/core/theme/app_theme.dart';
 import 'package:selanga_mobile/features/reports/models/employee_attendance_report_models.dart';
 import 'package:selanga_mobile/features/reports/presentation/employee_attendance_report_dialog.dart';
@@ -181,6 +182,103 @@ void main() {
     expect(shared, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('share failure keeps filters and does not report success', (
+    tester,
+  ) async {
+    final reports = FakeReportsRepository();
+    var shareAttempts = 0;
+    Uint8List? sharedBytes;
+
+    await _openDialog(
+      tester,
+      reports: reports,
+      type: EmployeeAttendanceReportType.recap,
+      sharePdf: (bytes, _) async {
+        shareAttempts++;
+        if (shareAttempts == 1) {
+          throw StateError('Share sheet unavailable');
+        }
+        sharedBytes = bytes;
+      },
+    );
+
+    final submit = find.byKey(const Key('employee-report-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('PDF sudah dibuat, tetapi belum dapat dibagikan.'),
+      findsOneWidget,
+    );
+    expect(find.text('Cetak Rekap Absensi'), findsOneWidget);
+    expect(find.byKey(const Key('employee-report-submit')), findsOneWidget);
+    expect(sharedBytes, isNull);
+
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(reports.employeeReportCalls, 2);
+    expect(sharedBytes, isNotNull);
+    expect(find.text('Cetak Rekap Absensi'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('forbidden employee options invoke callback and close safely', (
+    tester,
+  ) async {
+    ApiException? forbidden;
+    final reports = FakeReportsRepository()
+      ..employeeReportOptionsError = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses laporan dicabut.',
+      );
+
+    await _openDialog(
+      tester,
+      reports: reports,
+      type: EmployeeAttendanceReportType.recap,
+      sharePdf: (_, _) async {},
+      onForbidden: (error) => forbidden = error,
+    );
+
+    expect(forbidden?.kind, ApiErrorKind.forbidden);
+    expect(reports.employeeReportOptionsCalls, 1);
+    expect(find.byType(EmployeeAttendanceReportDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('forbidden employee submit invoke callback and close safely', (
+    tester,
+  ) async {
+    ApiException? forbidden;
+    final reports = FakeReportsRepository()
+      ..employeeReportError = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        statusCode: 403,
+        safeMessage: 'Akses laporan dicabut.',
+      );
+
+    await _openDialog(
+      tester,
+      reports: reports,
+      type: EmployeeAttendanceReportType.history,
+      sharePdf: (_, _) async {},
+      onForbidden: (error) => forbidden = error,
+    );
+
+    final submit = find.byKey(const Key('employee-report-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(forbidden?.kind, ApiErrorKind.forbidden);
+    expect(reports.employeeReportCalls, 1);
+    expect(find.byType(EmployeeAttendanceReportDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _openDialog(
@@ -188,6 +286,7 @@ Future<void> _openDialog(
   required FakeReportsRepository reports,
   required EmployeeAttendanceReportType type,
   required PdfShareHandler sharePdf,
+  ValueChanged<ApiException>? onForbidden,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -206,6 +305,7 @@ Future<void> _openDialog(
                 repository: reports,
                 schoolToday: '2026-11-22',
                 sharePdf: sharePdf,
+                onForbidden: onForbidden,
               ),
               child: const Text('Buka'),
             ),

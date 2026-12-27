@@ -625,9 +625,12 @@ class FakeAttendanceRepository implements AttendanceRepository {
   StudentScanResult studentScanResult;
   StudentGeneralHistory studentGeneralHistory;
   ApiException? error;
+  ApiException? employeeHistoryError;
   ApiException? historyClassesError;
   ApiException? historyOptionsError;
   Completer<void>? employeeGate;
+  Completer<void>? employeeHistoryGate;
+  Completer<void>? scanOptionsGate;
   int todayCalls = 0;
   int checkInCalls = 0;
   int checkOutCalls = 0;
@@ -668,6 +671,8 @@ class FakeAttendanceRepository implements AttendanceRepository {
   }) async {
     employeeHistoryCalls++;
     lastMonth = month;
+    await employeeHistoryGate?.future;
+    if (employeeHistoryError != null) throw employeeHistoryError!;
     if (error != null) throw error!;
     return employeeHistory;
   }
@@ -680,12 +685,20 @@ class FakeAttendanceRepository implements AttendanceRepository {
     lastEmployeeLocation = location;
     if (error != null) throw error!;
     employeeToday = testEmployeeToday(
+      serverTimeDisplay: '08:05',
       checkIn: EmployeeCheckIn(
         at: DateTime.utc(2026, 11, 21, 1, 5),
         displayTime: '08:05',
         evaluation: 'ON_TIME',
         evaluationLabel: 'Tepat waktu',
       ),
+      checkOut: employeeToday.checkOut,
+      checkInCapability: const AttendanceCapability(
+        allowed: false,
+        reasonCode: 'already_recorded',
+        reason: 'Absensi masuk hari ini sudah tercatat.',
+      ),
+      checkOutCapability: employeeToday.checkOutCapability,
     );
     return employeeToday;
   }
@@ -697,11 +710,27 @@ class FakeAttendanceRepository implements AttendanceRepository {
     checkOutCalls++;
     lastEmployeeLocation = location;
     if (error != null) throw error!;
+    final hadCheckIn = employeeToday.checkIn != null;
     employeeToday = testEmployeeToday(
+      serverTimeDisplay: '16:00',
       checkIn: employeeToday.checkIn,
       checkOut: EmployeeCheckOut(
         at: DateTime.utc(2026, 11, 21, 9),
         displayTime: '16:00',
+      ),
+      checkInCapability: AttendanceCapability(
+        allowed: false,
+        reasonCode: hadCheckIn
+            ? 'already_recorded'
+            : 'check_in_unavailable_after_check_out',
+        reason: hadCheckIn ? 'Absensi masuk hari ini sudah tercatat.' : 'Absensi pulang sudah tercatat, tetapi absensi masuk belum tercatat.',
+      ),
+      checkOutCapability: AttendanceCapability(
+        allowed: false,
+        reasonCode: hadCheckIn ? 'completed' : 'already_recorded',
+        reason: hadCheckIn
+            ? 'Absensi masuk dan pulang hari ini sudah lengkap.'
+            : 'Absensi pulang hari ini sudah tercatat.',
       ),
     );
     return employeeToday;
@@ -739,6 +768,7 @@ class FakeAttendanceRepository implements AttendanceRepository {
   @override
   Future<StudentScanOptions> getStudentScanOptions() async {
     scanOptionsCalls++;
+    await scanOptionsGate?.future;
     if (error != null) throw error!;
     return studentScanOptions;
   }
@@ -879,9 +909,24 @@ EmployeeToday testEmployeeToday({
   String serverTimeDisplay = '08:00',
   String date = '2026-11-21',
   String weekday = 'Sabtu',
+  DateTime? serverTime,
 }) {
+  final clockParts = serverTimeDisplay.split(':');
+  final clockHour = clockParts.length >= 2 ? int.tryParse(clockParts[0]) : null;
+  final clockMinute = clockParts.length >= 2
+      ? int.tryParse(clockParts[1])
+      : null;
+  final resolvedServerTime =
+      clockHour != null &&
+          clockMinute != null &&
+          clockHour >= 0 &&
+          clockHour <= 23 &&
+          clockMinute >= 0 &&
+          clockMinute <= 59
+      ? DateTime.utc(2026, 11, 21, clockHour - 7, clockMinute)
+      : DateTime.utc(2026, 11, 21, 1);
   return EmployeeToday(
-    serverTime: DateTime.utc(2026, 11, 21, 1),
+    serverTime: serverTime ?? resolvedServerTime,
     serverTimeDisplay: serverTimeDisplay,
     timezone: 'Asia/Jakarta',
     date: date,
@@ -906,8 +951,8 @@ EmployeeToday testEmployeeToday({
         checkOutCapability ??
         const AttendanceCapability(
           allowed: false,
-          reasonCode: 'check_in_required',
-          reason: 'Absensi masuk belum tercatat.',
+          reasonCode: 'check_out_not_open',
+          reason: 'Absensi pulang belum dibuka.',
         ),
   );
 }
@@ -1074,6 +1119,9 @@ StudentHistory testStudentHistory() {
 
 StudentScanOptions testStudentScanOptions({
   bool active = true,
+  DateTime? serverTime,
+  String date = '2026-11-21',
+  String weekday = 'Sabtu',
   List<StudentGeneralType> generalTypes = const [
     StudentGeneralType(id: 21, name: 'Apel Pagi'),
   ],
@@ -1092,10 +1140,10 @@ StudentScanOptions testStudentScanOptions({
   ],
 }) {
   return StudentScanOptions(
-    serverTime: DateTime.utc(2026, 11, 21, 1),
+    serverTime: serverTime ?? DateTime.utc(2026, 11, 21, 1),
     timezone: 'Asia/Jakarta',
-    date: '2026-11-21',
-    weekday: 'Sabtu',
+    date: date,
+    weekday: weekday,
     academicYear: active
         ? const StudentAcademicYear(
             id: 4,

@@ -123,6 +123,18 @@ describe('navigation deployment workflow', () => {
     );
   });
 
+  it('supports a configured deployment SSH port', () => {
+    for (const stepName of [
+      'Upload navigation sync package',
+      'Deploy backend and frontend',
+    ]) {
+      const step = stepFor('deploy', stepName);
+      expect(step.with?.port).toBe(
+        '${{ secrets.SSH_PORT_DATABASE_MACHINE || 22 }}',
+      );
+    }
+  });
+
   it('runs preflight from the verified release package before pulling images', () => {
     const script = String(
       stepFor('deploy', 'Deploy backend and frontend').with?.script ?? '',
@@ -249,6 +261,64 @@ describe('navigation deployment workflow', () => {
       'Bootstrap rollback must not leave a newly introduced builder alive',
     );
     expect(backendDeploy).toContain('ROLLBACK_FAILED: builder/worker');
+  });
+
+  it('unmasks image-owned Apache config and verifies the same-origin API on release', () => {
+    const script = String(
+      stepFor('deploy', 'Deploy backend and frontend').with?.script ?? '',
+    );
+
+    expect(script).toContain('Clear frontend bind mounts');
+    expect(script).toContain('volumes: !override []');
+    expect(script).toContain(
+      'Destination "/usr/local/apache2/conf/httpd.conf"',
+    );
+    expect(script).toContain('check_running_frontend');
+    expect(script).toContain('^location: /api/?probe=084');
+    expect(script).toContain(
+      '/api/mobile/550e8400-e29b-41d4-a716-446655440000/profil',
+    );
+    expect(script).toContain('401 application/json');
+    expect(script).toContain('/api/route-yang-tidak-ada-084');
+    expect(script).toContain('404 application/json');
+    expect(script).toContain(
+      'Frontend health check failed: HTML or same-origin API proxy is unhealthy.',
+    );
+    expect(script).not.toMatch(/\[\[[ \t]/);
+    expect(script).not.toContain('=~');
+    expect(script).toContain(
+      'case "$frontend_port" in\n  \'\'|*[!0-9]*)\n    echo "Could not determine the running frontend port." >&2',
+    );
+    expect(script).toContain(
+      'previous_override_backup="$release_dir/frontend-override.previous.yml"',
+    );
+    expect(script).toContain(
+      'cp -p "$release_override" "$previous_override_backup"',
+    );
+    expect(
+      script.indexOf('cp -p "$release_override" "$previous_override_backup"'),
+    ).toBeLessThan(script.indexOf('write_frontend_override "$frontend_image_id"'));
+    expect(script).toContain('COMPOSE_FILES="$original_compose_file"');
+    expect(script).toContain(
+      'FRONTEND_OVERRIDE_BACKUP="$previous_override_backup"',
+    );
+
+    const rollbackScript = script.slice(
+      script.indexOf('cat > "$rollback_script"'),
+      script.indexOf('chmod 700 "$rollback_script"'),
+    );
+    expect(rollbackScript).toContain('check_restored_frontend');
+    expect(rollbackScript).toContain('401 application/json');
+    expect(rollbackScript).toContain('404 application/json');
+    expect(rollbackScript).toContain(
+      'cp "$FRONTEND_OVERRIDE_BACKUP" "${RELEASE_OVERRIDE}.tmp"',
+    );
+    expect(rollbackScript).toContain(
+      'cmp -s "$FRONTEND_OVERRIDE_BACKUP" "$RELEASE_OVERRIDE"',
+    );
+    expect(rollbackScript).not.toContain(
+      "printf 'services:\\n  frontEnd:\\n    image: %s\\n'",
+    );
   });
 });
 

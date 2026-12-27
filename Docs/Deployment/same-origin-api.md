@@ -1,71 +1,114 @@
-# API pada domain frontend dan sekolah
+# API same-origin pada domain frontend dan sekolah
 
-Frontend menggunakan `window.location.origin + '/api'`. APK baru menggunakan
-`Site.ssl` milik sekolah (atau `Site.url` jika ssl kosong) ditambah `/api`.
-Domain harus berupa origin tanpa path/query/credential, dan HTTPS pada produksi.
-Jika domain tidak valid, build ditolak; tidak fallback ke domain platform.
-Contoh: sekolah dengan Site `https://demo.selanga.com` menghasilkan API base
-`https://demo.selanga.com/api`, endpoint login
-`/api/mobile/<school-uuid>/auth/login`, dan media `/api/public/...`.
+## Kontrak URL
 
-Backend Nest tetap memakai route internal tanpa prefix `/api`.
-Nginx host menghapus `/api/` sebelum meneruskan ke `127.0.0.1:3000/`, mengikuti
-pola production SantrenSmart yang diperiksa read-only pada 29 November 2026.
-Vite memakai proxy dengan rewrite yang sama ke backend lokal port 3000.
-Frontend tidak lagi memakai build argument `VITE_API_URL`; APK tidak lagi memakai
-global `MOBILE_APP_API_URL`. Identitas sekolah dan otorisasi tetap diverifikasi backend.
+Frontend web menggunakan `window.location.origin + '/api'` dari satu helper di
+`Frontend/src/utils/apiBase.ts`. Origin berarti protokol, hostname, dan port;
+path halaman tidak ikut dihitung.
 
-## Konfigurasi Nginx
+| Frontend dibuka pada | Base URL API |
+| --- | --- |
+| `https://selanga.com/dashboard` | `https://selanga.com/api` |
+| `https://demo.selanga.com/dashboard` | `https://demo.selanga.com/api` |
+| `https://sekolah.sch.id/` | `https://sekolah.sch.id/api` bila domain tersebut aktif |
+| `http://localhost:5173` | `http://localhost:5173/api` melalui proxy Vite |
 
-Source snippet: `scripts/nginx/selanga-api.conf`. Pasang sebagai
-`/etc/nginx/snippets/selanga-api.conf`, lalu tambahkan di **server block frontend**:
+Jangan hardcode seluruh tenant ke `selanga.com/api`. `Site.url` dan `Site.ssl`
+tetap berisi origin tanpa path/query, dan backend Nest tetap memakai route
+internal tanpa prefix `/api`.
 
-```nginx
-include /etc/nginx/snippets/selanga-api.conf;
+APK baru menggunakan origin Site ditambah `/api` saat build. APK yang sudah
+terpasang tidak berubah otomatis karena perubahan web atau konfigurasi proxy.
+
+## Topologi server pulsa
+
+Jalur API production saat ini:
+
+```text
+Browser https://selanga.com/api/auth/login
+  -> Cloudflare Tunnel route utama selanga.com
+  -> http://selanga_frontend:80
+  -> Apache image frontend menghapus tepat satu prefix /api/
+  -> http://selanga_backend:3000/auth/login
 ```
 
-Domain sekolah baru juga harus memiliki DNS, TLS yang valid, frontend upstream,
-dan include tersebut. Mendaftarkan Site di DB saja tidak memasang DNS/TLS/vhost.
-Jangan menambahkan prefix ini ke vhost aplikasi lain yang backend-nya sudah
-memakai `/api`, dan jangan menyalin callback/socket SantrenSmart tanpa fitur terkait.
+Tunnel, `selanga_frontend`, dan `selanga_backend` berada di network Docker
+`selanga_default`. Override tunnel memakai Service URL
+`http://selanga_frontend:80`, bukan `127.0.0.1` atau mode host. Route `/api`
+terpisah ke backend di dashboard Cloudflare bersifat redundant karena route
+utama sudah mencakup semua path; jangan memindahkan route `/api` ke atas karena
+backend tidak menghapus prefix `/api` sendiri.
 
-Untuk topologi server Selanga saat ini, installer khusus tersedia:
+Nginx host loopback `127.0.0.1:8090` adalah jalur lama dan tidak boleh menjadi
+origin dari container tunnel yang sudah berada di bridge network.
+`scripts/nginx/selanga-api.conf` dan installer-nya hanya untuk jalur host lama
+tersebut, bukan konfigurasi yang dipakai image frontend saat ini.
 
-```bash
-sudo python3 scripts/install-selanga-api-proxy.py scripts/nginx/selanga-api.conf
-```
+## Konfigurasi Apache kanonik
 
-Jalankan setelah menyalin kedua file ke server. Installer hanya mengubah blok TLS
-`selanga.com www.selanga.com demo.selanga.com` pada konfigurasi aktif
-`/etc/nginx/sites-enabled/outletpulsa`. Jika struktur berubah, installer berhenti.
-Installer membuat backup, menjalankan `nginx -t`, reload, dan menguji status HTTP
-dengan retry terbatas selama pergantian worker. Kegagalan memulihkan konfigurasi lama.
+Satu-satunya sumber proxy API frontend adalah
+`Frontend/config/selanga-api.conf`. Image tidak memakai
+`Frontend/httpd.conf`; file itu hanya stub lama yang tidak disalin.
 
-## Bukti server, 29 November 2026
+`Frontend/Dockerfile`:
 
-Snippet berhasil dipasang dan `nginx -t` lulus. Backup sebelum pemasangan berhasil:
-`/etc/nginx/selanga-backups/20261129T112653388156Z`.
-Untuk selanga.com dan demo.selanga.com: `/` menghasilkan 200; GET
-`/api/mobile/550e8400-e29b-41d4-a716-446655440000/profil` tanpa sesi menghasilkan
-401 dari backend; `/api` menghasilkan 308. Uji menggunakan HTTPS dan SNI lokal
-ke Nginx tanpa menonaktifkan verifikasi sertifikat.
-Percobaan awal dipulihkan otomatis karena cek pertama masih dilayani worker lama;
-installer menunggu status API yang benar secara terbatas setelah reload.
+- menyalin snippet ke `/usr/local/apache2/conf/extra/selanga-api.conf`;
+- mengaktifkan `mod_proxy` dan `mod_proxy_http` bersama `mod_rewrite`,
+  `mod_deflate`, `mod_filter`, `mod_expires`, dan `mod_headers`;
+- menambahkan `Include conf/extra/selanga-api.conf` ke
+  `/usr/local/apache2/conf/httpd.conf`.
 
-Vhost `api.selanga.com` tetap tersedia untuk klien lama. Perubahan frontend/backend
-memerlukan rilis image baru; APK lama memerlukan rebuild/update untuk mengganti
-URL yang tertanam. Keberhasilan proxy tidak membuktikan image atau APK baru sudah dirilis.
+Snippet tersebut mempertahankan:
 
-Password/keystore tetap privat di server. `SELANGA_SIGNING_*` mengidentifikasi signer,
-bukan menentukan hostname API. Jangan membuat signer baru untuk perubahan URL.
+- `ProxyRequests Off` dan `ProxyPreserveHost On`;
+- `/api/` ke `http://selanga_backend:3000/` sehingga prefix dihapus tepat satu
+  kali, query/body/Authorization/Cookie/multipart tetap diteruskan;
+- `ProxyPassReverse` untuk redirect backend;
+- `connectiontimeout=5` dan `timeout=120`;
+- `/api` ke `/api/` dengan `308` melalui `RedirectRelative On`, sehingga klien
+  HTTPS tidak menerima `Location: http://...`;
+- `X-Forwarded-Proto: https` hanya bila header HTTPS berasal dari jalur tunnel,
+  sementara HTTP lokal tetap HTTP;
+- `LimitRequestBody 104857600` (100 MiB) untuk menyamai batas edge/legacy;
+  aplikasi tetap menegakkan batas per-file yang lebih kecil.
 
-## Verifikasi perubahan source
+`Frontend/config/.htaccess` mengecualikan path `/api` dari fallback SPA
+`index.html`. Respons API karena itu tidak boleh berubah menjadi HTML 200,
+sedangkan aturan cache aset frontend tetap dipertahankan.
+Aturan cache Cloudflare juga tidak boleh memakai *Cache Everything* untuk
+`/api`, login/refresh, file privat, atau respons dengan `Set-Cookie`; probe API
+baseline menunjukkan `cf-cache-status: DYNAMIC`.
 
-- Backend: 12 tes school-app-builds dan 34 tes workflow lulus.
-- Frontend: 5 tes domain/API baru, 14 branding, dan 5 transport sesi lulus.
-- Mobile: 21 tes lulus, 1 screenshot opsional dilewati; analyze file yang berubah bersih.
-- Script deployment: 8 tes offline lulus.
-- Build Backend dan Frontend masing-masing dijalankan sekali dan lulus.
-- HTTPS publik selanga.com/api dan demo.selanga.com/api mencapai backend dengan
-  respons 401 JSON untuk profil tanpa sesi. API lama juga tetap merespons 401 JSON.
-- Tidak ada APK/AAB baru yang dibuild sebagai bagian dari perubahan routing ini.
+## Aktivasi image dan rollback
+
+Workflow deploy menulis `.selanga-frontend-release.yml` dengan image immutable
+dan `volumes: !override []` untuk `frontEnd`. Ini menghentikan mount penuh
+`httpd-tunnel.conf` pada override server lama agar konfigurasi Apache di dalam
+image benar-benar aktif dan tetap bertahan setelah recreate. Workflow juga
+memeriksa bahwa mount `httpd.conf` tidak ada, `/api` menghasilkan `308` relatif,
+profil tanpa sesi menghasilkan `401 application/json`, dan route API asing
+menghasilkan `404 application/json`.
+
+Sebelum override rilis ditulis, workflow menyalin isi override yang sedang
+dipakai ke `frontend-override.previous.yml`. Skrip rollback memulihkan berkas
+backup byte-for-byte dan memverifikasinya dengan `cmp`. Dengan demikian rollback
+dari rilis lama image-only akan memulihkan mount host yang memang dibutuhkan
+image lama, sedangkan rollback dari rilis image-native akan mempertahankan
+`volumes: !override []` dan tidak mengaktifkan kembali mount lama. Mount host
+tersebut bukan sumber konfigurasi rilis baru dan harus tetap privat.
+
+## Development dan kompatibilitas legacy
+
+Vite meneruskan `/api` ke `http://127.0.0.1:3000` dengan rewrite batas
+`/api` yang sama. Frontend tidak memakai `VITE_API_URL` atau hardcode
+`api.selanga.com`.
+
+Endpoint global lama `api.selanga.com` tetap dipertahankan untuk klien lama dan
+tidak diarahkan massal dengan redirect POST. Pada probe publik 14 Desember 2026,
+`https://api.selanga.com/mobile/<uuid>/profil` mengembalikan `502 text/html`;
+kompatibilitas domain lama karena itu belum sehat dan menjadi tindak lanjut
+terpisah Issue 083. Perubahan frontend same-origin tidak mengubah DNS atau vhost
+legacy tersebut.
+
+Detail baseline, perubahan, dan hasil verifikasi Issue 084 ada di
+`Docs/Issues/084-pastikan-frontend-menggunakan-api-same-origin/verification.md`.

@@ -7,6 +7,7 @@ import Notification from '@/components/Modal/Notification.vue';
 import { useNotification } from '@/composables/useNotification';
 import { waktuKerjaService } from '@/service/sekolah/waktu_kerja';
 import { ref, watch } from 'vue';
+import { validateWorkTimeConfiguration } from '../waktuKerjaValidation';
 
 const {
   showNotification,
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 }>();
 
 const errors = ref<Record<string, string>>({});
+const validationSummary = ref('');
 
 const defaultForm = () => ({
   work_day_id: '',
@@ -35,8 +37,8 @@ const defaultForm = () => ({
   late_tolerance_minutes: 0,
   start_check_in: '08:00',
   end_check_in: '13:30',
-  start_check_out: '10:30',
-  end_check_out: '16:30',
+  start_check_out: '13:31',
+  end_check_out: '23:30',
 });
 
 const form = ref(defaultForm());
@@ -46,6 +48,7 @@ const isLoading = ref(false);
 const resetForm = () => {
   form.value = defaultForm();
   errors.value = {};
+  validationSummary.value = '';
 };
 
 const fetchOptionsData = async () => {
@@ -75,6 +78,7 @@ const loadFormData = async () => {
         start_check_out: data.start_check_out || '',
         end_check_out: data.end_check_out || '',
       };
+      validateForm();
     } catch (error: any) {
       console.error('Gagal mengambil detail:', error);
       // fallback
@@ -87,6 +91,7 @@ const loadFormData = async () => {
         start_check_out: props.initialData.start_check_out,
         end_check_out: props.initialData.end_check_out,
       };
+      validateForm();
     } finally {
       isLoading.value = false;
     }
@@ -110,40 +115,10 @@ watch(
 );
 
 const validateForm = () => {
-  let isValid = true;
-  errors.value = {};
-
-  if (!form.value.work_day_id) {
-    errors.value.work_day_id = 'Pilih hari kerja.';
-    isValid = false;
-  }
-  if (!form.value.scheduled_start_time) {
-    errors.value.scheduled_start_time = 'Jam masuk wajib tidak boleh kosong.';
-    isValid = false;
-  }
-  const tolerance = Number(form.value.late_tolerance_minutes);
-  if (!Number.isInteger(tolerance) || tolerance < 0) {
-    errors.value.late_tolerance_minutes = 'Toleransi harus bilangan bulat minimal 0 menit.';
-    isValid = false;
-  }
-  if (!form.value.start_check_in) {
-    errors.value.start_check_in = 'Batas awal masuk tidak boleh kosong.';
-    isValid = false;
-  }
-  if (!form.value.end_check_in) {
-    errors.value.end_check_in = 'Batas akhir masuk tidak boleh kosong.';
-    isValid = false;
-  }
-  if (!form.value.start_check_out) {
-    errors.value.start_check_out = 'Batas awal pulang tidak boleh kosong.';
-    isValid = false;
-  }
-  if (!form.value.end_check_out) {
-    errors.value.end_check_out = 'Batas akhir pulang tidak boleh kosong.';
-    isValid = false;
-  }
-
-  return isValid;
+  const result = validateWorkTimeConfiguration(form.value);
+  errors.value = result.fieldErrors;
+  validationSummary.value = result.message ?? '';
+  return result.valid;
 };
 
 const handleSubmit = async () => {
@@ -170,7 +145,16 @@ const handleSubmit = async () => {
     emit('close');
     resetForm();
   } catch (error: any) {
-    const errMessage = error.response?.data?.message || 'Gagal menyimpan data waktu kerja';
+    const response = error.response?.data;
+    const rawMessage = response?.message;
+    const errMessage =
+      (Array.isArray(rawMessage) ? rawMessage[0] : rawMessage) ||
+      'Gagal menyimpan data waktu kerja';
+    const field = response?.field;
+    if (typeof field === 'string') {
+      errors.value = { ...errors.value, [field]: errMessage };
+    }
+    validationSummary.value = errMessage;
     displayNotification(Array.isArray(errMessage) ? errMessage[0] : errMessage, 'error');
   }
 };
@@ -191,6 +175,13 @@ const handleSubmit = async () => {
     </div>
 
     <div v-else class="space-y-6">
+      <div
+        v-if="validationSummary"
+        role="alert"
+        class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
+      >
+        {{ validationSummary }}
+      </div>
       <div class="grid grid-cols-1 gap-5">
         <SelectField
           v-model="form.work_day_id"

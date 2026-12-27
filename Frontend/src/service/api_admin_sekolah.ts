@@ -15,7 +15,11 @@ const api = axios.create({
 
 // Interceptor untuk response: refresh token jika expired
 let isRefreshing = false;
-let failedRequestsQueue = [];
+let failedRequestsQueue: Array<{
+  request: any;
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+}> = [];
 
 api.interceptors.response.use(
   (response) => response,
@@ -27,13 +31,12 @@ api.interceptors.response.use(
       !originalRequest._retry
     ) {
       if (isRefreshing) {
+        originalRequest._retry = true;
         return new Promise((resolve, reject) => {
-          failedRequestsQueue.push((token) => {
-            if (token) {
-              resolve(api(originalRequest));
-            } else {
-              reject(error);
-            }
+          failedRequestsQueue.push({
+            request: originalRequest,
+            resolve,
+            reject,
           });
         });
       }
@@ -52,11 +55,17 @@ api.interceptors.response.use(
         await axios.post(refreshUrl, {}, { withCredentials: true });
 
         // Jalankan semua request yang tertunda
-        failedRequestsQueue.forEach((cb) => cb(true));
+        const queuedRequests = failedRequestsQueue;
         failedRequestsQueue = [];
+        queuedRequests.forEach(({ request, resolve, reject }) => {
+          void api(request).then(resolve).catch(reject);
+        });
 
         return api(originalRequest);
       } catch (refreshError) {
+        const queuedRequests = failedRequestsQueue;
+        failedRequestsQueue = [];
+        queuedRequests.forEach(({ reject }) => reject(refreshError));
         console.error('Refresh token gagal, harap login ulang');
         localStorage.removeItem('uuid');
         // window.location.href = '/login';

@@ -8,19 +8,45 @@ import 'package:selanga_mobile/features/reports/presentation/reports_controller.
 
 import 'test_helpers.dart';
 
-class _SequencedReportsRepository extends FakeReportsRepository {
-  final first = Completer<void>();
-  final second = Completer<void>();
+class _SingleFlightReportsRepository extends FakeReportsRepository {
+  final gate = Completer<ReportSummary>();
   int calls = 0;
 
   @override
   Future<ReportSummary> getSummary({int? classId, int? scheduleId}) async {
     calls++;
-    await (calls == 1 ? first.future : second.future);
-    throw const ApiException(
-      kind: ApiErrorKind.offline,
-      safeMessage: 'Offline',
-    );
+    summaryCalls++;
+    lastClassId = classId;
+    lastScheduleId = scheduleId;
+    if (calls > 1) {
+      throw const ApiException(
+        kind: ApiErrorKind.offline,
+        safeMessage: 'Request ganda tidak diharapkan.',
+      );
+    }
+    return gate.future;
+  }
+}
+
+class _ContextRaceReportsRepository extends FakeReportsRepository {
+  final oldRefreshGate = Completer<void>();
+  int calls = 0;
+
+  @override
+  Future<ReportSummary> getSummary({int? classId, int? scheduleId}) async {
+    calls++;
+    summaryCalls++;
+    lastClassId = classId;
+    lastScheduleId = scheduleId;
+    if (calls == 1) return testReportSummary();
+    if (calls == 2) {
+      await oldRefreshGate.future;
+      throw const ApiException(
+        kind: ApiErrorKind.offline,
+        safeMessage: 'Respons lama gagal.',
+      );
+    }
+    return _summaryWithContext(classId: classId!, scheduleId: scheduleId!);
   }
 }
 
@@ -66,22 +92,78 @@ void main() {
     },
   );
 
-  test('respons request lama tidak menimpa data refresh terbaru', () async {
-    final reports = _SequencedReportsRepository();
+  test(
+    'refresh dan resume berdekatan memakai satu request yang berhasil',
+    () async {
+      final reports = _SingleFlightReportsRepository();
+      final controller = ReportsController(reports);
+      addTearDown(controller.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      final firstRefresh = controller.refresh();
+      final secondRefresh = controller.refresh();
+      controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(reports.calls, 1);
+      expect(identical(firstRefresh, secondRefresh), isTrue);
+
+      reports.gate.complete(testReportSummary());
+      await Future.wait([firstRefresh, secondRefresh]);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.report, isNotNull);
+      expect(controller.error, isNull);
+      expect(reports.calls, 1);
+    },
+  );
+
+  test('perubahan filter tidak diblokir request lama dan respons lama tidak menimpa', () async {
+    final reports = _ContextRaceReportsRepository();
     final controller = ReportsController(reports);
     addTearDown(controller.dispose);
     await Future<void>.delayed(Duration.zero);
 
-    final oldRequest = controller.refresh();
-    final newRequest = controller.refresh();
-    reports.second.complete();
-    await newRequest;
-    reports.first.complete();
-    await oldRequest;
+    final oldRefresh = controller.refresh();
+    final filterRequest = controller.selectContext(classId: 4, scheduleId: 13);
+    await filterRequest;
+
+    expect(controller.report?.studentAttendance.subjects.selectedClass?.id, 4);
+    expect(
+      controller.report?.studentAttendance.subjects.selectedSchedule?.id,
+      13,
+    );
+
+    reports.oldRefreshGate.complete();
+    await oldRefresh;
+    await Future<void>.delayed(Duration.zero);
 
     expect(reports.calls, 3);
-    expect(controller.error?.safeMessage, 'Offline');
+    expect(controller.report?.studentAttendance.subjects.selectedClass?.id, 4);
+    expect(
+      controller.report?.studentAttendance.subjects.selectedSchedule?.id,
+      13,
+    );
+    expect(controller.error, isNull);
   });
+
+  test(
+    'request baru tetap dikirim setelah request sebelumnya selesai',
+    () async {
+      final reports = _SingleFlightReportsRepository();
+      final controller = ReportsController(reports);
+      addTearDown(controller.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      reports.gate.complete(testReportSummary());
+      await Future<void>.delayed(Duration.zero);
+      expect(reports.calls, 1);
+
+      await controller.refresh();
+      expect(reports.calls, 2);
+      expect(controller.error?.safeMessage, 'Request ganda tidak diharapkan.');
+    },
+  );
 
   test(
     'refresh dan resume mempertahankan konteks kelas serta jadwal',
@@ -126,4 +208,64 @@ void main() {
     expect(reports.lastClassId, isNull);
     expect(reports.lastScheduleId, isNull);
   });
+}
+
+ReportSummary _summaryWithContext({
+  required int classId,
+  required int scheduleId,
+}) {
+  final base = testReportSummary();
+  final classInfo = ReportSchoolClass(
+    id: classId,
+    name: 'Kelas $classId',
+    level: 11,
+  );
+  final schedule = ReportSchedule(
+    id: scheduleId,
+    classId: classId,
+    day: 'minggu',
+    startTime: '08:00',
+    endTime: '09:30',
+    label: 'Jadwal $scheduleId',
+    subjectName: 'Mapel $scheduleId',
+    className: 'Kelas $classId',
+  );
+  final subjects = base.studentAttendance.subjects;
+  return ReportSummary(
+    serverTime: base.serverTime,
+    timezone: base.timezone,
+    date: base.date,
+    dateLabel: base.dateLabel,
+    weekday: base.weekday,
+    updatedAt: base.updatedAt,
+    updatedAtDisplay: base.updatedAtDisplay,
+    schoolUuid: base.schoolUuid,
+    schoolName: base.schoolName,
+    academicYear: base.academicYear,
+    totals: base.totals,
+    studentAttendance: ReportStudentAttendance(
+      generalDaily: base.studentAttendance.generalDaily,
+      subjects: ReportSubjectAttendance(
+        available: subjects.available,
+        reasonCode: subjects.reasonCode,
+        message: subjects.message,
+        classes: [
+          ReportClassOption(classInfo: classInfo, schedules: [schedule]),
+        ],
+        selectedClass: classInfo,
+        selectedSchedule: schedule,
+        selectedCounts: subjects.selectedCounts,
+        classSummaries: [
+          ReportClassSummary(
+            classInfo: classInfo,
+            studentsActive: 30,
+            schedule: schedule,
+            counts: subjects.selectedCounts,
+          ),
+        ],
+      ),
+    ),
+    employeeAttendance: base.employeeAttendance,
+    attention: base.attention,
+  );
 }

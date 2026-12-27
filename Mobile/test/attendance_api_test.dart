@@ -53,6 +53,29 @@ void main() {
     },
   );
 
+  test('parser mempertahankan metadata jadwal lama yang tidak valid', () {
+    final raw = employeeTodayPayload();
+    final payload = <String, dynamic>{
+      ...raw,
+      'work_schedule': <String, dynamic>{
+        ...Map<String, dynamic>.from(raw['work_schedule'] as Map),
+        'schedule_valid': false,
+        'schedule_invalid_reason_code': 'work_time_overlap',
+        'schedule_invalid_reason':
+            'Rentang absen masuk dan pulang bertumpang tindih.',
+      },
+    };
+
+    final today = EmployeeToday.fromJson(payload);
+
+    expect(today.workSchedule?.scheduleValid, isFalse);
+    expect(today.workSchedule?.scheduleInvalidReasonCode, 'work_time_overlap');
+    expect(
+      today.workSchedule?.scheduleInvalidReason,
+      contains('bertumpang tindih'),
+    );
+  });
+
   test('POST masuk membaca status pada envelope action', () async {
     late http.Request captured;
     final api = buildApi(
@@ -658,9 +681,9 @@ Map<String, dynamic> employeeTodayPayload({Map<String, dynamic>? checkIn}) => {
       'reason': 'Status tindakan absensi.',
     },
     'check_out': {
-      'allowed': checkIn != null,
-      'reason_code': checkIn == null ? 'check_in_required' : 'ready',
-      'reason': 'Status tindakan absensi.',
+      'allowed': false,
+      'reason_code': 'check_out_not_open',
+      'reason': 'Absensi pulang belum dibuka.',
     },
   },
 };

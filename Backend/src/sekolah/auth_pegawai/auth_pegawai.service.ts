@@ -7,21 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginPegawaiDto } from './dto/login-pegawai.dto';
-
-const INDONESIAN_MULTI_LABEL_SUFFIXES = new Set([
-  'ac.id',
-  'biz.id',
-  'co.id',
-  'desa.id',
-  'go.id',
-  'mil.id',
-  'my.id',
-  'net.id',
-  'or.id',
-  'ponpes.id',
-  'sch.id',
-  'web.id',
-]);
+import { normalizeCookieDomain } from 'src/common/security/cookie-domain';
 
 @Injectable()
 export class AuthPegawaiService {
@@ -31,27 +17,7 @@ export class AuthPegawaiService {
   ) {}
 
   private cleanUrl(url: string | null): string {
-    if (!url) return '';
-    try {
-      const parsed = new URL(
-        /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`,
-      );
-      const hostname = parsed.hostname.toLowerCase().replace(/\.$/, '');
-      if (
-        !hostname.includes('.') ||
-        /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
-      ) {
-        return hostname;
-      }
-
-      const parts = hostname.split('.');
-      const suffix = parts.slice(-2).join('.');
-      const suffixLength = INDONESIAN_MULTI_LABEL_SUFFIXES.has(suffix) ? 2 : 1;
-      if (parts.length <= suffixLength) return '';
-      return parts.slice(-(suffixLength + 1)).join('.');
-    } catch {
-      return '';
-    }
+    return normalizeCookieDomain(url);
   }
 
   async getCookieDomain(uuid: string): Promise<string | undefined> {

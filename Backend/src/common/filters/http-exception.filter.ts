@@ -20,6 +20,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let message: any = 'Internal server error';
     let errorStr = 'Internal Server Error';
     let reasonCode: string | undefined;
+    let field: string | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -28,6 +29,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
       errorStr = exceptionResponse.error || exception.name;
       if (typeof exceptionResponse.reason_code === 'string') {
         reasonCode = exceptionResponse.reason_code;
+      }
+      if (typeof exceptionResponse.field === 'string') {
+        field = exceptionResponse.field;
       }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       if (exception.code === 'P2002') {
@@ -47,9 +51,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         message = 'Permintaan database tidak valid.';
         errorStr = 'Bad Request';
       }
-      this.logger.error(
-        `Prisma request failed safely: code=${exception.code}`,
-      );
+      this.logger.error(`Prisma request failed safely: code=${exception.code}`);
     } else if (exception instanceof Prisma.PrismaClientValidationError) {
       status = HttpStatus.BAD_REQUEST;
       message = 'Permintaan database tidak valid.';
@@ -66,15 +68,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
     } else if (exception instanceof Error) {
       message = 'Internal server error';
       errorStr = 'Internal Server Error';
-      this.logger.error(
-        `Unhandled server error: ${exception.name || 'Error'}`,
-      );
+      this.logger.error(`Unhandled server error: ${exception.name || 'Error'}`);
     }
 
     response.status(status).json({
       message,
       error: errorStr,
       ...(reasonCode ? { reason_code: reasonCode } : {}),
+      ...(field ? { field } : {}),
     });
   }
 }

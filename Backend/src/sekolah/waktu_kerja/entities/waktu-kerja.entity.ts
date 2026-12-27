@@ -7,7 +7,7 @@ import { Exclude } from 'class-transformer';
 export class WaktuKerjaEntity implements PrismaWorkTime {
   id: number;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   sekolah_id: number;
 
   work_day_id: number;
@@ -17,6 +17,10 @@ export class WaktuKerjaEntity implements PrismaWorkTime {
   end_check_out: string | null;
   scheduled_start_time: string | null;
   late_tolerance_minutes: number;
+  is_complete?: boolean;
+  schedule_valid?: boolean;
+  schedule_invalid_reason_code?: string | null;
+  schedule_invalid_reason?: string | null;
 
   @Exclude()
   created_at: Date;

@@ -137,4 +137,43 @@ void main() {
       }
     },
   );
+
+  test('builds a history PDF for a check-out-only row', () async {
+    final report = testEmployeeAttendanceReport(
+      type: EmployeeAttendanceReportType.history,
+      items: const [
+        EmployeeAttendanceHistoryItem(
+          employeeId: 7,
+          name: 'Ahmad Fauzi',
+          nip: '19800101',
+          position: 'Guru',
+          employmentStatus: 'PNS',
+          date: '2026-11-24',
+          dateLabel: '24 November 2026',
+          weekday: 'Selasa',
+          status: 'tk',
+          statusLabel: 'Tanpa Keterangan',
+          checkIn: null,
+          checkOut: '16:05',
+          note: 'Tanpa keterangan - belum/tidak absen masuk; hanya waktu keluar tercatat',
+        ),
+      ],
+      summary: const EmployeeAttendanceRecap(
+        present: 0,
+        permit: 0,
+        fieldDuty: 0,
+        sick: 0,
+        maternityLeave: 0,
+        unexcused: 1,
+        totalDays: 1,
+        undeterminedDays: 0,
+        totalRecords: 1,
+      ),
+    );
+
+    final bytes = await const EmployeeAttendancePdfGenerator().build(report);
+
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    expect(bytes.length, greaterThan(1000));
+  });
 }

@@ -202,16 +202,37 @@ class _DashboardScreenState extends State<DashboardScreen>
         (_profile?.canViewReports != true || widget.reports == null)) {
       return;
     }
+    if (destination == _destination) {
+      if (destination == _ShellDestination.employee ||
+          destination == _ShellDestination.student) {
+        setState(() {
+          _instantDestinationSwitch = false;
+          if (destination == _ShellDestination.employee) {
+            _employeeView = _AttendanceView.attendance;
+          } else {
+            _studentView = _AttendanceView.attendance;
+          }
+        });
+      }
+      return;
+    }
+
+    var createdStudentController = false;
+    var createdReportsController = false;
     if (destination == _ShellDestination.student) {
-      _studentAttendanceController ??= StudentAttendanceController(
-        widget.attendance,
-      );
+      if (_studentAttendanceController == null) {
+        _studentAttendanceController = StudentAttendanceController(
+          widget.attendance,
+        );
+        createdStudentController = true;
+      }
     }
     if (_destination == _ShellDestination.student &&
         destination != _ShellDestination.student) {
       _studentAttendanceController?.stopScan();
     }
     if (destination == _ShellDestination.reports) {
+      createdReportsController = _reportsController == null;
       _ensureReportsController();
     }
     final accountTransition =
@@ -231,6 +252,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     });
     if (destination == _ShellDestination.account) {
       unawaited(_loadProfile());
+    } else if (destination == _ShellDestination.employee) {
+      unawaited(_employeeAttendanceController?.load(showLoading: false));
+    } else if (destination == _ShellDestination.student &&
+        !createdStudentController) {
+      unawaited(
+        _studentAttendanceController?.loadOptions(preserveSelection: true),
+      );
+    } else if (destination == _ShellDestination.reports &&
+        !createdReportsController) {
+      unawaited(_reportsController?.load(showLoading: false));
     }
   }
 
@@ -712,13 +743,17 @@ class _DashboardScreenState extends State<DashboardScreen>
       _ShellDestination.employee =>
         _employeeView == _AttendanceView.attendance
             ? EmployeeAttendancePage(
-                key: ValueKey(pageKey),
+                key: ValueKey(
+                  'employee-attendance-${_sessionContextKey(session)}',
+                ),
                 attendance: widget.attendance,
                 controller: _employeeAttendanceController!,
                 session: session,
               )
             : EmployeeHistoryPage(
-                key: ValueKey(pageKey),
+                key: ValueKey(
+                  'employee-history-${_sessionContextKey(session)}',
+                ),
                 attendance: widget.attendance,
                 session: session,
               ),
@@ -760,9 +795,9 @@ class _DashboardScreenState extends State<DashboardScreen>
         onRefreshProfile: _loadProfile,
         onLogout: _confirmLogout,
         onPasswordHelp: () => _showUnavailable(
-          'Ubah kata sandi belum tersedia',
+          'Bantuan kata sandi',
           'Perubahan kata sandi belum tersedia di aplikasi mobile. '
-              'Hubungi admin sekolah untuk bantuan.',
+              'Hubungi admin sekolah untuk bantuan perubahan kata sandi.',
         ),
       ),
     };
@@ -1952,8 +1987,10 @@ class _AccountPage extends StatelessWidget {
               children: [
                 _AccountAction(
                   icon: Icons.lock_outline_rounded,
-                  label: 'Ubah kata sandi',
-                  detail: 'Belum tersedia di aplikasi mobile',
+                  label: 'Bantuan kata sandi',
+                  detail:
+                      'Perubahan belum tersedia di aplikasi mobile; '
+                      'hubungi admin sekolah',
                   onTap: onPasswordHelp,
                 ),
               ],

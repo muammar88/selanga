@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthDto } from './dto/auth.dto';
+import { normalizeCookieDomain } from 'src/common/security/cookie-domain';
 
 interface JwtPayload {
   id: number;
@@ -28,23 +29,16 @@ export class AuthService {
   ) {}
 
   private cleanUrl(url: string | null): string {
-    if (!url) return '';
-    try {
-      // 1. Menghapus protokol (http://, https://) dan trailing slash
-      let clean = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    return normalizeCookieDomain(url);
+  }
 
-      // 2. Menghapus PORT jika ada (karena cookie domain tidak boleh mengandung port)
-      clean = clean.split(':')[0];
-
-      // 3. Mengambil 2 bagian terakhir (misal: sman9abdya.selanga.com -> selanga.com)
-      const parts = clean.split('.');
-      if (parts.length > 2) {
-        return parts.slice(-2).join('.');
-      }
-      return clean;
-    } catch (e) {
-      return (url || '').split(':')[0];
-    }
+  async getCookieDomain(uuid: string): Promise<string | undefined> {
+    const sekolah = await this.prisma.sekolah.findUnique({
+      where: { uuid },
+      select: { site: { select: { url: true } } },
+    });
+    const domain = this.cleanUrl(sekolah?.site?.url || null);
+    return domain ? `.${domain}` : undefined;
   }
 
   async findOneSekolah(uuid: string, username: string) {

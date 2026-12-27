@@ -8,6 +8,7 @@ describe('AuthController', () => {
   const service = {
     login: jest.fn(),
     refreshToken: jest.fn(),
+    getCookieDomain: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -74,5 +75,24 @@ describe('AuthController', () => {
       'new-refresh',
       expect.anything(),
     );
+  });
+
+  it('clears both domain-scoped and host-only school cookies on logout', async () => {
+    service.getCookieDomain.mockResolvedValue('.selanga.com');
+    const request = { params: { uuid: 'school-uuid' } } as any;
+    const response = { clearCookie: jest.fn() } as any;
+
+    await expect(controller.logout(request, response)).resolves.toEqual({
+      message: 'Logout berhasil',
+    });
+
+    expect(service.getCookieDomain).toHaveBeenCalledWith('school-uuid');
+    for (const name of ['token-sekolah', 'token-sekolah-refresh']) {
+      expect(response.clearCookie).toHaveBeenCalledWith(name, {
+        path: '/',
+        domain: '.selanga.com',
+      });
+      expect(response.clearCookie).toHaveBeenCalledWith(name, { path: '/' });
+    }
   });
 });
