@@ -176,42 +176,6 @@ os.chmod(env_tmp, 0o600)
 environment['SETTINGS_ENCRYPTION_KEY'] = '${SETTINGS_ENCRYPTION_KEY}'
 environment['SETTINGS_ENCRYPTION_KEY_VERSION'] = '${SETTINGS_ENCRYPTION_KEY_VERSION:-1}'
 environment['PPDB_PRIVATE_UPLOAD_DIR'] = '/app/private-uploads/ppdb'
-volumes = backend.setdefault('volumes', [])
-import json, subprocess
-mounts = json.loads(subprocess.check_output(['docker', 'inspect', 'selanga_backend']))[0]['Mounts']
-for target in ['/app/uploads', '/app/private-uploads', '/app/private-storage']:
-    mounted = [m for m in mounts if m['Destination'] == target and m.get('RW')]
-    if target != '/app/private-storage' and len(mounted) != 1:
-        raise SystemExit('Required persistent writable mount missing: ' + target)
-    if len(mounted) > 1:
-        raise SystemExit('Duplicate persistent mount: ' + target)
-    if not mounted:
-        # Provisioning first private build storage is allowed after the stopped
-        # container's internal data is copied into the release backup.
-        continue
-    live = mounted[0]
-    matching = []
-    for volume in volumes:
-        if isinstance(volume, str):
-            parts = volume.split(':')
-            if len(parts) >= 2 and parts[1] == target:
-                matching.append(volume)
-        elif volume.get('target') == target:
-            matching.append(volume)
-    if len(matching) != 1:
-        raise SystemExit('Compose mount does not preserve ' + target)
-    volume = matching[0]
-    source = volume.split(':')[0] if isinstance(volume, str) else volume.get('source', '')
-    if live['Type'] == 'bind':
-        if str((root / source).resolve()) != live['Source']:
-            raise SystemExit('Compose bind source differs from live mount: ' + target)
-    elif live['Type'] == 'volume':
-        definition = config.get('volumes', {}).get(source) or {}
-        expected = definition.get('name') or (source if definition.get('external') else 'selanga_' + source)
-        if expected != live['Name']:
-            raise SystemExit('Compose volume differs from live mount: ' + target)
-    else:
-        raise SystemExit('Unsupported persistent mount: ' + target)
 backend['image'] = image
 prepared = pathlib.Path(release) / 'compose.prepared.yml'
 prepared.write_text(yaml.safe_dump(config, sort_keys=False))
@@ -235,6 +199,34 @@ for overlay in overlays:
     command.extend(['-f', overlay])
 command.extend(['config', '--format', 'json'])
 rendered = json.loads(subprocess.check_output(command, stderr=subprocess.PIPE))
+live_mounts = {}
+for mount in live.get('Mounts', []):
+    if mount.get('RW') and mount.get('Destination'):
+        live_mounts[mount['Destination']] = mount
+compose_volumes = {}
+for volume in rendered['services']['backEnd'].get('volumes', []):
+    if isinstance(volume, dict) and volume.get('target'):
+        compose_volumes[volume['target']] = volume
+for target in ['/app/uploads', '/app/private-uploads', '/app/private-storage']:
+    live_mount = live_mounts.get(target)
+    if target != '/app/private-storage' and live_mount is None:
+        raise SystemExit('Required persistent writable mount missing: ' + target)
+    if live_mount is None:
+        continue
+    volume = compose_volumes.get(target)
+    if volume is None:
+        raise SystemExit('Compose mount does not preserve ' + target)
+    if volume.get('type') == 'bind':
+        if volume.get('source') != live_mount.get('Source'):
+            raise SystemExit('Compose bind source differs from live mount: ' + target)
+    elif volume.get('type') == 'volume':
+        key = volume.get('source')
+        definition = (rendered.get('volumes') or {}).get(key) or {}
+        expected = definition.get('name') or (key if definition.get('external') else ('selanga_' + key))
+        if expected != live_mount.get('Name'):
+            raise SystemExit('Compose volume differs from live mount: ' + target)
+    else:
+        raise SystemExit('Unsupported persistent mount: ' + target)
 prepared = rendered['services']['backEnd'].get('environment', {})
 for key in ['DATABASE_URL', 'SETTINGS_ENCRYPTION_KEY', 'SETTINGS_ENCRYPTION_KEY_VERSION',
             'SUMBER_URL', 'PPDB_PRIVATE_UPLOAD_DIR'] + [k for k in current if k.startswith('JWT_')]:
