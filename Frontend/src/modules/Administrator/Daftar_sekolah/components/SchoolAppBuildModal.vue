@@ -28,6 +28,7 @@ const logLines = ref<string[]>([]);
 const logCursor = ref(0);
 const isLoading = ref(false);
 const isSaving = ref(false);
+const downloadingJobId = ref<string | null>(null);
 const error = ref('');
 const info = ref('');
 const requestKey = ref(newRequestKey());
@@ -206,6 +207,9 @@ const openPrevious = (job: SchoolAppBuild) => {
 };
 
 const download = async (job: SchoolAppBuild) => {
+  if (downloadingJobId.value) return;
+  downloadingJobId.value = job.id;
+  error.value = '';
   try {
     const url = await schoolAppBuildsService.apkUrl(props.school.id, job.id);
     const anchor = document.createElement('a');
@@ -215,6 +219,8 @@ const download = async (job: SchoolAppBuild) => {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (downloadError) {
     error.value = messageOf(downloadError, 'APK gagal diunduh.');
+  } finally {
+    downloadingJobId.value = null;
   }
 };
 
@@ -295,8 +301,8 @@ onBeforeUnmount(stopPolling);
             <label class="build-field"><span>Versi aplikasi</span><input v-model="form.versionName" pattern="\d+\.\d+\.\d+" required :disabled="isSaving" /></label>
             <label class="build-field"><span>App ID stabil</span><input :value="config.appId" readonly /></label>
             <label class="build-field"><span>Build number berikutnya</span><input :value="config.nextVersionCode" readonly /></label>
-            <label class="build-field"><span>Warna utama</span><input v-model="form.primaryColor" type="color" :disabled="isSaving" /></label>
-            <label class="build-field"><span>Warna sekunder</span><input v-model="form.secondaryColor" type="color" :disabled="isSaving" /></label>
+            <label class="build-field"><span>Warna utama</span><div class="color-field"><input v-model="form.primaryColor" type="text" inputmode="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#075BCB" aria-label="Nilai warna utama" :disabled="isSaving" /><input v-model="form.primaryColor" type="color" aria-label="Pilih warna utama" :disabled="isSaving" /></div></label>
+            <label class="build-field"><span>Warna sekunder</span><div class="color-field"><input v-model="form.secondaryColor" type="text" inputmode="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="#0F2155" aria-label="Nilai warna sekunder" :disabled="isSaving" /><input v-model="form.secondaryColor" type="color" aria-label="Pilih warna sekunder" :disabled="isSaving" /></div></label>
             <label class="build-field"><span>Logo tenant (PNG/JPG/WebP)</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="logoFile = ($event.target as HTMLInputElement).files?.[0] ?? null" /></label>
             <label class="build-field"><span>Ikon launcher</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="iconFile = ($event.target as HTMLInputElement).files?.[0] ?? null" /></label>
           </div>
@@ -333,7 +339,7 @@ onBeforeUnmount(stopPolling);
         <section v-if="activeJob" class="mt-5 rounded-2xl border border-gray-200 p-4 dark:border-gray-700">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div><h3 class="font-bold dark:text-white">{{ activeJob.versionName }} · build {{ activeJob.versionCode }}</h3><p class="text-xs text-gray-500">{{ activeJob.status }} · {{ activeJob.phase }}</p></div>
-            <button v-if="activeJob.artifactAvailable" type="button" class="secondary-action" @click="download(activeJob)">Unduh APK</button>
+            <button v-if="activeJob.artifactAvailable" type="button" class="secondary-action" :disabled="downloadingJobId === activeJob.id" :aria-busy="downloadingJobId === activeJob.id" @click="download(activeJob)">{{ downloadingJobId === activeJob.id ? 'Menyiapkan unduhan...' : 'Unduh APK' }}</button>
           </div>
           <p v-if="activeJob.error" class="mt-2 text-sm text-rose-700">{{ activeJob.error }}</p>
           <pre id="app-build-log" class="mt-3 max-h-56 overflow-auto whitespace-pre-wrap rounded-xl bg-gray-950 p-3 text-xs text-gray-100">{{ logLines.join('\n') || 'Menunggu log build...' }}</pre>
@@ -342,7 +348,7 @@ onBeforeUnmount(stopPolling);
         <section v-if="lastSuccessful && lastSuccessful.id !== activeJob?.id" class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
           APK sukses terakhir: {{ lastSuccessful.versionName }} build {{ lastSuccessful.versionCode }},
           {{ bytes(lastSuccessful.artifactSize) }}, {{ dateTime(lastSuccessful.finishedAt) }}.
-          <button type="button" class="ml-2 font-bold underline" @click="download(lastSuccessful)">Unduh</button>
+          <button type="button" class="ml-2 font-bold underline disabled:cursor-wait disabled:opacity-60" :disabled="Boolean(downloadingJobId)" :aria-busy="downloadingJobId === lastSuccessful.id" @click="download(lastSuccessful)">{{ downloadingJobId === lastSuccessful.id ? 'Menyiapkan unduhan...' : 'Unduh' }}</button>
         </section>
 
         <section v-if="history.length" class="mt-5">
@@ -363,6 +369,9 @@ onBeforeUnmount(stopPolling);
 <style scoped>
 .build-field { @apply grid gap-1 text-xs font-bold text-gray-700 dark:text-gray-200; }
 .build-field input { @apply min-h-10 rounded-xl border border-gray-300 bg-white px-3 text-sm font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-white; }
+.color-field { @apply flex items-center gap-2; }
+.color-field input[type='text'] { @apply min-w-0 flex-1; }
+.color-field input[type='color'] { @apply h-10 w-12 cursor-pointer p-1; }
 .primary-action { @apply min-h-10 rounded-xl bg-seulanga-navy px-4 py-2 text-sm font-bold text-white disabled:opacity-50; }
 .secondary-action { @apply min-h-10 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-bold text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200; }
 </style>

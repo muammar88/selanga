@@ -348,6 +348,15 @@ export class MobileBuildWorkerService {
         if (!owned) {
           throw new Error('Kepemilikan build berubah sebelum publikasi');
         }
+        const oldArtifacts = await tx.schoolAppBuild.findMany({
+          where: {
+            sekolah_id: job.sekolah_id,
+            status: SchoolAppBuildStatus.COMPLETED,
+            id: { not: job.id },
+            artifact_storage_name: { not: null },
+          },
+          select: { id: true, artifact_storage_name: true },
+        });
         const updated = await tx.schoolAppBuild.updateMany({
           where: {
             id: job.id,
@@ -370,6 +379,25 @@ export class MobileBuildWorkerService {
         });
         if (updated.count !== 1) {
           throw new Error('Kepemilikan build berubah sebelum publikasi');
+        }
+        await tx.schoolAppBuild.updateMany({
+          where: {
+            sekolah_id: job.sekolah_id,
+            status: SchoolAppBuildStatus.COMPLETED,
+            id: { not: job.id },
+          },
+          data: {
+            artifact_storage_name: null,
+            artifact_size: null,
+            artifact_sha256: null,
+          },
+        });
+        for (const oldArtifact of oldArtifacts) {
+          if (oldArtifact.artifact_storage_name) {
+            await fs.promises
+              .unlink(this.contained(ARTIFACT_ROOT, oldArtifact.artifact_storage_name))
+              .catch(() => undefined);
+          }
         }
         await this.audit.write(
           {
